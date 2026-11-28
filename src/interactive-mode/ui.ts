@@ -44,6 +44,7 @@ import {
   Container,
   type Component,
   type OverlayHandle,
+  type EditorTheme,
 } from "@earendil-works/pi-tui";
 import { createInteractiveTui } from "./tui-renderer.ts";
 import type { TuiAltScreen } from "@earendil-works/pi-tui";
@@ -272,9 +273,13 @@ export async function runUI(
     }
     return footer;
   }
-  const editor = new PromptEditor(tui, {
+  // Build EditorTheme from theme tokens for the pi-tui Editor.
+  const editorTheme: EditorTheme = {
     borderColor: editorBorder,
     selectList: { ...selectionTheme, noMatch: dim },
+  };
+  const editor = new PromptEditor(tui, editorTheme, {
+    autocompleteMaxVisible: 12,
   });
 
   // Theme controller: applies theme, queries terminal colors (DA1), auto-syncs with terminal light/dark mode.
