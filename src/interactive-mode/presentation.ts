@@ -10,6 +10,8 @@ import {
   truncateToWidth,
   visibleWidth,
   type Component,
+  type EditorTheme,
+  type EditorOptions,
 } from "@earendil-works/pi-tui";
 
 export function activityLine(summary: string) {
@@ -212,16 +214,38 @@ export class QueuedMessage extends SentMessage {
 // Mark only the Editor's own borders; input and autocomplete rows keep their original rendering.
 export const editorBorder = (line: string) => `\0border:${line}`;
 
+/** Prefix added to each editor line (gutter). */
+const EDITOR_GUTTER = ` ${gray("┃")} `;
+const GUTTER_WIDTH = visibleWidth(EDITOR_GUTTER);
+
+/**
+ * Prompt editor with a gutter prefix and reference highlighting.
+ * Extends pi-tui's Editor to get history, kill-ring, undo, autocomplete, word-wrap, etc.
+ */
 export class PromptEditor extends Editor {
+  constructor(
+    tui: import("@earendil-works/pi-tui").TUI,
+    theme: EditorTheme,
+    options?: EditorOptions,
+  ) {
+    super(tui, theme, options);
+  }
+
   override render(width: number): string[] {
     // pi Editor needs room for a wide glyph plus its cursor; keep drafts intact on tiny resizes.
     if (width < 8) return ["…"];
-    const prefix = ` ${gray("┃")} `;
     const lines: string[] = [];
     let content = false;
-    for (const line of super.render(Math.max(1, width - visibleWidth(prefix)))) {
-      if (line.startsWith("\0border:")) content = !content;
-      else lines.push(prefix + (content ? highlightReferences(line) : line));
+    // Render with reduced width to make room for the gutter prefix.
+    const innerWidth = Math.max(1, width - GUTTER_WIDTH);
+    for (const line of super.render(innerWidth)) {
+      if (line.startsWith("\0border:")) {
+        // Border markers toggle content mode but are not rendered themselves.
+        content = !content;
+      } else {
+        // Content lines: add gutter + reference highlighting.
+        lines.push(EDITOR_GUTTER + (content ? highlightReferences(line) : line));
+      }
     }
     return lines;
   }
