@@ -297,6 +297,12 @@ export async function runUI(
   });
 
   const toolLog = new ToolLog();
+  toolLog.imageSettings = {
+    showImages: uiSettings.showImages ?? true,
+    blockImages: uiSettings.blockImages ?? false,
+    autoResizeImages: uiSettings.autoResizeImages ?? true,
+    imageWidthCells: uiSettings.imageWidthCells ?? 40,
+  };
   let route = initial;
   let resume = initial.resume;
   let resumeDirectory = initial.resumeDirectory;
@@ -1321,6 +1327,7 @@ export async function runUI(
       (show) => {
         dismissPanel();
         uiSettings.showImages = show;
+        toolLog.imageSettings.showImages = show;
         writeUiSettings(uiSettings);
         add("Settings", `Show images: ${show ? "on" : "off"}`);
       },
@@ -1673,10 +1680,12 @@ export async function runUI(
             add("Settings", `Confirm on exit: ${value ? "on" : "off"}`);
           } else if (key === "autoResizeImages") {
             uiSettings.autoResizeImages = value;
+            toolLog.imageSettings.autoResizeImages = value;
             writeUiSettings(uiSettings);
             add("Settings", `Auto-resize images: ${value ? "on" : "off"}`);
           } else if (key === "blockImages") {
             uiSettings.blockImages = value;
+            toolLog.imageSettings.blockImages = value;
             writeUiSettings(uiSettings);
             add("Settings", `Block images: ${value ? "on" : "off"}`);
           }
@@ -1693,6 +1702,7 @@ export async function runUI(
             add("Settings", `Show images: ${value}`);
           } else if (key === "imageWidthCells") {
             uiSettings.imageWidthCells = parseInt(value, 10) || 40;
+            toolLog.imageSettings.imageWidthCells = uiSettings.imageWidthCells;
             writeUiSettings(uiSettings);
             add("Settings", `Image width: ${uiSettings.imageWidthCells} cells`);
           }

@@ -23,6 +23,14 @@ interface ToolEntry {
   tui?: TuiHost;
 }
 
+/** Image display settings, threaded from uiSettings. */
+export interface ImageDisplaySettings {
+  showImages: boolean;
+  blockImages: boolean;
+  autoResizeImages: boolean;
+  imageWidthCells: number;
+}
+
 function target(argumentsText: string): string {
   try {
     const args: unknown = JSON.parse(argumentsText);
@@ -639,6 +647,13 @@ export class ToolRow implements Component {
 
 export class ToolLog {
   readonly entries = new Map<string, ToolEntry>();
+  /** Image display settings, set by the UI layer. */
+  imageSettings: ImageDisplaySettings = {
+    showImages: true,
+    blockImages: false,
+    autoResizeImages: true,
+    imageWidthCells: 40,
+  };
   /**
    * The pending call behind an approval prompt. Approval requests carry only a
    * call ID, and call IDs are unique across the session and its children, so a
@@ -703,9 +718,25 @@ export class ToolLog {
         entry.row.setComplete(isError ? 1 : 0, false, undefined, undefined);
         this.entries.delete(key);
       } else if (entry.row instanceof ToolRow) {
+        // For read_image results, append image info based on display settings.
+        let resultText = output.text;
+        const isReadImage = entry.label.startsWith("read_image");
+        if (isReadImage && output.kind !== "error") {
+          const meta = output.meta as
+            | { width?: number; height?: number; bytes?: number; mediaType?: string }
+            | undefined;
+          if (this.imageSettings.blockImages) {
+            resultText = "[Image blocked]";
+          } else if (!this.imageSettings.showImages) {
+            resultText = "[Image hidden]";
+          } else if (meta?.width && meta?.height) {
+            const bytes = meta.bytes ? ` · ${formatBytes(meta.bytes)}` : "";
+            resultText = `Image ${meta.width}×${meta.height}${bytes}`;
+          }
+        }
         entry.row.finish(
           output.kind === "error" ? "error" : "ok",
-          output.text,
+          resultText,
           output.reason,
           output.meta,
           output.durationMs,
