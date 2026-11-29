@@ -1237,7 +1237,26 @@ export class Runtime {
     const current = this.agent.model.current()!;
     const info = await this.ctx.llm.resolveModelInfo(current.provider, current.model);
     if (connect)
-      this.limits = await readLimits(this.ctx.credentials, current.provider, this.options.signal);
+      this.limits = await readLimits(
+        this.ctx.credentials,
+        current.provider,
+        this.options.signal,
+        async (provider, record) => {
+          const catalog = builtinProviders().find((item) => item.id === provider);
+          const auth = await catalog?.auth.apiKey?.resolve({
+            ctx: {
+              env: async (name) => (await this.ctx.credentials.resolve(credentialRef(name)))?.value,
+              fileExists: async () => false,
+            },
+            credential:
+              record?.kind === "api-key"
+                ? { type: "api_key", key: record.key, env: record.env }
+                : undefined,
+            signal: this.options.signal ?? new AbortController().signal,
+          });
+          return auth?.auth.apiKey;
+        },
+      );
     const mode = this.ctx.get("planMode")?.get(this.agent);
     const permissions = this.ctx.get("permissionPresets");
     const preset = permissions?.current(this.agent.session);
@@ -1515,8 +1534,10 @@ export class Runtime {
     if (!handle) return;
     // Drop the OpenCode free-lane session id for the conversation we are
     // leaving so the Map does not grow unbounded across session switches.
+    // Clear the whole map since a Runtime instance manages at most one session
+    // at a time; stale entries from previous sessions are dropped here.
     try {
-      this.ofmOpencodeSessionIds.delete(handle.agent.session.id);
+      this.ofmOpencodeSessionIds.clear();
     } catch {
       // Best-effort: a half-initialized handle must not block close.
     }

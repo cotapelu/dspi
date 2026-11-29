@@ -1,8 +1,10 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { CredentialProvider } from "@deepseek-ai/dsh-credentials";
+import type { CredentialProvider, CredentialRecord } from "@deepseek-ai/dsh-credentials";
+import { credentialRef } from "@deepseek-ai/dsh-credentials";
 import { parseLimits, parseProviderUsage, readLimits } from "../src/utils/limits.ts";
 import { formatStats } from "../src/utils/stats.ts";
+import { builtinProviders } from "../src/runtime/provider-catalog.ts";
 
 test("account limits use actual window durations, remaining percentages, and credits", () => {
   const limits = parseLimits({
@@ -155,6 +157,21 @@ test("provider usage uses dsh's stored keys and environment resolution, and hide
       return { value: "env-test-key", source: "test" };
     },
   } as unknown as CredentialProvider;
+  const resolveBuiltinApiKey = async (provider: string, record: CredentialRecord | undefined) => {
+    const catalog = builtinProviders().find((item) => item.id === provider);
+    const auth = await catalog?.auth.apiKey?.resolve({
+      ctx: {
+        env: async (name) => (await credentials.resolve(credentialRef(name)))?.value,
+        fileExists: async () => false,
+      },
+      credential:
+        record?.kind === "api-key"
+          ? ({ type: "api_key", key: record.key, env: record.env } as any)
+          : undefined,
+      signal: new AbortController().signal,
+    });
+    return auth?.auth.apiKey;
+  };
   globalThis.fetch = async (url, options) => {
     calls.push(url instanceof Request ? url.url : url.toString());
     assert.equal(options?.redirect, "error");
@@ -165,22 +182,29 @@ test("provider usage uses dsh's stored keys and environment resolution, and hide
       : new Response("private body", { status });
   };
   try {
-    assert.equal((await readLimits(credentials, "opencode-go")).windows[0]?.left, 75);
+    assert.equal(
+      (await readLimits(credentials, "opencode-go", undefined, resolveBuiltinApiKey)).windows[0]
+        ?.left,
+      75,
+    );
     assert.equal(calls.at(-1), "https://opencode.ai/zen/go/v1/usage");
     assert.equal(envReads.length, 0);
     stored = undefined;
-    await readLimits(credentials, "opencode-go");
+    await readLimits(credentials, "opencode-go", undefined, resolveBuiltinApiKey);
     assert.deepEqual(envReads, ["OPENCODE_API_KEY"]);
     await readLimits(credentials, "deepseek-official");
     assert.equal(envReads.at(-1), "DEEPSEEK_API_KEY");
     assert.equal(calls.at(-1), "https://api.deepseek.com/user/balance");
     status = 403;
-    assert.match((await readLimits(credentials, "opencode-go")).unavailable!, /not available/);
+    assert.match(
+      (await readLimits(credentials, "opencode-go", undefined, resolveBuiltinApiKey)).unavailable!,
+      /not available/,
+    );
     const count = calls.length;
     assert.match((await readLimits(credentials, "anthropic")).unavailable!, /OAuth/);
     assert.equal(calls.length, count);
     status = 404;
-    await readLimits(credentials, "opencode-go");
+    await readLimits(credentials, "opencode-go", undefined, resolveBuiltinApiKey);
     assert.equal(calls.at(-1), "https://opencode.ai/inference/go/v1/usage");
   } finally {
     globalThis.fetch = original;
