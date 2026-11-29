@@ -2936,9 +2936,9 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     reasoningLevels: ["low", "medium", "high"],
     input: ["image", "text"],
     cost: {
-      input: 0.00000005,
-      output: 0.00000018,
-      cacheRead: 0.000000025,
+      input: 0.000000046,
+      output: 0.000000167,
+      cacheRead: 0.000000023,
       cacheWrite: 0,
     },
     contextWindow: 262144,
