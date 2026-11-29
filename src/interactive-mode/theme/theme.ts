@@ -116,8 +116,8 @@ const BUILTIN_COLORS: Record<string, string> = {
   toolOutput: "#c8c8c8",
   toolDiffAdded: "#64ff64",
   toolDiffRemoved: "#ff6464",
-  bashMode: "#5080c0",
-  bashSuccess: "#6a6e73",
+  bashMode: "#6a6e73",
+  bashSuccess: "#4a4e55",
 };
 
 // ──────────────────────────────────────────────────────────────────────
