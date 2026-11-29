@@ -1513,6 +1513,13 @@ export class Runtime {
     if (this.closing) return this.closing;
     const handle = this.handle;
     if (!handle) return;
+    // Drop the OpenCode free-lane session id for the conversation we are
+    // leaving so the Map does not grow unbounded across session switches.
+    try {
+      this.ofmOpencodeSessionIds.delete(handle.agent.session.id);
+    } catch {
+      // Best-effort: a half-initialized handle must not block close.
+    }
     this.abortActivities();
     this.activity?.abort();
     this.closing = handle.dispose();

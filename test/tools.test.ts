@@ -41,6 +41,42 @@ test("large read output updates one collapsed row without dumping arguments or c
   }
 });
 
+test("bash tool results append their captured output to the card", () => {
+  const tui = { requestRender: () => {} } as any;
+  const log = new ToolLog();
+  const call = { name: "bash", callId: "b", arguments: JSON.stringify({ command: "echo hello" }) };
+  const output = eventText({
+    method: "session.event",
+    params: { sessionId: "root", event: { type: "tool/call", data: call } as any },
+  });
+  assert.ok(output && output.kind !== "assistant");
+  const row = log.record(output, tui);
+  assert.ok(row !== undefined, "bash tool call creates a row");
+  const bashCard = [...log.entries.values()].find((e) => e.isBash)?.row as any;
+  assert.ok(bashCard, "a bash tool call creates a BashExecutionComponent");
+  const resultOutput = eventText({
+    method: "session.event",
+    params: {
+      sessionId: "root",
+      event: {
+        type: "tool/result",
+        data: {
+          message: {
+            toolCallId: "b",
+            isError: false,
+            content: [{ type: "text", text: "hello\n" }],
+          },
+          meta: { exitCode: 0 },
+        },
+      } as any,
+    },
+  });
+  assert.ok(resultOutput && resultOutput.kind !== "assistant");
+  log.record(resultOutput, tui);
+  assert.equal(bashCard.getOutput(), "hello\n", "output is appended to the card");
+  assert.equal(bashCard.exitCode, 0, "exit code comes from metadata");
+});
+
 test("interleaved root and child calls stay paired; empty success and errors are visible", () => {
   const log = new ToolLog();
   const root = emit(log, "tool/call", call("a", "root.txt"));

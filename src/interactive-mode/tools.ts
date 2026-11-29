@@ -715,7 +715,17 @@ export class ToolLog {
     } else {
       if (entry.row instanceof BashExecutionComponent) {
         const isError = output.kind === "error";
-        entry.row.setComplete(isError ? 1 : 0, false, undefined, undefined);
+        // The bash tool's captured output arrives with the result; feed it to
+        // the card before settling so the transcript shows what ran, not just
+        // the exit code. Guard against empty output (no-op, like runBash).
+        if (typeof output.text === "string" && output.text.trim() !== "") {
+          entry.row.appendOutput(output.text);
+        }
+        // Prefer the real exit code from tool metadata; fall back to a binary
+        // ok/error when the tool did not report one.
+        const meta = output.meta as { exitCode?: number } | undefined;
+        const exitCode = typeof meta?.exitCode === "number" ? meta.exitCode : isError ? 1 : 0;
+        entry.row.setComplete(exitCode, false, undefined, undefined);
         this.entries.delete(key);
       } else if (entry.row instanceof ToolRow) {
         // For read_image results, append image info based on display settings.

@@ -2,7 +2,7 @@
 
 ## Current State
 
-**Version 0.2.219** · Suite **173/173 passing** (48 test files) · `npm run check` clean · `npm run build` clean · dist boots.
+**Version 0.2.34** · Suite **173/173 passing** (48 test files) · `npm run check` clean · `npm run build` clean · dist boots.
 
 **Core complete.** The pi-coding-agent interactive-mode port is **functionally complete** — every advertised keybinding fires, every advertised panel opens, theme/settings persist, retry + compaction states are live, and the DSH bridge loads the full `@deepseek-ai/dsh-base` profile (101 plugin rows) with only the 14 services the TUI actually needs mounted eagerly. P0 login unification done (§8.26); UX gaps and code-quality items remain (see §REMAINING).
 

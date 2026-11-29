@@ -54,12 +54,6 @@ export interface SessionSelectorOptions extends SessionSelectorCallbacks {
   canMultiDelete?: boolean;
 }
 
-/** Current terminal width, minus the dock padding, used for label fitting. */
-function widthForLabel(overhead: number): number {
-  const columns = process.stdout.columns ?? 80;
-  return Math.max(10, columns - 2 - overhead);
-}
-
 function formatAge(modified: number): string {
   const now = Date.now();
   const diffMs = Math.max(0, now - modified);
@@ -252,6 +246,7 @@ export class SessionSelector extends Container {
   private nameFilter: SessionNameFilter = "all";
   private showPath = false;
   private _focused = false;
+  private renderWidth = 0;
 
   get focused(): boolean {
     return this._focused;
@@ -259,6 +254,22 @@ export class SessionSelector extends Container {
   set focused(value: boolean) {
     this._focused = value;
     this.searchInput.focused = value;
+  }
+
+  /** Current terminal width, minus the dock padding, used for label fitting. */
+  private widthForLabel(overhead: number): number {
+    const columns = this.renderWidth > 0 ? this.renderWidth : (process.stdout.columns ?? 80);
+    return Math.max(10, columns - 2 - overhead);
+  }
+
+  render(width: number): string[] {
+    // Rebuild the list when the terminal width changes so labels are fitted to
+    // the actual render width instead of the (possibly stale) process columns.
+    if (width !== this.renderWidth) {
+      this.renderWidth = width;
+      this.renderList();
+    }
+    return super.render(width);
   }
 
   constructor(options: SessionSelectorOptions) {
@@ -387,14 +398,16 @@ export class SessionSelector extends Container {
 
       const availableForLabel = Math.max(
         10,
-        widthForLabel(visibleWidth(cursor) + visibleWidth(marker) + visibleWidth(rightPart) + 2),
+        this.widthForLabel(
+          visibleWidth(cursor) + visibleWidth(marker) + visibleWidth(rightPart) + 2,
+        ),
       );
       const truncatedLabel = truncateToWidth(label, availableForLabel, "…");
       const styledLabel = isSelected ? theme.bold(truncatedLabel) : truncatedLabel;
 
       const left = `${cursor}${marker}${styledLabel}`;
       const leftWidth = visibleWidth(left);
-      const spacing = Math.max(1, widthForLabel(0) - leftWidth - visibleWidth(rightPart));
+      const spacing = Math.max(1, this.widthForLabel(0) - leftWidth - visibleWidth(rightPart));
       this.listContainer.addChild(
         new Text(`${left}${" ".repeat(spacing)}${theme.fg("dim", rightPart)}`, 0, 0),
       );
