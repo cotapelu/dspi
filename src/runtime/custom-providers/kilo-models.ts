@@ -1767,8 +1767,8 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     input: ["text", "image"],
     cost: {
       input: 0.000000035,
-      output: 0.0000015,
-      cacheRead: 0.0000000175,
+      output: 0.000001129,
+      cacheRead: 0.000000029,
       cacheWrite: 0,
     },
     contextWindow: 262144,
