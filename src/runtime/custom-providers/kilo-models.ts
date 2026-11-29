@@ -2936,9 +2936,9 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     reasoningLevels: ["low", "medium", "high"],
     input: ["image", "text"],
     cost: {
-      input: 0.000000044,
-      output: 0.000000157,
-      cacheRead: 0.000000022,
+      input: 0.00000005,
+      output: 0.00000018,
+      cacheRead: 0.000000025,
       cacheWrite: 0,
     },
     contextWindow: 262144,
@@ -4307,7 +4307,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 131072,
-    maxTokens: 117964,
+    maxTokens: 65536,
   },
   {
     id: "anthropic/claude-opus-4.1",

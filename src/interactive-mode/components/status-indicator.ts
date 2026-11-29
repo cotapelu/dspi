@@ -6,8 +6,8 @@
  */
 
 import {
+  CancellableLoader,
   Container,
-  Loader,
   Spacer,
   Text,
   truncateToWidth,
@@ -19,7 +19,7 @@ import { keyText } from "../keybinding-hints.ts";
 import { narrowedUi } from "../tui-renderer.ts";
 import type { TuiHost } from "../../interfaces.ts";
 
-export class StatusIndicator extends Loader {
+export class StatusIndicator extends CancellableLoader {
   kind: string;
   constructor(
     kind: string,
