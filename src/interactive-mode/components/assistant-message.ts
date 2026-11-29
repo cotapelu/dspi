@@ -340,7 +340,7 @@ export class AssistantMessageComponent extends Box {
                 this.outputPad,
                 this.markdownTheme,
                 incrementalTheme,
-                (text: string) => theme.italic(dim(text)),
+                (text: string) => theme.fg("thinkingText", text),
                 true,
                 createMarkdownTransform(
                   "assistant-thinking",
@@ -355,7 +355,13 @@ export class AssistantMessageComponent extends Box {
 
         const zone = new ThinkingBoundary([
           ...(hidden
-            ? [new Text(theme.italic(dim(this.hiddenThinkingLabel)), this.outputPad, 0)]
+            ? [
+                new Text(
+                  theme.italic(theme.fg("thinkingText", this.hiddenThinkingLabel)),
+                  this.outputPad,
+                  0,
+                ),
+              ]
             : ledger.getComponents()),
         ]);
         addVisibleChild(
