@@ -60,7 +60,7 @@ import {
 import { captureConsole } from "./tui-console.ts";
 import { ctrlCAction } from "./interrupt.ts";
 import { bashContextBlock, parseBashMode, type BashIntent } from "./bash-mode.ts";
-import type { BashExecutionComponent } from "./bash-execution.ts";
+import { BashExecutionComponent } from "./bash-execution.ts";
 import { dshCachePath } from "@deepseek-ai/dsh-home-paths";
 
 import {
@@ -2083,8 +2083,8 @@ export async function runUI(
               if (row && partialResult?.args) {
                 if (row instanceof ToolRow) {
                   row.updateArgs(partialResult.args);
-                } else {
-                  // BashExecutionComponent doesn't have updateArgs
+                } else if (row instanceof BashExecutionComponent) {
+                  row.updateArgs(partialResult.args);
                 }
               } else if (row && partialResult?.content) {
                 // Streaming result content

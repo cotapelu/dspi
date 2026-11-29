@@ -54,6 +54,14 @@ export class BashExecutionComponent extends Container {
     this.updateDisplay();
   }
 
+  /** Update the displayed command as tool-call arguments stream in. */
+  updateArgs(args: Record<string, unknown>): void {
+    if (args && typeof args.command === "string") {
+      this.command = args.command;
+      this.updateDisplay();
+    }
+  }
+
   invalidate(): void {
     super.invalidate();
     this.updateDisplay();
