@@ -1,16 +1,15 @@
 /**
  * ANSI escape sequence utilities.
- * Ported from pi-coding-agent's ansi.js
+ *
+ * `stripAnsi` is now a thin re-export of pi-tui's `stripTerminalSequences`,
+ * which is a full state machine covering CSI, OSC, DCS and friends (not just
+ * the CSI subset our old regex caught). Bash output in particular carries OSC
+ * 8 hyperlinks and OSC 133 semantic zones that the regex silently mangled.
  */
+import { stripTerminalSequences } from "@earendil-works/pi-tui";
 
-// eslint-disable-next-line no-control-regex
-const ANSI_REGEX = /[\u001b\u009b][[\]()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]/g;
-
-/**
- * Strip ANSI escape sequences from a string.
- */
 export function stripAnsi(text: string): string {
-  return text.replace(ANSI_REGEX, "");
+  return stripTerminalSequences(text);
 }
 
 /**

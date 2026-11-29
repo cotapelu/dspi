@@ -2,8 +2,17 @@
  * Assistant Message Component
  *
  * Renders a completed assistant message: markdown text, thinking blocks that
- * toggle on click, and the stop reason (length / aborted / error). Ported from
- * pi-coding-agent's AssistantMessageComponent.
+ * toggle on click, and the stop reason (length / aborted / error).
+ *
+ * Streaming optimization: instead of re-parsing the entire accumulated answer
+ * on every delta (O(n) per delta → O(n²) total), completed Markdown blocks
+ * are "frozen" into separate `Markdown` instances that pi-tui caches forever
+ * (WeakRef on `cachedTokens`/`blocks`/`blockHighlightedCode`), and only the
+ * currently-incomplete block rides the live `tail` Markdown (O(block)).
+ *
+ * Block boundaries are detected with the SAME `Marked` tokenizer that pi-tui's
+ * own `Markdown` uses (exported from pi-tui), so there is no second parser to
+ * keep in sync — unlike an hand-rolled fence/math scanner.
  *
  * The message rides in a `Box` so padding and the card background are applied
  * once around the whole message instead of being repeated by every markdown
@@ -14,6 +23,7 @@ import {
   Box,
   Container,
   Markdown,
+  Marked,
   MouseRegion,
   type Component,
   Spacer,
@@ -46,12 +56,6 @@ interface AssistantMessage {
   timestamp?: number;
 }
 
-/** One markdown slot per content run, so a streaming update reuses instances. */
-interface MarkdownSlot {
-  kind: "text" | "thinking";
-  markdown: Markdown;
-}
-
 /**
  * A reasoning region.
  *
@@ -69,6 +73,115 @@ class ThinkingBoundary extends Container {
   }
 }
 
+/**
+ * BlockLedger — freezes completed Markdown blocks so pi-tui caches them forever.
+ *
+ * Given the full accumulated text on every update, it:
+ *   1. Uses the SAME `Marked` tokenizer pi-tui ships to find where the last
+ *      *complete* block ends (everything before the final token).
+ *   2. Freezes each newly-completed block into its own `Markdown` instance.
+ *      Because the source never changes, pi-tui's WeakRef caches
+ *      (`cachedTokens`, `blocks`, `blockHighlightedCode`) keep it rendered
+ *      and highlighted permanently — zero re-work on subsequent frames.
+ *   3. Only the currently-incomplete tail rides `this.tail`, whose `setText`
+ *      is O(block) instead of O(answer).
+ *
+ * No fence/math/latex scanner is reimplemented here: `Marked.lexer()` is the
+ * authority, so boundaries can never drift out of sync with the renderer.
+ */
+class BlockLedger {
+  private committed = ""; // text frozen into `committedBlocks`
+  private committedBlocks: Markdown[] = [];
+  private tail: Markdown;
+  private fullText = "";
+  private lastLexerLen = 0; // throttle: only re-lex when text grew enough
+  private readonly pad: number;
+  private readonly frozenTheme: ReturnType<typeof getMarkdownTheme>;
+  private readonly tailTheme: ReturnType<typeof getMarkdownTheme>;
+  private readonly colorFn?: (text: string) => string;
+  private readonly italic: boolean;
+  private readonly transform?: (markdown: string, availableWidth: number) => string;
+
+  constructor(
+    pad: number,
+    frozenTheme: ReturnType<typeof getMarkdownTheme>,
+    tailTheme: ReturnType<typeof getMarkdownTheme>,
+    colorFn?: (text: string) => string,
+    italic = false,
+    transform?: (markdown: string, availableWidth: number) => string,
+  ) {
+    this.pad = pad;
+    this.frozenTheme = frozenTheme;
+    this.tailTheme = tailTheme;
+    this.colorFn = colorFn;
+    this.italic = italic;
+    this.transform = transform;
+    this.tail = this.makeMarkdown("", tailTheme);
+  }
+
+  private makeMarkdown(text: string, theme: ReturnType<typeof getMarkdownTheme>): Markdown {
+    const style = this.colorFn ? { color: this.colorFn, italic: this.italic } : undefined;
+    const opts = this.transform ? { transform: this.transform } : undefined;
+    return new Markdown(text, this.pad, 0, theme, style, opts);
+  }
+
+  /** Set the full accumulated text (called on every update). */
+  setText(fullText: string): void {
+    if (fullText === this.fullText) return; // nothing changed
+    // Text shrank (reset / new message): discard frozen blocks.
+    if (fullText.length < this.committed.length) {
+      this.committed = "";
+      this.committedBlocks = [];
+      this.lastLexerLen = 0;
+    }
+    this.fullText = fullText;
+    this.tryCommit();
+    this.tail.setText(fullText.slice(this.committed.length));
+  }
+
+  private tryCommit(): void {
+    const tail = this.fullText.slice(this.committed.length);
+    if (tail.length < 8) return; // too short to form a block
+    // Cheap gate: only run the lexer when there's a plausible block boundary
+    // (blank line, fence, or enough new text since the last check).
+    const hasBoundaryHint = /\n[ \t]*\n/.test(tail) || /\n```/.test(tail) || /\n~~~/.test(tail);
+    if (!hasBoundaryHint && this.lastLexerLen === this.fullText.length) return;
+    if (!hasBoundaryHint) {
+      this.lastLexerLen = this.fullText.length;
+      return;
+    }
+    this.lastLexerLen = this.fullText.length;
+
+    const tokens = new Marked().lexer(this.fullText);
+    // Everything except the last token is a complete block.
+    let committedLen = 0;
+    for (let i = 0; i < tokens.length - 1; i++) {
+      committedLen += tokens[i].raw.length;
+    }
+    if (committedLen <= this.committed.length) return;
+
+    const newBlockText = this.fullText.slice(this.committed.length, committedLen);
+    this.committedBlocks.push(this.makeMarkdown(newBlockText, this.frozenTheme));
+    this.committed = this.fullText.slice(0, committedLen);
+  }
+
+  /** All renderable pieces: frozen blocks + the live tail (if non-empty). */
+  getComponents(): Component[] {
+    const result: Component[] = [...this.committedBlocks];
+    const remaining = this.fullText.slice(this.committed.length);
+    if (remaining.trim()) result.push(this.tail);
+    return result;
+  }
+
+  reset(): void {
+    this.committed = "";
+    this.committedBlocks = [];
+    this.fullText = "";
+    this.lastLexerLen = 0;
+    this.tail.setText("");
+  }
+}
+
 export class AssistantMessageComponent extends Box {
   private contentContainer: Container;
   private hideThinkingBlock: boolean;
@@ -82,7 +195,8 @@ export class AssistantMessageComponent extends Box {
   private messageId: string | undefined;
   private timestamp: number | undefined;
   private thinkingVisibilityOverrides = new Map<number, boolean>();
-  private markdownSlots: MarkdownSlot[] = [];
+  /** One BlockLedger per content run, so streaming updates freeze completed blocks. */
+  private ledgers: BlockLedger[] = [];
   /** One incremental highlighter per message so streaming code blocks don't re-tokenize from scratch. */
   private readonly incrementalHighlightCode = createIncrementalHighlightCode();
 
@@ -127,7 +241,7 @@ export class AssistantMessageComponent extends Box {
 
   setOutputPad(padding: number): void {
     this.outputPad = padding;
-    this.markdownSlots = [];
+    this.ledgers = [];
     if (this.lastMessage !== undefined) this.updateContent(this.lastMessage);
   }
 
@@ -158,20 +272,10 @@ export class AssistantMessageComponent extends Box {
     this.lastMessage = message;
     this.isStreaming = isStreaming;
     this.contentContainer.clear();
-    const previousSlots = this.markdownSlots;
-    this.markdownSlots = [];
+    const previousLedgers = this.ledgers;
+    this.ledgers = [];
 
-    const markdownBlock = (
-      kind: MarkdownSlot["kind"],
-      text: string,
-      create: () => Markdown,
-    ): Markdown => {
-      const slot = previousSlots[this.markdownSlots.length];
-      const markdown = slot?.kind === kind ? slot.markdown : create();
-      markdown.setText(text);
-      this.markdownSlots.push({ kind, markdown });
-      return markdown;
-    };
+    const incrementalTheme = this.markdownThemeWithIncrementalHighlight();
 
     // Spacers are added between visible content blocks, not before the first.
     let firstVisibleChild = true;
@@ -188,29 +292,28 @@ export class AssistantMessageComponent extends Box {
       const content = message.content[index];
       if (content.type === "text" && content.text?.trim()) {
         const text = content.text.trim();
-        addVisibleChild(
-          markdownBlock(
-            "text",
-            text,
-            () =>
-              new Markdown(
-                text,
+        const ledgerIndex = this.ledgers.length;
+        const prev = previousLedgers[ledgerIndex];
+        const ledger =
+          prev !== undefined
+            ? prev
+            : new BlockLedger(
                 this.outputPad,
-                0,
-                this.markdownThemeWithIncrementalHighlight(),
+                this.markdownTheme, // frozen blocks: full one-shot highlight
+                incrementalTheme, // tail: incremental highlight
                 undefined,
-                {
-                  transform: createMarkdownTransform(
-                    "assistant",
-                    () => this.isStreaming,
-                    this.markdownTransformers,
-                    this.messageId,
-                    this.timestamp,
-                  ),
-                },
-              ),
-          ),
-        );
+                false,
+                createMarkdownTransform(
+                  "assistant",
+                  () => this.isStreaming,
+                  this.markdownTransformers,
+                  this.messageId,
+                  this.timestamp,
+                ),
+              );
+        ledger.setText(text);
+        this.ledgers.push(ledger);
+        for (const component of ledger.getComponents()) addVisibleChild(component);
       } else if (content.type === "thinking") {
         const thinkingBlocks: string[] = [];
         for (; index < message.content.length; index++) {
@@ -228,44 +331,33 @@ export class AssistantMessageComponent extends Box {
         if (hidden && this.hiddenThinkingLabel.trim() === "") continue;
 
         const thinking = thinkingBlocks.join("\n\n");
-        // The label names the run, and changes with the stream so the user can
-        // tell "working through it" from "here is what it worked out". The
-        // marker leads the row so the region has a fixed left edge even
-        // without a background of its own.
-        // When collapsed, show a single recessed label so the user can still
-        // click to expand; when expanded the reasoning itself is the indicator.
-        const label = hidden
-          ? new Text(theme.italic(dim(this.hiddenThinkingLabel)), this.outputPad, 0)
-          : null;
-        const body = hidden
-          ? []
-          : [
-              markdownBlock(
-                "thinking",
-                thinking,
-                () =>
-                  new Markdown(
-                    thinking,
-                    this.outputPad,
-                    0,
-                    this.markdownThemeWithIncrementalHighlight(),
-                    {
-                      color: (text: string) => theme.italic(dim(text)),
-                      italic: true,
-                    },
-                    {
-                      transform: createMarkdownTransform(
-                        "assistant-thinking",
-                        () => this.isStreaming,
-                        this.markdownTransformers,
-                        this.messageId,
-                        this.timestamp,
-                      ),
-                    },
-                  ),
-              ),
-            ];
-        const zone = new ThinkingBoundary([...(label ? [label] : []), ...body]);
+        const ledgerIndex = this.ledgers.length;
+        const prev = previousLedgers[ledgerIndex];
+        const ledger =
+          prev !== undefined
+            ? prev
+            : new BlockLedger(
+                this.outputPad,
+                this.markdownTheme,
+                incrementalTheme,
+                (text: string) => theme.italic(dim(text)),
+                true,
+                createMarkdownTransform(
+                  "assistant-thinking",
+                  () => this.isStreaming,
+                  this.markdownTransformers,
+                  this.messageId,
+                  this.timestamp,
+                ),
+              );
+        ledger.setText(thinking);
+        this.ledgers.push(ledger);
+
+        const zone = new ThinkingBoundary([
+          ...(hidden
+            ? [new Text(theme.italic(dim(this.hiddenThinkingLabel)), this.outputPad, 0)]
+            : ledger.getComponents()),
+        ]);
         addVisibleChild(
           new MouseRegion(zone, (event) => {
             if (event.type !== "click" || event.button !== "left") return undefined;
