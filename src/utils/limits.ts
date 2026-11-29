@@ -2,8 +2,8 @@ import {
   credentialKey,
   credentialRef,
   type CredentialProvider,
+  type CredentialRecord,
 } from "@deepseek-ai/dsh-credentials";
-import { builtinProviders } from "../runtime/provider-catalog.ts";
 import { formatDuration } from "./format.ts";
 
 export interface AccountLimits {
@@ -178,6 +178,10 @@ export async function readLimits(
   credentials: CredentialProvider,
   provider: string,
   signal?: AbortSignal,
+  resolveBuiltinApiKey?: (
+    provider: string,
+    record: CredentialRecord | undefined,
+  ) => Promise<string | undefined>,
 ): Promise<AccountLimits> {
   const endpoints: Record<string, string> = {
     "openai-codex": "https://chatgpt.com/backend-api/wham/usage",
@@ -199,19 +203,7 @@ export async function readLimits(
     if (provider === "deepseek-official")
       key = (await credentials.resolve(credentialRef("DEEPSEEK_API_KEY")))?.value;
     else {
-      const catalog = builtinProviders().find((item) => item.id === provider);
-      const auth = await catalog?.auth.apiKey?.resolve({
-        ctx: {
-          env: async (name) => (await credentials.resolve(credentialRef(name)))?.value,
-          fileExists: async () => false,
-        },
-        credential:
-          record?.kind === "api-key"
-            ? { type: "api_key", key: record.key, env: record.env }
-            : undefined,
-        signal: signal ?? new AbortController().signal,
-      });
-      key = auth?.auth.apiKey;
+      key = await resolveBuiltinApiKey?.(provider, record);
     }
   }
   if (!key) return { windows: [], unavailable: "Account credential unavailable" };
