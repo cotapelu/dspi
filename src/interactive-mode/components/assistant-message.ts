@@ -29,7 +29,7 @@ import {
   Spacer,
   Text,
 } from "@earendil-works/pi-tui";
-import { getMarkdownTheme, theme, dim } from "../theme/theme.ts";
+import { getMarkdownTheme, theme } from "../theme/theme.ts";
 import { createMarkdownTransform, type MarkdownTransformers } from "./markdown-transform.ts";
 import { createIncrementalHighlightCode } from "../stream-highlight.ts";
 
