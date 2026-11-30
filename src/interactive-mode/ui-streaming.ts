@@ -1,4 +1,73 @@
 /**
+ * The editor's submit handler: routes a prompt to bash mode, a slash command,
+ * or a plain model turn.
+ *
+ * A failed boot keeps the editor live so the user can retry, a plain prompt
+ * checks credentials before streaming, and everything else is delegated to
+ * the command and turn modules.
+ */
+export async function handleSubmit(ctx: any, text: string): Promise<void> {
+  const fromQueue = ctx.submittingQueued;
+  if (ctx.closing) return;
+  if (ctx.decision) {
+    ctx.decision(text);
+    return;
+  }
+  if (!text.trim()) return;
+  // A failed boot keeps the editor live so the user can retry: the deferred
+  // plugin activation is re-run and, once it succeeds, the prompt is sent.
+  if (
+    ctx.startupFailed &&
+    !/^\/(?:quit|model|login|logout|settings|status|session|bug)$/.test(text.trim())
+  ) {
+    void ctx.runBusy(async () => {
+      await ctx.runAfterFirstPaint();
+      if (!ctx.startupFailed && ctx.runtime.session === undefined) await ctx.openInitialSession();
+    });
+    if (!ctx.startupFailed) ctx.editor.onSubmit?.(text);
+    return;
+  }
+  if (!fromQueue && (ctx.busy || ctx.starting)) return;
+  // Slash commands (and bash mode) are handled by the command module.
+  const command = await ctx.handleSlashCommand(text);
+  if (command.handled) return;
+  // A plain prompt: check credentials, then stream the turn.
+  const draft = fromQueue ? undefined : ctx.editor.getText();
+  if (ctx.runtime.session) {
+    if (ctx.checkingAuth) return;
+    const provider = ctx.runtime.selection()?.provider ?? ctx.route.provider;
+    ctx.checkingAuth = true;
+    let source: any = { kind: "unknown", label: "Provider-managed credentials" };
+    try {
+      source = await ctx.runtime.credentialSource(provider);
+    } catch (error) {
+      if (!ctx.closing) ctx.add("Error", error instanceof Error ? error.message : String(error));
+    } finally {
+      ctx.checkingAuth = false;
+    }
+    if (ctx.closing) return;
+    if (source.kind === "none") {
+      if (!fromQueue && ctx.editor.getText() === draft) {
+        ctx.editor.addToHistory(text);
+        ctx.editor.setText("");
+        ctx.blockedPrompt = text;
+      } else if (!fromQueue) ctx.blockedPrompt = undefined;
+      ctx.add("Error", `Not logged in to ${provider}. Run /login ${provider}.`);
+      ctx.update();
+      return;
+    }
+    ctx.announceCredentialSource(provider, source);
+    ctx.blockedPrompt = undefined;
+  }
+  if (!fromQueue) {
+    ctx.editor.addToHistory(text);
+    if (ctx.editor.getText() === draft) ctx.editor.setText("");
+  }
+  ctx.add("You", text);
+  await executeTurn(ctx, text, fromQueue, draft);
+}
+
+/**
  * Turn execution & streaming loop - extracted from editor.onSubmit in ui.ts.
  * This is the core streaming logic that handles:
  * - assistant reasoning deltas
