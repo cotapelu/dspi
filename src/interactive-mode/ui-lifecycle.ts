@@ -156,6 +156,69 @@ export async function openInitialSession(ctx: any): Promise<void> {
   }
 }
 
+/**
+ * A key-driven exit (Ctrl+D, idle Ctrl+C). Honours the Confirm-on-exit
+ * preference; explicit `/quit` and force-exits call `stop()` directly.
+ */
+export async function requestExit(ctx: any): Promise<void> {
+  if (ctx.uiSettings.confirmExit) {
+    const answer = await ctx.ask("Exit lazydsh? (y/n)");
+    if (answer === null || !/^y/i.test(answer.trim())) {
+      ctx.update();
+      return;
+    }
+  }
+  await ctx.stop();
+}
+
+/** Close the runtime and resolve the `done` promise the TUI awaits. */
+export async function stop(ctx: any): Promise<void> {
+  if (ctx.closing) return;
+  ctx.closing = true;
+  ctx.decision?.(null);
+  ctx.selecting = false;
+  ctx.update();
+  try {
+    await ctx.runtime.close();
+  } catch (error) {
+    ctx.add("Error", error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  } finally {
+    ctx.finish();
+  }
+}
+
+/** Stop the live turn but keep the chat open (Esc / Ctrl+C). */
+export function cancelTurn(ctx: any): void {
+  if (ctx.stopping) return;
+  const queued = ctx.queue.length;
+  ctx.stopping = true;
+  // The retry indicator renders its own countdown text, so "Stopping" needs
+  // the working row; using retry here showed a bogus "Retrying (1/3)".
+  ctx.statusContainer.show("working", { message: "Stopping" });
+  ctx.programStatus.working("Stopping");
+  ctx.update();
+  void ctx.runtime
+    .cancel()
+    .then(() => {
+      // A queued prompt starts as soon as the turn stops, so a notice saying
+      // the turn was cancelled would only be noise there.
+      if (queued === 0) ctx.add("Interrupted");
+    })
+    .catch((error: unknown) =>
+      ctx.add("Error", error instanceof Error ? error.message : String(error)),
+    )
+    .finally(() => {
+      ctx.stopping = false;
+      ctx.statusContainer.show(ctx.running ? "working" : "idle", {
+        message: ctx.running ? "Working" : "Ready",
+      });
+      ctx.programStatus.idle();
+      ctx.drainQueue();
+      ctx.update();
+    });
+}
+
 /** Ctrl+G: hand the draft to $EDITOR and read it back. */
 export async function openExternalEditor(ctx: any): Promise<void> {
   const command = await ctx.editorCommand();
