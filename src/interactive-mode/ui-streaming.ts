@@ -1,4 +1,6 @@
+import { AssistantMessageComponent } from "./components/assistant-message.ts";
 import type { UIContext } from "./ui-types.ts";
+import type { Runtime } from "../runtime/runtime.ts";
 import { eventText } from "../runtime-events.ts";
 
 /**
@@ -45,7 +47,10 @@ export async function handleSubmit(ctx: UIContext, text: string): Promise<void> 
     if (ctx.checkingAuth) return;
     const provider = ctx.runtime.selection()?.provider ?? ctx.route.provider;
     ctx.checkingAuth = true;
-    let source: any = { kind: "unknown", label: "Provider-managed credentials" };
+    let source: import("../interfaces.ts").CredentialSource = {
+      kind: "unknown",
+      label: "Provider-managed credentials",
+    };
     try {
       source = await ctx.runtime.credentialSource(provider);
     } catch (error) {
@@ -99,7 +104,7 @@ export async function executeTurn(
 
   void (async () => {
     let lastAssistant: string | undefined = ctx.lastAssistant;
-    let liveAssistant: any = undefined;
+    let liveAssistant: AssistantMessageComponent | undefined = undefined;
     let liveText = "";
     let liveReasoning = "";
     let thinkingOnly = true;
@@ -108,13 +113,13 @@ export async function executeTurn(
 
     const ensureLiveAssistant = () => {
       if (liveAssistant === undefined || !ctx.transcript.children.includes(liveAssistant)) {
-        liveAssistant = new (ctx as any).AssistantMessageComponent(
+        liveAssistant = new ctx.AssistantMessageComponent(
           undefined,
           ctx.hideThinkingBlock,
-          (ctx as any).markdownTheme,
+          ctx.markdownTheme,
           "✻ Thought",
           1,
-          [(ctx as any).mermaidTransformer],
+          [ctx.mermaidTransformer],
         );
         ctx.transcript.addChild(liveAssistant);
       }
@@ -140,7 +145,7 @@ export async function executeTurn(
       ctx.bashContext = "";
       const result = await ctx.runtime.run(
         prompt,
-        (notification: any) => {
+        (notification: import("../runtime-events.ts").RuntimeEvent) => {
           if (
             ownsTurn &&
             notification.method === "assistant.reasoning" &&
@@ -265,7 +270,7 @@ export async function executeTurn(
                 typeof data?.shadowedTokenCount === "number" ? data.shadowedTokenCount : 0;
               if (summaryText.trim()) {
                 ctx.transcript.addChild(
-                  new (ctx as any).CompactionSummaryMessageComponent({
+                  new ctx.CompactionSummaryMessageComponent({
                     summary: summaryText,
                     tokensBefore,
                   }),
@@ -274,7 +279,7 @@ export async function executeTurn(
               }
             } else if (eventType === "branch_summary") {
               ctx.transcript.addChild(
-                new (ctx as any).BranchSummaryMessageComponent({
+                new ctx.BranchSummaryMessageComponent({
                   summary:
                     typeof data?.summary === "string"
                       ? data.summary
@@ -293,7 +298,7 @@ export async function executeTurn(
               if (output && (output.kind === "result" || output.kind === "error")) {
                 const row = ctx.toolLog.record(output, ctx.tui);
                 if (row) {
-                  if (row instanceof (ctx as any).ToolRow) {
+                  if (row instanceof ctx.ToolRow) {
                     ctx.transcript.addChild(row);
                   }
                 }
@@ -319,7 +324,7 @@ export async function executeTurn(
       else if (result.finishReason === "error") ctx.add("Error", "dsh reported an error.");
 
       if (liveAssistant !== undefined) {
-        let events: any[] = [];
+        let events: Awaited<ReturnType<Runtime["history"]>> = [];
         try {
           events = await ctx.runtime.history();
         } catch (error) {
@@ -328,7 +333,7 @@ export async function executeTurn(
             `Could not read session history: ${error instanceof Error ? error.message : String(error)}`,
           );
         }
-        const final = events.findLast((item: any) => item.type === "assistant/message");
+        const final = events.findLast((item) => item.type === "assistant/message");
         const stop =
           final?.type === "assistant/message" && final.data.interrupted === true
             ? "aborted"

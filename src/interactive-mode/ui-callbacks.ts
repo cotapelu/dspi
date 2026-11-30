@@ -128,8 +128,10 @@ export function createCallbacks(ctx: UIContext): Callbacks {
             ctx.add(
               "Answered",
               answer.answers
-                .map((item: any) =>
-                  [...item.selected, ...(item.custom ? [item.custom] : [])].join(", "),
+                .map(
+                  (
+                    item: import("@deepseek-ai/dsh-user-questions").AskUserQuestionAnswer["answers"][number],
+                  ) => [...item.selected, ...(item.custom ? [item.custom] : [])].join(", "),
                 )
                 .join(" · "),
             );

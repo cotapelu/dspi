@@ -59,7 +59,10 @@ export async function handleSlashCommand(
     if (ctx.checkingAuth) return { handled: true, shouldReturn: true };
     const provider = ctx.runtime.selection()?.provider ?? ctx.route.provider;
     ctx.checkingAuth = true;
-    let source: any = { kind: "unknown", label: "Provider-managed credentials" };
+    let source: import("../interfaces.ts").CredentialSource = {
+      kind: "unknown",
+      label: "Provider-managed credentials",
+    };
     try {
       source = await ctx.runtime.credentialSource(provider);
     } catch (error) {
@@ -190,7 +193,7 @@ export async function handleSlashCommand(
     void ctx.runBusy(async () => {
       const points = ctx.runtime.forkPoints();
       const childId = await ctx.runtime.forkSession(Number(points.at(-1)?.value ?? 0));
-      await ctx.connect(ctx.route as any, { sessionId: childId });
+      await ctx.connect(ctx.route as import("../interfaces.ts").Route, { sessionId: childId });
       ctx.add("Cloned", childId);
     });
     return { handled: true, shouldReturn: true };
@@ -226,8 +229,8 @@ export async function handleSlashCommand(
       },
       onSelect: (key, value) => {
         if (key === "mermaidMode") {
-          ctx.uiSettings.mermaidMode = value as any;
-          ctx.mermaidMode = value as any;
+          ctx.uiSettings.mermaidMode = value as import("./settings-store.ts").MermaidMode;
+          ctx.mermaidMode.current = value as import("./settings-store.ts").MermaidMode;
           void import("./settings-store.ts").then(({ writeUiSettings }) =>
             writeUiSettings(ctx.uiSettings),
           );
@@ -248,7 +251,7 @@ export async function handleSlashCommand(
         }
       },
     });
-    (settings as any).onActivate = (key: string) => {
+    settings.onActivate = (key: string) => {
       if (key === "theme") {
         ctx.openThemePicker();
         return true;
@@ -263,7 +266,7 @@ export async function handleSlashCommand(
       }
       return false;
     };
-    (settings as any).onCancel = ctx.dismissPanel;
+    settings.onCancel = ctx.dismissPanel;
     ctx.showPanel(settings);
     return { handled: true, shouldReturn: true };
   }
@@ -310,10 +313,12 @@ export async function handleSlashCommand(
     const provider = argument ? normalizeProvider(argument) : undefined;
     if (provider !== undefined) {
       const available = ctx.runtime.authProviders();
-      if (!available.some((item: any) => item.value === provider)) {
+      if (
+        !available.some((item: import("../interfaces.ts").AuthProvider) => item.value === provider)
+      ) {
         ctx.add(
           "Error",
-          `Unknown provider: ${provider}. Choose from: ${available.map((item: any) => item.value).join(", ")}.`,
+          `Unknown provider: ${provider}. Choose from: ${available.map((item: import("../interfaces.ts").AuthProvider) => item.value).join(", ")}.`,
         );
         return { handled: true, shouldReturn: true };
       }
@@ -342,9 +347,9 @@ export async function handleSlashCommand(
       ctx.add("Error", "No completed turns to fork from.");
       return { handled: true, shouldReturn: true };
     }
-    const messages = points.map((p: any) => ({
+    const messages = points.map((p: { value: string; description?: string; label?: string }) => ({
       id: p.value,
-      text: p.description || p.label,
+      text: p.description || p.label || "",
     }));
     const { UserMessageSelectorComponent } = await import("./components/user-message-selector.ts");
     const picker = new UserMessageSelectorComponent(
@@ -352,7 +357,7 @@ export async function handleSlashCommand(
       (id: string) => {
         void ctx.runBusy(async () => {
           const childId = await ctx.runtime.forkSession(Number(id));
-          await ctx.connect(ctx.route as any, { sessionId: childId });
+          await ctx.connect(ctx.route as import("../interfaces.ts").Route, { sessionId: childId });
           ctx.add("Forked", childId);
         });
       },
@@ -407,14 +412,15 @@ export async function handleSlashCommand(
       picker.setLoading();
       void ctx.runtime
         .jobs()
-        .then((jobs: any[]) => {
+        .then((jobs: import("../runtime/runtime.ts").JobInfo[]) => {
           if (!ctx.selecting) return;
           picker.setItems(
             jobs
               .filter(
-                (job: any) => !stopping || job.status === "running" || job.status === "stopping",
+                (job: import("../runtime/runtime.ts").JobInfo) =>
+                  !stopping || job.status === "running" || job.status === "stopping",
               )
-              .map((job: any) => ({
+              .map((job: import("../runtime/runtime.ts").JobInfo) => ({
                 value: job.id,
                 label: job.label,
                 description: `${job.status} · ${job.id}${job.progress ? " · " + job.progress : ""}`,
@@ -422,7 +428,7 @@ export async function handleSlashCommand(
           );
           ctx.tui.requestRender();
         })
-        .catch((error: any) => {
+        .catch((error: unknown) => {
           if (ctx.selecting) ctx.dismissPanel();
           handleError(error);
         });
@@ -479,8 +485,8 @@ export async function handleSlashCommand(
   if (trimmed === "/status") {
     ctx.busy = true;
     ctx.update();
-    let panel: any = undefined;
-    const showSnapshot = (next: any) => {
+    let panel: import("./presentation.ts").StatusPanel | undefined;
+    const showSnapshot = (next: import("../utils/stats.ts").SessionStats) => {
       if (ctx.closing) return;
       ctx.stats = next;
       if (panel) panel.updateStats(next);
@@ -493,7 +499,7 @@ export async function handleSlashCommand(
     void ctx.runtime
       .stats(!ctx.running, showSnapshot)
       .then(showSnapshot)
-      .catch((error: any) => {
+      .catch((error: unknown) => {
         if (panel) ctx.transcript.removeChild(panel);
         ctx.stats = undefined;
         ctx.add("Error", error instanceof Error ? error.message : String(error));
