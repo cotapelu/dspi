@@ -122,7 +122,7 @@ export function persistThemeSetting(ctx: UIContext, setting: string): void {
 
 /** Ask which directory to resume a saved session in. */
 export async function chooseResumeDirectory(
-  ctx: any,
+  ctx: UIContext,
   sessionId: string,
 ): Promise<string | null | undefined> {
   const sessionDirectory = await ctx.runtime.sessionDirectory(sessionId);
@@ -189,7 +189,9 @@ export async function openScopedModelsPicker(ctx: UIContext): Promise<void> {
   const { ScopedModelsSelectorComponent } = await import("./components/scoped-models-selector.ts");
   const { catalogModels } = await import("./model-catalog-runtime.ts");
   const authenticated = new Set<string>(
-    ctx.runtime.authProviders().map((provider: any) => provider.value),
+    ctx.runtime
+      .authProviders()
+      .map((provider: import("../interfaces.ts").AuthProvider) => provider.value),
   );
   const models = catalogModels([...authenticated]);
   const picker = new ScopedModelsSelectorComponent(
@@ -405,7 +407,7 @@ export async function pickModel(ctx: UIContext): Promise<void> {
 
 /** Model selector pre-scoped to one provider. */
 export async function pickProviderModel(
-  ctx: any,
+  ctx: UIContext,
   provider: string,
   sessionId?: string,
 ): Promise<void> {
@@ -442,7 +444,7 @@ export function openSessionPicker(ctx: UIContext): void {
     onDeleteMultiple: async (ids: string[]) => {
       for (const id of ids) await ctx.runtime.manageSession(id, "archive");
       ctx.add("Sessions", `Archived ${ids.length} session${ids.length > 1 ? "s" : ""}`);
-      void ctx.runtime.sessions().then((records: any[]) => {
+      void ctx.runtime.sessions().then((records: import("../interfaces.ts").SessionSummary[]) => {
         selector.setSessions(toSessionRecords(records, ctx.options.cwd));
         ctx.tui.requestRender();
       });
@@ -453,11 +455,11 @@ export function openSessionPicker(ctx: UIContext): void {
   selector.setLoading();
   void ctx.runtime
     .sessions()
-    .then((records: any[]) => {
+    .then((records: import("../interfaces.ts").SessionSummary[]) => {
       selector.setSessions(toSessionRecords(records, ctx.options.cwd));
       ctx.tui.requestRender();
     })
-    .catch((error: any) => {
+    .catch((error: unknown) => {
       selector.setStatus(
         { type: "error", message: error instanceof Error ? error.message : String(error) },
         4000,
@@ -473,10 +475,10 @@ export function openSessionActionPicker(ctx: UIContext, sessionAction: string): 
     pin: "Pin conversation",
     unpin: "Unpin conversation",
   }[sessionAction] as string;
-  let records: any[] = [];
+  let records: import("../interfaces.ts").SessionSummary[] = [];
   const picker = ctx.select([], title, (id: string) => {
     void ctx.runBusy(async () => {
-      await ctx.runtime.manageSession(id, sessionAction as any);
+      await ctx.runtime.manageSession(id, sessionAction as "archive" | "restore" | "pin" | "unpin");
       if (sessionAction === "archive" && ctx.runtime.session?.id === id)
         await ctx.connect(ctx.route as import("../interfaces.ts").Route);
       const label = {
@@ -485,14 +487,18 @@ export function openSessionActionPicker(ctx: UIContext, sessionAction: string): 
         pin: "Pinned",
         unpin: "Unpinned",
       }[sessionAction] as string;
-      ctx.add(label, records.find((record: any) => record.id === id)?.title ?? id);
+      ctx.add(
+        label,
+        records.find((record: import("../interfaces.ts").SessionSummary) => record.id === id)
+          ?.title ?? id,
+      );
     });
   });
   picker.setLoading();
   void ctx.runtime
     .sessions()
-    .then((next: any[]) => {
-      records = next.filter((record: any) =>
+    .then((next: import("../interfaces.ts").SessionSummary[]) => {
+      records = next.filter((record: import("../interfaces.ts").SessionSummary) =>
         sessionAction === "restore"
           ? record.archived
           : !record.archived &&
@@ -506,7 +512,7 @@ export function openSessionActionPicker(ctx: UIContext, sessionAction: string): 
       // filled in only then; a dismissed picker is left untouched.
       if (!ctx.selecting) return;
       picker.setItems(
-        records.map((record: any) => ({
+        records.map((record: import("../interfaces.ts").SessionSummary) => ({
           value: record.id,
           label: record.title,
           description: [record.id === ctx.runtime.session?.id ? "Current" : "", record.directory]
@@ -516,7 +522,7 @@ export function openSessionActionPicker(ctx: UIContext, sessionAction: string): 
       );
       ctx.tui.requestRender();
     })
-    .catch((error: any) => {
+    .catch((error: unknown) => {
       if (ctx.selecting) ctx.dismissPanel();
       ctx.add("Error", error instanceof Error ? error.message : String(error));
     });
