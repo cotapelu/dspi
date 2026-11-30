@@ -36,7 +36,7 @@ import { StatusIndicatorContainer } from "./components/status-container.ts";
 import { FooterComponent } from "./footer.ts";
 import { createFooterDataProvider } from "./footer-data-provider.ts";
 import { getAppKeybindings } from "./keybindings.ts";
-import type { SessionRecord } from "./components/session-selector-search.ts";
+
 import {
   ScrollView,
   VStack,
@@ -100,81 +100,9 @@ const mermaidTransformer = createMermaidMarkdownTransformer({
   theme: themeProxy,
 });
 
-export function canRunDuringTurn(text: string) {
-  return (
-    /^\/plan(?:\s+off)?$/.test(text.trim()) ||
-    /^\/(?:status|session|ps|stop|effort|permission|cd|file|quit|model)(?:\s|$)/.test(text.trim())
-  );
-}
-
-export function shouldQueueDuringTurn(text: string) {
-  return Boolean(text.trim()) && !/^\s*\//.test(text) && !canRunDuringTurn(text);
-}
-
-/**
- * Whether a finished run's answer still needs its own transcript row.
- *
- * A run that streamed answer text already shows it, because the deltas build
- * the live assistant card as they arrive. Echoing `finalResponse` below that
- * card prints every streamed answer twice — the bug this exists to prevent.
- * The guard it replaces compared `finalResponse` against the *previous* turn's
- * answer, which never matches on the normal path, so the notice was
- * unconditional and streamless runs (a command result) were the only case the
- * notice ever correctly served.
- */
-export function answerNeedsNotice(options: {
-  streamed: boolean;
-  finalResponse: string;
-  /** The answer already announced for this same text, if any. */
-  lastAssistant?: string;
-}): boolean {
-  const { streamed, finalResponse, lastAssistant } = options;
-  if (streamed || finalResponse.trim() === "") return false;
-  return finalResponse !== lastAssistant;
-}
-
-/**
- * The Runtime handed to the TUI before the deferred plugins load is a proxy that
- * throws on any access. These helpers let the footer render an empty bar during
- * that window instead of failing the first paint.
- */
-function safeRead<T>(runtime: Runtime, read: () => T): T | undefined {
-  try {
-    return read();
-  } catch {
-    return undefined;
-  }
-}
-function safeSessionId(runtime: Runtime): string {
-  try {
-    return runtime.session?.id ?? "";
-  } catch {
-    return "";
-  }
-}
-function safeLeafId(runtime: Runtime): string {
-  try {
-    return String(runtime.session?.seq ?? 0);
-  } catch {
-    return "0";
-  }
-}
-
-/** Map DSH session records onto the selector's view model. */
-function toSessionRecords(
-  records: Awaited<ReturnType<Runtime["sessions"]>>,
-  currentDirectory: string,
-): SessionRecord[] {
-  return records.map((record) => ({
-    id: record.id,
-    title: record.title,
-    directory: record.directory ?? currentDirectory,
-    archived: record.archived,
-    pinned: record.pinned,
-    modified: record.modified,
-    messageCount: record.messageCount,
-  }));
-}
+import { canRunDuringTurn, shouldQueueDuringTurn, answerNeedsNotice } from "./ui-helpers.ts";
+export { canRunDuringTurn, shouldQueueDuringTurn, answerNeedsNotice } from "./ui-helpers.ts";
+import { safeRead, safeSessionId, safeLeafId, toSessionRecords } from "./ui-helpers.ts";
 
 export async function runUI(
   options: RuntimeOptions & { cwd: string },
