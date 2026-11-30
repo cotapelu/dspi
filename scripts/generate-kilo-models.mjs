@@ -15,6 +15,11 @@ function strArray(value) {
   return value.filter((item) => typeof item === "string");
 }
 
+function yearOf(created) {
+  if (!created || created <= 0) return null;
+  return new Date(created * 1000).getUTCFullYear();
+}
+
 function fmtNum(value) {
   const n = num(value);
   if (!Number.isFinite(n)) return "0";
@@ -54,6 +59,13 @@ for (const r of rows) {
   const id = r.id ?? "";
   if (!id || seenIds.has(id)) continue;
   seenIds.add(id);
+
+  // Chỉ giữ model có năm tạo là 2026 (created tính bằng giây Unix)
+  if (yearOf(r.created) !== 2026) continue;
+
+  // Chỉ giữ model có context_length >= 256000
+  const ctxLen = r.top_provider?.context_length ?? r.context_length ?? 0;
+  if (ctxLen < 256000) continue;
 
   const name = String(r.name ?? id);
 
