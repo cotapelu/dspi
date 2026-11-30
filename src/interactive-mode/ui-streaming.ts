@@ -1,3 +1,4 @@
+import type { UIContext } from "./ui-types.ts";
 import { eventText } from "../runtime-events.ts";
 
 /**
@@ -8,7 +9,7 @@ import { eventText } from "../runtime-events.ts";
  * checks credentials before streaming, and everything else is delegated to
  * the command and turn modules.
  */
-export async function handleSubmit(ctx: any, text: string): Promise<void> {
+export async function handleSubmit(ctx: UIContext, text: string): Promise<void> {
   const fromQueue = ctx.submittingQueued;
   if (ctx.closing) return;
   if (ctx.decision) {
@@ -33,7 +34,12 @@ export async function handleSubmit(ctx: any, text: string): Promise<void> {
   // Slash commands (and bash mode) are handled by the command module.
   const command = await ctx.handleSlashCommand(text);
   if (command.handled) return;
-  // A plain prompt: check credentials, then stream the turn.
+  // A plain prompt requires an active session.
+  if (!ctx.runtime.session) {
+    ctx.add("Error", "No model selected. Run /model.");
+    return;
+  }
+  // Check credentials, then stream the turn.
   const draft = fromQueue ? undefined : ctx.editor.getText();
   if (ctx.runtime.session) {
     if (ctx.checkingAuth) return;
@@ -78,7 +84,7 @@ export async function handleSubmit(ctx: any, text: string): Promise<void> {
  * - session events (retry, compaction, branch summary, tool calls/results)
  */
 export async function executeTurn(
-  ctx: any,
+  ctx: UIContext,
   text: string,
   _fromQueue: boolean,
   _draft: string | undefined,
@@ -177,21 +183,25 @@ export async function executeTurn(
           if (notification.method === "tool_execution_update") {
             const { toolCallId, partialResult } = notification.params;
             const row = ctx.toolLog.findAny(toolCallId);
-            if (row && partialResult?.args) {
-              if (row instanceof (ctx as any).ToolRow) {
+            if (!row) {
+              ctx.tui.requestRender();
+              return;
+            }
+            if (partialResult?.args) {
+              if (row instanceof ctx.ToolRow) {
                 row.updateArgs(partialResult.args);
-              } else if (row instanceof (ctx as any).BashExecutionComponent) {
+              } else if (row instanceof ctx.BashExecutionComponent) {
                 row.updateArgs(partialResult.args);
               }
-            } else if (row && partialResult?.content) {
-              if (row instanceof (ctx as any).ToolRow) {
+            } else if (partialResult?.content) {
+              if (row instanceof ctx.ToolRow) {
                 row.updateResult(
                   typeof partialResult.content === "string"
                     ? partialResult.content
                     : JSON.stringify(partialResult.content),
                 );
-              } else {
-                (row as any).appendOutput(
+              } else if (row instanceof ctx.BashExecutionComponent) {
+                row.appendOutput(
                   typeof partialResult.content === "string"
                     ? partialResult.content
                     : JSON.stringify(partialResult.content),
@@ -206,7 +216,7 @@ export async function executeTurn(
             liveReasoning = "";
             streamedAnswer = false;
             const row = ctx.toolLog.findAny(notification.params.toolCallId);
-            if (row instanceof (ctx as any).ToolRow) {
+            if (row instanceof ctx.ToolRow) {
               row.setRunning();
             }
             ctx.tui.requestRender();

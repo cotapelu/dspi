@@ -42,11 +42,27 @@ root (cli, plugin, types, contracts) → may reference both layers
 | `provider-catalog.ts`       | shared re-export: `builtinProviders`, `getBuiltinModels`, `getBuiltinProviders` (NEW)                 |
 | `custom-providers/types.ts` | shared re-export: `PiAiProviderProfile` (NEW)                                                         |
 
-## interactive-mode/ (85 files: 47 top-level + 37 components + 1 theme)
+## interactive-mode/ (93 files: 55 top-level + 37 components + 1 theme)
+
+### Orchestration (ui.ts + extracted modules)
+
+| File                | Role                                                                                                                          |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `ui.ts`             | orchestration: layout, commands, overlays, streaming, queue, keybindings (~922 lines, down from 2802)                         |
+| `ui-types.ts`       | `UIState` + `UIContext` type definitions (NEW) — replaces `ctx: any`                                                          |
+| `ui-helpers.ts`     | pure helpers: `safeRead`, `answerNeedsNotice`, `canRunDuringTurn`, `shouldQueueDuringTurn`, `shortenHome`, `displayDirectory` |
+| `ui-callbacks.ts`   | DSH callbacks: `createCallbacks` (onAuth, onApproval, onUserQuestion)                                                         |
+| `ui-keybindings.ts` | input listener + keybinding matching (`setupKeybindings`)                                                                     |
+| `ui-connect.ts`     | `connect`, `switchModel`, `replayHistory`                                                                                     |
+| `ui-panels.ts`      | overlay stack, panel openers, pickers, dialogs (20+ functions)                                                                |
+| `ui-lifecycle.ts`   | bash, boot, exit, stop, cancelTurn, external editor, thinking cycle (15 functions)                                            |
+| `ui-streaming.ts`   | `handleSubmit` + `executeTurn` (streaming loop)                                                                               |
+| `ui-commands.ts`    | `handleSlashCommand` (30+ slash commands)                                                                                     |
+
+### Other top-level modules
 
 | File                                                                                       | Role                                                                        |
 | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `ui.ts`                                                                                    | orchestration: layout, commands, overlays, streaming, queue, keybindings    |
 | `auth-flow.ts`                                                                             | login/logout flows extracted from ui.ts                                     |
 | `presentation.ts`                                                                          | editor, status panel, queue view, transcript, notifications                 |
 | `tui-renderer.ts`                                                                          | `createInteractiveTui` (search styling, URL open, select-to-copy)           |

@@ -8,12 +8,12 @@ User input (keyboard/mouse)
       ▼
 ┌─────────────────────────────┐        ┌─────────────────────────────┐
 │ interactive-mode/ (FE)      │        │ runtime/ (BE)               │
-│  ui.ts orchestration        │◄──────►│  Runtime (DSH Agent wrapper)│
-│  components/, theme/, …     │ types  │  catalog, native-commands,  │
-│  imports ▼                  │        │  preferences, boot patches  │
-│  interfaces.ts, utils/      │        └───────┬─────────────────────┘
-└─────────────────────────────┘                │ Cordis ctx
-                                               ▼
+│  ui.ts orchestration (922L) │◄──────►│  Runtime (DSH Agent wrapper)│
+│  ui-*.ts extracted modules  │ types  │  catalog, native-commands,  │
+│  components/, theme/, …     │        │  preferences, boot patches  │
+│  imports ▼                  │        └───────┬─────────────────────┘
+│  interfaces.ts, utils/      │                │ Cordis ctx
+└─────────────────────────────┘                ▼
                                       ┌─────────────────────────────┐
                                       │ DSH: @deepseek-ai/dsh-base  │
                                       │ 101 plugin rows; 14 eager   │
@@ -28,15 +28,18 @@ plugin, Runtime creation, `ask/resume/login/logout` commands), `types.ts`
 (barrel), plus the two contracts `interfaces.ts` (types that cross the boundary)
 and `runtime-events.ts` (event union + helpers).
 
-**runtime/ (13)** — everything DSH: the `Runtime` class, two-phase boot
+**runtime/ (15)** — everything DSH: the `Runtime` class, two-phase boot
 (`dsh-boot.ts`, `deferred.ts`, `plugin-patch.ts`), catalog/provider, DSH-native
 commands, preferences, pending-runtime proxy, upgrade. No pi-tui imports.
 
-**interactive-mode/ (85 files: 47 top-level + 37 components + 1 theme)** — the TUI:
-`ui.ts` (orchestration), presentation primitives, tool rows + detail engine,
+**interactive-mode/ (93 files: 55 top-level + 37 components + 1 theme)** — the TUI:
+`ui.ts` (orchestration, 922 lines), `ui-types.ts` (UIState + UIContext interfaces),
+8 extracted modules (`ui-helpers.ts`, `ui-callbacks.ts`, `ui-keybindings.ts`,
+`ui-connect.ts`, `ui-panels.ts`, `ui-lifecycle.ts`, `ui-streaming.ts`,
+`ui-commands.ts`), presentation primitives, tool rows + detail engine,
 selectors (model/session/effort/theme/permission), pickers, footer, header,
 status indicators, dialogs (login, approval, question), messages, theme system.
-Many ported components are unwired (see TODO.md §C).
+Many ported components are unwired (see TODO.md).
 
 **utils/ (3)** — shared pure helpers: `format.ts` (formatDuration),
 `limits.ts` (AccountLimits, parseLimits), `stats.ts` (SessionStats, latestRequestStats).
@@ -60,11 +63,11 @@ Many ported components are unwired (see TODO.md §C).
 ## Data flow (one turn)
 
 ```
-editor.onSubmit → add("You", text) → runtime.run(text, onEvent)
+editor.onSubmit → handleSubmit (ui-streaming.ts) → add("You", text) → runtime.run(text, onEvent)
   → DSH Agent → LLM → tool plugins execute (bash/fs/web/subagent/…)
-  → events: tool_execution_start/end, assistant.delta,
+  → events: tool_execution_start/end/update, assistant.delta,
             assistant.reasoning, session.event (llm/retry, compaction/*)
-  → ui.ts: ToolRow / AssistantMessageComponent / status rows / footer
+  → ui.ts / ui-streaming.ts: ToolRow / AssistantMessageComponent / status rows / footer
 ```
 
 **Note:** `tool_execution_update` event type exists in `RuntimeEvent` union and is wired to `ToolRow.updateArgs/updateResult` — live arg/result streaming works.
@@ -81,6 +84,8 @@ the live path.
   for thinking rows. **Note:** `tool_execution_update` is emitted and wired to `ToolRow.updateArgs/updateResult` for live arg/result streaming; bash tool streaming via this channel is NOT wired (audit 3.10).
 - `detail.ts`: one renderer for arguments/diff/output — shared by the approval
   panel and expandable history rows.
+- `ui-types.ts`: `UIState` and `UIContext` interfaces — replace `ctx: any`
+  across all 8 extracted modules for compile-time safety.
 
 ## UI composition
 
@@ -123,7 +128,7 @@ the launcher only adds UI. Proxy: `installProxyFromEnvironment`.
 
 - **Widgets**: `extensionWidgets.register({ id, name, component, position,
   priority, status? })` — the `status()` hook feeds the footer row.
-- **Slash commands**: handled in `ui.ts` `editor.onSubmit`; unknown `/x` falls
+- **Slash commands**: handled in `ui-commands.ts` `handleSlashCommand`; unknown `/x` falls
   through to DSH's native command registry (profile patches may add more).
 - **Themes**: drop JSON in `~/.config/lazydsh/themes/` (validated against the
   token schema) or pick it in `/settings` → Appearance → Theme.
@@ -133,11 +138,9 @@ the launcher only adds UI. Proxy: `installProxyFromEnvironment`.
 
 See `TODO.md` REMAINING + `AUDIT.md` §4 for full list. Key gaps:
 
-- **P1:** `ui.ts` decomposition; bash streaming output in turn live (audit 3.10); `connect()` catch block (audit 3.11); `ofmOpencodeSessionIds` leak (audit 3.3).
+- **P1:** bash streaming output in turn live (audit 3.10); `connect()` catch block (audit 3.11); `ofmOpencodeSessionIds` leak (audit 3.3).
 - **P2:** OAuth animation perf (3.6); session-selector width (3.7); compressRequest partial mutation (3.4); validateRoute (4.4); approval grants UI (4.5); runAfterFirstPaint retry (4.6); pendingStartupConnection orphan (4.7); ofm-provider god function (4.8); FREE_LANE_TOOL_ALIASES hardcode (4.9).
 - **P3:** Theme creator UI (only remaining UX gap); orphan files (see TODO.md P3).
 - Implemented (removed): boot progress, history virtualization, tool streaming wired, footer git watcher, theme DA1 async, Ctrl+C simplified, auth silent retry, nested panels ESC, mermaid streaming, BashExecutionComponent for tool calls, model test connection, history search/filter, footer cost breakdown, session multi-delete.
-
-Implemented (removed from list): boot progress indicator, history virtualization, fake OAuth options fixed, tool streaming wired, footer git watcher (FSWatcher), theme DA1 async, Ctrl+C simplified, auth silent retry fixed, nested panels global ESC, mermaid streaming enabled.
 
 Full comparison: `GOAL.md` "Comparison with pi-coding-agent interactive mode".

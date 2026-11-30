@@ -16,11 +16,12 @@ import {
   resumeDirectoryTarget,
   sameDirectory,
 } from "./resume-directory.ts";
+import type { UIContext } from "./ui-types.ts";
 
 // ── Overlay stack ────────────────────────────────────────────────────────────
 
 /** Pop one overlay (or all of them when `clearAll`). */
-export function dismissPanel(ctx: any, clearAll = false): void {
+export function dismissPanel(ctx: UIContext, clearAll = false): void {
   if (clearAll) {
     // Close all nested overlays (e.g., provider -> model picker)
     while (ctx.overlayHandles.length > 0) {
@@ -51,7 +52,7 @@ export function dismissPanel(ctx: any, clearAll = false): void {
  * the top panel takes no keyboard input, so the caller can fall back to the
  * blunt clear-all hide.
  */
-export function delegateToTopPanel(ctx: any, data: string): boolean {
+export function delegateToTopPanel(ctx: UIContext, data: string): boolean {
   const panel = ctx.overlayPanels[ctx.overlayPanels.length - 1];
   if (panel === undefined || typeof (panel as any).handleInput !== "function") return false;
   (panel as any).handleInput(data);
@@ -59,7 +60,7 @@ export function delegateToTopPanel(ctx: any, data: string): boolean {
 }
 
 /** Show a panel (picker, dialog) as an overlay above the editor. */
-export function showPanel(ctx: any, panel: any): void {
+export function showPanel(ctx: UIContext, panel: any): void {
   ctx.selecting = true;
   ctx.programStatus.blocked("question", "Waiting for input");
   const handle = ctx.tui.showOverlay(panel, {
@@ -79,7 +80,7 @@ export function showPanel(ctx: any, panel: any): void {
  * A function (not a number) so a terminal resized while the panel is open
  * keeps the panel on screen.
  */
-export function panelHeight(ctx: any): number {
+export function panelHeight(ctx: UIContext): number {
   return Math.max(
     1,
     ctx.tui.terminal.rows -
@@ -89,7 +90,7 @@ export function panelHeight(ctx: any): number {
 
 /** A generic searchable select list as an overlay; returns the picker. */
 export function select(
-  ctx: any,
+  ctx: UIContext,
   items: any[],
   title: string,
   onSelect: (value: string) => void,
@@ -113,7 +114,7 @@ export function select(
 }
 
 /** Apply + persist the theme setting (name or "<light>/<dark>" pair). */
-export function persistThemeSetting(ctx: any, setting: string): void {
+export function persistThemeSetting(ctx: UIContext, setting: string): void {
   ctx.themeSetting = setting;
   ctx.themeController.setThemeSetting(setting);
   writeThemeSetting(setting);
@@ -145,7 +146,7 @@ export async function chooseResumeDirectory(
 }
 
 /** Select a theme (built-in or user themes) with live preview. */
-export function openThemePicker(ctx: any): void {
+export function openThemePicker(ctx: UIContext): void {
   void import("./components/theme-selector.ts").then(({ ThemeSelectorComponent }) => {
     const setting = ctx.themeController.getThemeSetting();
     // The setting is a "<light>/<dark>" pair exactly when auto-sync is on.
@@ -184,7 +185,7 @@ export function openThemePicker(ctx: any): void {
 }
 
 /** Scoped-models picker: enable/disable models for Ctrl+P cycling. */
-export async function openScopedModelsPicker(ctx: any): Promise<void> {
+export async function openScopedModelsPicker(ctx: UIContext): Promise<void> {
   const { ScopedModelsSelectorComponent } = await import("./components/scoped-models-selector.ts");
   const { catalogModels } = await import("./model-catalog-runtime.ts");
   const authenticated = new Set<string>(
@@ -207,7 +208,7 @@ export async function openScopedModelsPicker(ctx: any): Promise<void> {
 }
 
 /** Project trust selector: read and persist the directory trust decision. */
-export async function openTrustSelector(ctx: any): Promise<void> {
+export async function openTrustSelector(ctx: UIContext): Promise<void> {
   const { TrustSelectorComponent } = await import("./components/trust-selector.ts");
   const cwd = ctx.options.cwd;
 
@@ -261,7 +262,7 @@ export async function openTrustSelector(ctx: any): Promise<void> {
 }
 
 /** Show/hide inline images selector. */
-export async function openShowImagesSelector(ctx: any): Promise<void> {
+export async function openShowImagesSelector(ctx: UIContext): Promise<void> {
   const { ShowImagesSelectorComponent } = await import("./components/show-images-selector.ts");
   const picker = new ShowImagesSelectorComponent(
     ctx.uiSettings.showImages ?? true,
@@ -278,7 +279,7 @@ export async function openShowImagesSelector(ctx: any): Promise<void> {
 }
 
 /** Stepped settings submenu (additional settings groups). */
-export async function openSettingsSubmenu(ctx: any): Promise<void> {
+export async function openSettingsSubmenu(ctx: UIContext): Promise<void> {
   const { SteppedSubmenu } = await import("./components/settings-submenu.ts");
   const steps = [
     {
@@ -373,12 +374,12 @@ export async function openSettingsSubmenu(ctx: any): Promise<void> {
 }
 
 /** Config selector — not yet wired (needs DSH settings integration). */
-export async function openConfigSelector(ctx: any): Promise<void> {
+export async function openConfigSelector(ctx: UIContext): Promise<void> {
   ctx.add("Config", "Config selector not yet wired - requires DSH settings integration");
 }
 
 /** Session tree selector — not yet wired (needs session tree data). */
-export async function openTreeSelector(ctx: any): Promise<void> {
+export async function openTreeSelector(ctx: UIContext): Promise<void> {
   if (!ctx.runtime.session) {
     ctx.add("Error", "No active session. Run /resume or start a new conversation.");
     return;
@@ -387,17 +388,17 @@ export async function openTreeSelector(ctx: any): Promise<void> {
 }
 
 /** Import a session from a JSONL log — not yet wired. */
-export async function openImportSession(ctx: any): Promise<void> {
+export async function openImportSession(ctx: UIContext): Promise<void> {
   ctx.add("Import", "Session import not yet wired - requires JSONL file picker");
 }
 
 /** Reload extension resources — not yet wired. */
-export async function reloadResources(ctx: any): Promise<void> {
+export async function reloadResources(ctx: UIContext): Promise<void> {
   ctx.add("Reload", "Resource reload not yet wired - requires DSH extension system");
 }
 
 /** Model selector (Ctrl+L / /model). */
-export async function pickModel(ctx: any): Promise<void> {
+export async function pickModel(ctx: UIContext): Promise<void> {
   const { pickModel } = await import("./model-picker.ts");
   return pickModel(ctx.modelPickerHost);
 }
@@ -413,13 +414,13 @@ export async function pickProviderModel(
 }
 
 /** Login flow (/login). */
-export async function signIn(ctx: any, provider?: string): Promise<void> {
+export async function signIn(ctx: UIContext, provider?: string): Promise<void> {
   const { signIn } = await import("./auth-flow.ts");
   return signIn(ctx.authHost, provider);
 }
 
 /** Logout flow (/logout). */
-export async function signOut(ctx: any, provider?: string): Promise<void> {
+export async function signOut(ctx: UIContext, provider?: string): Promise<void> {
   const { signOut } = await import("./auth-flow.ts");
   return signOut(ctx.authHost, provider);
 }
@@ -428,7 +429,7 @@ export async function signOut(ctx: any, provider?: string): Promise<void> {
  * DSH-native session picker (resume/archive), shared by `/resume` and its
  * keybinding. Fills its items asynchronously and only while it is on screen.
  */
-export function openSessionPicker(ctx: any): void {
+export function openSessionPicker(ctx: UIContext): void {
   const selector = new SessionSelector({
     currentSessionId: ctx.runtime.session?.id,
     currentDirectory: ctx.options.cwd,
@@ -465,7 +466,7 @@ export function openSessionPicker(ctx: any): void {
 }
 
 /** Session management picker (archive/restore/pin/unpin). */
-export function openSessionActionPicker(ctx: any, sessionAction: string): void {
+export function openSessionActionPicker(ctx: UIContext, sessionAction: string): void {
   const title = {
     archive: "Archive conversation",
     restore: "Restore conversation",
@@ -477,7 +478,7 @@ export function openSessionActionPicker(ctx: any, sessionAction: string): void {
     void ctx.runBusy(async () => {
       await ctx.runtime.manageSession(id, sessionAction as any);
       if (sessionAction === "archive" && ctx.runtime.session?.id === id)
-        await ctx.connect(ctx.route);
+        await ctx.connect(ctx.route as import("../interfaces.ts").Route);
       const label = {
         archive: "Archived",
         restore: "Restored",

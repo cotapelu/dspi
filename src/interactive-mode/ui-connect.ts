@@ -16,6 +16,7 @@ import { ToolRow } from "./tools.ts";
 import { isAuthFailure } from "../runtime-events.ts";
 import { Text } from "@earendil-works/pi-tui";
 import { dim } from "./theme.ts";
+import type { UIContext } from "./ui-types.ts";
 
 /** Options for {@link connect} — keeps the signature to a single route argument. */
 export interface ConnectOptions {
@@ -43,7 +44,7 @@ const MAX_HISTORY_ROWS = 500;
  * through `pendingStartupConnection`.
  */
 export async function connect(
-  ctx: any,
+  ctx: UIContext,
   nextRoute: Route,
   connection: ConnectOptions = {},
 ): Promise<void> {
@@ -148,7 +149,7 @@ export async function connect(
  * exhaust memory on huge sessions, so only a recent window is kept and a
  * marker names the omitted older rows.
  */
-async function replayHistory(ctx: any, runtime: Runtime, id: string): Promise<void> {
+async function replayHistory(ctx: UIContext, runtime: Runtime, id: string): Promise<void> {
   let events: Awaited<ReturnType<Runtime["history"]>> = [];
   try {
     events = await runtime.history();
@@ -177,7 +178,7 @@ async function replayHistory(ctx: any, runtime: Runtime, id: string): Promise<vo
  * the session actually changes.
  */
 export async function switchModel(
-  ctx: any,
+  ctx: UIContext,
   nextRoute: Route,
   connection: ConnectOptions = {},
 ): Promise<void> {

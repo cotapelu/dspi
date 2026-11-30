@@ -11,7 +11,7 @@ own process and wraps the Agent in a `Runtime` class for the TUI.
   `src/runtime/plugin-patch.ts`)
 - UI: `@earendil-works/pi-tui` (React-like component system)
 - Language: TypeScript ESM, Node ≥ 24.9, bundled by `vite-plus`
-- Suite: 173/173 · `npm run check` (format + lint + types) · `npm run build`
+- Suite: 181/181 · `npm run check` (format + lint + types) · `npm run build`
 
 ## Architecture (3 layers + contracts)
 
@@ -31,9 +31,18 @@ src/
 │   ├── provider-catalog.ts             #   shared provider catalog (NEW)
 │   └── custom-providers/types.ts       #   shared PiAiProviderProfile (NEW)
 ├── interactive-mode/                   # the TUI (imports contracts, utils, runtime)
-│   ├── ui.ts                           #   orchestration (~2765 lines)
+│   ├── ui.ts                           #   orchestration (~922 lines, down from 2802)
+│   ├── ui-types.ts                     #   UIState + UIContext type definitions (NEW)
+│   ├── ui-helpers.ts                   #   pure helpers (safeRead, answerNeedsNotice, …)
+│   ├── ui-callbacks.ts                 #   DSH callbacks (onAuth, onApproval, onUserQuestion)
+│   ├── ui-keybindings.ts               #   input listener + keybinding matching
+│   ├── ui-connect.ts                   #   connect, switchModel, replayHistory
+│   ├── ui-panels.ts                    #   overlay stack, panel openers, pickers, dialogs
+│   ├── ui-lifecycle.ts                 #   bash, boot, exit, stop, cancelTurn, external editor
+│   ├── ui-streaming.ts                 #   handleSubmit + executeTurn (streaming loop)
+│   ├── ui-commands.ts                  #   handleSlashCommand (30+ slash commands)
 │   ├── auth-flow.ts                    #   login/logout flows extracted from ui.ts
-│   ├── presentation.ts, presentation   #   editor/status/transcript primitives
+│   ├── presentation.ts                 #   editor/status/transcript primitives
 │   ├── tools.ts, detail.ts,            #   tool rows + the one render engine
 │   │   approval.ts, question.ts
 │   ├── bash-execution.ts               #   bash mode renderer (used for !cmd/!!cmd)
@@ -41,7 +50,7 @@ src/
 │   │   picker.ts, autocomplete.ts
 │   ├── theme.ts, theme/                #   tokens, controller, JSON themes
 │   ├── utils/ (5)                      #   TUI-only: ansi, format (tokens), models-are-equal, truncate, version
-│   └── components/ (37)                #   header, dialogs, selectors, messages (15 orphan)
+│   └── components/ (37)                #   header, dialogs, selectors, messages
 └── utils/ (3)                          # shared pure: format (duration), limits, stats
 ```
 
@@ -104,12 +113,14 @@ Events (`runtime-events.ts`): `session.event` (DSH events, incl. `llm/retry`,
   `tui.requestRender()`.
 - **Pure logic gets extracted and tested** (`interrupt.ts`, `model-cycle.ts`,
   `settings-store.ts`, `theme-settings.ts`, `*_test.ts` beside them).
+- **Type-safe context**: `UIState` and `UIContext` interfaces replace `ctx: any`
+  for compile-time safety across all extracted modules.
 
 ## Testing
 
 ```bash
 npm run check    # format + lint + types (must be warning-free)
-npm test         # vitest — 173 tests, 48 files
+npm test         # vitest — 181 tests, 49 files
 npm run build    # vite-plus bundle → dist/
 node dist/cli.mjs --version
 ```
@@ -139,6 +150,8 @@ covered by `test/runtime.test.ts` (real profile, temp home).
 5. Clean up timers (`picker.dispose()`, theme file watchers) on close.
 6. The runtime is a throwing proxy until the deferred plugins attach — use the
    `safeRead`/`safe*` helpers during first paint.
+7. Extracted modules must wrap standalone functions when assigning to `ctx` so
+   `ctx` is passed correctly (e.g., `handleSlashCommand: (text) => handleSlashCommandFlow(ctx, text)`).
 
 ## Performance Targets
 
@@ -159,4 +172,4 @@ node dist/cli.mjs --list    # providers/models without a session
 
 ## Status
 
-Core complete. Many UX gaps fixed (see AUDIT.md §4). Remaining: bash execution for tools, model test connection, history search, footer cost breakdown, session multi-delete, theme creator UI, ui.ts decomposition.
+Core complete. ui.ts refactored from 2802 lines to 922 lines across 8 extracted modules with full type safety. All 181 tests pass, build clean. Remaining: bash execution for tools, model test connection, history search, footer cost breakdown, session multi-delete, theme creator UI.
