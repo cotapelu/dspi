@@ -106,6 +106,9 @@ import {
   chooseResumeDirectory as chooseResumeDirectoryFlow,
 } from "./ui-panels.ts";
 import {
+  requestExit as requestExitFlow,
+  stop as stopFlow,
+  cancelTurn as cancelTurnFlow,
   runBash as runBashFlow,
   startNewConversation as startNewConversationFlow,
   runAfterFirstPaint as runAfterFirstPaintFlow,
@@ -301,6 +304,8 @@ export async function runUI(
   }
   const ctx: any = { ...st };
   const { promise: done, resolve: finish } = Promise.withResolvers<void>();
+  // Exposed on ctx so the extracted shutdown path can resolve the promise.
+  Object.assign(ctx, { donePromise: done, finish });
 
   const history = new Container();
   history.addChild(header);
@@ -683,59 +688,16 @@ export async function runUI(
    * preference; explicit `/quit` and force-exits call `stop()` directly.
    */
   async function requestExit() {
-    if (st.uiSettings.confirmExit) {
-      const answer = await ask("Exit lazydsh? (y/n)");
-      if (answer === null || !/^y/i.test(answer.trim())) {
-        update();
-        return;
-      }
-    }
-    await stop();
+    await requestExitFlow(ctx);
   }
 
   async function stop() {
-    if (st.closing) return;
-    st.closing = true;
-    st.decision?.(null);
-    st.selecting = false;
-    update();
-    try {
-      await runtime.close();
-    } catch (error) {
-      add("Error", error instanceof Error ? error.message : String(error));
-      process.exitCode = 1;
-    } finally {
-      finish();
-    }
+    await stopFlow(ctx);
   }
 
   /** Stop the live turn but keep the chat open (Esc / Ctrl+C). */
   function cancelTurn() {
-    if (st.stopping) return;
-    const queued = queue.length;
-    st.stopping = true;
-    // The retry indicator renders its own countdown text, so "Stopping" needs
-    // the working row; using retry here showed a bogus "Retrying (1/3)".
-    statusContainer.show("working", { message: "Stopping" });
-    programStatus.working("Stopping");
-    update();
-    void runtime
-      .cancel()
-      .then(() => {
-        // A queued prompt starts as soon as the turn stops, so a notice saying
-        // the turn was cancelled would only be noise there.
-        if (queued === 0) add("Interrupted");
-      })
-      .catch((error) => add("Error", error instanceof Error ? error.message : String(error)))
-      .finally(() => {
-        st.stopping = false;
-        statusContainer.show(st.running ? "working" : "idle", {
-          message: st.running ? "Working" : "Ready",
-        });
-        programStatus.idle();
-        drainQueue();
-        update();
-      });
+    cancelTurnFlow(ctx);
   }
 
   editor.onSubmit = async (text: string) => {
@@ -1005,7 +967,6 @@ export async function runUI(
     markdownTheme,
   });
   Object.assign(ctx, { authHost, modelPickerHost, keybindings, callbacks });
-  Object.assign(ctx, { donePromise: undefined, finish: undefined });
 
   // Use extracted keybindings module
   setupKeybindings(ctx);
