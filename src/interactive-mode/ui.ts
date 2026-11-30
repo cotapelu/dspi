@@ -14,8 +14,12 @@ import { Autocomplete } from "./autocomplete.ts";
 import { commandMenu } from "./commands.ts";
 import type { RuntimeOptions } from "../interfaces.ts";
 import type { AdmittedPromptContentPart } from "@deepseek-ai/dsh-attachment";
-import { ToolLog } from "./tools.ts";
+import { ToolLog, ToolRow } from "./tools.ts";
 import { AssistantMessageComponent } from "./components/assistant-message.ts";
+import { CompactionSummaryMessageComponent } from "./components/compaction-summary-message.ts";
+import { BranchSummaryMessageComponent } from "./components/branch-summary-message.ts";
+import { editInExternalEditor, editorCommand } from "./external-editor.ts";
+import { BashExecutionComponent } from "./bash-execution.ts";
 import { createMermaidMarkdownTransformer } from "./components/mermaid.ts";
 import { UserMessageComponent } from "./components/user-message.ts";
 import { extensionWidgets, createExtensionWidgetContainer } from "./extensions.ts";
@@ -83,7 +87,8 @@ export { canRunDuringTurn, shouldQueueDuringTurn, answerNeedsNotice } from "./ui
 import { safeRead, safeSessionId, safeLeafId } from "./ui-helpers.ts";
 import { setupKeybindings } from "./ui-keybindings.ts";
 import { createCallbacks } from "./ui-callbacks.ts";
-import { handleSubmit } from "./ui-streaming.ts";
+import { handleSubmit, executeTurn } from "./ui-streaming.ts";
+import { handleSlashCommand } from "./ui-commands.ts";
 import {
   openThemePicker as openThemePickerPanel,
   openScopedModelsPicker as openScopedModelsPickerPanel,
@@ -289,6 +294,7 @@ export async function runUI(
     bashContext: "",
     uiSettings,
     themeSetting,
+    lastAssistant: undefined as string | undefined,
   };
 
   /** Options for {@link connect} — keeps the signature to a single route argument. */
@@ -854,6 +860,26 @@ export async function runUI(
     markdownTheme,
   });
   Object.assign(ctx, { authHost, modelPickerHost, keybindings, callbacks });
+  // Everything the extracted modules reach for that is not plain state: the
+  // module functions they call back into, the class references they use for
+  // `instanceof`, and the theme/editor helpers wired here in the orchestrator.
+  Object.assign(ctx, {
+    handleSlashCommand,
+    executeTurn,
+    select,
+    footerSession,
+    themeController,
+    mermaidMode,
+    AssistantMessageComponent,
+    ToolRow,
+    BashExecutionComponent,
+    CompactionSummaryMessageComponent,
+    BranchSummaryMessageComponent,
+    markdownTheme,
+    mermaidTransformer,
+    editorCommand,
+    editInExternalEditor,
+  });
 
   // Use extracted keybindings module
   setupKeybindings(ctx);
