@@ -1,7 +1,7 @@
 import { continuationCommand } from "./history.ts";
 import { homedir } from "node:os";
 import { sep } from "node:path";
-import { loadModel, preferencesPath, saveModel } from "../runtime/preferences.ts";
+import { preferencesPath, saveModel } from "../runtime/preferences.ts";
 import { selectionTheme } from "./picker.ts";
 import {
   pickModel as pickModelFlow,
@@ -106,6 +106,9 @@ import {
   chooseResumeDirectory as chooseResumeDirectoryFlow,
 } from "./ui-panels.ts";
 import {
+  suspendToBackground as suspendToBackgroundFlow,
+  cycleModel as cycleModelFlow,
+  dequeueToEditor as dequeueToEditorFlow,
   requestExit as requestExitFlow,
   stop as stopFlow,
   cancelTurn as cancelTurnFlow,
@@ -805,62 +808,12 @@ export async function runUI(
     );
   }
 
-  /**
-   * Suspend to the shell: leave the alt screen, hand the terminal back with
-   * SIGTSTP, and take it again on SIGCONT. Mid-turn suspension would restart
-   * the TUI under a live stream, so it waits for an idle editor.
-   */
   function suspendToBackground() {
-    if (st.busy || st.running) {
-      add("Suspend", "Wait for the current turn to finish before suspending.");
-      return;
-    }
-    const resumed = () => {
-      process.off("SIGCONT", resumed);
-      themeController.applyFromSettings();
-      tui.start();
-      update();
-    };
-    process.on("SIGCONT", resumed);
-    tui.stop({ preserveScreen: false });
-    process.kill(process.pid, "SIGTSTP");
+    suspendToBackgroundFlow(ctx);
   }
 
-  /**
-   * Cycle the route among providers the user can actually authenticate
-   * against, preferring the saved model for the next provider when there is
-   * one. Mid-turn switches would race the running request, so they are
-   * refused with a notice.
-   */
   async function cycleModel(direction: 1 | -1) {
-    if (st.busy) {
-      add("Model", "Wait for the current operation to finish before switching models.");
-      return;
-    }
-    const [{ providers, models }, { nextProvider }] = await Promise.all([
-      import("../runtime/catalog.ts"),
-      import("./model-cycle.ts"),
-    ]);
-    const authenticated = runtime.authProviders().map((provider) => provider.value);
-    const order = authenticated.filter((provider) => providers.includes(provider));
-    const selection = runtime.selection();
-    const current = selection?.provider ?? st.route.provider;
-    const next = nextProvider(order, current, direction);
-    if (next === undefined) {
-      add("Model", "No logged-in providers to cycle. Run /login first.");
-      return;
-    }
-    const saved = await loadModel(preferencesPath(options.dshHome));
-    const model = saved?.provider === next ? saved.model : (models(next)[0]?.id ?? undefined);
-    if (model === undefined) {
-      add("Model", `${next} has no models in the catalog.`);
-      return;
-    }
-    add("Model", `${current} → ${next}/${model}`);
-    await switchModel(
-      { provider: next, model },
-      { sessionId: runtime.session?.id, notifyModel: false },
-    );
+    await cycleModelFlow(ctx, direction);
   }
 
   /** Session management picker (archive/restore/pin/unpin), shared by the slash commands and Ctrl+Backspace. */
@@ -870,15 +823,7 @@ export async function runUI(
 
   /** Alt+Up: pull the oldest queued message back into the editor. */
   function dequeueToEditor() {
-    if (!queue.length) {
-      add("Queue", "No queued messages.");
-      return;
-    }
-    const restored = queue.shift()!;
-    queueView.removeChild(restored.view);
-    const draft = editor.getText();
-    editor.setText(draft ? `${draft}\n${restored.text}` : restored.text);
-    update();
+    dequeueToEditorFlow(ctx);
   }
 
   // Context object for extracted modules. The shared state object `st` is
