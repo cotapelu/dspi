@@ -19,7 +19,6 @@ import type { RuntimeOptions, QuestionResult } from "../interfaces.ts";
 import type { AdmittedPromptContentPart } from "@deepseek-ai/dsh-attachment";
 import { ToolLog, ToolRow } from "./tools.ts";
 import type { ApprovalChoice } from "./approval.ts";
-import { SessionSelector } from "./session-selector.ts";
 import { LoginDialog } from "./components/login-dialog.ts";
 import { AssistantMessageComponent } from "./components/assistant-message.ts";
 import { createMermaidMarkdownTransformer } from "./components/mermaid.ts";
@@ -70,12 +69,11 @@ import { ThemeController, readThemeSetting, writeThemeSetting } from "./theme.ts
 import {
   DEFAULT_UI_SETTINGS,
   readUiSettings,
-  writeUiSettings,
   type MermaidMode,
   type UiSettings,
 } from "./settings-store.ts";
 import { safeText, dim } from "./theme.ts";
-import { theme as themeProxy, SYSTEM_THEME, currentThemeName_ } from "./theme.ts";
+import { theme as themeProxy, SYSTEM_THEME } from "./theme.ts";
 import { getMarkdownTheme } from "./theme/theme.ts";
 
 export const markdownTheme = getMarkdownTheme();
@@ -94,10 +92,24 @@ const mermaidTransformer = createMermaidMarkdownTransformer({
 });
 
 export { canRunDuringTurn, shouldQueueDuringTurn, answerNeedsNotice } from "./ui-helpers.ts";
-import { safeRead, safeSessionId, safeLeafId, toSessionRecords } from "./ui-helpers.ts";
+import { safeRead, safeSessionId, safeLeafId } from "./ui-helpers.ts";
 import { setupKeybindings } from "./ui-keybindings.ts";
 import { handleSlashCommand } from "./ui-commands.ts";
 import { executeTurn } from "./ui-streaming.ts";
+import {
+  openThemePicker as openThemePickerPanel,
+  openScopedModelsPicker as openScopedModelsPickerPanel,
+  openConfigSelector as openConfigSelectorPanel,
+  openTreeSelector as openTreeSelectorPanel,
+  openTrustSelector as openTrustSelectorPanel,
+  openImportSession as openImportSessionPanel,
+  reloadResources as reloadResourcesPanel,
+  openSettingsSubmenu as openSettingsSubmenuPanel,
+  openShowImagesSelector as openShowImagesSelectorPanel,
+  openSessionPicker as openSessionPickerPanel,
+  openSessionActionPicker as openSessionActionPickerPanel,
+} from "./ui-panels.ts";
+import { startNewConversation as startNewConversationFlow } from "./ui-lifecycle.ts";
 
 export async function runUI(
   options: RuntimeOptions & { cwd: string },
@@ -942,41 +954,7 @@ export async function runUI(
   }
 
   function openThemePicker() {
-    void import("./components/theme-selector.ts").then(({ ThemeSelectorComponent }) => {
-      const setting = themeController.getThemeSetting();
-      // The setting is a "<light>/<dark>" pair exactly when auto-sync is on.
-      const activePair =
-        setting !== undefined && setting.indexOf("/") !== -1 ? setting.split("/") : undefined;
-      const [light = "light", dark = "dark"] = activePair ?? [];
-      const picker = new ThemeSelectorComponent(
-        currentThemeName_(),
-        (selection) => {
-          dismissPanel();
-          if (selection.includes("/")) {
-            // Auto: persist the pair; the controller re-applies on every
-            // terminal light/dark change from here on.
-            persistThemeSetting(selection);
-            add("Theme", `auto: ${selection.split("/").join(" / ")} (follows terminal)`);
-            return;
-          }
-          const applied = themeController.setThemeSetting(selection);
-          if (!applied.success) {
-            add("Theme", `Cannot apply ${selection}: ${applied.error ?? "unknown error"}`);
-            return;
-          }
-          persistThemeSetting(selection);
-          add("Theme", selection);
-        },
-        () => {
-          dismissPanel();
-          // A preview must not outlive a cancelled pick.
-          themeController.applyFromSettings();
-        },
-        (selection) => themeController.preview(selection),
-        { light, dark, active: activePair !== undefined },
-      );
-      showPanel(picker);
-    });
+    openThemePickerPanel(ctx);
   }
 
   function select(
@@ -1044,243 +1022,41 @@ export async function runUI(
   }
 
   async function openScopedModelsPicker() {
-    const { ScopedModelsSelectorComponent } =
-      await import("./components/scoped-models-selector.ts");
-    const { catalogModels } = await import("./model-catalog-runtime.ts");
-    const authenticated = new Set(runtime.authProviders().map((provider) => provider.value));
-    const models = catalogModels([...authenticated]);
-    const picker = new ScopedModelsSelectorComponent(
-      { allModels: models, enabledModelIds: null },
-      {
-        onChange: () => {},
-        onPersist: (enabledIds) =>
-          add(
-            "Scoped Models",
-            enabledIds === null
-              ? "All models enabled"
-              : `Enabled: ${enabledIds?.length ?? 0} models`,
-          ),
-        onCancel: dismissPanel,
-      },
-    );
-    showPanel(picker);
+    await openScopedModelsPickerPanel(ctx);
   }
 
   async function openConfigSelector() {
-    add("Config", "Config selector not yet wired - requires DSH settings integration");
+    await openConfigSelectorPanel(ctx);
   }
 
   async function openTreeSelector() {
-    if (!runtime.session) {
-      add("Error", "No active session. Run /st.resume or start a new conversation.");
-      return;
-    }
-    add("Tree", "Tree selector not yet wired - requires session tree data");
+    await openTreeSelectorPanel(ctx);
   }
 
   async function openTrustSelector() {
-    const { TrustSelectorComponent } = await import("./components/trust-selector.ts");
-    const cwd = options.cwd;
-
-    // Get current trust state from DSH settings (workspace registry)
-    // For now, we'll use a simple in-memory store or read from settings
-    let savedDecision: { decision: boolean; path: string } | null = null;
-    let projectTrusted = false;
-
-    // Try to read from DSH workspace settings
-    try {
-      const workspaceRegistry = runtime.ctx.get("workspaceRegistry") as
-        | { get: (cwd: string) => { trusted?: boolean } | undefined }
-        | undefined;
-      const workspace = workspaceRegistry?.get(cwd);
-      if (workspace?.trusted !== undefined) {
-        projectTrusted = workspace.trusted;
-        savedDecision = { decision: workspace.trusted, path: cwd };
-      }
-    } catch {}
-
-    const trustOptions = [
-      {
-        label: "Trust this project (allow local resources)",
-        trusted: true,
-        updates: true,
-        savedPath: cwd,
-      },
-      {
-        label: "Do not trust this project",
-        trusted: false,
-        updates: true,
-        savedPath: cwd,
-      },
-    ];
-
-    const picker = new TrustSelectorComponent({
-      cwd,
-      trustOptions,
-      savedDecision,
-      projectTrusted,
-      onSelect: (result) => {
-        dismissPanel();
-        // Save trust st.decision to DSH workspace registry
-        try {
-          const workspaceRegistry = runtime.ctx.get("workspaceRegistry") as
-            | { set: (cwd: string, val: { trusted: boolean }) => void }
-            | undefined;
-          workspaceRegistry?.set(cwd, { trusted: result.trusted });
-          add(
-            "Trust",
-            `Project ${result.trusted ? "trusted" : "untrusted"} (${result.updates ? "persisted" : "session-only"})`,
-          );
-        } catch (error) {
-          add("Error", error instanceof Error ? error.message : String(error));
-        }
-      },
-      onCancel: dismissPanel,
-    });
-    showPanel(picker);
+    await openTrustSelectorPanel(ctx);
   }
 
   async function openImportSession() {
-    add("Import", "Session import not yet wired - requires JSONL file picker");
+    await openImportSessionPanel(ctx);
   }
 
   async function reloadResources() {
-    add("Reload", "Resource reload not yet wired - requires DSH extension system");
+    await reloadResourcesPanel(ctx);
   }
 
   async function openSettingsSubmenu() {
-    const { SteppedSubmenu } = await import("./components/settings-submenu.ts");
-    const steps = [
-      {
-        key: "editor",
-        title: "Editor Settings",
-        description: "Configure editor behavior",
-        options: () => [
-          {
-            value: "editorPadding",
-            label: "Editor padding",
-            description: "Padding around editor text",
-          },
-          {
-            value: "outputPadding",
-            label: "Output padding",
-            description: "Padding around output blocks",
-          },
-          {
-            value: "autocompleteMaxVisible",
-            label: "Autocomplete max visible",
-            description: "Maximum items in autocomplete list",
-          },
-        ],
-      },
-      {
-        key: "session",
-        title: "Session Settings",
-        description: "Configure session behavior",
-        options: () => [
-          {
-            value: "doubleEscapeAction",
-            label: "Double Escape action",
-            description: "Action on double Escape press",
-          },
-          {
-            value: "treeFilterMode",
-            label: "Tree filter mode",
-            description: "Default filter mode for session tree",
-          },
-        ],
-      },
-      {
-        key: "display",
-        title: "Display Settings",
-        description: "Configure display behavior",
-        options: () => [
-          {
-            value: "cacheMissNotices",
-            label: "Cache miss notices",
-            description: "Show notices when cache misses occur",
-          },
-          {
-            value: "collapseChangelog",
-            label: "Collapse changelog",
-            description: "Collapse changelog entries by default",
-          },
-          {
-            value: "quietStartup",
-            label: "Quiet startup",
-            description: "Suppress startup messages",
-          },
-        ],
-      },
-      {
-        key: "advanced",
-        title: "Advanced Settings",
-        description: "Configure advanced options",
-        options: () => [
-          {
-            value: "installTelemetry",
-            label: "Install telemetry",
-            description: "Enable installation telemetry",
-          },
-          {
-            value: "defaultProjectTrust",
-            label: "Default project trust",
-            description: "Default trust level for projects",
-          },
-          {
-            value: "terminalProgress",
-            label: "Terminal progress (OSC 9;4)",
-            description: "Show terminal progress indicator",
-          },
-        ],
-      },
-    ];
-    const submenu = new SteppedSubmenu(
-      steps,
-      (ctx) => {
-        add("Settings Submenu", `Completed: ${JSON.stringify(ctx)}`);
-      },
-      dismissPanel,
-      { initialContext: {} },
-    );
-    showPanel(submenu);
+    await openSettingsSubmenuPanel(ctx);
   }
 
   async function openShowImagesSelector() {
-    const { ShowImagesSelectorComponent } = await import("./components/show-images-selector.ts");
-    const picker = new ShowImagesSelectorComponent(
-      st.uiSettings.showImages ?? true,
-      (show) => {
-        dismissPanel();
-        st.uiSettings.showImages = show;
-        st.toolLog.imageSettings.showImages = show;
-        writeUiSettings(st.uiSettings);
-        add("Settings", `Show images: ${show ? "on" : "off"}`);
-      },
-      dismissPanel,
-    );
-    showPanel(picker);
+    await openShowImagesSelectorPanel(ctx);
   }
 
-  // Codex-compatible chat lifecycle: both st.commands start a new session, but
+  // Codex-compatible chat lifecycle: both commands start a new session, but
   // /new keeps the previous transcript visible while /clear wipes it first.
   async function startNewConversation(clearScreen: boolean) {
-    st.bashContext = "";
-    if (clearScreen) {
-      transcript.clear();
-      scroll.scrollToEnd();
-      tui.resetTextSelection();
-      update();
-    }
-    if (!st.route.model) {
-      void pickModel();
-      return;
-    }
-    await connect({ provider: st.route.provider, model: st.route.model }, { keepTranscript: true });
-    if (st.closing || !runtime.session) return;
-    add("New conversation", runtime.session.id);
-    scroll.scrollToEnd();
-    update();
+    await startNewConversationFlow(ctx, clearScreen);
   }
 
   function announceCredentialSource(provider: string, source: CredentialSource) {
@@ -1562,45 +1338,7 @@ export async function runUI(
 
   /** Open the DSH-native session picker (shared by /st.resume and its keybinding). */
   function openSessionPicker() {
-    const selector = new SessionSelector({
-      currentSessionId: runtime.session?.id,
-      currentDirectory: options.cwd,
-      canMultiDelete: true,
-      onSelect: (id) => {
-        dismissPanel();
-        void runBusy(() => applyResume(id));
-      },
-      onCancel: () => dismissPanel(),
-      onDeleteMultiple: async (ids) => {
-        for (const id of ids) {
-          await runtime.manageSession(id, "archive");
-        }
-        add("Sessions", `Archived ${ids.length} session${ids.length > 1 ? "s" : ""}`);
-        // Refresh session list
-        void runtime.sessions().then((records) => {
-          selector.setSessions(toSessionRecords(records, options.cwd));
-          tui.requestRender();
-        });
-      },
-      requestRender: () => tui.requestRender(),
-    });
-    showPanel(selector);
-    selector.setLoading();
-    void runtime
-      .sessions()
-      .then((records) => {
-        selector.setSessions(toSessionRecords(records, options.cwd));
-        tui.requestRender();
-      })
-      .catch((error) => {
-        selector.setStatus(
-          {
-            type: "error",
-            message: error instanceof Error ? error.message : String(error),
-          },
-          4000,
-        );
-      });
+    openSessionPickerPanel(ctx);
   }
 
   /** Resume the chosen session (kept beside the picker it belongs to). */
@@ -1674,59 +1412,7 @@ export async function runUI(
 
   /** Session management picker (archive/restore/pin/unpin), shared by the slash st.commands and Ctrl+Backspace. */
   function openSessionActionPicker(sessionAction: "archive" | "restore" | "pin" | "unpin"): void {
-    const title = {
-      archive: "Archive conversation",
-      restore: "Restore conversation",
-      pin: "Pin conversation",
-      unpin: "Unpin conversation",
-    }[sessionAction];
-    let records: Awaited<ReturnType<Runtime["sessions"]>> = [];
-    const picker: SearchPicker = select([], title, (id) => {
-      void runBusy(async () => {
-        await runtime.manageSession(id, sessionAction);
-        if (sessionAction === "archive" && runtime.session?.id === id)
-          await connect(st.route as Route);
-        const label = {
-          archive: "Archived",
-          restore: "Restored",
-          pin: "Pinned",
-          unpin: "Unpinned",
-        }[sessionAction];
-        add(label, records.find((record) => record.id === id)?.title ?? id);
-      });
-    });
-    picker.setLoading();
-    void runtime
-      .sessions()
-      .then((next) => {
-        records = next.filter((record) =>
-          sessionAction === "restore"
-            ? record.archived
-            : !record.archived &&
-              (sessionAction === "pin"
-                ? !record.pinned
-                : sessionAction === "unpin"
-                  ? record.pinned
-                  : true),
-        );
-        // `selecting` is true while a picker panel is open, so the items are
-        // filled in only then; a dismissed picker is left untouched.
-        if (!st.selecting) return;
-        picker.setItems(
-          records.map((record) => ({
-            value: record.id,
-            label: record.title,
-            description: [record.id === runtime.session?.id ? "Current" : "", record.directory]
-              .filter(Boolean)
-              .join(" · "),
-          })),
-        );
-        tui.requestRender();
-      })
-      .catch((error) => {
-        if (st.selecting) dismissPanel();
-        add("Error", error instanceof Error ? error.message : String(error));
-      });
+    openSessionActionPickerPanel(ctx, sessionAction);
   }
 
   /** Alt+Up: pull the oldest queued message back into the editor. */

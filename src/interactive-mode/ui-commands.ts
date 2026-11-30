@@ -247,17 +247,15 @@ export async function handleSlashCommand(
     });
     (settings as any).onActivate = (key: string) => {
       if (key === "theme") {
-        const { openThemePicker } = require("./ui-panels.ts");
-        openThemePicker(ctx);
+        ctx.openThemePicker();
         return true;
       }
       if (key === "submenu") {
-        void require("./ui-panels.ts").openSettingsSubmenu(ctx);
+        void ctx.openSettingsSubmenu();
         return true;
       }
       if (key === "showImages") {
-        const { openShowImagesSelector } = require("./ui-panels.ts");
-        openShowImagesSelector(ctx);
+        ctx.openShowImagesSelector();
         return true;
       }
       return false;
@@ -265,17 +263,15 @@ export async function handleSlashCommand(
     (settings as any).onCancel = ctx.dismissPanel;
     (settings as any).onActivate = (key: string) => {
       if (key === "theme") {
-        const { openThemePicker } = require("./ui-panels.ts");
-        openThemePicker(ctx);
+        ctx.openThemePicker();
         return true;
       }
       if (key === "submenu") {
-        void require("./ui-panels.ts").openSettingsSubmenu(ctx);
+        void ctx.openSettingsSubmenu();
         return true;
       }
       if (key === "showImages") {
-        const { openShowImagesSelector } = require("./ui-panels.ts");
-        openShowImagesSelector(ctx);
+        ctx.openShowImagesSelector();
         return true;
       }
     };
@@ -283,35 +279,35 @@ export async function handleSlashCommand(
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === "/scoped-models") {
-    (await import("./ui-panels.ts")).openScopedModelsPicker(ctx);
+    void ctx.openScopedModelsPicker();
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === "/config") {
-    (await import("./ui-panels.ts")).openConfigSelector(ctx);
+    void ctx.openConfigSelector();
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === "/tree") {
-    (await import("./ui-panels.ts")).openTreeSelector(ctx);
+    void ctx.openTreeSelector();
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === "/trust") {
-    (await import("./ui-panels.ts")).openTrustSelector(ctx);
+    void ctx.openTrustSelector();
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === "/import") {
-    (await import("./ui-panels.ts")).openImportSession(ctx);
+    void ctx.openImportSession();
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === "/reload") {
-    (await import("./ui-panels.ts")).reloadResources(ctx);
+    void ctx.reloadResources();
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === "/model") {
-    (await import("./ui-panels.ts")).pickModel(ctx);
+    void ctx.pickModel();
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === "/new") {
-    void (await import("./ui-lifecycle.ts")).startNewConversation(ctx, false);
+    void ctx.startNewConversation(false);
     return { handled: true, shouldReturn: true };
   }
   const authCommand = /^\/(login|logout)(?:\s+(.*))?$/.exec(trimmed);
@@ -333,8 +329,8 @@ export async function handleSlashCommand(
         return { handled: true, shouldReturn: true };
       }
     }
-    if (action === "login") (await import("./ui-panels.ts")).signIn(ctx, provider);
-    else (await import("./ui-panels.ts")).signOut(ctx, provider);
+    if (action === "login") void ctx.signIn(provider);
+    else void ctx.signOut(provider);
     return { handled: true, shouldReturn: true };
   }
   if (!ctx.runtime.session) {
@@ -383,8 +379,7 @@ export async function handleSlashCommand(
     | "unpin"
     | undefined;
   if (sessionAction) {
-    const { openSessionActionPicker } = await import("./ui-panels.ts");
-    openSessionActionPicker(ctx, sessionAction);
+    ctx.openSessionActionPicker(sessionAction);
     return { handled: true, shouldReturn: true };
   }
   const jobCommand = /^\/(ps|stop)(?:\s+(\S+))?$/.exec(trimmed);
@@ -459,8 +454,7 @@ export async function handleSlashCommand(
     void ctx.runBusy(async () => {
       if (argument) await apply(argument);
       else if (name === "resume") {
-        const { openSessionPicker } = await import("./ui-panels.ts");
-        openSessionPicker(ctx);
+        ctx.openSessionPicker();
       } else {
         // SearchPicker imported below
         const picker = new (await import("./picker.ts")).SearchPicker(

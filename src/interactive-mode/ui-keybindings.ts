@@ -46,8 +46,7 @@ export function setupKeybindings(ctx: any): void {
       return { consume: true };
     }
     if (kb.matches(data, "app.session.resume")) {
-      const { openSessionPicker } = require("./ui-panels.ts");
-      openSessionPicker(ctx);
+      ctx.openSessionPicker();
       return { consume: true };
     }
     if (kb.matches(data, "app.session.new")) {
@@ -59,8 +58,7 @@ export function setupKeybindings(ctx: any): void {
       return { consume: true };
     }
     if (kb.matches(data, "app.session.deleteNoninvasive") && ctx.editor.getText().length === 0) {
-      const { openSessionActionPicker } = require("./ui-panels.ts");
-      openSessionActionPicker(ctx, "archive");
+      ctx.openSessionActionPicker("archive");
       return { consume: true };
     }
     if (kb.matches(data, "app.exit") && ctx.editor.getText().length === 0) {
