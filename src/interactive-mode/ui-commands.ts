@@ -5,6 +5,7 @@ import { reportBug } from "./bug-report.ts";
 import { generateShareLink } from "./session-share.ts";
 
 import { parseBashMode } from "./bash-mode.ts";
+import { StatusPanel } from "./presentation.ts";
 
 /**
  * Slash command handlers - extracted from editor.onSubmit in ui.ts.
@@ -496,7 +497,6 @@ export async function handleSlashCommand(
       ctx.stats = next;
       if (panel) panel.updateStats(next);
       else {
-        const { StatusPanel } = require("./presentation.ts");
         panel = new StatusPanel(next);
         ctx.transcript.addChild(panel);
       }

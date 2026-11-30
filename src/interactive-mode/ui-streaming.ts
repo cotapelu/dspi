@@ -1,3 +1,5 @@
+import { eventText } from "../runtime-events.ts";
+
 /**
  * The editor's submit handler: routes a prompt to bash mode, a slash command,
  * or a plain model turn.
@@ -271,14 +273,12 @@ export async function executeTurn(
               );
               ctx.tui.requestRender();
             } else if (eventType === "tool/call") {
-              const { eventText } = require("../runtime-events.ts");
               const output = eventText(notification);
               if (output && output.kind === "tool") {
                 const row = ctx.toolLog.record(output, ctx.tui);
                 if (row) ctx.transcript.addChild(row);
               }
             } else if (eventType === "tool/result") {
-              const { eventText } = require("../runtime-events.ts");
               const output = eventText(notification);
               if (output && (output.kind === "result" || output.kind === "error")) {
                 const row = ctx.toolLog.record(output, ctx.tui);
