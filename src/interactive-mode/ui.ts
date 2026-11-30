@@ -83,8 +83,7 @@ export { canRunDuringTurn, shouldQueueDuringTurn, answerNeedsNotice } from "./ui
 import { safeRead, safeSessionId, safeLeafId } from "./ui-helpers.ts";
 import { setupKeybindings } from "./ui-keybindings.ts";
 import { createCallbacks } from "./ui-callbacks.ts";
-import { handleSlashCommand } from "./ui-commands.ts";
-import { executeTurn } from "./ui-streaming.ts";
+import { handleSubmit } from "./ui-streaming.ts";
 import {
   openThemePicker as openThemePickerPanel,
   openScopedModelsPicker as openScopedModelsPickerPanel,
@@ -704,64 +703,7 @@ export async function runUI(
   }
 
   editor.onSubmit = async (text: string) => {
-    const fromQueue = st.submittingQueued;
-    if (st.closing) return;
-    if (st.decision) {
-      st.decision(text);
-      return;
-    }
-    if (!text.trim()) return;
-    // A failed boot keeps the editor live so the user can retry: the deferred
-    // plugin activation is re-run and, once it succeeds, the prompt is sent.
-    if (
-      st.startupFailed &&
-      !/^\/(?:quit|model|login|logout|settings|status|session|bug)$/.test(text.trim())
-    ) {
-      void runBusy(async () => {
-        await runAfterFirstPaint();
-        if (!st.startupFailed && runtime.session === undefined) await openInitialSession();
-      });
-      if (!st.startupFailed) editor.onSubmit?.(text);
-      return;
-    }
-    if (!fromQueue && (st.busy || st.starting)) return;
-    // Slash commands (and bash mode) are handled by the extracted module.
-    const command = await handleSlashCommand(ctx, text);
-    if (command.handled) return;
-    // A plain prompt: attach context, credential check, then stream the turn.
-    const draft = fromQueue ? undefined : editor.getText();
-    if (runtime.session) {
-      if (st.checkingAuth) return;
-      const provider = runtime.selection()?.provider ?? st.route.provider;
-      st.checkingAuth = true;
-      let source: CredentialSource = { kind: "unknown", label: "Provider-managed credentials" };
-      try {
-        source = await runtime.credentialSource(provider);
-      } catch (error) {
-        if (!st.closing) add("Error", error instanceof Error ? error.message : String(error));
-      } finally {
-        st.checkingAuth = false;
-      }
-      if (st.closing) return;
-      if (source.kind === "none") {
-        if (!fromQueue && editor.getText() === draft) {
-          editor.addToHistory(text);
-          editor.setText("");
-          st.blockedPrompt = text;
-        } else if (!fromQueue) st.blockedPrompt = undefined;
-        add("Error", `Not logged in to ${provider}. Run /login ${provider}.`);
-        update();
-        return;
-      }
-      announceCredentialSource(provider, source);
-      st.blockedPrompt = undefined;
-    }
-    if (!fromQueue) {
-      editor.addToHistory(text);
-      if (editor.getText() === draft) editor.setText("");
-    }
-    add("You", text);
-    await executeTurn(ctx, text, fromQueue, draft);
+    await handleSubmit(ctx, text);
   };
 
   const keybindings = getAppKeybindings();
