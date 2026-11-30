@@ -67,7 +67,7 @@ import {
   type UiSettings,
 } from "./settings-store.ts";
 import { safeText, dim } from "./theme.ts";
-import { theme as themeProxy, SYSTEM_THEME } from "./theme.ts";
+import { theme as themeProxy } from "./theme.ts";
 import { getMarkdownTheme } from "./theme/theme.ts";
 
 export const markdownTheme = getMarkdownTheme();
@@ -107,6 +107,8 @@ import {
 import {
   runBash as runBashFlow,
   startNewConversation as startNewConversationFlow,
+  runAfterFirstPaint as runAfterFirstPaintFlow,
+  openInitialSession as openInitialSessionFlow,
 } from "./ui-lifecycle.ts";
 import { connect as connectFlow, switchModel as switchModelFlow } from "./ui-connect.ts";
 
@@ -1219,85 +1221,12 @@ export async function runUI(
    * per row) or a flaky package refresh then recovers without a restart.
    */
   async function runAfterFirstPaint(): Promise<void> {
-    if (hooks.afterFirstPaint === undefined) return;
-    st.starting = true;
-    statusContainer.show("working", { message: "Loading plugins…" });
-    update();
-    const onBootProgress = (loaded: number, total: number, id: string) => {
-      statusContainer.show("working", {
-        message: `Loading plugins ${loaded}/${total}: ${id}`,
-      });
-      tui.requestRender();
-    };
-    process.on("lazydsh:boot-progress", onBootProgress);
-    tui.renderNow();
-    try {
-      await hooks.afterFirstPaint();
-      st.startupFailed = false;
-    } catch (error) {
-      st.startupFailed = true;
-      add("Error", error instanceof Error ? error.message : String(error));
-      add("Boot", "Press Enter to retry, or /quit to exit.");
-    } finally {
-      process.off("lazydsh:boot-progress", onBootProgress);
-      st.starting = false;
-      statusContainer.show("idle", {
-        message: st.startupFailed ? "Startup failed · Enter to retry" : "Ready",
-      });
-      update();
-    }
+    await runAfterFirstPaintFlow(ctx, hooks);
   }
 
   /** Open the first session after a successful (or recovered) boot. */
   async function openInitialSession(): Promise<void> {
-    if (st.startupFailed) return;
-
-    // Check if first-time setup is needed (e.g., no theme selected yet)
-    const isFirstRun = !st.themeSetting || st.themeSetting === "";
-
-    if (isFirstRun) {
-      const { FirstTimeSetupComponent } = await import("./components/first-time-setup.ts");
-      const { writeThemeSetting } = await import("./theme/theme.ts");
-
-      await new Promise<void>((resolve) => {
-        const setup = new FirstTimeSetupComponent({
-          onThemePreview: (themeName) => {
-            themeController.preview(themeName);
-          },
-          onSubmit: (result) => {
-            dismissPanel();
-            writeThemeSetting(result.theme);
-            themeController.setThemeSetting(result.theme);
-            add("Theme", `Set to ${result.theme}`);
-            if (result.shareAnalytics) {
-              // Analytics opt-in would be stored here
-              add("Analytics", "Anonymous usage data sharing enabled");
-            }
-            resolve();
-          },
-          onCancel: () => {
-            dismissPanel();
-            // Fall back to default theme
-            writeThemeSetting(SYSTEM_THEME);
-            themeController.setThemeSetting(SYSTEM_THEME);
-            resolve();
-          },
-        });
-        showPanel(setup);
-      });
-    }
-
-    if (st.route.model)
-      await connect(
-        { provider: st.route.provider, model: st.route.model },
-        { sessionId: st.resume, startup: true },
-      );
-    else {
-      const { providers } = await import("../runtime/catalog.ts");
-      if (providers.includes(st.route.provider))
-        await pickProviderModel(st.route.provider, st.resume);
-      else await pickModel();
-    }
+    await openInitialSessionFlow(ctx);
   }
 
   options.signal?.addEventListener("abort", signalHandler, { once: true });
