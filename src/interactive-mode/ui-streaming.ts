@@ -41,7 +41,7 @@ export async function handleSubmit(ctx: UIContext, text: string): Promise<void> 
   }
   // Check credentials, then stream the turn.
   const draft = fromQueue ? undefined : ctx.editor.getText();
-  if (ctx.runtime.session) {
+  if (!/^\s*\//.test(text) && ctx.runtime.session) {
     if (ctx.checkingAuth) return;
     const provider = ctx.runtime.selection()?.provider ?? ctx.route.provider;
     ctx.checkingAuth = true;
