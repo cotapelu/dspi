@@ -44,7 +44,7 @@
     "prepublishOnly": "vp check && vp test run",
     "start": "node dist/cli.mjs",
     "demo": "node scripts/demo.ts",
-    "build": "npm run gen-custom-kilo-models && vp pack",
+    "build": "vp pack",
     "check": "vp check",
     "test": "vp test run",
     "prepack": "vp pack",
