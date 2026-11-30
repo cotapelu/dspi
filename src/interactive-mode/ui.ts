@@ -2,7 +2,7 @@ import { continuationCommand } from "./history.ts";
 import { homedir } from "node:os";
 import { sep } from "node:path";
 import { loadModel, preferencesPath, saveModel } from "../runtime/preferences.ts";
-import { SearchPicker, selectionTheme } from "./picker.ts";
+import { selectionTheme } from "./picker.ts";
 import {
   pickModel as pickModelFlow,
   pickProviderModel as pickProviderModelFlow,
@@ -39,11 +39,6 @@ import type { TuiAltScreen } from "@earendil-works/pi-tui";
 import { signIn as signInFlow, signOut as signOutFlow, type AuthHost } from "./auth-flow.ts";
 import type { Runtime } from "../runtime/runtime.ts";
 import type { Route, Callbacks, CredentialSource } from "../interfaces.ts";
-import {
-  resumeDirectoryOptions,
-  resumeDirectoryTarget,
-  sameDirectory,
-} from "./resume-directory.ts";
 
 import type { BashIntent } from "./bash-mode.ts";
 import { captureConsole } from "./tui-console.ts";
@@ -58,7 +53,7 @@ import {
   editorBorder,
 } from "./presentation.ts";
 import { HeaderComponent } from "./components/header.ts";
-import { ThemeController, readThemeSetting, writeThemeSetting } from "./theme.ts";
+import { ThemeController, readThemeSetting } from "./theme.ts";
 import {
   DEFAULT_UI_SETTINGS,
   readUiSettings,
@@ -102,6 +97,13 @@ import {
   openShowImagesSelector as openShowImagesSelectorPanel,
   openSessionPicker as openSessionPickerPanel,
   openSessionActionPicker as openSessionActionPickerPanel,
+  dismissPanel as dismissPanelFlow,
+  delegateToTopPanel as delegateToTopPanelFlow,
+  showPanel as showPanelFlow,
+  panelHeight as panelHeightFlow,
+  select as selectFlow,
+  persistThemeSetting as persistThemeSettingFlow,
+  chooseResumeDirectory as chooseResumeDirectoryFlow,
 } from "./ui-panels.ts";
 import {
   runBash as runBashFlow,
@@ -557,83 +559,25 @@ export async function runUI(
   }
 
   function dismissPanel(clearAll = false) {
-    if (clearAll) {
-      // Close all nested overlays (e.g., provider -> model picker)
-      while (st.overlayHandles.length > 0) {
-        const handle = st.overlayHandles.pop();
-        st.overlayPanels.pop();
-        handle?.hide();
-      }
-    } else if (st.overlayHandles.length > 0) {
-      // Close only the topmost overlay
-      const handle = st.overlayHandles.pop();
-      st.overlayPanels.pop();
-      handle?.hide();
-    }
-    st.selecting = st.overlayHandles.length > 0;
-    if (!st.selecting) {
-      tui.setFocus(editor);
-    }
-    tui.requestRender();
+    dismissPanelFlow(ctx, clearAll);
   }
 
-  /**
-   * Hand a key to the panel that currently owns the screen.
-   *
-   * The TUI dispatches input listeners *before* the focused component and a
-   * listener that returns `consume` stops the dispatch, so hiding the overlay
-   * from here would strip the panel of its own cancel path: it never settles
-   * the promise it owns and the caller awaiting it (approval, question, login,
-   * resume-directory picker) hangs with the editor still disabled. Letting the
-   * panel see the key keeps dismiss and settle symmetric. Returns false when
-   * the top panel takes no keyboard input, so the caller can fall back to the
-   * blunt clear-all hide.
-   */
   function delegateToTopPanel(data: string): boolean {
-    const panel = st.overlayPanels[st.overlayPanels.length - 1];
-    if (panel === undefined || typeof panel.handleInput !== "function") return false;
-    panel.handleInput(data);
-    return true;
+    return delegateToTopPanelFlow(ctx, data);
   }
 
   /** Show a panel (picker, dialog) as an overlay above the editor. */
   function showPanel(panel: Component) {
-    st.selecting = true;
-    programStatus.blocked("question", "Waiting for input");
-    const handle = tui.showOverlay(panel, {
-      anchor: "center",
-      margin: 2,
-      minWidth: 50,
-      maxHeight: tui.terminal.rows - 8,
-    });
-    st.overlayHandles.push(handle);
-    st.overlayPanels.push(panel);
-    tui.setFocus(panel);
-    tui.requestRender();
+    showPanelFlow(ctx, panel);
   }
 
-  /**
-   * Rows a question/approval panel may use above the always-visible status row.
-   * A function (not a number) so a terminal resized while the panel is open
-   * keeps the panel on screen.
-   */
   function panelHeight() {
-    return Math.max(
-      1,
-      tui.terminal.rows - statusContainer.render(Math.max(1, tui.terminal.columns)).length,
-    );
+    return panelHeightFlow(ctx);
   }
 
-  /**
-   * Theme picker: every built-in theme plus user themes, with live preview.
-   * Selecting persists the choice through the controller (which owns the
-   * settings document); cancelling restores the persisted theme.
-   */
   /** Apply + persist the theme setting (name or "<light>/<dark>" pair). */
   function persistThemeSetting(setting: string) {
-    st.themeSetting = setting;
-    themeController.setThemeSetting(setting);
-    writeThemeSetting(setting);
+    persistThemeSettingFlow(ctx, setting);
   }
 
   function openThemePicker() {
@@ -641,45 +585,17 @@ export async function runUI(
   }
 
   function select(
-    items: import("@earendil-works/pi-tui").SelectItem[],
+    items: any[],
     title: string,
     onSelect: (value: string) => void,
     selected?: string,
     searchable = true,
   ) {
-    const picker = new SearchPicker(
-      items,
-      title,
-      Math.max(1, Math.min(6, tui.terminal.rows - 10)),
-      selected,
-      searchable,
-    );
-    picker.onCancel = dismissPanel;
-    picker.onSelect = (value) => {
-      dismissPanel();
-      onSelect(value);
-    };
-    showPanel(picker);
-    return picker;
+    return selectFlow(ctx, items, title, onSelect, selected, searchable);
   }
 
   async function chooseResumeDirectory(sessionId: string) {
-    const sessionDirectory = await runtime.sessionDirectory(sessionId);
-    if (!sessionDirectory || (await sameDirectory(sessionDirectory, options.cwd))) return undefined;
-    const choice = await new Promise<string | null>((resolve) => {
-      const picker: SearchPicker = select(
-        resumeDirectoryOptions(sessionDirectory, options.cwd),
-        "Resume in directory",
-        resolve,
-        "session",
-        false,
-      );
-      picker.onCancel = () => {
-        dismissPanel();
-        resolve(null);
-      };
-    });
-    return choice === null ? null : resumeDirectoryTarget(choice, options.cwd);
+    return chooseResumeDirectoryFlow(ctx, sessionId);
   }
 
   /** Host services for the extracted model-picker flows. */
