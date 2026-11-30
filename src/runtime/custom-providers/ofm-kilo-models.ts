@@ -10,15 +10,6 @@ export interface OfmKiloModelConfig {
 }
 export const OFM_KILO_MODELS = [
   {
-    id: "kilo-auto/free",
-    name: "Auto Free",
-    reasoning: true,
-    canDisable: false,
-    vision: false,
-    contextWindow: 256000,
-    maxTokens: 32768,
-  },
-  {
     id: "baidu/ernie-5.5-flash-preview:free",
     name: "Baidu: ERNIE-5.5-Flash-Preview (free)",
     reasoning: true,
