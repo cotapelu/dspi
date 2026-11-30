@@ -539,20 +539,6 @@ export async function runUI(
     if (selection) await saveModel(preferencesPath(options.dshHome), selection);
   }
 
-  /** Options for {@link connect} — keeps the signature to a single route argument. */
-  interface ConnectOptions {
-    /** Resume an existing session instead of starting a new one. */
-    sessionId?: string;
-    /** Announce the model in the transcript after connecting. */
-    notifyModel?: boolean;
-    /** Connecting during startup — an auth failure defers the retry. */
-    startup?: boolean;
-    /** Directory to switch to when resuming. */
-    directory?: string;
-    /** Keep the current transcript instead of clearing it. */
-    keepTranscript?: boolean;
-  }
-
   async function connect(nextRoute: Route, connection: ConnectOptions = {}) {
     await connectFlow(ctx, nextRoute, connection);
   }
@@ -712,38 +698,6 @@ export async function runUI(
 
   function pickProviderModel(provider: string, sessionId?: string) {
     return pickProviderModelFlow(modelPickerHost, provider, sessionId);
-  }
-
-  async function openScopedModelsPicker() {
-    await openScopedModelsPickerPanel(ctx);
-  }
-
-  async function openConfigSelector() {
-    await openConfigSelectorPanel(ctx);
-  }
-
-  async function openTreeSelector() {
-    await openTreeSelectorPanel(ctx);
-  }
-
-  async function openTrustSelector() {
-    await openTrustSelectorPanel(ctx);
-  }
-
-  async function openImportSession() {
-    await openImportSessionPanel(ctx);
-  }
-
-  async function reloadResources() {
-    await reloadResourcesPanel(ctx);
-  }
-
-  async function openSettingsSubmenu() {
-    await openSettingsSubmenuPanel(ctx);
-  }
-
-  async function openShowImagesSelector() {
-    await openShowImagesSelectorPanel(ctx);
   }
 
   // Codex-compatible chat lifecycle: both commands start a new session, but
@@ -1144,6 +1098,17 @@ export async function runUI(
     editorTheme,
   });
   Object.assign(ctx, { runtime, options, initial });
+  // Panel openers come straight from ui-panels.ts -- no local wrappers.
+  Object.assign(ctx, {
+    openScopedModelsPicker: openScopedModelsPickerPanel,
+    openConfigSelector: openConfigSelectorPanel,
+    openTreeSelector: openTreeSelectorPanel,
+    openTrustSelector: openTrustSelectorPanel,
+    openImportSession: openImportSessionPanel,
+    reloadResources: reloadResourcesPanel,
+    openSettingsSubmenu: openSettingsSubmenuPanel,
+    openShowImagesSelector: openShowImagesSelectorPanel,
+  });
   Object.assign(ctx, {
     update,
     refreshStats,
@@ -1178,14 +1143,6 @@ export async function runUI(
     openThemePicker,
     openSessionPicker,
     openSessionActionPicker,
-    openScopedModelsPicker,
-    openConfigSelector,
-    openTreeSelector,
-    openTrustSelector,
-    openImportSession,
-    reloadResources,
-    openSettingsSubmenu,
-    openShowImagesSelector,
     chooseResumeDirectory,
     applyResume,
     startNewConversation,
