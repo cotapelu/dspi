@@ -18,7 +18,6 @@ import { ToolLog } from "./tools.ts";
 import { AssistantMessageComponent } from "./components/assistant-message.ts";
 import { createMermaidMarkdownTransformer } from "./components/mermaid.ts";
 import { UserMessageComponent } from "./components/user-message.ts";
-import { editInExternalEditor, editorCommand } from "./external-editor.ts";
 import { extensionWidgets, createExtensionWidgetContainer } from "./extensions.ts";
 import { ProgramStatusReporter } from "./program-status.ts";
 import { StatusIndicatorContainer } from "./components/status-container.ts";
@@ -109,6 +108,11 @@ import {
   startNewConversation as startNewConversationFlow,
   runAfterFirstPaint as runAfterFirstPaintFlow,
   openInitialSession as openInitialSessionFlow,
+  openExternalEditor as openExternalEditorFlow,
+  copyLastMessage as copyLastMessageFlow,
+  renderToText as renderToTextFlow,
+  cycleThinking as cycleThinkingFlow,
+  toggleThinkingBlockVisibility as toggleThinkingBlockVisibilityFlow,
 } from "./ui-lifecycle.ts";
 import { connect as connectFlow, switchModel as switchModelFlow } from "./ui-connect.ts";
 
@@ -885,102 +889,26 @@ export async function runUI(
 
   /** Ctrl+G: hand the draft to $EDITOR and read it back. */
   async function openExternalEditor() {
-    const command = editorCommand();
-    if (command === undefined) {
-      add("Error", "No editor configured. Set $EDITOR or $VISUAL.");
-      return;
-    }
-    const draft = editor.getText();
-    tui.stop({ preserveScreen: true });
-    try {
-      const result = await editInExternalEditor({ content: draft, command });
-      if (result.status === "complete") {
-        editor.setText(result.content ?? "");
-        add("Editor", "Saved from " + command + ".");
-      } else {
-        add("Editor", result.message ?? "Editor cancelled.");
-      }
-    } finally {
-      tui.start();
-      themeController.rebindTui(tui);
-      tui.setFocus(editor);
-      update();
-    }
+    await openExternalEditorFlow(ctx);
   }
 
   /** Ctrl+X: copy the last assistant message, or the whole transcript. */
   async function copyLastMessage() {
-    const rows = transcript.children;
-    for (let index = rows.length - 1; index >= 0; index--) {
-      const row = rows[index];
-      if (row === undefined) continue;
-      const text = renderToText(row);
-      if (text !== undefined && text.trim() !== "") {
-        const { copyToClipboard } = await import("./clipboard.ts");
-        if (await copyToClipboard(text)) add("Copied", "Last message copied to clipboard.");
-        else add("Error", "No clipboard mechanism available.");
-        return;
-      }
-    }
-    add("Error", "Nothing to copy yet.");
+    await copyLastMessageFlow(ctx);
   }
 
   function renderToText(component: Component): string | undefined {
-    const rendered = component.render(80);
-    if (rendered.length === 0) return undefined;
-    // Strip ANSI so the clipboard receives plain text.
-    return (
-      rendered
-        // eslint-disable-next-line no-control-regex
-        .map((line) => line.replace(/\x1b\[[0-9;]*m/g, ""))
-        .join("\n")
-        .trim()
-    );
+    return renderToTextFlow(component);
   }
 
-  /** Ctrl+T: cycle the model's reasoning effort. */
+  /** Ctrl+Tab: cycle the model's reasoning effort. */
   async function cycleThinking() {
-    if (!runtime.session) {
-      add("Error", "No model selected. Run /model.");
-      return;
-    }
-    let order: string[] = [];
-    let current = "";
-    try {
-      const info = await runtime.efforts();
-      order = ["default", ...info.options];
-      current = info.current;
-    } catch (error) {
-      add("Error", error instanceof Error ? error.message : String(error));
-      return;
-    }
-    if (order.length === 0) {
-      add("Thinking", "This model has no reasoning effort levels.");
-      return;
-    }
-    const index = order.indexOf(current);
-    const next = order[(index + 1) % order.length] ?? "default";
-    try {
-      await runtime.run("/effort " + next, undefined, [], { commands: false });
-      add(
-        "Thinking",
-        next === "default" ? "Reasoning effort: provider default" : "Reasoning effort: " + next,
-      );
-      await refreshStats();
-    } catch (error) {
-      add("Error", error instanceof Error ? error.message : String(error));
-    }
+    await cycleThinkingFlow(ctx);
   }
 
   /** Ctrl+T: show or hide every reasoning block in the transcript (pi-style). */
   function toggleThinkingBlockVisibility() {
-    st.hideThinkingBlock = !st.hideThinkingBlock;
-    for (const child of transcript.children)
-      if (child instanceof AssistantMessageComponent)
-        child.setHideThinkingBlock(st.hideThinkingBlock);
-    st.liveAssistant?.setHideThinkingBlock(st.hideThinkingBlock);
-    add("Preferences", `Thinking blocks: ${st.hideThinkingBlock ? "hidden" : "visible"}`);
-    update();
+    toggleThinkingBlockVisibilityFlow(ctx);
   }
 
   /** Open the DSH-native session picker (shared by /resume and its keybinding). */

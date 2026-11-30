@@ -156,6 +156,106 @@ export async function openInitialSession(ctx: any): Promise<void> {
   }
 }
 
+/** Ctrl+G: hand the draft to $EDITOR and read it back. */
+export async function openExternalEditor(ctx: any): Promise<void> {
+  const command = await ctx.editorCommand();
+  if (command === undefined) {
+    ctx.add("Error", "No editor configured. Set $EDITOR or $VISUAL.");
+    return;
+  }
+  const draft = ctx.editor.getText();
+  ctx.tui.stop({ preserveScreen: true });
+  try {
+    const result = await ctx.editInExternalEditor({ content: draft, command });
+    if (result.status === "complete") {
+      ctx.editor.setText(result.content ?? "");
+      ctx.add("Editor", "Saved from " + command + ".");
+    } else {
+      ctx.add("Editor", result.message ?? "Editor cancelled.");
+    }
+  } finally {
+    ctx.tui.start();
+    ctx.themeController.rebindTui(ctx.tui);
+    ctx.tui.setFocus(ctx.editor);
+    ctx.update();
+  }
+}
+
+/** Ctrl+X: copy the last assistant message, or the whole transcript. */
+export async function copyLastMessage(ctx: any): Promise<void> {
+  const rows = ctx.transcript.children;
+  for (let index = rows.length - 1; index >= 0; index--) {
+    const row = rows[index];
+    if (row === undefined) continue;
+    const text = renderToText(row);
+    if (text !== undefined && text.trim() !== "") {
+      const { copyToClipboard } = await import("./clipboard.ts");
+      if (await copyToClipboard(text)) ctx.add("Copied", "Last message copied to clipboard.");
+      else ctx.add("Error", "No clipboard mechanism available.");
+      return;
+    }
+  }
+  ctx.add("Error", "Nothing to copy yet.");
+}
+
+/** Render a component to plain text (ANSI stripped) for the clipboard. */
+export function renderToText(component: { render(width: number): string[] }): string | undefined {
+  const rendered = component.render(80);
+  if (rendered.length === 0) return undefined;
+  return (
+    rendered
+      // eslint-disable-next-line no-control-regex
+      .map((line: string) => line.replace(/\x1b\[[0-9;]*m/g, ""))
+      .join("\n")
+      .trim()
+  );
+}
+
+/** Ctrl+Tab: cycle the model's reasoning effort. */
+export async function cycleThinking(ctx: any): Promise<void> {
+  if (!ctx.runtime.session) {
+    ctx.add("Error", "No model selected. Run /model.");
+    return;
+  }
+  let order: string[] = [];
+  let current = "";
+  try {
+    const info = await ctx.runtime.efforts();
+    order = ["default", ...info.options];
+    current = info.current;
+  } catch (error) {
+    ctx.add("Error", error instanceof Error ? error.message : String(error));
+    return;
+  }
+  if (order.length === 0) {
+    ctx.add("Thinking", "This model has no reasoning effort levels.");
+    return;
+  }
+  const index = order.indexOf(current);
+  const next = order[(index + 1) % order.length] ?? "default";
+  try {
+    await ctx.runtime.run("/effort " + next, undefined, [], { commands: false });
+    ctx.add(
+      "Thinking",
+      next === "default" ? "Reasoning effort: provider default" : "Reasoning effort: " + next,
+    );
+    await ctx.refreshStats();
+  } catch (error) {
+    ctx.add("Error", error instanceof Error ? error.message : String(error));
+  }
+}
+
+/** Ctrl+T: show or hide every reasoning block in the transcript (pi-style). */
+export function toggleThinkingBlockVisibility(ctx: any): void {
+  ctx.hideThinkingBlock = !ctx.hideThinkingBlock;
+  for (const child of ctx.transcript.children)
+    if (child instanceof ctx.AssistantMessageComponent)
+      child.setHideThinkingBlock(ctx.hideThinkingBlock);
+  ctx.liveAssistant?.setHideThinkingBlock(ctx.hideThinkingBlock);
+  ctx.add("Preferences", `Thinking blocks: ${ctx.hideThinkingBlock ? "hidden" : "visible"}`);
+  ctx.update();
+}
+
 /**
  * Start a new conversation. `/new` keeps the previous transcript visible;
  * `/clear` wipes it first.
