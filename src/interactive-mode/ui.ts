@@ -45,9 +45,9 @@ import {
   resumeDirectoryTarget,
   sameDirectory,
 } from "./resume-directory.ts";
-import { captureConsole } from "./tui-console.ts";
 
-import { bashContextBlock, type BashIntent } from "./bash-mode.ts";
+import type { BashIntent } from "./bash-mode.ts";
+import { captureConsole } from "./tui-console.ts";
 import { dshCachePath } from "@deepseek-ai/dsh-home-paths";
 
 import {
@@ -104,7 +104,10 @@ import {
   openSessionPicker as openSessionPickerPanel,
   openSessionActionPicker as openSessionActionPickerPanel,
 } from "./ui-panels.ts";
-import { startNewConversation as startNewConversationFlow } from "./ui-lifecycle.ts";
+import {
+  runBash as runBashFlow,
+  startNewConversation as startNewConversationFlow,
+} from "./ui-lifecycle.ts";
 import { connect as connectFlow, switchModel as switchModelFlow } from "./ui-connect.ts";
 
 export async function runUI(
@@ -452,54 +455,7 @@ export async function runUI(
    * the shell executor returns the captured result in one shot.
    */
   async function runBash(intent: BashIntent) {
-    const { BashExecutionComponent } = await import("./bash-execution.ts");
-    const card = new BashExecutionComponent(intent.command, tui, intent.excludeFromContext);
-    transcript.addChild(card);
-    scroll.scrollToEnd();
-    // A turn already owns `busy`; restoring the previous value keeps the
-    // editor's submit gate from being reopened by a bash run mid-turn.
-    const previousBusy = st.busy;
-    st.busy = true;
-    update();
-    try {
-      const result = await runtime.shell(intent.command, {
-        signal: options.signal,
-      });
-      const stdout = result.stdout?.text ?? "";
-      const stderr = result.stderr?.text ?? "";
-      const combined = [stdout, stderr].filter((part) => part !== "").join("\n");
-      if (combined !== "") card.appendOutput(combined);
-      const truncated = result.stdout?.truncated === true || result.stderr?.truncated === true;
-      const spillPath = result.stdout?.spillPath ?? result.stderr?.spillPath;
-      card.setComplete(
-        result.exitCode ?? undefined,
-        result.aborted,
-        truncated
-          ? {
-              truncated: true,
-              ...(spillPath === undefined ? {} : { path: spillPath }),
-            }
-          : undefined,
-        spillPath,
-      );
-      const block = bashContextBlock(intent, {
-        exitCode: result.exitCode,
-        stdout,
-        stderr,
-      });
-      if (block !== "")
-        st.bashContext = st.bashContext === "" ? block : `${st.bashContext}\n\n${block}`;
-      if (intent.excludeFromContext) add("Bash", "Output excluded from context.");
-    } catch (error) {
-      // Report the run as failed rather than as a clean exit: a rejected
-      // execution (no shell executor, aborted start) must not look completed.
-      card.setComplete(1, false, undefined, undefined);
-      add("Bash", error instanceof Error ? error.message : String(error));
-    } finally {
-      st.busy = previousBusy;
-      scroll.scrollToEnd();
-      update();
-    }
+    await runBashFlow(ctx, intent);
   }
 
   /** Bash output waiting to be prepended to the next prompt (`!!` runs are skipped). */
