@@ -1,7 +1,4 @@
-import { QuestionPanel } from "./question.ts";
-import { ApprovalPanel } from "./approval.ts";
 import { historyRows, continuationCommand } from "./history.ts";
-import { openAuthUrl } from "./open-url.ts";
 import { homedir } from "node:os";
 import { sep } from "node:path";
 import { loadModel, preferencesPath, saveModel } from "../runtime/preferences.ts";
@@ -15,11 +12,9 @@ import {
 import type { SessionStats } from "../utils/stats.ts";
 import { Autocomplete } from "./autocomplete.ts";
 import { commandMenu } from "./commands.ts";
-import type { RuntimeOptions, QuestionResult } from "../interfaces.ts";
+import type { RuntimeOptions } from "../interfaces.ts";
 import type { AdmittedPromptContentPart } from "@deepseek-ai/dsh-attachment";
 import { ToolLog, ToolRow } from "./tools.ts";
-import type { ApprovalChoice } from "./approval.ts";
-import { LoginDialog } from "./components/login-dialog.ts";
 import { AssistantMessageComponent } from "./components/assistant-message.ts";
 import { createMermaidMarkdownTransformer } from "./components/mermaid.ts";
 import { UserMessageComponent } from "./components/user-message.ts";
@@ -45,7 +40,7 @@ import type { TuiAltScreen } from "@earendil-works/pi-tui";
 import { isAuthFailure } from "../runtime-events.ts";
 import { signIn as signInFlow, signOut as signOutFlow, type AuthHost } from "./auth-flow.ts";
 import type { Runtime } from "../runtime/runtime.ts";
-import type { Route, Callbacks, CredentialSource, ApprovalOutcome } from "../interfaces.ts";
+import type { Route, Callbacks, CredentialSource } from "../interfaces.ts";
 import {
   resumeDirectoryOptions,
   resumeDirectoryTarget,
@@ -94,6 +89,7 @@ const mermaidTransformer = createMermaidMarkdownTransformer({
 export { canRunDuringTurn, shouldQueueDuringTurn, answerNeedsNotice } from "./ui-helpers.ts";
 import { safeRead, safeSessionId, safeLeafId } from "./ui-helpers.ts";
 import { setupKeybindings } from "./ui-keybindings.ts";
+import { createCallbacks } from "./ui-callbacks.ts";
 import { handleSlashCommand } from "./ui-commands.ts";
 import { executeTurn } from "./ui-streaming.ts";
 import {
@@ -292,6 +288,7 @@ export async function runUI(
     /** Keep the current transcript instead of clearing it. */
     keepTranscript?: boolean;
   }
+  const ctx: any = { ...st };
   const { promise: done, resolve: finish } = Promise.withResolvers<void>();
 
   const history = new Container();
@@ -574,138 +571,10 @@ export async function runUI(
     update();
   }
 
-  const callbacks: Callbacks = {
-    onAuth: async (method, params, signal) => {
-      if (signal?.aborted) return null;
-      if (st.decision) throw new Error("Another question is already awaiting an answer.");
-      const message = typeof params.message === "string" ? params.message : "Login";
-      // OAuth notices carry a URL and an optional device code; the dialog shows
-      // both and opens the browser.
-      if (method === "lazydsh/auth-notice") {
-        void openAuthUrl(params.url);
-        const dialog = new LoginDialog(
-          {
-            kind: "notice",
-            message,
-            ...(typeof params.url === "string" ? { url: params.url } : {}),
-            ...(typeof params.code === "string" ? { code: params.code } : {}),
-          },
-          tui,
-        );
-        signal?.addEventListener("abort", () => dialog.cancel(), {
-          once: true,
-        });
-        showPanel(dialog);
-        try {
-          return await dialog.whenDone();
-        } finally {
-          // The dialog settles its promise but never unmounts itself; the
-          // overlay must come down even when the flow was aborted.
-          dismissPanel();
-        }
-      }
-      if (params.kind === "secret" || params.kind === "select") {
-        const options =
-          params.kind === "select" && Array.isArray(params.options)
-            ? (params.options as {
-                id: string;
-                label: string;
-                description?: string;
-              }[])
-            : undefined;
-        if (params.kind === "select" && (options?.length ?? 0) === 0) return null;
-        const dialog: LoginDialog = new LoginDialog(
-          {
-            kind: params.kind,
-            message,
-            ...(options === undefined ? {} : { options }),
-          },
-          tui,
-        );
-        signal?.addEventListener("abort", () => dialog.cancel(), {
-          once: true,
-        });
-        showPanel(dialog);
-        try {
-          return await dialog.whenDone();
-        } finally {
-          dismissPanel();
-        }
-      }
-      return ask(message, signal);
-    },
-    onApproval: async (params) => {
-      if (st.closing || params.signal?.aborted) return { outcome: "cancelled" };
-      if (st.decision) throw new Error("Another question is already awaiting an answer.");
-      return new Promise<{ outcome: ApprovalOutcome }>((resolve) => {
-        // The pending tool-call row already holds the exact arguments; approval
-        // requests only carry the call ID, so show them while deciding.
-        const callArguments = st.toolLog.find(params.callId)?.callArguments;
-        const panel = new ApprovalPanel(
-          {
-            toolName: params.toolName,
-            reason: params.displayReason?.en ?? params.reason,
-            ...(callArguments === undefined ? {} : { arguments: callArguments }),
-          },
-          panelHeight,
-        );
-        let settled = false;
-        const settle = (outcome: ApprovalChoice) => {
-          if (settled) return;
-          settled = true;
-          params.signal?.removeEventListener("abort", abort);
-          st.decision = undefined;
-          dismissPanel();
-          add(
-            "Permission",
-            outcome === "allowed-once"
-              ? `${params.toolName}: allowed once`
-              : outcome === "allowed-always"
-                ? `${params.toolName}: always allowed this session`
-                : `${params.toolName}: ${outcome}`,
-          );
-          resolve({ outcome });
-        };
-        const abort = () => settle("cancelled");
-        panel.onSelect = settle;
-        panel.onCancel = abort;
-        st.decision = abort;
-        params.signal?.addEventListener("abort", abort, { once: true });
-        showPanel(panel);
-        update();
-      });
-    },
-    onUserQuestion: async (request, { signal }) => {
-      if (st.closing || signal.aborted) return { cancelled: true };
-      if (st.decision) throw new Error("Another question is already awaiting an answer.");
-      return new Promise((resolve) => {
-        const panel = new QuestionPanel(request.questions, panelHeight);
-        let settled = false;
-        const settle = (answer: QuestionResult) => {
-          if (settled) return;
-          settled = true;
-          signal.removeEventListener("abort", abort);
-          st.decision = undefined;
-          dismissPanel();
-          if ("answers" in answer)
-            add(
-              "Answered",
-              answer.answers
-                .map((item) => [...item.selected, ...(item.custom ? [item.custom] : [])].join(", "))
-                .join(" · "),
-            );
-          resolve(answer);
-        };
-        const abort = () => settle({ cancelled: true });
-        panel.onAnswer = settle;
-        panel.onCancel = abort;
-        st.decision = abort;
-        signal.addEventListener("abort", abort, { once: true });
-        showPanel(panel);
-        update();
-      });
-    },
-  };
+  // The DSH-facing callbacks (auth prompts, approvals, user questions) live in
+  // ui-callbacks.ts; they read the shared context the same way the other
+  // extracted modules do.
+  const callbacks: Callbacks = createCallbacks(ctx);
 
   async function persistSelection() {
     const selection = runtime.selection();
@@ -1432,7 +1301,6 @@ export async function runUI(
   // spread in, so the modules can read/write it directly (ctx.route,
   // ctx.stats, ...) while ui.ts keeps using st.* itself -- both point at
   // the same object.
-  const ctx: any = { ...st };
   Object.assign(ctx, {
     tui,
     header,
