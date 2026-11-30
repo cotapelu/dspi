@@ -127,7 +127,7 @@ export async function runUI(
   }) as TuiAltScreen;
   const header = new HeaderComponent();
   const transcript = new Transcript();
-  // Prompts typed during a st.running turn wait below the transcript; drainQueue sends
+  // Prompts typed during a running turn wait below the transcript; drainQueue sends
   // them one at a time as each turn finishes.
   const queueView = new QueueView();
   const queue: { text: string; view: QueuedMessage }[] = [];
@@ -228,7 +228,7 @@ export async function runUI(
   });
 
   /**
-   * Shared mutable state. Extracted modules (ui-st.commands, ui-streaming,
+   * Shared mutable state. Extracted modules (ui-commands, ui-streaming,
    * ui-keybindings) receive this object as `ctx` and read/write `ctx.*`,
    * replacing the closure variables `runUI` used to own.
    */
@@ -275,9 +275,9 @@ export async function runUI(
     themeSetting,
   };
 
-  /** Options for {@link connect} — keeps the signature to a single st.route argument. */
+  /** Options for {@link connect} — keeps the signature to a single route argument. */
   interface ConnectOptions {
-    /** Resume an existing session instead of st.starting a new one. */
+    /** Resume an existing session instead of starting a new one. */
     sessionId?: string;
     /** Announce the model in the transcript after connecting. */
     notifyModel?: boolean;
@@ -529,7 +529,7 @@ export async function runUI(
   /**
    * Prompt the user for one line of text. Prompts are serialized: a question
    * that arrives while another is open waits for it to settle instead of
-   * failing, so racing st.commands cannot reject their callers.
+   * failing, so racing commands cannot reject their callers.
    */
   function ask(message: string, signal?: AbortSignal): Promise<string | null> {
     if (st.closing || signal?.aborted) return Promise.resolve(null);
@@ -1071,7 +1071,7 @@ export async function runUI(
     update();
   }
 
-  /** Open the DSH-native session picker (shared by /st.resume and its keybinding). */
+  /** Open the DSH-native session picker (shared by /resume and its keybinding). */
   function openSessionPicker() {
     openSessionPickerPanel(ctx);
   }
@@ -1109,9 +1109,9 @@ export async function runUI(
   }
 
   /**
-   * Cycle the st.route among providers the user can actually authenticate
+   * Cycle the route among providers the user can actually authenticate
    * against, preferring the saved model for the next provider when there is
-   * one. Mid-turn switches would race the st.running request, so they are
+   * one. Mid-turn switches would race the running request, so they are
    * refused with a notice.
    */
   async function cycleModel(direction: 1 | -1) {
@@ -1145,7 +1145,7 @@ export async function runUI(
     );
   }
 
-  /** Session management picker (archive/restore/pin/unpin), shared by the slash st.commands and Ctrl+Backspace. */
+  /** Session management picker (archive/restore/pin/unpin), shared by the slash commands and Ctrl+Backspace. */
   function openSessionActionPicker(sessionAction: "archive" | "restore" | "pin" | "unpin"): void {
     openSessionActionPickerPanel(ctx, sessionAction);
   }
