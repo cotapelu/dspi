@@ -74,21 +74,23 @@ export const markdownTheme = getMarkdownTheme();
  * Live Mermaid rendering mode. Read by the transformer on every render, so a
  * settings change applies without rebuilding the pipeline; seeded from the
  * persisted `UiSettings` when the UI starts.
+ * Uses a shared mutable object so settings changes propagate to the transformer.
  */
-let mermaidMode: MermaidMode = DEFAULT_UI_SETTINGS.mermaidMode;
+const mermaidMode = { current: DEFAULT_UI_SETTINGS.mermaidMode } as { current: MermaidMode };
 
 /** Mermaid diagram transformer for assistant/user messages. */
 const mermaidTransformer = createMermaidMarkdownTransformer({
-  getMode: () => mermaidMode,
+  getMode: () => mermaidMode.current,
   theme: themeProxy,
 });
 
 export { canRunDuringTurn, shouldQueueDuringTurn, answerNeedsNotice } from "./ui-helpers.ts";
 import { safeRead, safeSessionId, safeLeafId } from "./ui-helpers.ts";
+import type { UIContext } from "./ui-types.ts";
 import { setupKeybindings } from "./ui-keybindings.ts";
 import { createCallbacks } from "./ui-callbacks.ts";
 import { handleSubmit, executeTurn } from "./ui-streaming.ts";
-import { handleSlashCommand } from "./ui-commands.ts";
+import { handleSlashCommand as handleSlashCommandFlow } from "./ui-commands.ts";
 import {
   openThemePicker as openThemePickerPanel,
   openScopedModelsPicker as openScopedModelsPickerPanel,
@@ -240,7 +242,7 @@ export async function runUI(
   const themeSetting: string | undefined = readThemeSetting();
   // TUI-side preferences (~/.config/lazydsh/settings.json).
   const uiSettings: UiSettings = readUiSettings();
-  mermaidMode = uiSettings.mermaidMode;
+  mermaidMode.current = uiSettings.mermaidMode;
   const themeController = new ThemeController(tui, {
     getSettingsManager: () => ({ getThemeSetting: () => themeSetting }),
     showError: (msg: string) => add("Error", msg),
@@ -310,7 +312,7 @@ export async function runUI(
     /** Keep the current transcript instead of clearing it. */
     keepTranscript?: boolean;
   }
-  const ctx: any = { ...st };
+  const ctx: UIContext = { ...st } as UIContext;
   const { promise: done, resolve: finish } = Promise.withResolvers<void>();
   // Exposed on ctx so the extracted shutdown path can resolve the promise.
   Object.assign(ctx, { donePromise: done, finish });
@@ -569,6 +571,10 @@ export async function runUI(
    */
   async function switchModel(nextRoute: Route, connection: ConnectOptions = {}) {
     await switchModelFlow(ctx, nextRoute, connection);
+  }
+
+  async function handleSlashCommand(text: string) {
+    return handleSlashCommandFlow(ctx, text);
   }
 
   function dismissPanel(clearAll = false) {

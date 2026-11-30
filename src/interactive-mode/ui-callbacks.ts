@@ -4,12 +4,13 @@ import { LoginDialog } from "./components/login-dialog.ts";
 import { ApprovalPanel } from "./approval.ts";
 import { QuestionPanel } from "./question.ts";
 import { openAuthUrl } from "./open-url.ts";
+import type { UIContext } from "./ui-types.ts";
 
 /**
  * Create the runtime callbacks object that DSH will call when it needs human interaction.
  * These callbacks bridge DSH's event system to the TUI panels.
  */
-export function createCallbacks(ctx: any): Callbacks {
+export function createCallbacks(ctx: UIContext): Callbacks {
   return {
     onAuth: async (method: string, params: Record<string, unknown>, signal?: AbortSignal) => {
       if (signal?.aborted) return null;

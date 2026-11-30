@@ -1,11 +1,12 @@
 import { getAppKeybindings } from "./keybindings.ts";
 import { ctrlCAction } from "./interrupt.ts";
+import type { UIContext } from "./ui-types.ts";
 
 /**
  * Setup keybinding handler for the TUI.
  * Extracted from runUI() in ui.ts.
  */
-export function setupKeybindings(ctx: any): void {
+export function setupKeybindings(ctx: UIContext): void {
   const keybindings = getAppKeybindings();
   keybindings.startWatching();
   ctx.keybindings = keybindings;

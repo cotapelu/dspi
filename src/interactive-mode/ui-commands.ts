@@ -6,6 +6,8 @@ import { generateShareLink } from "./session-share.ts";
 
 import { parseBashMode } from "./bash-mode.ts";
 import { StatusPanel } from "./presentation.ts";
+import type { UIContext } from "./ui-types.ts";
+import { canRunDuringTurn, shouldQueueDuringTurn } from "./ui-helpers.ts";
 
 /**
  * Slash command handlers - extracted from editor.onSubmit in ui.ts.
@@ -14,7 +16,7 @@ import { StatusPanel } from "./presentation.ts";
  * - shouldReturn: true if processing should stop after this command
  */
 export async function handleSlashCommand(
-  ctx: any,
+  ctx: UIContext,
   text: string,
 ): Promise<{ handled: boolean; shouldReturn: boolean }> {
   const trimmed = text.trim();
@@ -256,26 +258,12 @@ export async function handleSlashCommand(
         return true;
       }
       if (key === "showImages") {
-        ctx.openShowImagesSelector();
+        void ctx.openShowImagesSelector();
         return true;
       }
       return false;
     };
     (settings as any).onCancel = ctx.dismissPanel;
-    (settings as any).onActivate = (key: string) => {
-      if (key === "theme") {
-        ctx.openThemePicker();
-        return true;
-      }
-      if (key === "submenu") {
-        void ctx.openSettingsSubmenu();
-        return true;
-      }
-      if (key === "showImages") {
-        ctx.openShowImagesSelector();
-        return true;
-      }
-    };
     ctx.showPanel(settings);
     return { handled: true, shouldReturn: true };
   }
@@ -543,15 +531,4 @@ export async function handleSlashCommand(
   }
 
   return { handled: false, shouldReturn: false };
-}
-
-function canRunDuringTurn(text: string) {
-  return (
-    /^\/plan(?:\s+off)?$/.test(text.trim()) ||
-    /^\/(?:status|session|ps|stop|effort|permission|cd|file|quit|model)(?:\s|$)/.test(text.trim())
-  );
-}
-
-function shouldQueueDuringTurn(text: string) {
-  return Boolean(text.trim()) && !/^\s*\//.test(text) && !canRunDuringTurn(text);
 }

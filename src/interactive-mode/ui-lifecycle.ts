@@ -8,6 +8,7 @@
 
 import type { BashIntent } from "./bash-mode.ts";
 import { bashContextBlock } from "./bash-mode.ts";
+import type { UIContext } from "./ui-types.ts";
 
 /**
  * Bash mode: `!cmd` runs locally through DSH's shell (the profile's sandbox
@@ -18,7 +19,7 @@ import { bashContextBlock } from "./bash-mode.ts";
  * captured result in one shot. A turn already owns `busy`; restoring the
  * previous value keeps the editor's submit gate from reopening mid-turn.
  */
-export async function runBash(ctx: any, intent: BashIntent): Promise<void> {
+export async function runBash(ctx: UIContext, intent: BashIntent): Promise<void> {
   const { BashExecutionComponent } = await import("./bash-execution.ts");
   const card = new BashExecutionComponent(intent.command, ctx.tui, intent.excludeFromContext);
   ctx.transcript.addChild(card);
@@ -73,7 +74,7 @@ export async function runBash(ctx: any, intent: BashIntent): Promise<void> {
  * or a flaky package refresh then recovers without a restart.
  */
 export async function runAfterFirstPaint(
-  ctx: any,
+  ctx: UIContext,
   hooks: { afterFirstPaint?: () => Promise<void> } = {},
 ): Promise<void> {
   if (hooks.afterFirstPaint === undefined) return;
@@ -106,7 +107,7 @@ export async function runAfterFirstPaint(
 }
 
 /** Open the first session after a successful (or recovered) boot. */
-export async function openInitialSession(ctx: any): Promise<void> {
+export async function openInitialSession(ctx: UIContext): Promise<void> {
   if (ctx.startupFailed) return;
 
   // First run: ask for a theme (with live preview) before anything else.
@@ -161,7 +162,7 @@ export async function openInitialSession(ctx: any): Promise<void> {
  * SIGTSTP, and take it again on SIGCONT. Mid-turn suspension would restart
  * the TUI under a live stream, so it waits for an idle editor.
  */
-export function suspendToBackground(ctx: any): void {
+export function suspendToBackground(ctx: UIContext): void {
   if (ctx.busy || ctx.running) {
     ctx.add("Suspend", "Wait for the current turn to finish before suspending.");
     return;
@@ -182,7 +183,7 @@ export function suspendToBackground(ctx: any): void {
  * preferring the saved model for the next provider when there is one. Mid-turn
  * switches would race the running request, so they are refused with a notice.
  */
-export async function cycleModel(ctx: any, direction: 1 | -1): Promise<void> {
+export async function cycleModel(ctx: UIContext, direction: 1 | -1): Promise<void> {
   if (ctx.busy) {
     ctx.add("Model", "Wait for the current operation to finish before switching models.");
     return;
@@ -217,7 +218,7 @@ export async function cycleModel(ctx: any, direction: 1 | -1): Promise<void> {
 }
 
 /** Alt+Up: pull the oldest queued message back into the editor. */
-export function dequeueToEditor(ctx: any): void {
+export function dequeueToEditor(ctx: UIContext): void {
   if (!ctx.queue.length) {
     ctx.add("Queue", "No queued messages.");
     return;
@@ -233,7 +234,7 @@ export function dequeueToEditor(ctx: any): void {
  * A key-driven exit (Ctrl+D, idle Ctrl+C). Honours the Confirm-on-exit
  * preference; explicit `/quit` and force-exits call `stop()` directly.
  */
-export async function requestExit(ctx: any): Promise<void> {
+export async function requestExit(ctx: UIContext): Promise<void> {
   if (ctx.uiSettings.confirmExit) {
     const answer = await ctx.ask("Exit lazydsh? (y/n)");
     if (answer === null || !/^y/i.test(answer.trim())) {
@@ -245,7 +246,7 @@ export async function requestExit(ctx: any): Promise<void> {
 }
 
 /** Close the runtime and resolve the `done` promise the TUI awaits. */
-export async function stop(ctx: any): Promise<void> {
+export async function stop(ctx: UIContext): Promise<void> {
   if (ctx.closing) return;
   ctx.closing = true;
   ctx.decision?.(null);
@@ -262,7 +263,7 @@ export async function stop(ctx: any): Promise<void> {
 }
 
 /** Stop the live turn but keep the chat open (Esc / Ctrl+C). */
-export function cancelTurn(ctx: any): void {
+export function cancelTurn(ctx: UIContext): void {
   if (ctx.stopping) return;
   const queued = ctx.queue.length;
   ctx.stopping = true;
@@ -293,7 +294,7 @@ export function cancelTurn(ctx: any): void {
 }
 
 /** Ctrl+G: hand the draft to $EDITOR and read it back. */
-export async function openExternalEditor(ctx: any): Promise<void> {
+export async function openExternalEditor(ctx: UIContext): Promise<void> {
   const command = await ctx.editorCommand();
   if (command === undefined) {
     ctx.add("Error", "No editor configured. Set $EDITOR or $VISUAL.");
@@ -318,7 +319,7 @@ export async function openExternalEditor(ctx: any): Promise<void> {
 }
 
 /** Ctrl+X: copy the last assistant message, or the whole transcript. */
-export async function copyLastMessage(ctx: any): Promise<void> {
+export async function copyLastMessage(ctx: UIContext): Promise<void> {
   const rows = ctx.transcript.children;
   for (let index = rows.length - 1; index >= 0; index--) {
     const row = rows[index];
@@ -348,7 +349,7 @@ export function renderToText(component: { render(width: number): string[] }): st
 }
 
 /** Ctrl+Tab: cycle the model's reasoning effort. */
-export async function cycleThinking(ctx: any): Promise<void> {
+export async function cycleThinking(ctx: UIContext): Promise<void> {
   if (!ctx.runtime.session) {
     ctx.add("Error", "No model selected. Run /model.");
     return;
@@ -382,7 +383,7 @@ export async function cycleThinking(ctx: any): Promise<void> {
 }
 
 /** Ctrl+T: show or hide every reasoning block in the transcript (pi-style). */
-export function toggleThinkingBlockVisibility(ctx: any): void {
+export function toggleThinkingBlockVisibility(ctx: UIContext): void {
   ctx.hideThinkingBlock = !ctx.hideThinkingBlock;
   for (const child of ctx.transcript.children)
     if (child instanceof ctx.AssistantMessageComponent)
@@ -396,7 +397,7 @@ export function toggleThinkingBlockVisibility(ctx: any): void {
  * Start a new conversation. `/new` keeps the previous transcript visible;
  * `/clear` wipes it first.
  */
-export async function startNewConversation(ctx: any, clearScreen: boolean): Promise<void> {
+export async function startNewConversation(ctx: UIContext, clearScreen: boolean): Promise<void> {
   ctx.bashContext = "";
   if (clearScreen) {
     ctx.transcript.clear();
