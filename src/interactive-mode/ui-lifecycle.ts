@@ -157,6 +157,79 @@ export async function openInitialSession(ctx: any): Promise<void> {
 }
 
 /**
+ * Suspend to the shell: leave the alt screen, hand the terminal back with
+ * SIGTSTP, and take it again on SIGCONT. Mid-turn suspension would restart
+ * the TUI under a live stream, so it waits for an idle editor.
+ */
+export function suspendToBackground(ctx: any): void {
+  if (ctx.busy || ctx.running) {
+    ctx.add("Suspend", "Wait for the current turn to finish before suspending.");
+    return;
+  }
+  const resumed = () => {
+    process.off("SIGCONT", resumed);
+    ctx.themeController.applyFromSettings();
+    ctx.tui.start();
+    ctx.update();
+  };
+  process.on("SIGCONT", resumed);
+  ctx.tui.stop({ preserveScreen: false });
+  process.kill(process.pid, "SIGTSTP");
+}
+
+/**
+ * Cycle the route among providers the user can actually authenticate against,
+ * preferring the saved model for the next provider when there is one. Mid-turn
+ * switches would race the running request, so they are refused with a notice.
+ */
+export async function cycleModel(ctx: any, direction: 1 | -1): Promise<void> {
+  if (ctx.busy) {
+    ctx.add("Model", "Wait for the current operation to finish before switching models.");
+    return;
+  }
+  const [{ providers, models }, { nextProvider }] = await Promise.all([
+    import("../runtime/catalog.ts"),
+    import("./model-cycle.ts"),
+  ]);
+  const authenticated: string[] = ctx.runtime
+    .authProviders()
+    .map((provider: any) => provider.value);
+  const order = authenticated.filter((provider) => providers.includes(provider));
+  const selection = ctx.runtime.selection();
+  const current = selection?.provider ?? ctx.route.provider;
+  const next = nextProvider(order, current, direction);
+  if (next === undefined) {
+    ctx.add("Model", "No logged-in providers to cycle. Run /login first.");
+    return;
+  }
+  const { loadModel, preferencesPath } = await import("../runtime/preferences.ts");
+  const saved = await loadModel(preferencesPath(ctx.options.dshHome));
+  const model = saved?.provider === next ? saved.model : (models(next)[0]?.id ?? undefined);
+  if (model === undefined) {
+    ctx.add("Model", `${next} has no models in the catalog.`);
+    return;
+  }
+  ctx.add("Model", `${current} → ${next}/${model}`);
+  await ctx.switchModel(
+    { provider: next, model },
+    { sessionId: ctx.runtime.session?.id, notifyModel: false },
+  );
+}
+
+/** Alt+Up: pull the oldest queued message back into the editor. */
+export function dequeueToEditor(ctx: any): void {
+  if (!ctx.queue.length) {
+    ctx.add("Queue", "No queued messages.");
+    return;
+  }
+  const restored = ctx.queue.shift()!;
+  ctx.queueView.removeChild(restored.view);
+  const draft = ctx.editor.getText();
+  ctx.editor.setText(draft ? `${draft}\n${restored.text}` : restored.text);
+  ctx.update();
+}
+
+/**
  * A key-driven exit (Ctrl+D, idle Ctrl+C). Honours the Confirm-on-exit
  * preference; explicit `/quit` and force-exits call `stop()` directly.
  */
