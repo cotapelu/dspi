@@ -58,7 +58,7 @@ import {
   sameDirectory,
 } from "./resume-directory.ts";
 import { captureConsole } from "./tui-console.ts";
-import { ctrlCAction } from "./interrupt.ts";
+
 import { bashContextBlock, parseBashMode, type BashIntent } from "./bash-mode.ts";
 import { BashExecutionComponent } from "./bash-execution.ts";
 import { dshCachePath } from "@deepseek-ai/dsh-home-paths";
@@ -103,6 +103,7 @@ const mermaidTransformer = createMermaidMarkdownTransformer({
 import { canRunDuringTurn, shouldQueueDuringTurn, answerNeedsNotice } from "./ui-helpers.ts";
 export { canRunDuringTurn, shouldQueueDuringTurn, answerNeedsNotice } from "./ui-helpers.ts";
 import { safeRead, safeSessionId, safeLeafId, toSessionRecords } from "./ui-helpers.ts";
+import { setupKeybindings } from "./ui-keybindings.ts";
 
 export async function runUI(
   options: RuntimeOptions & { cwd: string },
@@ -224,7 +225,7 @@ export async function runUI(
     initialThemeSetting: themeSetting,
   });
 
-  const toolLog = new ToolLog();
+  let toolLog = new ToolLog();
   toolLog.imageSettings = {
     showImages: uiSettings.showImages ?? true,
     blockImages: uiSettings.blockImages ?? false,
@@ -246,7 +247,7 @@ export async function runUI(
   let startupFailed = false;
   let checkingAuth = false;
   let blockedPrompt: string | undefined;
-  const announcedAuth = new Set<string>();
+  let announcedAuth = new Set<string>();
   let running = false;
   let closing = false;
   // Set while Esc cancels the active turn so queued prompts wait for the
@@ -271,7 +272,7 @@ export async function runUI(
   }
   let decision: ((value: string | null) => void) | undefined;
   /** Questions waiting for the active prompt to settle (see `ask`/`drainAskQueue`). */
-  const askQueue: {
+  let askQueue: {
     message: string;
     signal?: AbortSignal;
     resolve: (value: string | null) => void;
@@ -283,8 +284,8 @@ export async function runUI(
    * a global key can be handed to the panel that owns the screen instead of
    * hiding the overlay and leaving its promise unsettled.
    */
-  const overlayHandles: OverlayHandle[] = [];
-  const overlayPanels: Component[] = [];
+  let overlayHandles: OverlayHandle[] = [];
+  let overlayPanels: Component[] = [];
   const { promise: done, resolve: finish } = Promise.withResolvers<void>();
 
   const history = new Container();
@@ -2484,113 +2485,223 @@ export async function runUI(
     update();
   }
 
-  tui.addInputListener((data) => {
-    const kb = keybindings;
-    // While an overlay owns the screen its keys win over the app-level ones.
-    // Two reasons, both load-bearing:
-    //  1. The session picker documents Ctrl+D archive, Ctrl+P paths and
-    //     Ctrl+Backspace; running the editor's exit / model-cycle / archive
-    //     actions here stole them and made the documented keys dead.
-    //  2. Esc and Ctrl+C must cancel *through* the panel so it settles the
-    //     promise it owns. Hiding the overlay from a listener instead leaves
-    //     the panel's promise pending forever.
-    if (selecting) {
-      const cancel = kb.matches(data, "app.clear");
-      if (data === "\x1b" || cancel) {
-        if (delegateToTopPanel("\x1b")) return { consume: true };
-        dismissPanel(true);
-        return { consume: true };
+  // Create context object for extracted modules (Proxy-based, avoids eval)
+  const _stateGetters = {
+    route: () => route,
+    resume: () => resume,
+    resumeDirectory: () => resumeDirectory,
+    commands: () => commands,
+    stats: () => stats,
+    pendingFiles: () => pendingFiles,
+    toolLog: () => toolLog,
+    liveAssistant: () => liveAssistant,
+    hideThinkingBlock: () => hideThinkingBlock,
+    busy: () => busy,
+    starting: () => starting,
+    startupFailed: () => startupFailed,
+    checkingAuth: () => checkingAuth,
+    blockedPrompt: () => blockedPrompt,
+    announcedAuth: () => announcedAuth,
+    running: () => running,
+    closing: () => closing,
+    stopping: () => stopping,
+    submittingQueued: () => submittingQueued,
+    continuationId: () => continuationId,
+    pendingStartupConnection: () => pendingStartupConnection,
+    decision: () => decision,
+    askQueue: () => askQueue,
+    selecting: () => selecting,
+    overlayHandles: () => overlayHandles,
+    overlayPanels: () => overlayPanels,
+    bashContext: () => bashContext,
+    uiSettings: () => uiSettings,
+    mermaidMode: () => mermaidMode,
+    themeSetting: () => themeSetting,
+  };
+  const _stateSetters = {
+    route: (v: any) => {
+      route = v;
+    },
+    resume: (v: any) => {
+      resume = v;
+    },
+    resumeDirectory: (v: any) => {
+      resumeDirectory = v;
+    },
+    commands: (v: any) => {
+      commands = v;
+    },
+    stats: (v: any) => {
+      stats = v;
+    },
+    pendingFiles: (v: any) => {
+      pendingFiles = v;
+    },
+    toolLog: (v: any) => {
+      toolLog = v;
+    },
+    liveAssistant: (v: any) => {
+      liveAssistant = v;
+    },
+    hideThinkingBlock: (v: any) => {
+      hideThinkingBlock = v;
+    },
+    busy: (v: any) => {
+      busy = v;
+    },
+    starting: (v: any) => {
+      starting = v;
+    },
+    startupFailed: (v: any) => {
+      startupFailed = v;
+    },
+    checkingAuth: (v: any) => {
+      checkingAuth = v;
+    },
+    blockedPrompt: (v: any) => {
+      blockedPrompt = v;
+    },
+    announcedAuth: (v: any) => {
+      announcedAuth = v;
+    },
+    running: (v: any) => {
+      running = v;
+    },
+    closing: (v: any) => {
+      closing = v;
+    },
+    stopping: (v: any) => {
+      stopping = v;
+    },
+    submittingQueued: (v: any) => {
+      submittingQueued = v;
+    },
+    continuationId: (v: any) => {
+      continuationId = v;
+    },
+    pendingStartupConnection: (v: any) => {
+      pendingStartupConnection = v;
+    },
+    decision: (v: any) => {
+      decision = v;
+    },
+    askQueue: (v: any) => {
+      askQueue = v;
+    },
+    selecting: (v: any) => {
+      selecting = v;
+    },
+    overlayHandles: (v: any) => {
+      overlayHandles = v;
+    },
+    overlayPanels: (v: any) => {
+      overlayPanels = v;
+    },
+    bashContext: (v: any) => {
+      bashContext = v;
+    },
+    uiSettings: (v: any) => {
+      uiSettings = v;
+    },
+    mermaidMode: (v: any) => {
+      mermaidMode = v;
+    },
+    themeSetting: (v: any) => {
+      themeSetting = v;
+    },
+  };
+  const ctx: any = new Proxy({} as any, {
+    get(target, prop) {
+      const p = String(prop);
+      if ((_stateGetters as any)[p]) return (_stateGetters as any)[p]();
+      return (target as any)[p];
+    },
+    set(target, prop, value) {
+      const p = String(prop);
+      if ((_stateSetters as any)[p]) {
+        (_stateSetters as any)[p](value);
+        return true;
       }
-      return undefined;
-    }
-    if (kb.matches(data, "app.model.select")) {
-      void pickModel();
-      return { consume: true };
-    }
-    if (kb.matches(data, "app.model.cycleForward")) {
-      void cycleModel(1);
-      return { consume: true };
-    }
-    if (kb.matches(data, "app.model.cycleBackward")) {
-      void cycleModel(-1);
-      return { consume: true };
-    }
-    if (kb.matches(data, "app.message.followUp")) {
-      // Alt+Enter queues the current draft instead of sending it now.
-      const text = editor.getText();
-      if (text.trim()) enqueue(text);
-      return { consume: true };
-    }
-    if (kb.matches(data, "app.message.dequeue")) {
-      dequeueToEditor();
-      return { consume: true };
-    }
-    // Unbound by default; users who map them get the same flows as the commands.
-    if (kb.matches(data, "app.session.resume")) {
-      openSessionPicker();
-      return { consume: true };
-    }
-    if (kb.matches(data, "app.session.new")) {
-      void startNewConversation(false);
-      return { consume: true };
-    }
-    if (kb.matches(data, "app.suspend")) {
-      suspendToBackground();
-      return { consume: true };
-    }
-    // "Delete session when query is empty": the archive picker, straight in.
-    if (kb.matches(data, "app.session.deleteNoninvasive") && editor.getText().length === 0) {
-      openSessionActionPicker("archive");
-      return { consume: true };
-    }
-    if (kb.matches(data, "app.exit") && editor.getText().length === 0) {
-      void requestExit();
-      return { consume: true };
-    }
-    if (kb.matches(data, "app.clear")) {
-      // Ctrl+C follows the agent-CLI convention: a draft is discarded first, a
-      // live turn is interrupted (never exits mid-answer), a second press while
-      // cancelling forces the exit, and an idle press exits.
-      const action = ctrlCAction({
-        draft: editor.getText().length > 0 || pendingFiles.length > 0,
-        active: running || busy,
-      });
-      if (action === "clear") {
-        editor.setText("");
-        pendingFiles = [];
-        update();
-      } else if (action === "interrupt") cancelTurn();
-      else void requestExit(); // idle press
-      return { consume: true };
-    }
-    // Global ESC closes every nested overlay at once.
-    if (selecting && data === "\x1b") {
-      dismissPanel(true);
-      return { consume: true };
-    }
-    if (kb.matches(data, "app.interrupt") && !selecting) {
-      if (decision) decision(null);
-      else if (busy || running) cancelTurn();
-      return { consume: true };
-    }
-    if (kb.matches(data, "app.editor.external")) {
-      void openExternalEditor();
-      return { consume: true };
-    }
-    if (kb.matches(data, "app.message.copy")) {
-      void copyLastMessage();
-      return { consume: true };
-    }
-    if (kb.matches(data, "app.thinking.toggle")) {
-      toggleThinkingBlockVisibility();
-      return { consume: true };
-    }
-    if (kb.matches(data, "app.thinking.cycle")) {
-      void cycleThinking();
-      return { consume: true };
-    }
-    return undefined;
+      (target as any)[p] = value;
+      return true;
+    },
   });
+  Object.assign(ctx, {
+    tui,
+    header,
+    transcript,
+    queueView,
+    queue,
+    statusContainer,
+    programStatus,
+    footerDataProvider,
+    footerContainer,
+    footer,
+    editor,
+    scroll,
+    history,
+    widgetsAbove,
+    widgetsBelow,
+    editorTheme,
+  });
+  Object.assign(ctx, { runtime, options, initial });
+  Object.assign(ctx, {
+    update,
+    refreshStats,
+    add,
+    runBusy,
+    ensureFooter,
+    enqueue,
+    drainQueue,
+    ask,
+    drainAskQueue,
+    clearQueue,
+    persistSelection,
+    probeCredentialSource,
+    announceCredentialSource,
+    showPanel,
+    dismissPanel,
+    panelHeight,
+    stop,
+    cancelTurn,
+    requestExit,
+    suspendToBackground,
+    cycleModel,
+    cycleThinking,
+    toggleThinkingBlockVisibility,
+    openExternalEditor,
+    copyLastMessage,
+    renderToText,
+    runAfterFirstPaint,
+    openInitialSession,
+    pickModel,
+    pickProviderModel,
+    openThemePicker,
+    openSessionPicker,
+    openSessionActionPicker,
+    openScopedModelsPicker,
+    openConfigSelector,
+    openTreeSelector,
+    openTrustSelector,
+    openImportSession,
+    reloadResources,
+    openSettingsSubmenu,
+    openShowImagesSelector,
+    chooseResumeDirectory,
+    applyResume,
+    startNewConversation,
+    dequeueToEditor,
+    connect,
+    switchModel,
+    persistThemeSetting,
+    setAutocomplete,
+    delegateToTopPanel,
+  });
+  Object.assign(ctx, { authHost, modelPickerHost, keybindings, callbacks });
+  Object.assign(ctx, { donePromise: undefined, finish: undefined });
+
+  // Use extracted keybindings module
+  setupKeybindings(ctx);
   const signalHandler = () => {
     void stop();
   };
