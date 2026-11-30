@@ -1,4 +1,4 @@
-import { historyRows, continuationCommand } from "./history.ts";
+import { continuationCommand } from "./history.ts";
 import { homedir } from "node:os";
 import { sep } from "node:path";
 import { loadModel, preferencesPath, saveModel } from "../runtime/preferences.ts";
@@ -14,7 +14,7 @@ import { Autocomplete } from "./autocomplete.ts";
 import { commandMenu } from "./commands.ts";
 import type { RuntimeOptions } from "../interfaces.ts";
 import type { AdmittedPromptContentPart } from "@deepseek-ai/dsh-attachment";
-import { ToolLog, ToolRow } from "./tools.ts";
+import { ToolLog } from "./tools.ts";
 import { AssistantMessageComponent } from "./components/assistant-message.ts";
 import { createMermaidMarkdownTransformer } from "./components/mermaid.ts";
 import { UserMessageComponent } from "./components/user-message.ts";
@@ -29,7 +29,6 @@ import { getAppKeybindings } from "./keybindings.ts";
 import {
   ScrollView,
   VStack,
-  Text,
   Container,
   type Component,
   type OverlayHandle,
@@ -37,7 +36,7 @@ import {
 } from "@earendil-works/pi-tui";
 import { createInteractiveTui } from "./tui-renderer.ts";
 import type { TuiAltScreen } from "@earendil-works/pi-tui";
-import { isAuthFailure } from "../runtime-events.ts";
+
 import { signIn as signInFlow, signOut as signOutFlow, type AuthHost } from "./auth-flow.ts";
 import type { Runtime } from "../runtime/runtime.ts";
 import type { Route, Callbacks, CredentialSource } from "../interfaces.ts";
@@ -106,6 +105,7 @@ import {
   openSessionActionPicker as openSessionActionPickerPanel,
 } from "./ui-panels.ts";
 import { startNewConversation as startNewConversationFlow } from "./ui-lifecycle.ts";
+import { connect as connectFlow, switchModel as switchModelFlow } from "./ui-connect.ts";
 
 export async function runUI(
   options: RuntimeOptions & { cwd: string },
@@ -581,165 +581,31 @@ export async function runUI(
     if (selection) await saveModel(preferencesPath(options.dshHome), selection);
   }
 
+  /** Options for {@link connect} — keeps the signature to a single route argument. */
+  interface ConnectOptions {
+    /** Resume an existing session instead of starting a new one. */
+    sessionId?: string;
+    /** Announce the model in the transcript after connecting. */
+    notifyModel?: boolean;
+    /** Connecting during startup — an auth failure defers the retry. */
+    startup?: boolean;
+    /** Directory to switch to when resuming. */
+    directory?: string;
+    /** Keep the current transcript instead of clearing it. */
+    keepTranscript?: boolean;
+  }
+
   async function connect(nextRoute: Route, connection: ConnectOptions = {}) {
-    const {
-      sessionId,
-      notifyModel = false,
-      startup = false,
-      directory,
-      keepTranscript = false,
-    } = connection;
-    st.pendingStartupConnection = undefined;
-    // A pending `!cmd` output belongs to the session that produced it; opening
-    // a different session (resume, fork, clone, model switch) must not prepend
-    // it to the first prompt of the new one.
-    st.bashContext = "";
-    st.busy = true;
-    update();
-    try {
-      const id = await runtime.open(nextRoute, {
-        ...callbacks,
-        resume: sessionId,
-      });
-      if (st.closing) return;
-      const requestedDirectory =
-        directory ??
-        (sessionId !== undefined && sessionId === initial.resume ? st.resumeDirectory : undefined);
-      if (sessionId !== undefined && requestedDirectory !== undefined) {
-        await runtime.cd(requestedDirectory);
-        if (st.resumeDirectory === requestedDirectory) st.resumeDirectory = undefined;
-      }
-      await persistSelection();
-      // The provider count reads the runtime, which is only live after the
-      // deferred plugins attach; seed it here rather than during first paint.
-      try {
-        footerDataProvider.setAvailableProviderCount(runtime.authProviders().length);
-        footerDataProvider.setCwd(options.cwd);
-        const footer = ensureFooter();
-        // The footer snapshots the session (model/thinking/routed model) at
-        // creation time, so refresh it on every (re)connect — otherwise a
-        // newly selected model never reaches the footer bar.
-        footer.setSession(footerSession());
-        footer.invalidate();
-      } catch {
-        // The footer is cosmetic; never block the session on it.
-      }
-      st.commands = commandMenu(await runtime.commands());
-      options.cwd = await runtime.cd();
-      setAutocomplete();
-      st.continuationId = id;
-      st.pendingFiles = [];
-      st.toolLog.entries.clear();
-      clearQueue();
-      if (!keepTranscript) transcript.clear();
-      if (sessionId) {
-        let events: Awaited<ReturnType<Runtime["history"]>> = [];
-        try {
-          events = await runtime.history();
-        } catch (error) {
-          add(
-            "Error",
-            `Could not read session history: ${error instanceof Error ? error.message : String(error)}`,
-          );
-        }
-        const rows = historyRows(events, id);
-        // Virtualize very long histories: rendering every row up front can
-        // freeze or exhaust memory on huge sessions, so keep a recent window
-        // and leave a marker for the omitted older rows.
-        const maxHistoryRows = 500;
-        const omitted = Math.max(0, rows.length - maxHistoryRows);
-        if (omitted > 0) add("History", `${omitted} older rows omitted (history virtualized).`);
-        for (const row of rows.slice(-maxHistoryRows)) {
-          if (row instanceof ToolRow) transcript.addChild(row);
-          else if (row.kind === "metrics") transcript.addChild(new Text(dim(row.text), 2, 1));
-          else if (row.kind === "assistant") add("assistant", row.text, undefined, row.reasoning);
-          else add(row.kind === "user" ? "You" : (row.label ?? "dsh"), row.text);
-        }
-        scroll.scrollToEnd();
-      }
-      st.route = nextRoute;
-      if (notifyModel) add("Model", `${nextRoute.provider} / ${nextRoute.model}`);
-      st.stats = undefined;
-      await refreshStats();
-      st.resume = undefined;
-      if (sessionId) add("Resumed", id);
-      if (requestedDirectory !== undefined) add("Directory", requestedDirectory);
-      void probeCredentialSource(nextRoute.provider);
-    } catch (error) {
-      st.decision?.(null);
-      try {
-        await runtime.close();
-      } catch (closeError) {
-        add(
-          "Error",
-          `Failed to close runtime: ${closeError instanceof Error ? closeError.message : String(closeError)}`,
-        );
-      }
-      if (startup && isAuthFailure(error)) {
-        st.pendingStartupConnection = { route: nextRoute, sessionId };
-        // Auto-clear after 5 minutes to avoid an orphaned pending connection.
-        setTimeout(
-          () => {
-            if (st.pendingStartupConnection?.route === nextRoute)
-              st.pendingStartupConnection = undefined;
-          },
-          5 * 60 * 1000,
-        );
-      } else if (!st.closing)
-        add(
-          "Error",
-          `${error instanceof Error ? error.message : String(error)}\n${
-            isAuthFailure(error)
-              ? `Run /login ${nextRoute.provider}, then resend.`
-              : "Run /model to choose another model."
-          }`,
-        );
-    } finally {
-      st.busy = false;
-      if (!st.closing) update();
-    }
+    await connectFlow(ctx, nextRoute, connection);
   }
 
   /**
    * Switch model/provider without rebuilding the transcript or dropping queued
    * prompts/attachments. Used by `/model` so a model change applies at the
-   * next LLM step instead of wiping the live turn. Falls back to a full connect
-   * when the session actually changes.
+   * next LLM step instead of wiping the live turn.
    */
   async function switchModel(nextRoute: Route, connection: ConnectOptions = {}) {
-    const { sessionId, notifyModel = false } = connection;
-    const targetSession = sessionId ?? runtime.session?.id;
-    // Only the light path is safe when a session already exists. Startup/no-session
-    // switches keep the full connect flow (pending startup connection, history, …).
-    if (runtime.session?.id === undefined || targetSession !== runtime.session.id) {
-      await connect(nextRoute, connection);
-      return;
-    }
-    st.busy = true;
-    update();
-    try {
-      await runtime.open(nextRoute, { resume: targetSession });
-      if (st.closing) return;
-      await persistSelection();
-      try {
-        footerDataProvider.setAvailableProviderCount(runtime.authProviders().length);
-        footerDataProvider.setCwd(options.cwd);
-        const footer = ensureFooter();
-        footer.setSession(footerSession());
-        footer.invalidate();
-      } catch {
-        // cosmetic only
-      }
-      st.route = nextRoute;
-      if (notifyModel) add("Model", `${nextRoute.provider} / ${nextRoute.model}`);
-      st.stats = undefined;
-      await refreshStats();
-    } catch (error) {
-      if (!st.closing) add("Error", error instanceof Error ? error.message : String(error));
-    } finally {
-      st.busy = false;
-      if (!st.closing) update();
-    }
+    await switchModelFlow(ctx, nextRoute, connection);
   }
 
   function dismissPanel(clearAll = false) {

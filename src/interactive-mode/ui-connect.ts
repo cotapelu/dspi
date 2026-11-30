@@ -1,0 +1,218 @@
+/**
+ * Session connection — opening (or resuming) a session on a route, and the
+ * light-weight model switch used by `/model`.
+ *
+ * Extracted from `ui.ts`. Both functions receive the shared `ctx` object; the
+ * longer `connect` path owns history replay, transcript clearing, footer
+ * refresh and the startup auth-failure retry, while `switchModel` is the light
+ * path that keeps the live transcript when only the route changes.
+ */
+
+import type { Route } from "../interfaces.ts";
+import type { Runtime } from "../runtime/runtime.ts";
+import { commandMenu } from "./commands.ts";
+import { historyRows } from "./history.ts";
+import { ToolRow } from "./tools.ts";
+import { isAuthFailure } from "../runtime-events.ts";
+import { Text } from "@earendil-works/pi-tui";
+import { dim } from "./theme.ts";
+
+/** Options for {@link connect} — keeps the signature to a single route argument. */
+export interface ConnectOptions {
+  /** Resume an existing session instead of starting a new one. */
+  sessionId?: string;
+  /** Announce the model in the transcript after connecting. */
+  notifyModel?: boolean;
+  /** Connecting during startup — an auth failure defers the retry. */
+  startup?: boolean;
+  /** Directory to switch to when resuming. */
+  directory?: string;
+  /** Keep the current transcript instead of clearing it. */
+  keepTranscript?: boolean;
+}
+
+/** How many history rows to replay on resume before virtualizing the rest. */
+const MAX_HISTORY_ROWS = 500;
+
+/**
+ * Open (or resume) a session on `nextRoute`.
+ *
+ * A pending `!cmd` output belongs to the session that produced it, so opening
+ * a different session clears it rather than prepending it to the first prompt
+ * of the new one. Failures during startup with an auth cause defer the retry
+ * through `pendingStartupConnection`.
+ */
+export async function connect(
+  ctx: any,
+  nextRoute: Route,
+  connection: ConnectOptions = {},
+): Promise<void> {
+  const { runtime } = ctx;
+  const {
+    sessionId,
+    notifyModel = false,
+    startup = false,
+    directory,
+    keepTranscript = false,
+  } = connection;
+  ctx.pendingStartupConnection = undefined;
+  ctx.bashContext = "";
+  ctx.busy = true;
+  ctx.update();
+  try {
+    const id = await runtime.open(nextRoute, {
+      ...ctx.callbacks,
+      resume: sessionId,
+    });
+    if (ctx.closing) return;
+    const requestedDirectory =
+      directory ??
+      (sessionId !== undefined && sessionId === ctx.initial.resume
+        ? ctx.resumeDirectory
+        : undefined);
+    if (sessionId !== undefined && requestedDirectory !== undefined) {
+      await runtime.cd(requestedDirectory);
+      if (ctx.resumeDirectory === requestedDirectory) ctx.resumeDirectory = undefined;
+    }
+    await ctx.persistSelection();
+    // The provider count reads the runtime, which is only live after the
+    // deferred plugins attach; seed it here rather than during first paint.
+    try {
+      ctx.footerDataProvider.setAvailableProviderCount(runtime.authProviders().length);
+      ctx.footerDataProvider.setCwd(ctx.options.cwd);
+      const footer = ctx.ensureFooter();
+      // The footer snapshots the session (model/thinking/routed model) at
+      // creation time, so refresh it on every (re)connect — otherwise a
+      // newly selected model never reaches the footer bar.
+      footer.setSession(ctx.footerSession());
+      footer.invalidate();
+    } catch {
+      // The footer is cosmetic; never block the session on it.
+    }
+    ctx.commands = commandMenu(await runtime.commands());
+    ctx.options.cwd = await runtime.cd();
+    ctx.setAutocomplete();
+    ctx.continuationId = id;
+    ctx.pendingFiles = [];
+    ctx.toolLog.entries.clear();
+    ctx.clearQueue();
+    if (!keepTranscript) ctx.transcript.clear();
+    if (sessionId) await replayHistory(ctx, runtime, id);
+    ctx.route = nextRoute;
+    if (notifyModel) ctx.add("Model", `${nextRoute.provider} / ${nextRoute.model}`);
+    ctx.stats = undefined;
+    await ctx.refreshStats();
+    ctx.resume = undefined;
+    if (sessionId) ctx.add("Resumed", id);
+    if (requestedDirectory !== undefined) ctx.add("Directory", requestedDirectory);
+    void ctx.probeCredentialSource(nextRoute.provider);
+  } catch (error) {
+    ctx.decision?.(null);
+    try {
+      await runtime.close();
+    } catch (closeError) {
+      ctx.add(
+        "Error",
+        `Failed to close runtime: ${closeError instanceof Error ? closeError.message : String(closeError)}`,
+      );
+    }
+    if (startup && isAuthFailure(error)) {
+      ctx.pendingStartupConnection = { route: nextRoute, sessionId };
+      // Auto-clear after 5 minutes to avoid an orphaned pending connection.
+      setTimeout(
+        () => {
+          if (ctx.pendingStartupConnection?.route === nextRoute)
+            ctx.pendingStartupConnection = undefined;
+        },
+        5 * 60 * 1000,
+      );
+    } else if (!ctx.closing)
+      ctx.add(
+        "Error",
+        `${error instanceof Error ? error.message : String(error)}\n${
+          isAuthFailure(error)
+            ? `Run /login ${nextRoute.provider}, then resend.`
+            : "Run /model to choose another model."
+        }`,
+      );
+  } finally {
+    ctx.busy = false;
+    if (!ctx.closing) ctx.update();
+  }
+}
+
+/**
+ * Replay a resumed session's log into the transcript.
+ *
+ * Long histories are virtualized: rendering every row up front can freeze or
+ * exhaust memory on huge sessions, so only a recent window is kept and a
+ * marker names the omitted older rows.
+ */
+async function replayHistory(ctx: any, runtime: Runtime, id: string): Promise<void> {
+  let events: Awaited<ReturnType<Runtime["history"]>> = [];
+  try {
+    events = await runtime.history();
+  } catch (error) {
+    ctx.add(
+      "Error",
+      `Could not read session history: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  const rows = historyRows(events, id);
+  const omitted = Math.max(0, rows.length - MAX_HISTORY_ROWS);
+  if (omitted > 0) ctx.add("History", `${omitted} older rows omitted (history virtualized).`);
+  for (const row of rows.slice(-MAX_HISTORY_ROWS)) {
+    if (row instanceof ToolRow) ctx.transcript.addChild(row);
+    else if (row.kind === "metrics") ctx.transcript.addChild(new Text(dim(row.text), 2, 1));
+    else if (row.kind === "assistant") ctx.add("assistant", row.text, undefined, row.reasoning);
+    else ctx.add(row.kind === "user" ? "You" : (row.label ?? "dsh"), row.text);
+  }
+  ctx.scroll.scrollToEnd();
+}
+
+/**
+ * Switch model/provider without rebuilding the transcript or dropping queued
+ * prompts/attachments. Used by `/model` so a model change applies at the next
+ * LLM step instead of wiping the live turn. Falls back to a full connect when
+ * the session actually changes.
+ */
+export async function switchModel(
+  ctx: any,
+  nextRoute: Route,
+  connection: ConnectOptions = {},
+): Promise<void> {
+  const { runtime } = ctx;
+  const { sessionId, notifyModel = false } = connection;
+  const targetSession = sessionId ?? runtime.session?.id;
+  // Only the light path is safe when a session already exists. Startup/no-session
+  // switches keep the full connect flow (pending startup connection, history, …).
+  if (runtime.session?.id === undefined || targetSession !== runtime.session.id) {
+    await connect(ctx, nextRoute, connection);
+    return;
+  }
+  ctx.busy = true;
+  ctx.update();
+  try {
+    await runtime.open(nextRoute, { resume: targetSession });
+    if (ctx.closing) return;
+    await ctx.persistSelection();
+    try {
+      ctx.footerDataProvider.setAvailableProviderCount(runtime.authProviders().length);
+      ctx.footerDataProvider.setCwd(ctx.options.cwd);
+      const footer = ctx.ensureFooter();
+      footer.setSession(ctx.footerSession());
+      footer.invalidate();
+    } catch {
+      // cosmetic only
+    }
+    ctx.route = nextRoute;
+    if (notifyModel) ctx.add("Model", `${nextRoute.provider} / ${nextRoute.model}`);
+    ctx.stats = undefined;
+    await ctx.refreshStats();
+  } catch (error) {
+    if (!ctx.closing) ctx.add("Error", error instanceof Error ? error.message : String(error));
+  } finally {
+    ctx.busy = false;
+    if (!ctx.closing) ctx.update();
+  }
+}
