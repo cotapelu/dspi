@@ -61,6 +61,7 @@ export class ModelSelectorComponent extends Container {
   private scopeHintText: Text | undefined;
   private refreshAbortController = new AbortController();
   private refreshTimeout: ReturnType<typeof setTimeout> | undefined;
+  private filterTimer: ReturnType<typeof setTimeout> | undefined;
   private closed = false;
 
   constructor(
@@ -235,6 +236,10 @@ export class ModelSelectorComponent extends Container {
     if (this.closed) return;
     this.closed = true;
     if (this.refreshTimeout) clearTimeout(this.refreshTimeout);
+    if (this.filterTimer !== undefined) {
+      clearTimeout(this.filterTimer);
+      this.filterTimer = undefined;
+    }
     this.refreshAbortController.abort();
   }
 
@@ -464,10 +469,18 @@ export class ModelSelectorComponent extends Container {
         });
       }
     }
-    // Pass everything else to search input
+    // Pass everything else to search input. The catalog is large, so the
+    // filter is coalesced: the input renders immediately, the list rebuilds
+    // after 80 ms of no further typing.
     else {
       this.searchInput.handleInput(keyData);
-      this.filterModels(this.searchInput.getValue());
+      this.tui.requestRender();
+      if (this.filterTimer !== undefined) clearTimeout(this.filterTimer);
+      this.filterTimer = setTimeout(() => {
+        this.filterTimer = undefined;
+        this.filterModels(this.searchInput.getValue());
+        this.tui.requestRender();
+      }, 80);
     }
   }
 

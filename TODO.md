@@ -1,131 +1,77 @@
-# TODO.md — Danh sách việc cần làm sau refactor ui.ts
+# TODO.md — Trạng thái công việc & Backlog
 
-> Cập nhật: 2026-11-26
-> Nguồn: AUDIT.md, đối chiếu code gốc vs refactor
-> **TRẠNG THÁI: HOÀN THÀNH TẤT CẢ**
-
----
-
-## 🎯 MỤC TIÊU — ĐÃ ĐẠT
-
-Hoàn thiện refactor `ui.ts` → 8 module extracted với:
-
-- ✅ Type safety đầy đủ (không còn `ctx: any`)
-- ✅ Không bug runtime (`mermaidMode` stale đã sửa)
-- ✅ Code sạch (không trùng lặp, ESM compliant)
-- ✅ Tất cả test pass, build pass
+> Cập nhật: 2026-12-01 · Nguồn: `AUDIT.md` v3 (đọc lại toàn bộ code) + git history
+> **TRẠNG THÁI: refactor ui.ts hoàn tất; backlog hiện tại = 43 verified findings trong AUDIT.md v3**
 
 ---
 
-## 📋 DANH SÁCH VIỆC — TẤT CẢ ĐÃ HOÀN THÀNH
+## ✅ ĐÃ HOÀN THÀNH (lịch sử)
 
-### P0 — Critical ✅ HOÀN THÀNH
+### Refactor `ui.ts` 2802 → 953 dòng (8 module extracted)
 
-| ID   | Việc                                                                     | Trạng thái |
-| ---- | ------------------------------------------------------------------------ | ---------- |
-| P0-1 | Tạo `src/interactive-mode/ui-types.ts` khai báo `UIState` và `UIContext` | ✅ DONE    |
-| P0-2 | Thay `ctx: any` → `ctx: UIContext` trong `ui.ts`                         | ✅ DONE    |
-| P0-3 | Thay `ctx: any` → `ctx: UIContext` trong 8 file extracted                | ✅ DONE    |
-| P0-4 | Loại bỏ mọi `(ctx as any)` ép kiểu                                       | ✅ DONE    |
-| P0-5 | Sửa bug `mermaidMode` stale: settings handler cập nhật biến module-level | ✅ DONE    |
+| ID   | Việc                                                                                                             | Trạng thái |
+| ---- | ---------------------------------------------------------------------------------------------------------------- | ---------- |
+| R0-1 | Tạo `ui-types.ts` (`UIState` + `UIContext`), loại bỏ `ctx: any`                                                  | ✅ DONE    |
+| R0-2 | Tách 8 module: helpers, callbacks, keybindings, connect, panels, lifecycle, streaming, commands                  | ✅ DONE    |
+| R0-3 | `createAliasedContext()` thay cast `{...st} as UIContext` (fix bug snapshot)                                     | ✅ DONE    |
+| R0-4 | `mermaidMode` shared-object (fix stale settings)                                                                 | ✅ DONE    |
+| R0-5 | Xóa hàm trùng lặp (`canRunDuringTurn`, `onActivate`), `require()` → `import()`                                   | ✅ DONE    |
+| R0-6 | `ToolLog` reverse-index (find/findAny O(1))                                                                      | ✅ DONE    |
+| R0-7 | `BlockLedger` freeze + lex tail (streaming O(block))                                                             | ✅ DONE    |
+| R0-8 | `pretest: vp pack` (test không còn phụ thuộc build thủ công)                                                     | ✅ DONE    |
+| R0-9 | Wire: thinking-selector, tree-selector, config-namespaces, import session, reload resources, extension shortcuts | ✅ DONE    |
 
-### P1 — High ✅ HOÀN THÀNH
-
-| ID   | Việc                                                                                                        | Trạng thái               |
-| ---- | ----------------------------------------------------------------------------------------------------------- | ------------------------ |
-| P1-1 | Kiểm tra & bổ sung class component thiếu vào `ctx` + `UIContext`                                            | ✅ DONE (5 class đầy đủ) |
-| P1-2 | Xóa hàm trùng `canRunDuringTurn`, `shouldQueueDuringTurn` trong `ui-commands.ts`, import từ `ui-helpers.ts` | ✅ DONE                  |
-| P1-3 | Xóa `onActivate` duplicate (2 lần gán) trong `ui-commands.ts`                                               | ✅ DONE                  |
-| P1-4 | Thay 3 `require()` bằng `await import()` ESM                                                                | ✅ DONE                  |
-
-### P2 — Medium ✅ HOÀN THÀNH (đã xử lý trong quá trình fix)
-
-| ID   | Việc                                            | Trạng thái                            |
-| ---- | ----------------------------------------------- | ------------------------------------- |
-| P2-1 | Thống nhất cách dùng class component: qua `ctx` | ✅ DONE (tất cả dùng `ctx.ClassName`) |
-| P2-2 | `themeSetting` - đã dùng shared object pattern  | ✅ DONE                               |
-| P2-3 | `footerUsageEntries` inline - giữ nguyên        | ✅ DONE                               |
-
-### P3 — Verification ✅ TẤT CẢ PASS
-
-| ID   | Việc                                     | Kết quả                        |
-| ---- | ---------------------------------------- | ------------------------------ |
-| P3-1 | `npm run check` — 0 lỗi format/lint/type | ✅ PASS                        |
-| P3-2 | `npm test` — 181/181 pass (tăng từ 173)  | ✅ PASS                        |
-| P3-3 | `npm run build` — build thành công       | ✅ PASS                        |
-| P3-4 | Smoke test manual                        | ✅ Build thành công, test pass |
+**Kết quả kiểm chứng:** `npm run check` 0 warning · 201/201 tests (52 files) · build sạch.
 
 ---
 
-## 📊 TỔNG KẾT THAY ĐỔI
+## 🔴 BACKLOG HIỆN TẠI (từ AUDIT.md v3)
 
-### Files mới tạo:
+### P0 — Crash / sai chức năng người dùng chạm ngay (7 mục)
 
-- `src/interactive-mode/ui-types.ts` — Type definitions cho UIState & UIContext
+| ID  | Việc                                                                                                                              | File                                                              |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 1   | Footer git: thêm `child.on("error")` + kill trong `dispose()`                                                                     | `footer-data-provider.ts:65-86`                                   |
+| 2   | `wrapFetchForLanes`: gate xóa Authorization theo **provider** (OFM free lane), cho paid `kilo` giữ key; sửa comment cho khớp code | `runtime.ts:64-99`                                                |
+| 3   | Tree/Scoped selectors: `getKeybindings()` → `getAppKeybindings()`                                                                 | `tree-selector.ts:988,1243,1318`; `scoped-models-selector.ts:309` |
+| 4   | `formatAge()`: sửa divisor (`diffMs/3_600_000`, `diffMs/86_400_000`) + test                                                       | `session-selector.ts:57-70`                                       |
+| 5   | Bỏ credential-probe trùng ở `handleSubmit`                                                                                        | `ui-streaming.ts:46-74`                                           |
+| 6   | `handleSubmit` boot-fail: `await` retry rồi mới resubmit prompt                                                                   | `ui-streaming.ts:22-34`                                           |
+| 7   | Thống nhất chủ sở hữu SIGINT (graceful `stop()` trước, force-exit sau timeout)                                                    | `dsh-boot.ts:165-170` ↔ `ui.ts:919-921`                           |
 
-### Files đã sửa:
+### P1 — Đúng nhưng không gấp (8 mục)
 
-- `src/interactive-mode/ui.ts` — `mermaidMode` shared object, `ctx: UIContext`, imports
-- `src/interactive-mode/ui-helpers.ts` — Không đổi (không dùng ctx)
-- `src/interactive-mode/ui-callbacks.ts` — `ctx: UIContext`
-- `src/interactive-mode/ui-keybindings.ts` — `ctx: UIContext`
-- `src/interactive-mode/ui-connect.ts` — `ctx: UIContext`, import type
-- `src/interactive-mode/ui-panels.ts` — `ctx: UIContext`, 19 functions, import type
-- `src/interactive-mode/ui-lifecycle.ts` — `ctx: UIContext`, 15 functions, import type
-- `src/interactive-mode/ui-streaming.ts` — `ctx: UIContext`, import `eventText`, fix row checks
-- `src/interactive-mode/ui-commands.ts` — `ctx: UIContext`, xóa duplicate functions, xóa duplicate onActivate, import `eventText` & `StatusPanel`, fix promise warning
+| ID  | Việc                                                                                                                                        |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 8   | Quyết định số phận `ofm-provider`: mount guard (fingerprint payload, sseGuard, DSML scrub, idle watchdog, token-saver) hoặc xóa ~5.760 dòng |
+| 9   | Theme: implement auto pair + DA1 **hoặc** bỏ hàng "auto"; đọc `themes/*.json` **hoặc** bỏ khỏi docs                                         |
+| 10  | `/tree`: `tokensBefore` trong `treeEntries`; leafId cùng không gian `evt-<index>`                                                           |
+| 11  | Session selector: dùng `parseSearchQuery` thật (`re:`, phrase); đừng nuốt space                                                             |
+| 12  | `sessions()`: `modified` = thời điểm event cuối                                                                                             |
+| 13  | `cycleModel`: guard `busy \|\| running`                                                                                                     |
+| 14  | Thêm token theme `syntaxString` (hoặc đổi tên); test string được tô màu                                                                     |
+| 15  | `config-selector.ts` (996 dòng): wire thật hoặc xóa; `/scoped-models` persist vào settings                                                  |
 
-### Files mới tạo trong quá trình:
+### P2 — Dọn dẹp & hoàn thiện (6 mục)
 
-- `src/interactive-mode/ui-types.ts` (type definitions)
-
----
-
-## ✅ KẾT QUẢ VERIFICATION
-
-```bash
-$ npm run check
-pass: All 242 files are correctly formatted
-pass: Found no warnings, lint errors, or type errors in 223 files
-
-$ npm test
-Test Files  49 passed (49)
-Tests     181 passed (181)  # tăng từ 173
-
-$ npm run build
-✔ Build complete in 124ms
-```
+| ID  | Việc                                                                                                                     |
+| --- | ------------------------------------------------------------------------------------------------------------------------ |
+| 16  | Gỡ `@ts-nocheck` ở `opencode-o2a.ts` (891 dòng đang live)                                                                |
+| 17  | Xóa dead code §3 AUDIT.md (`ui_before_refactor.ts` 2.802, `diff.ts`, dead exports) sau quyết định mục 8                  |
+| 18  | Stub → thật hoặc ẩn: `/share` URL, `/tree` selection, footer cost                                                        |
+| 19  | Đồng bộ AGENTS.md (bỏ `types.ts`/`theme-settings.ts` không tồn tại)                                                      |
+| 20  | Sửa stale exclude paths (`tsconfig`/`vite.config`); xóa deps unused; xử lý `no-console`                                  |
+| 21  | Test cho vùng 0 test: formatAge, keybinding resolution, auto theme, wrapFetchForLanes regression, credential-probe count |
 
 ---
 
 ## 📝 GHI CHÚ KỸ THUẬT QUAN TRỌNG
 
-1. **`mermaidMode` bug fix**: Đổi từ `let mermaidMode: MermaidMode` thành `const mermaidMode = { current: ... }` để settings handler cập nhật `mermaidMode.current` thay vì tạo bản copy.
-
-2. **`ctx: any` → `UIContext`**: Tất cả 9 file giờ có type safety đầy đủ. TypeScript kiểm tra được tất cả thuộc tính và phương thức của `ctx`.
-
-3. **Class components**: 5 class (`AssistantMessageComponent`, `ToolRow`, `BashExecutionComponent`, `CompactionSummaryMessageComponent`, `BranchSummaryMessageComponent`) đều được gán vào `ctx` và khai báo trong `UIContext`.
-
-4. **Duplicate removal**:
-   - `canRunDuringTurn`, `shouldQueueDuringTurn` chỉ còn ở `ui-helpers.ts`
-   - `onActivate` duplicate đã xóa
-   - `require()` → `await import()` cho 3 chỗ
-
-5. **Type fixes**:
-   - `FooterSessionData` khớp với `FooterOptions["session"]`
-   - `mermaidTransformer` & `markdownTheme` types đúng
-   - `KeybindingsManager` đúng tên
-   - Thêm `finish()` vào UIContext
-   - Thêm các hàm thiếu: `openTreeSelector`, `openTrustSelector`, `openImportSession`, `reloadResources`, `openConfigSelector`, `openSettingsSubmenu`, `openShowImagesSelector`, `openScopedModelsPicker`
-
----
-
-## 🏁 KẾT LUẬN
-
-**Refactor hoàn thành 100%**. Kiến trúc tách module đúng hướng, type safety đầy đủ, không bug runtime, code sạch, tất cả test và build pass.
-
----
-
-## 🏁 REFACTOR HOÀN TẤT
-
-Tất cả tasks P0-P3 đã hoàn thành. Working tree clean. Tests 181/181 pass, build success.
+1. **Thứ tự P0 1-7 đã xếp theo rủi ro chạm phải** — mục 1-4 ảnh hưởng trực tiếp
+   hằng ngày (crash, login, phím tắt, hiển thị tuổi session).
+2. **Mọi fix phải kèm regression test** — audit phát hiện các bug sống ở đúng
+   những vùng 0 test (session-selector, tree-selector, theme controller).
+3. **Không xóa code khi chưa grep importer** — AUDIT.md v2 đã bỏ sót bước này và
+   phân tích ~11.000 dòng dead code như code đang chạy.
+4. **Không yên tâm với test persistence** — `theme-settings.test.ts` pass cho
+   cặp `"light/dark"` mà không ai parse (tính năng auto chưa tồn tại).

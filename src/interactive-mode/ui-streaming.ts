@@ -277,6 +277,31 @@ export async function executeTurn(
                 );
                 ctx.tui.requestRender();
               }
+            } else if (eventType === "user/message") {
+              // Plugin notices on the timeline. `MessageSource.kind` answers
+              // *who produced this*; `form` answers *what kind of thing it is*.
+              // Only `form: 'notice'` — "a one-off account of something that
+              // just happened" — is transcript material: the harness's own
+              // `instructions` / `catalog` / `snapshot` forms are context
+              // payloads the model reads (AGENTS.md, skill catalog, runtime
+              // state), not rows the user asked to see. A notice carries a
+              // one-line `summary` that renders without expanding the row.
+              const message = (
+                event as {
+                  data?: { source?: { kind?: string; form?: string; summary?: string } };
+                }
+              ).data;
+              const source = message?.source;
+              if (
+                source?.kind !== undefined &&
+                source.kind !== "user" &&
+                source.form === "notice" &&
+                typeof source.summary === "string" &&
+                source.summary.trim() !== ""
+              ) {
+                ctx.add(source.kind, source.summary);
+                ctx.tui.requestRender();
+              }
             } else if (eventType === "branch_summary") {
               ctx.transcript.addChild(
                 new ctx.BranchSummaryMessageComponent({

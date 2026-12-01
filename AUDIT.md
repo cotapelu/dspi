@@ -1,339 +1,245 @@
-# LAZYDSH CODEBASE AUDIT REPORT (v2 — SELF-VERIFIED)
+# LAZYDSH CODEBASE AUDIT REPORT (v3 — FULL RE-READ)
 
-**Generated**: 2025-12-01 · **Revised**: after re-reading every claim against the actual source
-**Scope**: All 213 TypeScript files in `/home/quangtynu/Qcoder/lazydsh`
-**Total source**: 37,826 lines in `src/`
-
----
-
-## 0. SELF-VERIFICATION RESULT — audit v1 sai ở đâu
-
-> **CẬP NHẬT 2025-12-01 (sau khi phát triển code theo nguyên tắc "chỉ thêm/fix, không xóa")** —
-> Các issue sau đã được **fix / wire vào dùng**:
->
-> | ID                                            | Trạng thái                                                                                                                                                                                                                                                                                                      |
-> | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-> | **H6** (theme system không hoạt động)         | ✅ **FIXED**: `initTheme(name)` giờ áp dụng palette thật; thêm `LIGHT_COLORS`; `getAvailableThemes()` → `["default","light"]`; thêm `setThemeByName()`; 3 bộ tên theme đã thống nhất về `default`/`light` (`FirstTimeSetup`, `SettingsSelector`, `ThemeSelector`, fallback `SYSTEM_THEME` trong `ui-lifecycle`) |
-> | **C1** (`@ts-nocheck` trên `opencode-o2a.ts`) | 🔧 **PARTIAL**: đã thêm type annotation cho 5 exported function mà `bun-fetch.ts` dùng (`gatewayHeaders`, `shapeToolSurface`, `injectOfficialPrompt`, `ensureChatUsage`, `ensureV2CompletionLimit`). Vẫn còn ~113 lỗi implicit-any nơi khác trong file → `@ts-nocheck` tạm giữ cho tới khi type hết toàn file.  |
-> | Dead code: `ThinkingSelectorComponent` (H2)   | ✅ **WIRED**: mở qua keybinding `app.thinking.select` (chưa bind phím mặc định — user tự gán trong `keybindings.json`) và slash command `/effort` (không tham số)                                                                                                                                               |
-> | `/effort` chưa có UI                          | ✅ **ADDED**: `openThinkingSelector()` trong `ui-panels.ts`, wire đầy đủ `ui.ts` + `ui-types.ts`; gọi `runtime.efforts()`, gửi `/effort <level>` qua `runBusy`, refresh stats sau khi đổi.                                                                                                                      |
-> | `keybindings.ts` thiếu action mới             | ✅ **ADDED**: `app.thinking.select` + legacy alias `selectThinkingLevel`                                                                                                                                                                                                                                        |
->
-> Tests: **184/184 pass** (50 files), `vp check`: **0 warning/error/type error** (224 files), build OK.
->
-> **Đợt làm việc thứ 2 (cũng theo nguyên tắc "chỉ thêm/fix, không xóa")** —
-> tiếp tục đưa code chưa dùng vào dùng, sửa code sai:
->
-> | ID                                   | Trạng thái                                                                                                                                                                                                                                                                                                                                                         |
-> | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-> | Dead code: `CustomEditor`            | ✅ **WIRED**: `PromptEditor` giờ `extends CustomEditor` thay vì `Editor` → thừa hưởng `onExtensionShortcut`, `actionHandlers`, `renderTopBorder` (embed working status)                                                                                                                                                                                            |
-> | Dead code: `TreeSelectorComponent`   | ✅ **WIRED**: `openTreeSelector` thật; viết adapter `treeEntries()` trong `history.ts` (DSH `SessionEvent` → `TreeEntry`) — **đã sửa một bug thật**: tôi ban đầu đoán sai tên event (`branch_summary`, `model/change`, `effort/change` không tồn tại; tên thật là `model/selection`, `goal/change`, `session/title`, `todo/write`) — TypeScript bắt được và đã fix |
-> | Dead code: `ConfigSelectorComponent` | ⚠️ **PARTIAL**: `openConfigSelector` giờ đọc `settings.describe()` (service thật của `dsh-settings`) và liệt kê các namespace có config form → hết trạng thái "not wired". `ConfigSelectorComponent` (cho API pi-coding-agent) vẫn chưa dùng được vì DSH không có `SettingsManager` cùng shape                                                                     |
-> | `reloadResources`                    | ✅ **WIRED**: gọi `pluginPackages.refresh()` thật                                                                                                                                                                                                                                                                                                                  |
-> | `openImportSession`                  | ✅ **WIRED**: đọc JSONL → parse events → `sessionPersistence.create()` + `handle.append()`/`flush()`                                                                                                                                                                                                                                                               |
-> | `extensions.ts`                      | ✅ **EXTENDED**: thêm `handleShortcut` hook + `dispatchShortcut()`; `ui-keybindings.ts` dispatch trước app bindings                                                                                                                                                                                                                                                |
-> | `keybindings.ts`                     | ✅ **ADDED**: `app.thinking.select` + alias `selectThinkingLevel`                                                                                                                                                                                                                                                                                                  |
-> | **Mới phát hiện khi làm**            | `String()` trên field `unknown` của event data sẽ in `[object Object]` → thêm helper `fieldText()` (primitives/JSON/empty)                                                                                                                                                                                                                                         |
-> | **Mới phát hiện**                    | TypeScript narrow union làm một số so sánh event-type bị báo "no overlap" → đọc discriminator qua biến `string` local                                                                                                                                                                                                                                              |
-> | Test                                 | ✅ **ADDED**: `test/history-tree.test.ts` (3 tests) cho `treeEntries`                                                                                                                                                                                                                                                                                              |
->
-> Tests: **184/184 pass** (50 files), `vp check`: **0 warning/error/type error** (224 files), build OK.
-
-Phiên bản đầu của audit này **đã được kiểm tra lại từng claim** đối chiếu với code. Kết quả: **v1 có quá nhiều claim sai và thổi phồng severity**. Bảng dưới đây là các claim đã **thu hồi (RETRACTED)**:
-
-| #   | Claim trong audit v1                                                                  | Kết quả kiểm tra                                                                                                                                                                                                                                                   | Bằng chứng                                                                                                  |
-| --- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| 1   | "`executeTurn` IIFE không catch lỗi — **CRITICAL**"                                   | **SAI** (false positive)                                                                                                                                                                                                                                           | IIFE **có** `try/catch/finally` đầy đủ ở dòng 143–359 của `ui-streaming.ts`; lỗi được `ctx.add("Error", …)` |
-| 2   | "`toolLog.entries` không bao giờ clear — **HIGH** resource leak (trong `runtime.ts`)" | **SAI** kép: (a) `ToolLog` thuộc UI layer (`tools.ts`), không phải `runtime.ts`; (b) **có** clear tại `ui-connect.ts:98` (`ctx.toolLog.entries.clear()`)                                                                                                           | grep xác nhận                                                                                               |
-| 3   | "`OFFICIAL_TOOLS_V2` bị truncated 2000 chars — **MEDIUM**"                            | **SAI** — string là **17.658 ký tự nguyên vẹn**, đủ 13 tool definitions, kết thúc đúng `}\n'`. Truncation chỉ là giới hạn hiển thị của đọc-tool, không phải lỗi code                                                                                               | `wc -l` + `awk`                                                                                             |
-| 4   | "`pendingFiles` không clear trên error path — **MEDIUM**"                             | **SAI** — giữ attachment là **thiết kế có chủ đích** (cơ chế `blockedPrompt`: lưu prompt + attachments, khôi phục sau khi login)                                                                                                                                   | `ui-streaming.ts:62-73`                                                                                     |
-| 5   | "`activity` field ghi đè probe — **HIGH** race"                                       | **SAI/thổi phồng** — mọi đường ghi đều có guard `if (this.activity === activity)`; đây chính là bug **đã được fix** bằng `ActivitySet` (ghi trong `AGENTS.md` + `activities.ts`)                                                                                   | `runtime.ts:1352, 1158, 1224`                                                                               |
-| 6   | "`/fork` dùng `forkPoints().at(-1)` không null check — **MEDIUM**"                    | **SAI** — code là `points.at(-1)?.value ?? 0`, và `forkSession(0)` throw "Choose a completed turn." Đã xử lý                                                                                                                                                       | `ui-commands.ts:195`                                                                                        |
-| 7   | "`handleSubmit` đệ quy gây stack overflow — **MEDIUM**"                               | **SAI** — `ctx.runBusy()` là `void` (không await), `if (!ctx.startupFailed)` chạy đồng bộ ngay sau nên `startupFailed` chưa kịp đổi; nhánh đệ quy về cơ bản unreachable                                                                                            | `ui-streaming.ts:28-33`                                                                                     |
-| 8   | "`session-select.ts` tạo `TuiAltScreen` rò rỉ terminal — **HIGH**"                    | **SAI** — `tui.stop()` nằm trong `finally{}` nên exception vẫn dọn                                                                                                                                                                                                 | `session-select.ts:107`                                                                                     |
-| 9   | "Chain edit dùng `ctx.ui` không check `hasUI` — **HIGH**"                             | **SAI** — code **có** check `if (!ctx.hasUI)` và báo lỗi đúng cách                                                                                                                                                                                                 | `ofm-provider/index.ts:229`                                                                                 |
-| 10  | "`registerChain` dùng `ctx.modelRegistry` không check null — **HIGH**"                | **SAI/thổi phồng** — có guard `ctx === undefined ? [] : …`                                                                                                                                                                                                         | `ofm-provider/index.ts:60-63`                                                                               |
-| 11  | "`decideLink` dùng `request.quota/usage` không validate — **HIGH**"                   | **Thổi phồng** — code có `?? {}` fallback                                                                                                                                                                                                                          | `chains.ts:321-322`                                                                                         |
-| 12  | "`ofmOpencodeSessionIds` grow unbounded — **MEDIUM** leak"                            | **SAI** — bị chặn ở 256 entry (`size >= 256 → clear()`) và clear khi `close()`                                                                                                                                                                                     | `runtime.ts:235`                                                                                            |
-| 13  | "Toàn bộ SECURITY SUMMARY 6 mục HIGH/MEDIUM"                                          | **Thổi phồng nghiêm trọng** — đây là **TUI local chạy dưới quyền user**. `/file` traversal, `findBun` quét PATH, `--patch` files, `/export` path đều nằm trong chính privilege boundary của user (tương đương user tự gõ lệnh bash). Không phải security boundary. | phân tích threat model bên dưới (§4)                                                                        |
-| 14  | "`token-saver` `compressRequest` mutate payload không rollback — **HIGH**"            | **Thổi phồng** + **moot** — code có rollback bằng snapshot, và toàn bộ `token-saver/` là **dead code** (xem §2)                                                                                                                                                    | `token-saver/index.ts:156-174`                                                                              |
-| 15  | "`BlockLedger` O(n²) mỗi delta — **HIGH**"                                            | **Thổi phồng** — lexer chỉ chạy khi có dấu hiệu block boundary (`hasBoundaryHint`), không phải mỗi delta                                                                                                                                                           | `assistant-message.ts:147-153`                                                                              |
-| 16  | "`/dsh` đệ quy vô hạn stack overflow — **MEDIUM**"                                    | **SAI** — số lần lặp bị chặn bởi số prefix `dsh ` trong input                                                                                                                                                                                                      | `ui-commands.ts:534-537`                                                                                    |
-| 17  | "`stats()`/`checkConnection()` race, **HIGH**"                                        | **SAI** — khi turn đang chạy, `connect` bị skip: `if (connect && this.agent.status === "running") connect = false`                                                                                                                                                 | `runtime.ts:1231`                                                                                           |
-
-### Những gì audit v1 đã BỎ SÓT (quan trọng hơn)
-
-- **~11.226 dòng dead code (29,7% của `src/`)**: gần như toàn bộ `ofm-provider/` (pi-extension port), `tree-selector.ts`, `config-selector.ts`, `thinking-selector.ts`, `ui_before_refactor.ts` không được import ở bất kỳ đâu — audit v1 lại phân tích chúng như code đang chạy. (Đã sửa số liệu: audit v2 ban đầu ghi 10.446; kiểm lại cho 11.226.)
-- Nhiều "issue HIGH" của v1 nằm trong dead code → không ảnh hưởng app.
+**Generated**: 2026-12-01 · **Method**: đọc trực tiếp **toàn bộ file `.ts` trong `src/`** (~150 file, mọi dòng) + grep xác minh importer/usage cho từng claim. Không suy đoán từ tên file.
+**Scope**: `src/` (runtime · interactive-mode · utils · custom-providers), `test/` (52 file), `scripts/`, config gốc.
+**Baseline**: AGENTS.md cập nhật (201/201 tests, 52 files; `ui.ts` 953 dòng; `plugin-patch` 10 service rows).
 
 ---
 
-## 1. VERIFIED FINDINGS (32 issues — 26 pass 2 + 6 pass 3)
+## 0. TỰ KIỂM CHỨNG — claim của audit v2 đã LỖI THỜI (thu hồi)
 
-### Severity tổng hợp (đã kiểm chứng)
+Audit v2 (và các đợt làm việc sau đó) đã fix/wire một số finding. Kiểm tra lại trên code **hiện tại**:
 
-| Severity     | Count |
-| ------------ | ----- |
-| **CRITICAL** | 1     |
-| **HIGH**     | 6     |
-| **MEDIUM**   | 11    |
-| **LOW**      | 14    |
-
-_(Bổ sung §7: 6 phát hiện mới từ pass 3 — config/deps/docs — được thêm vào sau khi tự kiểm tra.)_
-
-### 1.1 CRITICAL
-
-| ID     | File                                                          | Issue                                                                                                                                                                                                          | Bằng chứng |
-| ------ | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| **C1** | `src/runtime/custom-providers/ofm-provider/opencode-o2a.ts:1` | `// @ts-nocheck` — 873 dòng **không có type checking nào**, gồm logic phức tạp: mint session id, tool renaming (`ToolRenameMap`), header generation. File này **đang chạy** (import bởi `bun-fetch.ts:21-27`). | Dòng 1     |
-
-### 1.2 HIGH
-
-| ID     | File                                                                                                                     | Issue                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------ | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **H1** | `src/runtime/custom-providers/ofm-provider/**`                                                                           | **Dead code ~5.748 dòng**: `catalog.ts` 611, `chains.ts` 499, `index.ts` 520, `kilo.ts` 145, `opencode.ts` 111, `opencode-bridge.ts` 321, `opencode-sdk.ts` 459, `lane.ts` 279, `transport.ts` 398, `saver-store.ts` 108, `saver-stats.ts` 44, `chain-store.ts` 53, `disclaimer.ts` 79, `token-saver/**` 2121. Chỉ `bun-fetch.ts` (277) + `fingerprint.ts` (402) + `opencode-o2a.ts` (873, qua bun-fetch) được import. Grep toàn bộ `src/` không tìm thấy importer nào cho các file còn lại.                                                                                                                              |
-| **H2** | `components/tree-selector.ts`, `components/config-selector.ts`, `components/thinking-selector.ts`, `components/index.ts` | **Dead code ~2.600 dòng**. `TreeSelectorComponent` / `ConfigSelectorComponent` / `ThinkingSelectorComponent` không được instantiate ở đâu (chỉ tồn tại trong file định nghĩa + barrel `index.ts` mà cũng không ai import). Các panel opener trong `ui-panels.ts` (`openTreeSelector`, `openConfigSelector`) là stub ghi "not yet wired".                                                                                                                                                                                                                                                                                  |
-| **H3** | `ui_before_refactor.ts`                                                                                                  | **2.802 dòng dead backup** — comment đầu file tự ghi "chỉ để đọc, không import vào bất kỳ file nào"; grep xác nhận không ai import.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| **H4** | `ui.ts:315`                                                                                                              | `const ctx: UIContext = { ...st } as UIContext;` — **unsafe cast**: object spread + `as`, bypass mọi kiểm tra. Toàn bộ orchestrator 953 dòng phụ thuộc vào việc object runtime có đúng ~250 thuộc tính; thiếu một field là `TypeError` lúc chạy, không bắt được lúc compile.                                                                                                                                                                                                                                                                                                                                              |
-| **H5** | `ui.ts` + `ui-types.ts`                                                                                                  | **`st` shared mutable state**: ~50 field được 15+ module đọc/ghi tự do, không encapsulation, không immutable update. Các flag `busy/running/stopping/starting/startupFailed/checkingAuth` tạo thành state machine ngầm phân tán qua nhiều file.                                                                                                                                                                                                                                                                                                                                                                           |
-| **H6** | `theme/theme.ts` + 3 components                                                                                          | **Theme picker là "cosmetic-by-accident"**: `initTheme(_name)` **bỏ qua tên theme** (`// _name reserved for future custom themes`), chỉ tồn tại **một** palette (`BUILTIN_COLORS`). Nhưng `ThemeSelectorComponent` (liệt kê `["default"]`), `FirstTimeSetupComponent` (offer `system/dark/light`) và `SettingsSelectorComponent` (offer `lazydsh/system`) dùng **3 bộ từ vựng tên khác nhau**; user chọn gì cũng chỉ ghi một chuỗi vào `theme.json` **không đổi màu nào**. AGENTS.md còn quảng cáo `~/.config/lazydsh/themes/<name>.json` "User themes (validated on load)" — tính năng này **không tồn tại trong code**. |
-
-### 1.3 MEDIUM
-
-| ID      | File                                      | Issue                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **M1**  | `runtime.ts:73-102`                       | `wrapFetchForLanes()` ghi đè `globalThis.fetch` **at module load time**, có cờ chống chạy lại (`__ofmFetchWrapped`) nhưng comment trong code tự thừa nhận đây là workaround cho test fixture đọc `globalThis.fetch` identity. Ảnh hưởng test isolation.                                                                                                                                                                                                                                                                                                                                                                            |
-| **M2**  | `deferred.ts:14-52`                       | `DEFERRED_ENTRY_IDS` hardcode 52 entry id. DSH thêm/đổi plugin → list cần sửa tay; không có dynamic discovery.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| **M3**  | `deferred.ts:298-321`                     | `activateDeferredPlugins` nuốt lỗi từng plugin (`Promise.allSettled` + `logger.warn`). Đây là **trade-off có chủ đích** (comment trong code) nhưng hệ quả: plugin quan trọng fail → app thiếu tính năng im lặng, chỉ thấy trong log.                                                                                                                                                                                                                                                                                                                                                                                               |
-| **M4**  | `theme/theme.ts:141,216-227`              | `Theme.readonly mode = getTerminalColorMode()` chỉ đọc **một lần** khi construct; `theme` là `Proxy` singleton nên prop sai tên trả `undefined` im lặng thay vì lỗi.                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| **M5**  | `tui-renderer.ts:26-28`                   | `narrowedUi(host)` — cast `TuiHost as TUI`. **Cố ý và có document** trong comment, nhưng đúng là bypass type: nếu component gọi method ngoài `requestRender` sẽ `TypeError`.                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| **M6**  | `components/assistant-message.ts:129-166` | `BlockLedger.tryCommit()` re-lex **toàn bộ text tích lũy** (`Marked().lexer(this.fullText)`) tại mỗi markdown boundary. Đã có gate `hasBoundaryHint` nên không chạy mỗi delta, nhưng cost mỗi lần lex là O(n) → message dài với nhiều block vẫn có chi phí tích lũy.                                                                                                                                                                                                                                                                                                                                                               |
-| **M7**  | `session-selector.ts:330-350`             | `filter()` rebuild toàn bộ filtered list mỗi keystroke, không debounce. Component **đang chạy** (`openSessionPicker`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| **M8**  | `ui-callbacks.ts:17,74,117` + `ui.ts:548` | Một slot `ctx.decision` dùng chung cho onAuth/onApproval/onUserQuestion/ask(). Thiết kế cố ý (throw "Another question is already awaiting an answer." khi va chạm) nhưng lỗi surface thành turn bị fail, prompt không được queue.                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **M9**  | `package.json:60-152`                     | **12 dependencies khai báo nhưng không nơi nào import** (grep toàn bộ `src/ test/ scripts/`): `@code-yeongyu/senpi`, `@earendil-works/pi-coding-agent`, `@oh-my-pi/pi-coding-agent`, `@opencode/sdk`, `zod`, `typebox`, `@earendil-works/pi-agent-core` (7 cái **chắc chắn unused**), và `@deepseek-ai/dsh` (meta), `@deepseek-ai/dsh-brand`, `@deepseek-ai/dsh-sdk-protocol`, `@deepseek-ai/dsh-ptc-runtime`, `@deepseek-ai/dsh-spill` (5 cái không static-import nhưng **có thể được bundle `dsh-base` resolve lúc chạy theo tên — phải verify trước khi xóa**). Phần "ported from pi-coding-agent" vẫn để nguyên 2 package cha. |
-| **M10** | `tsconfig.json:14` + `vite.config.ts:14`  | **Stale exclude paths**: cả hai đều trỏ `src/providers/ofm-provider/test/**` — thư mục này **không tồn tại** (code ở `src/runtime/custom-providers/ofm-provider/`). Hệ quả: exclusion định dành cho vùng ofm **không bao giờ có hiệu lực**, lint/type scope đã trượt sau khi move thư mục mà không ai phát hiện vì `npm run check` vẫn pass.                                                                                                                                                                                                                                                                                       |
-| **M11** | `package.json:44` + `test/cli.test.ts:10` | **Test suite phụ thuộc build artifact**: `cli.test.ts` chạy `dist/cli.mjs`, nhưng script chu kỳ release là `prepublishOnly: "vp check && vp test run"` → **chạy test TRƯỚC** `prepack: "vp pack"`. Clone sạch chưa build sẽ fail 3 concurrent CLI tests (ENOENT). Chỉ nhờ thứ tự thủ công trong AGENTS.md (`npm run build` trước) mà không vỡ.                                                                                                                                                                                                                                                                                     |
-
-### 1.4 LOW
-
-| ID      | File                                | Issue                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **L1**  | `runtime.ts:1557-1567`              | `parseArguments` trả `{}` im lặng khi JSON hỏng — args stream dở từ model bị mất dấu vết.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| **L2**  | `runtime.ts:235`                    | `ofmOpencodeSessionIds` clear **toàn bộ** khi đạt 256 (không LRU) — không phát sinh leak, nhưng mất session mapping bất ngờ.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| **L3**  | `ofm-provider/bun-fetch.ts:214-216` | `OFM_DEBUG_SHAPE=1` log URL + method (và `:230` log response body) ra stderr — có thể chứa dữ liệu nhạy cảm nếu user bật debug.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| **L4**  | `bug-report.ts:38-42`               | Bug report đính kèm `DSH_HOME`, `LAZYDSH_HOME`, `TERM` — leak đường dẫn local lên GitHub issue.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| **L5**  | `theme/theme.ts:276-300`            | `formatNotification` hardcode special-case cho từng label ("Interrupted", "Error", "Login", …) — thêm label mới rơi về format chung dễ vỡ.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| **L6**  | `upgrade.ts:19`                     | `shell: process.platform === 'win32'` — arg nội bộ nên rủi ro thấp (máy local), nhưng không cần thiết.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| **L7**  | `dsh-boot.ts:39,262`                | `PROCESS_SHUTDOWN_TIMEOUT_MS = 5s` và `waitForRuntimeServices = 15s` hardcode, không configurable.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| **L8**  | `tools.ts:662-673`                  | `ToolLog.find/findAny` linear scan toàn bộ Map (thực tế Map nhỏ nên impact thấp).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **L9**  | `preferences.ts:28-35`              | `loadModel` **dynamic import `catalog.ts`** để validate provider tồn tại — work-around cho vòng import, khó trace, swallow error bằng catch rỗng.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **L10** | `approvals.ts:15-37`                | `ApprovalGrants` không TTL — nhưng **đúng như thiết kế** ("never outlives the process", có document); chỉ cần audit log hơn.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| **L11** | `native-commands.ts:34-56`          | `/export` không giới hạn size — session lớn có thể ghi file ZIP chiếm đĩa.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| **L12** | `utils/stats.ts:35-42`              | `latestRequestStats` giả định `event.data.stream` tồn tại — type của `@deepseek-ai/dsh-session` đảm bảo, nhưng thiếu defensive.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| **L13** | `AGENTS.md:Status`                  | **Docs stale**: mục "Remaining" liệt kê 6 việc, nhưng 5/6 **đã làm xong trong code**: bash execution for tools (`tools.ts`/`bash-execution.ts`/`runBash`), model test connection (`runtime.testModelConnection` + Ctrl+T trong model picker), session multi-delete (`SessionSelector.canMultiDelete` + `onDeleteMultiple`), footer cost breakdown (`footer.ts` tính cost có subscription-aware), history search (do pi-tui alt-screen search đảm nhận). Chỉ "theme creator UI" thật sự chưa làm. Ngoài ra: "ui.ts ~922 lines" → thực tế **953**; "11 extra services" từ `plugin-patch.ts` → thực tế **10** row insert (không tính row `lazydsh`). |
-| **L14** | `package.json:23-27`                | `bin` publish alias `dspi` và `dspio` — **không có ở README, `--help`, hay bất kỳ doc nào**; hai tên bí mật trên npm registry.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Claim trong v2                                        | Trạng thái thực tế (đã đọc code xác minh)                                                                                                                                                          |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **H6** "theme system không hoạt động"                 | ⚠️ **MỘT PHẦN đã fix**: `initTheme(name)` giờ dùng `LIGHT_COLORS` thật, có `default`/`light`. **NHƯNG** auto pair `"light/dark"` vẫn là stub (§2-B8) và user-themes dir vẫn không tồn tại (§2-M6). |
+| **H2** dead `ThinkingSelectorComponent`               | ✅ **ĐÃ WIRED**: `openThinkingSelector()` + `/effort` + keybinding `app.thinking.select`. Thu hồi.                                                                                                 |
+| **H2** dead `TreeSelectorComponent`                   | ✅ **ĐÃ WIRED** (`openTreeSelector` + `treeEntries`). **Nhưng bản wire có bug thật** (§2-M1, §2-M2, §2-B2).                                                                                        |
+| **H4** `{ ...st } as UIContext` unsafe cast           | ✅ **ĐÃ FIX** bằng `createAliasedContext()` (accessor alias vào `st`). Thu hồi. Còn lại type-hole nhỏ `donePromise/finish` (§4-L5).                                                                |
+| **M11** test suite phụ thuộc `dist/`                  | ✅ **ĐÃ FIX**: `package.json` có `"pretest": "vp pack"`. Thu hồi.                                                                                                                                  |
+| **M6** `BlockLedger` re-lex O(n²)                     | ✅ **ĐÃ FIX** (lex chỉ tail chưa commit). Thu hồi.                                                                                                                                                 |
+| **L8** `ToolLog.find/findAny` O(n)**                  | ✅ **ĐÃ FIX** (reverse-index `byCallId`). Thu hồi.                                                                                                                                                 |
+| **M9** 12 deps unused                                 | ✅ vẫn đúng, **và thêm**: `diff`/`@types/diff` giờ chỉ được **dead file** `diff.ts` dùng (§5).                                                                                                     |
+| **M10** stale exclude paths (`src/providers/...`)     | ⚠️ **VẪN CÒN**: `tsconfig.json:14` + `vite.config.ts:14` vẫn trỏ thư mục ma — chưa sửa.                                                                                                            |
+| **C1** `opencode-o2a.ts` `@ts-nocheck`                | ⚠️ **VẪN CÒN** — file 891 dòng **đang live** (import bởi `bun-fetch.ts:21-27`) không có type checking.                                                                                             |
+| **§0 v1-retracts** (IIFE có catch, toolLog có clear…) | ✅ vẫn đúng, giữ nguyên.                                                                                                                                                                           |
 
 ---
 
-## 2. DEAD CODE — phát hiện lớn nhất của audit thật
+## 1. TỔNG QUAN MỨC ĐỘ
 
-**Tổng: ~10.446 / 37.826 dòng (27,6%) không được tham chiếu bởi bất kỳ code path đang chạy.**
+| Severity | Count | Ghi chú                                                                                                                                     |
+| -------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| CRITICAL | 1     | `@ts-nocheck` file live 891 dòng                                                                                                            |
+| HIGH     | 9     | Paid-Kilo auth hỏng, keybinding chết, fmtAge, double-probe, prompt dropped, ofm-guards không mount, crash git, theme-auto stub, SIGINT race |
+| MEDIUM   | 18    | NaN tree, leafId mismatch, search re:, space nuốt, modified=createdAt, guard sai, token thiếu, dead config-selector…                        |
+| LOW      | 15    | leak nhỏ, type-holes, deps, docs drift, lint                                                                                                |
 
-Cách xác minh: `grep` toàn bộ `src/` tìm importer của từng file.
+**Dead code**: ~9.600 / ~37.800 dòng (**~25%**) — xác minh bằng grep importer (§5).
+
+---
+
+## 2. FINDINGS CHI TIẾT
+
+### 2.1 CRITICAL
+
+| ID  | File                                                          | Issue                                                                                                                                                                                                                                                                                                                              | Bằng chứng                   |
+| --- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| C1  | `src/runtime/custom-providers/ofm-provider/opencode-o2a.ts:1` | `// @ts-nocheck` — **891 dòng logic phức tạp nhất của phần custom-providers** (mint session id theo thuật toán descending-time của OpenCode v2, `ToolRenameMap`, header/trace shape, tool rename) **không có type checking nào**, và file **đang chạy** (qua `bun-fetch.ts`). Một typo ở `ses_` shape = 403 FreeTierError im lặng. | dòng 1; `bun-fetch.ts:21-27` |
+
+### 2.2 HIGH
+
+| ID  | File                                                                                                              | Issue                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | `src/runtime/runtime.ts:64-99`                                                                                    | **Route `kilo` TRẢ PHÍ bị xóa Authorization → login không bao giờ được.** `wrapFetchForLanes()` xóa header `authorization` cho **mọi** URL chứa `api.kilo.ai/api/gateway`, gồm cả route `KILO_PROVIDER_ID` (có `KILO_API_KEY`). Chính `lane.ts:162-164` mô tả hậu quả: _"a placeholder token is a 401 INVALID_TOKEN there"_. Hook `llm-pi-ai/request-headers` (`runtime.ts:224-226`) chỉ xóa cho `OFM_KILO_PROVIDER_ID` → **bằng chứng ý định chỉ free lane**; wrapper mức fetch lại xóa cả paid. Fix: gate theo provider/route, không theo URL substring.      |
+| B2  | `components/tree-selector.ts:988,1243,1318` · `components/scoped-models-selector.ts:309`                          | **Keybinding `app.*` chết hoàn toàn** trong TreeSelector và ScopedModelsSelector: cả hai dùng `getKeybindings()` của **pi-tui** (chỉ biết `tui.*`). Chính repo tự ghi nhận ở `keybindings.ts:288-297`: _"pi-tui's own getKeybindings() only knows the TUI bindings, so app actions must resolve through this manager"`. → Ctrl+D/T/U/L/A/O (tree filters), Ctrl+Left/Right (fold), Ctrl+X (copy), Ctrl+S (save scoped), Ctrl+A (enable all), Alt+Up/Down (reorder) **không bao giờ fire**. Fix: đổi import sang `getAppKeybindings()`.                          |
+| B3  | `components/session-selector.ts:57-70`                                                                            | **`formatAge()` sai đơn vị**: `mins` tính theo _phút_ nhưng `hours = Math.floor(mins / 3_600_000)`, `days = Math.floor(mins / 86_400_000)` → **luôn = 0**. Mọi session > 60 phút hiện `0h`; sort "Recent" cũng vô nghĩa. Bản đúng (`formatSessionDate`) tồn tại trong `session-selector-search.ts:36` nhưng không ai dùng.                                                                                                                                                                                                                                      |
+| B4  | `interactive-mode/ui-commands.ts:61-90` + `ui-streaming.ts:46-74`                                                 | **Double credential-probe mỗi lần gửi prompt**: `handleSubmit` → `handleSlashCommand` (đã gọi `runtime.credentialSource()` cho plain text) → trả `handled:false` → `handleSubmit` **gọi lại lần nữa** với logic announce/blockPrompt gần trùng lặp. Với provider có `apiKey.check` (đọc env/exec, có thể network) là 2× chi phí mỗi lượt gửi.                                                                                                                                                                                                                   |
+| B5  | `interactive-mode/ui-streaming.ts:22-34`                                                                          | **Prompt bị NUỐT sau boot thất bại**: `void ctx.runBusy(runAfterFirstPaint…)` là async; ngay sau đó `if (!ctx.startupFailed) ctx.editor.onSubmit?.(text)` chạy đồng bộ khi `startupFailed` vẫn `true` → resubmit không bao giờ xảy ra, text vừa gõ mất. Bug kéo dài từ trước refactor (`ui_before_refactor.ts:1484-1493`).                                                                                                                                                                                                                                      |
+| B6  | `runtime/custom-providers/ofm-provider/**`                                                                        | **~5.760 dòng guard của free lane được viết nhưng KHÔNG MOUNT** (§5). Hệ quả không chỉ là dead code: route `ofm-opencode`/`ofm-kilo` live chỉ có static headers + hook `request-headers`; **thiếu** payload fingerprint (`applyFingerprint`: rename tool khỏi gate slot `read`/`shell`, `<env>` block, tool_choice fix), DSML scrubber, `sseGuard` (đọc body theo _shape_, fix dsh issue #6), idle watchdog (issue #460), `friendlyMessage`/`transportCause`, token-saver, fallback chains → lane live vẫn phơi nhiễm đúng các lỗi mà các guard sinh ra để sửa. |
+| B7  | `interactive-mode/footer-data-provider.ts:65-86`                                                                  | **Crash tiềm ẩn**: `spawn("git", …)` **không có `child.on("error")`** → máy không có git (hoặc EACCES/EPERM) → EventEmitter `'error'` không listener → uncaught exception giết TUI. Cũng không `child.kill()` khi `dispose()` → rò process con.                                                                                                                                                                                                                                                                                                                 |
+| B8  | `interactive-mode/theme/theme.ts:416-427,477-491` + `components/theme-selector.ts:60-69` + `ui-panels.ts:196-202` | **Theme "auto (follow terminal)" là stub**: `setThemeByName` chỉ nhận `default`/`light`; `initTheme("light/dark")` rơi về palette dark; `waitForTerminalColors/disableAutoSync/rebindTui` là **no-op**. Nhưng picker vẫn hiện "auto (follow terminal)" và báo _"follows terminal"_. Test `theme-settings.test.ts` còn khóa round-trip cặp `"light/dark"` mà không ai parse. Người dùng chọn auto → không bao giờ đổi theme.                                                                                                                                     |
+| B9  | `runtime/dsh-boot.ts:165-170` ↔ `interactive-mode/ui.ts:919-921,951`                                              | **Hai chủ sở hữu SIGINT**: `dsh-boot` (`shutdown.interrupt` → dispose → `process.exit(130)`) đăng ký listener **trước** `ui.ts` (`stop()` graceful). Race: `process.exit` có thể cắt trước khi `tui.stop({preserveScreen:true})` chạy → terminal có thể bị bỏ lại ở alt-screen/mouse-capture.                                                                                                                                                                                                                                                                   |
+
+### 2.3 MEDIUM
+
+| ID  | File                                                           | Issue                                                                                                                                                                                                                                                                                                                                                                             |
+| --- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1  | `history.ts:185-192` ↔ `components/tree-selector.ts:823`       | `/tree` hiện **"[compaction: NaN tokens]"**: `treeEntries` không set `tokensBefore`, selector đọc `entry.tokensBefore` → `Math.round(undefined/1000)` = NaN. `history-tree.test.ts` không cover.                                                                                                                                                                                  |
+| M2  | `interactive-mode/ui-panels.ts:468-492`                        | **`/tree` truyền leafId khác không gian id**: `String(runtime.session.seq)` trong khi id thật là `evt-<index>` (`history.ts:132`) → active-path highlight **không bao giờ đúng**, selection luôn rơi về cuối. `onSelect` cũng chỉ in "Entry evt-N", không nhảy/fork.                                                                                                              |
+| M3  | `components/session-selector.ts:84-93,206-209`                 | **Session search quảng cáo `re:` pattern nhưng không hỗ trợ**: header ghi _"type to search · re:pattern"_ nhưng `matches()` chỉ substring/fuzzy thô. Parser thật (`parseSearchQuery`: `re:`, `"phrase"`, tiers) nằm trong `session-selector-search.ts` — **không ai gọi**. "Threaded tree" cũng là tên: `buildSessionTree` luôn flat vì `parentSessionId` không bao giờ được set. |
+| M4  | `components/session-selector.ts:475-486`                       | **Không thể gõ dấu cách** khi tìm session: `if (data === " ")` toggle multi-select **trước** khi rơi vào `searchInput.handleInput` → space bị nuốt.                                                                                                                                                                                                                               |
+| M5  | `runtime.ts:544`                                               | **`sessions()` ghi `createdAt` vào field `modified`** → mọi session hiển thị tuổi = thời điểm **tạo**; sort "Recent" đặt session tạo-mới-gần-đây lên đầu thay vì session **hoạt động** gần đây. UI (`SessionSelector.sortMode "recent"`) phụ thuộc trường này.                                                                                                                    |
+| M6  | `theme/theme.ts:346` ↔ AGENTS.md                               | **User themes (`~/.config/lazydsh/themes/<name>.json`, "validated on load") không tồn tại trong code** — `getAvailableThemes()` hardcode `["default","light"]`, không có loader nào đọc thư mục themes. Doc hứa tính năng không có.                                                                                                                                               |
+| M7  | `interactive-mode/ui-lifecycle.ts:186-189`                     | **`cycleModel` guard sai biến**: chỉ check `ctx.busy`, nhưng comment ngay dưới ghi _"Mid-turn switches would race the running request, so they are refused"_. Trong turn `busy=false, running=true` → Ctrl+P đổi model giữa chừng (vào shortcut `Runtime.open` → `selectModel` trên live agent). `suspendToBackground` cùng file check đúng `busy                                 |     | running`.                                                              |
+| M8  | `interactive-mode/highlight.ts:154` ↔ `theme/theme.ts:31-72`   | **Thiếu theme token `syntaxString`**: `highlight.ts` dùng `fg.syntaxString(text)` cho mọi string trong code, nhưng `THEME_TOKENS` **không có** token này → `fg` proxy rơi về `\x1b[39m` → **string trong code block không được tô màu, im lặng**. Cùng lớp bug: `diff.ts:97` dùng `fg.toolDiffContext` cũng không tồn tại (file dead).                                            |
+| M9  | `components/config-selector.ts` (996 dòng)                     | **Dead**: chỉ được barrel-export qua `components/index.ts:60`, không ai instantiate. `openConfigSelector` (`ui-panels.ts:422-458`) dùng `ctx.select` in namespace rồi báo _"edit it in your profile's patch file"_ — 996 dòng UI chỉnh config chưa bao giờ render. Dòng `ui-panels.ts:457` còn sót `void Promise.resolve().then(() => picker)` vô nghĩa.                          |
+| M10 | `interactive-mode/ui-panels.ts:225-247`                        | **`/scoped-models` là tính năng rỗng**: `onPersist` chỉ `add("Scoped Models", …)` — không ghi file, không ảnh hưởng `cycleModel`; cộng keybinding chết (B2) → chọn gì cũng không đổi hành vi Ctrl+P.                                                                                                                                                                              |
+| M11 | `interactive-mode/highlight.ts:91,115`                         | **`createRequire` + `require()` đường dẫn động** (`highlight.js/lib/languages/${name}`): bundler không resolve được template; nếu bundle rồi require fail → `catch` trả về **unstyled im lặng**. Rủi ro đóng gói/dist khác dev.                                                                                                                                                   |
+| M12 | `model-catalog-runtime.ts:29-35` + `model-selector.ts:210-214` | **Refresh là no-op giả tạo**: `catalogModelRuntime()` **không có** `refresh` (static table), nhưng coordinator trả kết quả rỗng rồi selector báo _"Model catalogs refreshed."_ → thông báo sai với người dùng.                                                                                                                                                                    |
+| M13 | `runtime.ts:64-99`                                             | **Comment mâu thuẫn implementation**: block comment nói _"Passthrough defers to the CURRENT globalThis.fetch, so a later monkeypatch (a test stub) is honoured"_ nhưng code gọi `prior` (fetch lúc wrap) → monkeypatch sau đó bị shadow. `lane.ts/bun-fetch.ts` viết đúng ý định này, `runtime.ts` không khớp.                                                                    |
+| M14 | `components/session-selector.ts:333-353`                       | `filter()` rebuild toàn bộ list mỗi keystroke, không debounce (component **đang chạy** qua `openSessionPicker`). (Từ v2 M7 — vẫn đúng.)                                                                                                                                                                                                                                           |
+| M15 | `ui-types.ts` + 15 module con                                  | **`st` god-state**: ~50 field mutable đọc/ghi tự do từ 15+ module; flags `busy/running/stopping/starting/startupFailed/checkingAuth` tạo state machine ngầm phân tán. Mitigation hiện có: aliased context (đã fix bug snapshot). Chấp nhận được nhưng là nợ thiết kế.                                                                                                             |
+| M16 | `interactive-mode/session-share.ts:16-19`                      | **`/share` trả URL giả** `https://share.lazydsh.dev/#<id>` nhưng UI báo như share link thật. Stub chưa được đánh dấu là stub.                                                                                                                                                                                                                                                     |
+| M17 | `interactive-mode/footer.ts:206-211`                           | **Footer cost không bao giờ hiện**: synthetic usage entry không carry `cost` → `usageTotals.cost` luôn 0 → "$…" không xuất hiện (trừ khi có subscription). Tính năng cost trình bày như có.                                                                                                                                                                                       |
+| M18 | `interactive-mode/history.ts:197-202`                          | **Precedence bug ẩn**: `"goal: " + fieldText(data.objective ?? data.goal)                                                                                                                                                                                                                                                                                                         |     | "changed"`→ luôn trả`"goal: …"`, nhánh `"changed"` không bao giờ chạy. |
+
+### 2.4 LOW
+
+| ID  | File                                                                                                         | Issue                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L1  | `runtime.ts:531-532`                                                                                         | `messageCounts.set(…)` ghi trùng 2 lần cùng giá trị (redundant).                                                                                                                                                                                                                                                                                                                                         |
+| L2  | `runtime.ts:197`                                                                                             | `messageCounts` Map chỉ tăng, không giới hạn — process sống lâu + nhiều session → growth nhỏ.                                                                                                                                                                                                                                                                                                            |
+| L3  | `ui-connect.ts:123-129`                                                                                      | Timer auto-clear `pendingStartupConnection` (5 phút) không bị clear khi closing → giữ tham chiếu route qua nhiều lần fail.                                                                                                                                                                                                                                                                               |
+| L4  | `ui.ts:792-809`                                                                                              | **`ctx.footer` stale**: `Object.assign(ctx, { …, footer, … })` chạy khi biến local `footer` còn `undefined`; `ensureFooter()` tạo footer sau đó nhưng `ctx.footer` không cập nhật → field khai báo trong `UIContext` nhưng luôn `undefined` (không ai đọc nên chưa gây hại — nhưng type nói dối).                                                                                                        |
+| L5  | `ui.ts:325`                                                                                                  | `Object.assign(ctx, { donePromise, finish })` — 2 field **không có trong interface `UIContext`**, chỉ sống nhờ `as unknown as UIContext` cast.                                                                                                                                                                                                                                                           |
+| L6  | `interactive-mode/ui-streaming.ts`                                                                           | Transcript session live **không giới hạn** số dòng (chỉ virtualize khi resume, `MAX_HISTORY_ROWS=500`) → session rất dài phình memory, đe dọa target <100MB của AGENTS.md.                                                                                                                                                                                                                               |
+| L7  | `ui-panels.ts:612-630`                                                                                       | Ctrl+D (`app.session.delete`) và Ctrl+R (`app.session.rename`) trong session picker **chết** — `openSessionPicker` không truyền `onDelete`/`onRename`.                                                                                                                                                                                                                                                   |
+| L8  | `components/custom-editor.ts`                                                                                | `embedWorkingStatus` không ai bật, `setWorkingStatusIndicator` không ai gọi → override `renderTopBorder` chết (tính năng working-status trong border chưa dùng).                                                                                                                                                                                                                                         |
+| L9  | `utils/limits.ts:213`                                                                                        | `"User-Agent": "lazydsh/0.1.0"` hardcode, không đọc `packageVersion()` (hiện 0.2.34).                                                                                                                                                                                                                                                                                                                    |
+| L10 | `package.json:23-27`                                                                                         | Bin alias `dspi`/`dspio` publish công khai nhưng không xuất hiện ở README/`--help`/mọi doc. (Từ v2 L14.)                                                                                                                                                                                                                                                                                                 |
+| L11 | `package.json`                                                                                               | **Deps không dùng**: `zod`, `typebox`, `@opencode/sdk`, `@code-yeongyu/senpi`, `@earendil-works/pi-agent-core`, `@earendil-works/pi-coding-agent`, `@oh-my-pi/pi-coding-agent` (0 import; 50 match "pi-coding-agent" chỉ là comment "ported from…"). `diff`/`@types/diff` chỉ được **dead** `diff.ts` dùng. `@opencode/client` được import bởi 2 file **dead** và **không khai báo** trong package.json. |
+| L12 | `tsconfig.json:14` + `vite.config.ts:14`                                                                     | **Stale exclude paths** vẫn trỏ `src/providers/ofm-provider/test/**` (thư mục ma; code thật ở `src/runtime/custom-providers/ofm-provider/`). (Từ v2 M10 — chưa sửa.)                                                                                                                                                                                                                                     |
+| L13 | `AGENTS.md` (Architecture)                                                                                   | Kiến trúc liệt kê `src/types.ts` và `theme-settings.ts` — **cả hai không tồn tại**. Mục "Remaining" chỉ còn "theme creator UI", nhưng thực tế còn: auto theme (B8), user themes (M6), scoped persist (M10), tree nav (M2), share thật (M16).                                                                                                                                                             |
+| L14 | `cli.ts:156,157,192` · `ui-commands.ts:131` · `ui.ts:957` · `cli-auth.ts:174,244,257,260` · `upgrade.ts:179` | **9 chỗ `console.log`** trong khi `eslint.config.mjs` đặt `no-console: warn` và AGENTS.md yêu cầu `npm run check` **warning-free** → hoặc tắt rule cho entry-point/CLI flows, hoặc điều chỉnh.                                                                                                                                                                                                           |
+| L15 | `model-picker.ts:110-121` ↔ `model-selector.ts:461-464`                                                      | **Báo lỗi kép** khi test connection thất bại: `onTestConnectionCallback` đã `host.add("Test Connection", …)`; `ModelSelectorComponent.handleInput` còn `catch` → set `errorMessage` → lỗi hiện 2 nơi (transcript + picker).                                                                                                                                                                              |
+
+---
+
+## 3. DEAD CODE — ~9.600 dòng (~25%)
+
+Xác minh bằng grep **importer** toàn bộ `src/` (không chỉ đặt tên):
 
 ```
 LIVE (được dùng):
-  src/runtime/runtime.ts
-    ├─ custom-providers/ofm-provider/bun-fetch.ts      ✅ live
-    └─ custom-providers/ofm-provider/fingerprint.ts   ✅ live
-  bun-fetch.ts ─→ opencode-o2a.ts                       ✅ live (qua import tương đối ./opencode-o2a.js)
+  runtime.ts
+    ├─ custom-providers/ofm-provider/bun-fetch.ts     ✅ live (tunnel OpenCode)
+    ├─ custom-providers/ofm-provider/fingerprint.ts   ✅ live phần (gatewayHeaders, sessionFor)
+    │    └─→ opencode-o2a.ts                          ✅ live (qua bun-fetch; @ts-nocheck C1)
+    └─… custom-providers/*-config.ts, *-models.ts     ✅ live (route profiles trong catalog.ts)
 
-DEAD:
-  custom-providers/ofm-provider/index.ts         520  │ pi-extension entry (pi.registerProvider style)
-  custom-providers/ofm-provider/catalog.ts       611  │ live-catalog fetch/override
-  custom-providers/ofm-provider/chains.ts        499  │ fallback chain routing
-  custom-providers/ofm-provider/transport.ts     398  │ SSE guard / sniff / fold
-  custom-providers/ofm-provider/lane.ts          279  │ alias restore / error translate
-  custom-providers/ofm-provider/kilo.ts          145  │ pi provider streamKilo
-  custom-providers/ofm-provider/opencode.ts      111  │ pi provider streamOpencode
-  custom-providers/ofm-provider/opencode-bridge.ts 321  │ only referenced by dead opencode-sdk
-  custom-providers/ofm-provider/opencode-sdk.ts 459  │ only referenced by dead index.ts
-  custom-providers/ofm-provider/disclaimer.ts     79  │
-  custom-providers/ofm-provider/saver-store.ts  108  │ token-saver settings
-  custom-providers/ofm-provider/saver-stats.ts   44  │
-  custom-providers/ofm-provider/chain-store.ts   53  │
-  custom-providers/ofm-provider/token-saver/** 2.121  │ toàn bộ RTK compaction (dead)
+DEAD (không importer):
+  custom-providers/ofm-provider/index.ts          520 │ pi-extension entry (pi.registerProvider style)
+  custom-providers/ofm-provider/catalog.ts        611 │ live-catalog fetch/override
+  custom-providers/ofm-provider/chains.ts         499 │ fallback chain routing
+  custom-providers/ofm-provider/transport.ts      398 │ SSE guard / sniff / fold
+  custom-providers/ofm-provider/lane.ts           279 │ alias restore / error translate
+  custom-providers/ofm-provider/kilo.ts           145 │ pi provider streamKilo
+  custom-providers/ofm-provider/opencode.ts       111 │ pi provider streamOpencode
+  custom-providers/ofm-provider/opencode-sdk.ts   459 │ only referenced by dead index.ts
+  custom-providers/ofm-provider/opencode-bridge.ts 321 │ only referenced by dead opencode-sdk
+  custom-providers/ofm-provider/disclaimer.ts      79 │
+  custom-providers/ofm-provider/saver-store.ts    108 │ token-saver settings
+  custom-providers/ofm-provider/saver-stats.ts     44 │
+  custom-providers/ofm-provider/chain-store.ts     53 │
+  custom-providers/ofm-provider/token-saver/**   ~2.000 │ toàn bộ RTK compaction
+  custom-providers/ofm-opencode-sdk-models.ts     114 │ only referenced by dead opencode-sdk
   ─────────────────────────────────────────────────────
-  components/tree-selector.ts                   1.437  │ openTreeSelector() là stub
-  components/config-selector.ts                  996  │ openConfigSelector() là stub
-  components/thinking-selector.ts                170  │ không nơi nào instantiate
-  components/index.ts                            73  │ barrel, không ai import
-  ui_before_refactor.ts                         2.802  │ backup, tự ghi "không import"
+  ui_before_refactor.ts                          2.802 │ backup, tự ghi "không import vào bất kỳ file nào"
+  components/config-selector.ts                    996 │ chỉ tồn tại trong barrel index.ts
+  interactive-mode/diff.ts                         157 │ word-level diff; không importer; CỒN token `toolDiffContext` không tồn tại trong THEME_TOKENS
   ─────────────────────────────────────────────────────
-  TOTAL DEAD:                                  11.226  (29,7% của 37.826)
+  Dead exports rải rác (không ai gọi):
+    presentation.ts StartupBanner 22 · SecretInput 11
+    components/skill-invocation-message.ts 79 · custom-message.ts 152 · custom-entry.ts 85
+    components/bordered-loader.ts 54 · visual-truncate.ts VisualLinePreview ~40 · trim-blanks.ts 31
+    components/index.ts (barrel) 69 · tui-renderer.ts createInteractiveTuiReference 29
+    custom-providers/merge-rosters.ts 38 · kilo-row-to-model.ts 61 (script generator KHÔNG import)
+    session-selector-search.ts phần chưa dùng ~230 (parseSearchQuery/matchSession/filterAndSortSessions/buildSessionTree/flattenSessionTree)
+  ─────────────────────────────────────────────────────
+  TOTAL ≈ 9.600 dòng (~25% của ~37.800)
 ```
 
 **Hệ quả:**
 
-- Những "issue" trong audit v1 về `chains.ts`, `token-saver/*`, `tree-selector.ts`, `config-selector.ts` đều **không ảnh hưởng người dùng** — nên ưu tiăng fix chúng là sai.
-- Khoảng 1/4 codebase cần quyết định: **xóa** hoặc **wire lại** (đặc biệt `token-saver` và `tree-selector` là tính năng trong `TODO.md`).
-- Việc grep-verify importer trước khi phân tích là bước phải có — audit v1 đã bỏ qua.
+1. **B6 là hệ quả nặng nhất**: guard tinh vi của free lane (fingerprint payload, SSE/fold, DSML scrub, idle watchdog, error translation, token-saver, chains) không chạy trên route live — rủi ro im lặng, không phải chỉ "code thừa".
+2. Phần lớn audit v1/v2 "phân tích" các file chết như code đang chạy → kết luận sai. **Quy tắc: grep importer trước khi phân tích.**
+3. Cần quyết định: **mount** (biến `ofm-provider` thành plugin/patch thật qua `pluginPatch`) hoặc **xóa**. Hiện trạng "viết chuẩn nhưng không gắn" là tệ nhất.
 
 ---
 
-## 3. Architectural findings (giữ nguyên — vẫn đúng)
+## 4. SECURITY ASSESSMENT (giữ nguyên từ v2, đã re-verify)
 
-- **God object `UIContext`**: trộn state, components, runtime, 60+ methods, class references trong một interface 258 dòng (vi phạm SRP/ISP).
-- **Circular-dependency risk**: `ui.ts ↔ ui-streaming/ui-commands/ui-panels` — hiện được giảm bằng dynamic import nhưng fragile.
-- **Dynamic import khắp nơi** (15+ chỗ): dependency không trace được tĩnh, lỗi chỉ lộ ra runtime.
+lazydsh là **TUI local chạy dưới quyền user đã khởi động nó**. Với threat model đó:
 
----
+| Vấn đề                       | Đánh giá đúng                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `/file ../../etc/passwd`     | Không phải vulnerability — user đã có quyền đọc; tương đương `!cat` luôn khả dụng. Có thể cảnh báo UX nếu path ngoài cwd. |
+| `findBun()` quét PATH        | Chỉ nguy hiểm khi PATH **đã bị** chiếm — lúc đó cả hệ thống đã thỏa hiệp. Hành vi chuẩn tìm runtime.                      |
+| `--patch` không validate     | File do chính user chỉ định; user cũng chạy mã tự do qua bash tool.                                                       |
+| `/export` path traversal     | Ghi tại vị trí user đã có quyền ghi.                                                                                      |
+| `shell: true` (upgrade, win) | Arg nội bộ, không chứa user input.                                                                                        |
 
-## 4. Security assessment (đã sửa theo threat model)
-
-**lazydsh là TUI local, chạy trực tiếp dưới quyền user đã khởi động nó.** Với threat model đó, các mục audit v1 liệt kê là "HIGH security" thực chất không phải security boundary:
-
-| Vấn đề                         | Đánh giá đúng                                                                                                                                                                                        |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/file ../../etc/passwd`       | **Không phải vulnerability** — user có quyền đọc file đó rồi; tương đương `!cat /etc/passwd` luôn khả dụng trong app. Có thể hiển thị cảnh báo UX nếu path ngoài cwd, nhưng không phải security fix. |
-| `findBun()` quét PATH          | Rủi ro chỉ xảy ra khi PATH **đã bị** chiếm; lúc đó toàn bộ hệ thống đã thỏa hiệp. Hành vi chuẩn để tìm runtime đã cài.                                                                               |
-| `--patch` không validate       | File do chính user chỉ định; user cũng có thể chạy mã tự do qua bash tool.                                                                                                                           |
-| `/export` path traversal       | Ghi file tại vị trí user đã có quyền ghi.                                                                                                                                                            |
-| `shell:true` Windows (upgrade) | Arg nội bộ, không chứa user input.                                                                                                                                                                   |
-
-**Security-adjacent thật sự (đều LOW):**
-
-- `OFM_DEBUG_SHAPE=1` log request/response body (`bun-fetch.ts:214,230`) — **L3**
-- `/bug` gửi env paths lên GitHub issue (`bug-report.ts:38-42`) — **L4**
-- `wrapFetchForLanes` global mutation ảnh hưởng test/code cùng process (**M1**, reliability hơn security)
+**Security-adjacent thật (LOW)**: `OFM_DEBUG_SHAPE=1` log request/response body (`bun-fetch.ts:214,230`); `/bug` gửi env paths lên GitHub issue (`bug-report.ts:38-42`); `wrapFetchForLanes` global mutation ảnh hưởng test/code cùng process (M13, reliability hơn security).
 
 ---
 
-## 5. Test coverage — khoảng trống thật
+## 5. TEST COVERAGE — khoảng trống thật (đã cập nhật)
 
-| Live module           | Dòng | Test                                        |
-| --------------------- | ---- | ------------------------------------------- |
-| `ui-panels.ts`        | 529  | 0 (một phần gián tiếp qua component tests)  |
-| `ui-commands.ts`      | 540  | 0 trực tiếp (một phần qua `ui-ctx.test.ts`) |
-| `session-selector.ts` | 541  | 0                                           |
-| `ui-lifecycle.ts`     | 420  | 0                                           |
-| `model-selector.ts`   | 482  | 0                                           |
-| `model-picker.ts`     | 156  | 0                                           |
+201 tests/52 file **tập trung pure helpers + replay paths**. Các vùng **0 test** và **đang có bug**:
 
-Đã có test tốt: `approval`, `question`, `tools`, `presentation`, `history`, `stats`, `limits`, `deferred`, `picker`, `stream-highlight`, `cli`, `cli-auth`, `regressions`.
+| Module live chưa có test               | Bug tương ứng chưa bị bắt                              |
+| -------------------------------------- | ------------------------------------------------------ |
+| `components/session-selector.ts`       | B3 (formatAge), M3 (re: search), M4 (space)            |
+| `components/tree-selector.ts`          | B2 (keybindings), M1 (NaN)                             |
+| `components/scoped-models-selector.ts` | B2 (keybindings)                                       |
+| `theme/theme.ts` ThemeController       | B8 (auto pair)                                         |
+| `ui-streaming.ts` / `ui-commands.ts`   | B4 (double probe), B5 (dropped prompt)                 |
+| `ui-lifecycle.ts`                      | M7 (cycleModel guard)                                  |
+| `ui-connect.ts` / `ui-callbacks.ts`    | 0 trực tiếp                                            |
+| `footer.ts`                            | M17 (cost)                                             |
+| `runtime.ts` wrapFetchForLanes         | B1 (paid Kilo auth) — **regression-test đáng có nhất** |
+| ofm guards (nếu mount — B6)            | 0 (token-saver/chains/transport/fingerprint)           |
 
-Lưu ý: các file dead code (H1–H3) hiện có một số test (`thinking-selector.test.ts`) test dead component — nên xóa cùng code.
-
----
-
-## 6. Recommendations (ưu tiên đã sửa)
-
-### P0 — làm ngay
-
-1. **Bỏ `// @ts-nocheck` ở `opencode-o2a.ts`** (C1) — file đang chạy, logic phức tạp nhất phần custom-providers.
-2. **Thay `{ ...st } as UIContext` bằng factory có kiểm tra** (H4) — ví dụ `Object.assign` từng nhóm field kèm runtime assertion, hoặc `satisfies` + constructor function.
-3. **Quyết định sortiment cho 10.446 dòng dead code** (§2): xóa, hoặc wire `tree-selector` + `token-saver` vào `TODO.md` roadmap.
-
-### P1 — sprint này
-
-4. Thay `globalThis.fetch` override bằng wrapper có inject được (M1).
-5. Debounce cho `session-selector` filter (M7).
-6. Đóng gói `st` thành các store nhỏ theo domain (session, turn, overlay, auth) (H5).
-7. Thêm test cho `ui-commands` slash-command routing và `session-selector` filter.
-8. **Quyết định theme system** (H6): hoặc implement palette-loading đúng (đọc `themes/*.json` + `initTheme(name)` thật sự dùng tên), hoặc bỏ picker/first-run wizard và sửa AGENTS.md cho khớp. Hiện trạng tệ nhất: quảng cáo một tính năng không hoạt động.
-9. _*Xóa 7 deps chắc chắn unused + verify 5 dsh-* còn lại_* (M9).
-
-### P2 — kỹ thuật
-
-10. Dynamic `DEFERRED_ENTRY_IDS` (M2) hoặc test cảnh báo khi list lệch với bundle.
-11. Surfaces lỗi plugin bị deferred-fail cho người dùng (M3).
-12. Bỏ `parseArguments` swallow (L1), thêm size cap `/export` (L11), sanitize env trong `/bug` (L4).
-13. Re-lex `BlockLedger` chỉ trên phần tail chưa commit (M6).
-14. **Sửa stale exclude paths** (M10): `src/providers/ofm-provider/test/**` → `src/runtime/custom-providers/ofm-provider/**` ở `tsconfig.json` + `vite.config.ts`, rồi xem `npm run check` có còn pass không (dự kiến sẽ phát hiện thêm issue trong dead port).
-15. **Fix test/build ordering** (M11): thêm `pretest` hoặc để `prepublishOnly` build trước test.
-16. Refresh `AGENTS.md` Status + số liệu (L13); quyết định giữ/bỏ `dspi`/`dspio` (L14).
+Lưu ý: test hiện có thể test **persistence** mà không test **hiệu lực** (theme-settings round-trip cặp "light/dark" — B8) → pass cho tính năng chưa hoạt động.
 
 ---
 
-## 7. ADDITIONAL FINDINGS — pass 3 (config · deps · docs)
+## 6. ĐIỂM LÀM TỐT (ghi nhận — đã verify)
 
-Pass 1–2 chỉ đọc code trong `src/`. Pass 3 kiểm tra **lớp infrastructure quanh code** và phát hiện các vấn đề mà đọc code không thể thấy. Đây là phần audit v1 hoàn toàn bỏ qua.
-
-### 7.1 Theme system: tồn tại "trên giấy tờ" (H6)
-
-Bằng chứng:
-
-```typescript
-// theme/theme.ts:368
-export function initTheme(_name = "default"): void {
-  // _name reserved for future custom themes; hiện tại chỉ dùng builtin
-  _theme = new Theme(); // ← không truyền _name vào đâu cả
-}
-// theme/theme.ts:346
-export function getAvailableThemes(): string[] {
-  return ["default"];
-}
-```
-
-- `new Theme(colors)` có thể merge palette, nhưng `initTheme()` **luôn** gọi không tham số → chỉ **một** palette thật sự.
-- `ThemeController.setThemeSetting(name)` ghi tên → `applyFromSettings()` → `initTheme(name)` → **bỏ qua**. Ghi/xóa file vô nghĩa về mặt hiển thị.
-- 3 bộ tên theme không tương thích: `ThemeSelectorComponent` dùng `getAvailableThemes()` = `["default"]`; `FirstTimeSetupComponent` dùng `SYSTEM_THEME|"dark"|"light"`; `SettingsSelectorComponent` dùng `"lazydsh"|"system"`. Không giá trị nào khớp nhau (và không giá trị nào khớp `"default"`).
-- `AGENTS.md` bảng config hứa `~/.config/lazydsh/themes/<name>.json` "User themes (validated on load)" — grep toàn bộ `src/interactive-mode/` **không có** bất kỳ đọc/ghi thư mục `themes/`.
-
-**Hệ quả người dùng**: mở app lần đầu → wizard chọn theme → chọn "dark" → ghi `theme.json` → **màn hình không đổi gì**. `/theme` picker tương tự. Test (`theme-selector.test.ts`, `theme-settings.test.ts`) chỉ kiểm tra **persistence round-trip**, không ai kiểm tra màu thực sự đổi → **test pass cho tính năng chưa tồn tại**.
-
-### 7.2 12 dependencies không dùng (M9)
-
-Grep `dep` trong `src/ test/ scripts/` (kể cả `.mjs`) — 0 match cho mỗi package bên dưới. 7 cái chắc chắn unused (không phải pattern của dsh bundle):
-
-| Package                           | Ghi chú                                          |
-| --------------------------------- | ------------------------------------------------ |
-| `@code-yeongyu/senpi`             | 0 reference                                      |
-| `@earendil-works/pi-coding-agent` | "ported from pi-coding-agent" nhưng không import |
-| `@oh-my-pi/pi-coding-agent`       | trùng lặp bản trên                               |
-| `@opencode/sdk`                   | ofm-opencode dùng HTTP trực tiếp, không dùng SDK |
-| `zod`                             | 0 reference                                      |
-| `typebox`                         | 0 reference                                      |
-| `@earendil-works/pi-agent-core`   | 0 reference                                      |
-
-5 package `@deepseek-ai/*` (`dsh`, `dsh-brand`, `dsh-sdk-protocol`, `dsh-ptc-runtime`, `dsh-spill`) không static-import, nhưng **có thể do Loader của `dsh-base` resolve theo tên package lúc chạy** (DEFERRED_ENTRY_IDS có `ptc-runtime`, `workflow-ptc`) — cần verify trong composition trước khi xóa.
-
-Ảnh hưởng: tăng install size + bề mặt attack surface (`zod` 4.6.7, `@opencode/sdk`, 2 bản pi-coding-agent là những dependency nặng).
-
-### 7.3 Exclude path trỏ thư mục ma (M10)
-
-```
-tsconfig.json:14    "exclude": ["src/providers/ofm-provider/test/**"]
-vite.config.ts:14   lint: { ignorePatterns: ["src/providers/ofm-provider/test/**"] }
-```
-
-`src/providers/` không tồn tại — code thật ở `src/runtime/custom-providers/ofm-provider/`. Đây là **bằng chứng cho một bước di chuyển thư mục chưa hoàn tất**: ai đó đã move `ofm-provider` từ `src/providers/` sang `src/runtime/custom-providers/` nhưng không dọn 2 chỗ config. Vì exclude không bao giờ khớp, `tsconfig strict` hiện đang bao phủ toàn bộ dead port → `@ts-nocheck` ở `opencode-o2a.ts` là thứ duy nhất giữ `npm run check` pass.
-
-### 7.4 Test suite cần build trước (M11)
-
-```
-package.json:44  "prepublishOnly": "vp check && vp test run"
-package.json:50  "prepack": "vp pack"
-test/cli.test.ts:10  const cliEntry = resolve("dist/cli.mjs");
-```
-
-npm chạy `prepublishOnly` **trước** `prepack`. Trên clone sạch (chưa `npm run build`), `cli.test.ts` spawn `dist/cli.mjs` sẽ ENOENT → publish flow gãy. Hiện chỉ nhớ tay theo AGENTS.md (`npm run build` trước `npm test`). Fix: thêm `"pretest": "vp pack"` hoặc đảo thứ tự script.
-
-### 7.5 AGENTS.md status stale (L13)
-
-"Mục Remaining" 6 việc → 5 đã xong trong code (chi tiết ở bảng L13 §1.4). Vấn đề không phải docs cũ, mà là **docs đang hướng người đọc (và audit sau này) đến kết luận sai về năng lực app**. Cùng chỗ: `~922 lines` vs thực tế **953**, `11 extra services` vs thực tế **10**.
-
-### 7.6 Bin alias bí mật (L14)
-
-`dspi` + `dspio` publish công khai lên npm nhưng không xuất hiện ở README/`--help`/mọi doc. Hoặc thêm vào help, hoặc bỏ.
-
-### 7.7 Pass 3 cũng xác nhận vài điều tốt (để cân bằng)
-
-- `scripts/generate-kilo-models.mjs` **tồn tại** (dated 2026-11-30) → header "DO NOT EDIT BY HAND" của `kilo-models.ts` là thật, không stale.
-- `git status` sạch (chỉ `?? AUDIT.md`) → không có file rác/bản nhầm lọt vào repo.
-- Toàn bộ `src/` **không có** TODO/FIXME/HACK/XXX; chỉ đúng 2 file `@ts-nocheck` (1 dead, 1 live-C1).
-- `RUNTIME_SERVICE_NAMES` (14 dịch vụ) khớp chính xác với `inject` của `test/fixtures/native-runtime.ts` → contract không trượt.
+- **Layering rõ và được lint enforce**: `eslint.config.mjs` `no-restricted-imports` chặn `runtime/ → interactive-mode/` và `utils/ → runtime/, interactive-mode/`. Contract `interfaces.ts` types-only.
+- **`createAliasedContext()`** (`ui-context.ts`) fix đúng bug latent snapshot-spread của `{...st} as UIContext`; `UI_STATE_KEYS satisfies` chống drift field.
+- **Two-phase boot** (launcher trước <500ms → 33 deferred rows → `waitForRuntimeServices` + timeout 5s/row) — đúng target first-paint, có recovery khi plugin fail (editor vẫn submittable).
+- **safeRead/safe\*** proxy guards cho giai đoạn first paint; `pending-runtime` chống truy cập sớm.
+- **Tool UI một engine replay-safe** (`detail.ts`); ToolLog reverse-index O(1); `mapWithConcurrency` bounded I/O cho session listing; history virtualized khi resume.
+- Bash mode thuần + testable (`bash-mode.ts`), interrupt state machine (`interrupt.ts`).
+- `captureConsole` → file log (không phá chat area); OSC133 semantic zones; `ApprovalGrants` session-scoped đúng thiết kế.
+- Toàn bộ `src/` **không có** TODO/FIXME/HACK/XXX; chỉ 2 file `@ts-nocheck` (1 dead, 1 live-C1).
 
 ---
 
-_End of Audit Report v2 — mọi finding đã được grep/read kiểm chứng lại; các claim sai của v1 được liệt kê thu hồi ở §0; §7 là pass 3 (infrastructure/docs) bổ sung._
+## 7. ƯU TIÊN SỬA
+
+### P0 — crash / sai chức năng người dùng chạm ngày
+
+1. **B7**: `footer-data-provider` — thêm `child.on("error")` + kill trong `dispose()`.
+2. **B1**: `wrapFetchForLanes` — gate xóa Authorization theo **provider** (`OFM_KILO_PROVIDER_ID`) thay vì URL substring; cho paid `kilo` giữ `KILO_API_KEY`; sửa comment cho khớp code (M13).
+3. **B2**: đổi `getKeybindings()` → `getAppKeybindings()` trong `tree-selector.ts` + `scoped-models-selector.ts` (1 dòng import mỗi file) — hồi sinh ~10 keybinding.
+4. **B3**: `formatAge` — `hours = Math.floor(diffMs/3_600_000)`, `days = Math.floor(diffMs/86_400_000)` + test.
+5. **B4**: bỏ nhánh credential check trong `ui-streaming.ts:46-74` (đã có ở `handleSlashCommand`).
+6. **B5**: `await` `runBusy` rồi mới resubmit trong `handleSubmit` startupFailed path.
+7. **B9**: thống nhất một chủ sở hữu SIGINT (ưu tiên graceful `stop()`; `dsh-boot` chỉ force-exit sau timeout).
+
+### P1 — đúng nhưng không gấp
+
+8. **B6**: quyết định số phận `ofm-provider` — mount (fingerprint payload + sseGuard + DSML + watchdog + token-saver) hoặc xóa; viết regression test cho guard đã mount.
+9. **B8 + M6**: implement auto pair (`initTheme(pair)` + DA1 `waitForTerminalColors`) **hoặc** bỏ hàng "auto" khỏi picker; đọc `~/.config/lazydsh/themes/*.json` hoặc bỏ khỏi AGENTS.md.
+10. **M1 + M2**: `tokensBefore` trong `treeEntries`; truyền `evt-<index>` leafId thật cho tree selector.
+11. **M3 + M4**: dùng `parseSearchQuery`/`filterAndSortSessions` thật cho SessionSelector; chỉ nuốt space khi search rỗng (hoặc đổi key multi-select).
+12. **M5**: `modified` = thời điểm event cuối.
+13. **M7**: guard `ctx.busy || ctx.running` cho `cycleModel`.
+14. **M8**: thêm token `syntaxString` (+ xóa/đổi `toolDiffContext` trong dead `diff.ts`); test rằng string được tô màu.
+15. **M9 + M10**: xóa `config-selector.ts` 996 dòng hoặc wire thật; `/scoped-models` persist vào settings hoặc ẩ khỏi menu.
+
+### P2 — dọn dẹp
+
+16. **C1**: gỡ `@ts-nocheck` ở `opencode-o2a.ts` theo từng function (ưu tiên `gatewayHeaders`, `mintSessionIdentifier`, `ToolRenameMap` đang live).
+17. Xóa dead code §3 (`ui_before_refactor.ts` 2.802, `diff.ts`, `ofm-opencode-sdk-models.ts`, dead exports rải rác) sau quyết định B6.
+18. Stub → thật hoặc ẩn: `/share` (M16), `/tree` selection (M2), footer cost (M17).
+19. L13: đồng bộ AGENTS.md (xóa `types.ts`/`theme-settings.ts` không tồn tại; ghi đúng remaining).
+20. L12: sửa stale exclude paths (`tsconfig` + `vite.config`); L11: xóa deps chắc chắn unused; L14: xử lý `no-console` cho entry-point flows.
+21. Bổ sung test cho bảng §5 (ưu tiên: formatAge, keybinding resolution, auto theme, wrapFetchForLanes regression, credential probe count).
+
+---
+
+_End of Audit Report v3 — mọi claim đã được đọc-code/grep xác minh; các claim lỗi thời của v2 được liệt kê thu hồi ở §0; §3 phát hiện dead code ~25% và hậu quả B6 (guard không mount) là vấn đề kiến trúc cần quyết định trước._

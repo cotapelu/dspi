@@ -1,0 +1,10 @@
+# @lazydsh/plugin-goal-hook — lifecycle hooks for lazydsh
+# Apply this patch into your profile cordis.patch.yml to activate the plugin rows.
+
+- insert:
+    - id: goal-hook
+      name: "@lazydsh/plugin-goal-hook"
+      config:
+        enabled: true
+        logToolCalls: true
+        logTurns: true

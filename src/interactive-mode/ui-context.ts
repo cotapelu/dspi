@@ -5,24 +5,28 @@
  * instant. Reference-typed fields (components, arrays, Maps) still alias, so
  * they behaved correctly; every **primitive** field (`busy`, `running`,
  * `stats`, `bashContext`, …) became a private slot on `ctx`, and any
- * `ctx.stats = x` written by an extracted module landed in that dead slot while
+ * `ctx.stats = X` written by an extracted module landed in that dead slot while
  * the orchestrator kept reading `st.stats`. `/status` is the visible case: the
  * panel got the fresh snapshot but the footer's limits never did.
  *
  * The factory defines one accessor per state key forwarded to `state`, so a
- * read or a write through `ctx` is literally a read or write on `state` — one
+ * read or a write through `ctx` is literally a read or a write on `state` — one
  * source of truth, call sites unchanged.
  */
 
+import type { UIState } from "./ui-types.ts";
+
 /** A constructed context: the state surface plus the `st` back-reference. */
-export type AliasedContext<S extends object> = S & { readonly st: S };
+export type AliasedContext = UIState & { readonly st: UIState };
 
 /**
- * Every state key, derived from the type itself so the list cannot drift when a
- * field is added or renamed. Held as a value because the runtime completeness
- * check needs it; `satisfies` makes the compiler prove it is the full set.
+ * Every `UIState` key.
+ *
+ * Declared as a value (the runtime check needs it) but locked to the interface
+ * by `satisfies`, so the compiler rejects the file when a field is added to
+ * `UIState` and this list is not updated — the duplication cannot drift.
  */
-const REQUIRED_STATE_KEYS = [
+const UI_STATE_KEYS = [
   "toolLog",
   "route",
   "resume",
@@ -47,9 +51,13 @@ const REQUIRED_STATE_KEYS = [
   "decision",
   "askQueue",
   "selecting",
-  // Accessors exist for the container fields too; only UIState's own set is
-  // checked below, so the rest are asserted by the same list.
-] as const;
+  "overlayHandles",
+  "overlayPanels",
+  "bashContext",
+  "uiSettings",
+  "themeSetting",
+  "lastAssistant",
+] as const satisfies readonly (keyof UIState)[];
 
 /**
  * Build a context whose state keys alias `state` exactly.
@@ -57,10 +65,10 @@ const REQUIRED_STATE_KEYS = [
  * A missing key is reported here — at construction, with a complete message —
  * instead of surfacing later as a `TypeError` deep inside a module.
  */
-export function createAliasedContext<S extends object>(state: S): AliasedContext<S> {
+export function createAliasedContext(state: UIState): AliasedContext {
   const ctx = {} as Record<string, unknown>;
   const store = state as unknown as Record<string, unknown>;
-  for (const key of Object.keys(state) as (keyof S & string)[])
+  for (const key of Object.keys(state))
     Object.defineProperty(ctx, key, {
       enumerable: true,
       configurable: true,
@@ -70,11 +78,18 @@ export function createAliasedContext<S extends object>(state: S): AliasedContext
       },
     });
   // The back-reference the extracted modules already use (`ctx.st.*`).
+  // Plain writable property, NOT a read-only one: `ui.ts` finishes the context
+  // with `Object.assign(ctx, { …, st, … })`, and Object.assign uses [[Set]], so
+  // an accessor-less non-writable property throws "Cannot assign to read only
+  // property 'st'" in strict mode (every ESM module).
   Object.defineProperty(ctx, "st", {
     enumerable: true,
     configurable: true,
-    writable: false,
+    writable: true,
     value: state,
   });
-  return ctx as unknown as AliasedContext<S>;
+  const missing = UI_STATE_KEYS.filter((key) => !(key in ctx));
+  if (missing.length > 0)
+    throw new Error(`lazydsh: context is missing state fields: ${missing.join(", ")}`);
+  return ctx as unknown as AliasedContext;
 }

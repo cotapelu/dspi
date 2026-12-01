@@ -7,11 +7,11 @@ Cordis-based agent platform. It is **not** a DSH plugin: it boots the DSH
 `@deepseek-ai/dsh-base` profile (101 plugin rows) inside its
 own process and wraps the Agent in a `Runtime` class for the TUI.
 
-- Runtime: DSH via `@deepseek-ai/dsh-base` (+ 11 extra services from
+- Runtime: DSH via `@deepseek-ai/dsh-base` (+ 10 extra services from
   `src/runtime/plugin-patch.ts`)
 - UI: `@earendil-works/pi-tui` (React-like component system)
 - Language: TypeScript ESM, Node ≥ 24.9, bundled by `vite-plus`
-- Suite: 181/181 · `npm run check` (format + lint + types) · `npm run build`
+- Suite: 201/201 · `npm run check` (format + lint + types) · `npm run build`
 
 ## Architecture (3 layers + contracts)
 
@@ -31,7 +31,7 @@ src/
 │   ├── provider-catalog.ts             #   shared provider catalog (NEW)
 │   └── custom-providers/types.ts       #   shared PiAiProviderProfile (NEW)
 ├── interactive-mode/                   # the TUI (imports contracts, utils, runtime)
-│   ├── ui.ts                           #   orchestration (~922 lines, down from 2802)
+│   ├── ui.ts                           #   orchestration (~953 lines, down from 2802)
 │   ├── ui-types.ts                     #   UIState + UIContext type definitions (NEW)
 │   ├── ui-helpers.ts                   #   pure helpers (safeRead, answerNeedsNotice, …)
 │   ├── ui-callbacks.ts                 #   DSH callbacks (onAuth, onApproval, onUserQuestion)
@@ -120,7 +120,7 @@ Events (`runtime-events.ts`): `session.event` (DSH events, incl. `llm/retry`,
 
 ```bash
 npm run check    # format + lint + types (must be warning-free)
-npm test         # vitest — 181 tests, 49 files
+npm test         # vitest — 201 tests, 52 files
 npm run build    # vite-plus bundle → dist/
 node dist/cli.mjs --version
 ```
@@ -172,4 +172,4 @@ node dist/cli.mjs --list    # providers/models without a session
 
 ## Status
 
-Core complete. ui.ts refactored from 2802 lines to 922 lines across 8 extracted modules with full type safety. All 181 tests pass, build clean. Remaining: bash execution for tools, model test connection, history search, footer cost breakdown, session multi-delete, theme creator UI.
+Core complete. ui.ts refactored from 2802 lines to 953 lines across 8 extracted modules with full type safety. All 201 tests pass, build clean. Remaining: theme creator UI (theme picker currently offers two built-in palettes: default and light).

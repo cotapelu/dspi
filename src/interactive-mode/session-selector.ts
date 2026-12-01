@@ -250,6 +250,12 @@ export class SessionSelector extends Container {
   private showPath = false;
   private _focused = false;
   private renderWidth = 0;
+  /**
+   * Debounce timer for the search filter. Typing fast would otherwise rebuild
+   * the filtered list (and re-render the whole panel) on every keystroke; a
+   * short delay coalesces bursts while still feeling instant.
+   */
+  private filterTimer: ReturnType<typeof setTimeout> | undefined;
 
   get focused(): boolean {
     return this._focused;
@@ -422,6 +428,14 @@ export class SessionSelector extends Container {
       );
   }
 
+  dispose(): void {
+    if (this.filterTimer !== undefined) {
+      clearTimeout(this.filterTimer);
+      this.filterTimer = undefined;
+    }
+    this.header.dispose();
+  }
+
   handleInput(data: string): void {
     const kb = getAppKeybindings();
     if (kb.matches(data, "tui.input.tab")) {
@@ -536,8 +550,15 @@ export class SessionSelector extends Container {
       return;
     }
     this.searchInput.handleInput(data);
-    this.filter(this.searchInput.getValue());
+    // Coalesce rapid keystrokes: rebuild the filtered list at most every 80 ms.
+    // The input itself renders immediately so the typed text stays responsive.
     this.callbacks.requestRender();
+    if (this.filterTimer !== undefined) clearTimeout(this.filterTimer);
+    this.filterTimer = setTimeout(() => {
+      this.filterTimer = undefined;
+      this.filter(this.searchInput.getValue());
+      this.callbacks.requestRender();
+    }, 80);
   }
 }
 

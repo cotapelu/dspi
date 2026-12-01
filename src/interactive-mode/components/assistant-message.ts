@@ -152,12 +152,18 @@ class BlockLedger {
     }
     this.lastLexerLen = this.fullText.length;
 
-    const tokens = new Marked().lexer(this.fullText);
+    // Lex only the uncommitted tail. The committed prefix ends at a complete
+    // block boundary, so the lexer's state is neutral at the tail's start and
+    // the blocks it returns are identical to the tail portion of a full-text lex
+    // — at O(tail) instead of O(fullText) per boundary, which is what keeps
+    // streaming a long message from becoming quadratic.
+    const tokens = new Marked().lexer(tail);
     // Everything except the last token is a complete block.
-    let committedLen = 0;
+    let committedInTail = 0;
     for (let i = 0; i < tokens.length - 1; i++) {
-      committedLen += tokens[i].raw.length;
+      committedInTail += tokens[i].raw.length;
     }
+    const committedLen = this.committed.length + committedInTail;
     if (committedLen <= this.committed.length) return;
 
     const newBlockText = this.fullText.slice(this.committed.length, committedLen);
