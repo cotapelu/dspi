@@ -67,17 +67,23 @@ project-root/
 
 ### Ý nghĩa từng script
 
-| Script      | Chức năng                                         |
-| ----------- | ------------------------------------------------- |
-| `dev`       | Chạy dev server                                   |
-| `preview`   | Xem bản build trước khi deploy                    |
-| `build`     | Đóng gói sản phẩm                                 |
-| `check`     | Kiểm tra định dạng, lint và type                  |
-| `check:fix` | Tự động sửa lỗi format, lint, type                |
-| `test`      | Chạy test (watch mode)                            |
-| `test:run`  | Chạy test một lần, thoát                          |
-| `test:ui`   | Chạy test có giao diện                            |
-| `test:cov`  | Chạy test với coverage                            |
+| Script        | Chức năng                                         |
+| ------------- | ------------------------------------------------- |
+| `dev`         | Chạy dev server                                   |
+| `preview`     | Xem bản build trước khi deploy                    |
+| `build`       | Đóng gói sản phẩm                                 |
+| `check`       | Kiểm tra định dạng, lint và type                  |
+| `check:fix`   | Tự động sửa lỗi format, lint, type                |
+| `test`        | Chạy test (watch mode)                            |
+| `test:run`    | Chạy test một lần, thoát                          |
+| `test:ui`     | Chạy test có giao diện                            |
+| `test:cov`    | Chạy test với coverage                            |
+| `lint`        | Chạy lint (Oxlint)                                |
+| `lint:fix`    | Tự động sửa lỗi lint                              |
+| `fmt`         | Format toàn bộ code (Oxfmt)                       |
+| `staged`      | Kiểm tra file staged trước commit                 |
+| `ci`          | Chuỗi full: check → test → build                  |
+| `prepare`     | Khởi tạo Husky sau `npm install`                  |
 | `lint`      | Chạy lint                                         |
 | `lint:fix`  | Tự sửa lỗi lint                                   |
 | `fmt`       | Format toàn bộ code                               |
