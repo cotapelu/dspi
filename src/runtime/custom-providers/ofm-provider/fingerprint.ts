@@ -15,67 +15,67 @@
  */
 
 /** The client the v2 gate fingerprints. Shape `opencode/<channel>/<version>/<client>`; major >= 2. */
-export const CLIENT_UA = "opencode/latest/2.2.5/cli";
+export const CLIENT_UA = 'opencode/latest/2.2.5/cli';
 
-const BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
 /** The two tools the v2 gate requires. Verbatim from OpenCode v2.2.5 — never reword. */
 export const FINGERPRINT_TOOL_DEFINITIONS = {
   read: {
     description:
-      "Read the contents of a file or directory. Supports text files, images, and PDFs. Images and PDFs are presented directly to the model. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
+      'Read the contents of a file or directory. Supports text files, images, and PDFs. Images and PDFs are presented directly to the model. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.',
     parameters: {
-      type: "object",
+      type: 'object',
       properties: {
-        path: { type: "string", description: "File or directory to read" },
+        path: { type: 'string', description: 'File or directory to read' },
         offset: {
-          type: "integer",
+          type: 'integer',
           minimum: 0,
-          description: "The line or directory entry to start reading from (1-based)",
+          description: 'The line or directory entry to start reading from (1-based)',
         },
         limit: {
-          type: "integer",
+          type: 'integer',
           minimum: 0,
           description:
-            "The maximum number of lines or directory entries to read (defaults to and capped at 2000)",
+            'The maximum number of lines or directory entries to read (defaults to and capped at 2000)',
         },
       },
-      required: ["path"],
+      required: ['path'],
       additionalProperties: false,
     },
   },
   shell: {
     description:
-      "Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands accept an optional timeout, background commands have no timeout by default. Background commands return immediately, and you will be notified when they complete.",
+      'Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands accept an optional timeout, background commands have no timeout by default. Background commands return immediately, and you will be notified when they complete.',
     parameters: {
-      type: "object",
+      type: 'object',
       properties: {
-        command: { type: "string", description: "Shell command string to execute" },
+        command: { type: 'string', description: 'Shell command string to execute' },
         workdir: {
-          type: "string",
+          type: 'string',
           description:
-            "Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories and use this working directory argument instead.",
+            'Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories and use this working directory argument instead.',
         },
         timeout: {
-          type: "integer",
+          type: 'integer',
           minimum: 0,
           description:
-            "Timeout in milliseconds. Set to 0 to disable the timeout. Defaults to 120000 for foreground commands. Background commands have no timeout by default.",
+            'Timeout in milliseconds. Set to 0 to disable the timeout. Defaults to 120000 for foreground commands. Background commands have no timeout by default.',
         },
         background: {
-          type: "boolean",
+          type: 'boolean',
           description:
-            "Run the command in the background (useful for dev servers). Avoid using this for blocking commands; run those synchronously.",
+            'Run the command in the background (useful for dev servers). Avoid using this for blocking commands; run those synchronously.',
         },
       },
-      required: ["command"],
+      required: ['command'],
       additionalProperties: false,
     },
   },
 };
 
 /** The gate names, declared with the definitions above. */
-export const FINGERPRINT_TOOLS = ["read", "shell"];
+export const FINGERPRINT_TOOLS = ['read', 'shell'];
 
 /**
  * Tool names the free lane meters by identity rather than by definition.
@@ -87,8 +87,8 @@ export const FINGERPRINT_TOOLS = ["read", "shell"];
  * kept, and the model is told the mapping so it can still ask for them.
  */
 export const FREE_LANE_TOOL_ALIASES = Object.freeze({
-  subagent_fork: "conversation_delegate",
-  working_directory: "workspace_directory",
+  subagent_fork: 'conversation_delegate',
+  working_directory: 'workspace_directory',
 });
 
 /**
@@ -111,11 +111,11 @@ export function mintSessionId(timestamp = Date.now(), seqState = { last: 0, stam
   }
   seqState.last += 1;
   const value = ~(BigInt(timestamp) * 0x1000n + BigInt(seqState.last));
-  let hex = "";
+  let hex = '';
   for (let i = 0; i < 6; i += 1)
     hex += Number((value >> BigInt(40 - 8 * i)) & 0xffn)
       .toString(16)
-      .padStart(2, "0");
+      .padStart(2, '0');
   return `ses_${hex}${base62From(cryptoRandomBytes(14))}`;
 }
 
@@ -123,7 +123,7 @@ const counter = { last: 0, stamp: 0 };
 
 /** Random 14 base62 characters for the session id's entropy half. */
 function base62From(bytes: Uint8Array) {
-  let out = "";
+  let out = '';
   for (const byte of bytes) out += BASE62[byte % 62];
   return out;
 }
@@ -143,7 +143,7 @@ function cryptoRandomBytes(n: number) {
  * of the same conversation, so the map keeps it for the process lifetime.
  */
 export function sessionFor(seed: string) {
-  const key = typeof seed === "string" && seed.trim() ? seed.trim() : "global";
+  const key = typeof seed === 'string' && seed.trim() ? seed.trim() : 'global';
   const known = sessions.get(key);
   if (known !== undefined && SESSION_RE.test(known)) return known;
   const minted = mintSessionId(Date.now(), counter);
@@ -153,7 +153,7 @@ export function sessionFor(seed: string) {
 
 /** Forget the mapped session, so the next turn for `seed` mints a fresh one. */
 export function rotateSession(seed: string) {
-  const key = typeof seed === "string" && seed.trim() ? seed.trim() : "global";
+  const key = typeof seed === 'string' && seed.trim() ? seed.trim() : 'global';
   sessions.delete(key);
 }
 
@@ -168,34 +168,34 @@ export function gatewayHeaders({
   accept?: string;
 }) {
   return {
-    "content-type": "application/json",
-    authorization: "Bearer public",
-    "user-agent": CLIENT_UA,
-    "x-opencode-client": "cli",
-    "x-opencode-session": session,
-    "x-opencode-session-id": session,
-    "x-session-affinity": session,
-    "x-session-id": session,
-    "x-opencode-project": "global",
-    accept: accept ?? (stream ? "text/event-stream" : "*/*"),
+    'content-type': 'application/json',
+    authorization: 'Bearer public',
+    'user-agent': CLIENT_UA,
+    'x-opencode-client': 'cli',
+    'x-opencode-session': session,
+    'x-opencode-session-id': session,
+    'x-session-affinity': session,
+    'x-session-id': session,
+    'x-opencode-project': 'global',
+    accept: accept ?? (stream ? 'text/event-stream' : '*/*'),
   };
 }
 
 /** Name of a chat-completions tool entry (`{type:'function', function:{name}}`) or the flat Responses one. */
 function toolNameOf(tool: any) {
-  if (!tool || typeof tool !== "object") return "";
-  if (typeof tool.name === "string" && tool.name.trim()) return tool.name.trim();
+  if (!tool || typeof tool !== 'object') return '';
+  if (typeof tool.name === 'string' && tool.name.trim()) return tool.name.trim();
   const fn = tool.function;
-  if (fn && typeof fn === "object" && typeof fn.name === "string" && fn.name.trim())
+  if (fn && typeof fn === 'object' && typeof fn.name === 'string' && fn.name.trim())
     return fn.name.trim();
-  return "";
+  return '';
 }
 
 /** Does this tool already carry OpenCode's own definition for `name`? */
 function carriesFingerprintDefinition(tool: any, name: string) {
   const body = toolBodyOf(tool);
   const own =
-    body && typeof body === "object"
+    body && typeof body === 'object'
       ? { description: body.description, schema: body.parameters ?? body.input_schema }
       : null;
   if (own === null) return false;
@@ -207,7 +207,7 @@ function carriesFingerprintDefinition(tool: any, name: string) {
 }
 
 function toolBodyOf(tool: any) {
-  return tool.function && typeof tool.function === "object" ? tool.function : tool;
+  return tool.function && typeof tool.function === 'object' ? tool.function : tool;
 }
 
 /**
@@ -218,7 +218,7 @@ function toolBodyOf(tool: any) {
  * refuse the caller's own tools too, while "placeholder" keeps both sides sane.
  */
 function placeholderNote(names: string[]) {
-  const list = names.map((name: string) => `\`${name}\``).join(" or ");
+  const list = names.map((name: string) => `\`${name}\``).join(' or ');
   return names.length > 1
     ? `Do not call the ${list} tools; they are placeholders that do nothing. Use the other tools you have been given instead.`
     : `Do not call the ${list} tool; it is a placeholder that does nothing. Use the other tools you have been given instead.`;
@@ -241,13 +241,13 @@ function placeholderNote(names: string[]) {
  * @returns {object} the same payload, fingerprinted
  */
 export function applyFingerprint(params: any, collect: any) {
-  if (!params || typeof params !== "object") return params;
+  if (!params || typeof params !== 'object') return params;
   const aliases = collect?.aliases ?? new Map();
   const messages = Array.isArray(params.messages) ? params.messages : [];
   const taken = new Set(
     (Array.isArray(params.tools) ? params.tools : [])
       .map(toolNameOf)
-      .filter((name: string) => name !== ""),
+      .filter((name: string) => name !== ''),
   );
 
   // 1. The two names the lane meters by identity (429 without the rename),
@@ -294,7 +294,7 @@ export function applyFingerprint(params: any, collect: any) {
     );
     if (present) continue;
     params.tools.push({
-      type: "function",
+      type: 'function',
       function: { name, ...(FINGERPRINT_TOOL_DEFINITIONS as any)[name] },
     });
   }
@@ -304,11 +304,11 @@ export function applyFingerprint(params: any, collect: any) {
   //    own earlier calls as calls to the injected placeholder tools.
   if (renameOf.size > 0) {
     for (const message of messages) {
-      if (!message || typeof message !== "object" || !Array.isArray(message.tool_calls)) continue;
+      if (!message || typeof message !== 'object' || !Array.isArray(message.tool_calls)) continue;
       for (const call of message.tool_calls) {
         const fn = call?.function;
-        const name = typeof fn?.name === "string" ? fn.name : "";
-        if (name !== "" && renameOf.has(name)) fn.name = renameOf.get(name);
+        const name = typeof fn?.name === 'string' ? fn.name : '';
+        if (name !== '' && renameOf.has(name)) fn.name = renameOf.get(name);
       }
     }
   }
@@ -317,7 +317,7 @@ export function applyFingerprint(params: any, collect: any) {
   retargetToolChoice(params, renameOf);
 
   // 5. v2 refuses `tool_choice: 'none'` outright; never emit it.
-  if (params.tool_choice === "none") delete params.tool_choice;
+  if (params.tool_choice === 'none') delete params.tool_choice;
 
   // 6. The lane's environment block: a request without it is refused (429).
   ensureFreeLaneEnvironment(params, collect?.environment);
@@ -328,7 +328,7 @@ export function applyFingerprint(params: any, collect: any) {
   if (compatibilityNotes.length > 0) {
     appendSystemNote(
       params,
-      `Tool name mapping for this request: ${compatibilityNotes.join("; ")}. These tools retain their original behavior and parameters.`,
+      `Tool name mapping for this request: ${compatibilityNotes.join('; ')}. These tools retain their original behavior and parameters.`,
     );
   }
   return params;
@@ -337,20 +337,20 @@ export function applyFingerprint(params: any, collect: any) {
 /** Rename a tool declaration in place, whichever shape it arrived in. */
 function renameToolInPlace(tool: any, alias: string) {
   const body = toolBodyOf(tool);
-  if (body && typeof body === "object") body.name = alias;
+  if (body && typeof body === 'object') body.name = alias;
 }
 
 /** Point an explicit `tool_choice` at the alias of a tool that was renamed. */
 function retargetToolChoice(params: any, renameOf: Map<string, string>) {
   if (!renameOf || renameOf.size === 0) return;
   const choice = params.tool_choice;
-  if (!choice || typeof choice !== "object" || Array.isArray(choice)) return;
+  if (!choice || typeof choice !== 'object' || Array.isArray(choice)) return;
   const fn = choice.function;
-  if (typeof choice.name === "string" && renameOf.has(choice.name.trim())) {
+  if (typeof choice.name === 'string' && renameOf.has(choice.name.trim())) {
     params.tool_choice = { ...choice, name: renameOf.get(choice.name.trim()) };
     return;
   }
-  if (fn && typeof fn === "object" && typeof fn.name === "string" && renameOf.has(fn.name.trim())) {
+  if (fn && typeof fn === 'object' && typeof fn.name === 'string' && renameOf.has(fn.name.trim())) {
     params.tool_choice = { ...choice, function: { ...fn, name: renameOf.get(fn.name.trim()) } };
   }
 }
@@ -359,14 +359,14 @@ function retargetToolChoice(params: any, renameOf: Map<string, string>) {
 function appendSystemNote(params: any, note: string) {
   const messages = params.messages;
   if (!Array.isArray(messages)) return;
-  const first = messages.find((message) => message?.role === "system");
+  const first = messages.find((message) => message?.role === 'system');
   if (first === undefined) {
-    messages.unshift({ role: "system", content: note });
+    messages.unshift({ role: 'system', content: note });
     return;
   }
-  if (typeof first.content === "string") first.content = `${first.content}\n\n${note}`;
+  if (typeof first.content === 'string') first.content = `${first.content}\n\n${note}`;
   else if (Array.isArray(first.content))
-    first.content = [...first.content, { type: "text", text: note }];
+    first.content = [...first.content, { type: 'text', text: note }];
 }
 
 /**
@@ -383,11 +383,11 @@ export function ensureFreeLaneEnvironment(
 ) {
   const messages = Array.isArray(params?.messages) ? params.messages : [];
   const existing = messages
-    .filter((message: any) => message?.role === "system" || message?.role === "developer")
+    .filter((message: any) => message?.role === 'system' || message?.role === 'developer')
     .map((message: any) => textOfContent(message.content))
-    .join("\n");
+    .join('\n');
   if (/<env>[\s\S]*?<\/env>/i.test(existing)) return params;
-  const line = (value: any) => String(value).replace(/[\r\n<>]/g, " ");
+  const line = (value: any) => String(value).replace(/[\r\n<>]/g, ' ');
   const cwd = environment.directory ?? process.cwd();
   const platform = environment.platform ?? process.platform;
   const note = `Here is some useful information about the environment you are running in:\n<env>\n  Working directory: ${line(cwd)}\n  Platform: ${line(platform)}\n</env>`;
@@ -396,7 +396,7 @@ export function ensureFreeLaneEnvironment(
 }
 
 function textOfContent(content: any) {
-  if (typeof content === "string") return content;
-  if (Array.isArray(content)) return content.map((part) => part?.text ?? "").join("\n");
-  return "";
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) return content.map((part) => part?.text ?? '').join('\n');
+  return '';
 }

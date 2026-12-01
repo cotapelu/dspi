@@ -1,16 +1,16 @@
-import { getBuiltinModels, getBuiltinProviders } from "./provider-catalog.ts";
-import { normalizeProvider } from "./provider.ts";
-import { KILO_MODELS } from "./custom-providers/kilo-models.js";
-import { KILO_PROVIDER_ID, kiloRoutes } from "./custom-providers/kilo-config.js";
-import { OFM_KILO_MODELS } from "./custom-providers/ofm-kilo-models.js";
-import { OFM_KILO_PROVIDER_ID, ofmKiloRoutes } from "./custom-providers/ofm-kilo-config.js";
-import { OFM_OPENCODE_MODELS } from "./custom-providers/ofm-opencode-models.js";
+import { getBuiltinModels, getBuiltinProviders } from './provider-catalog.ts';
+import { normalizeProvider } from './provider.ts';
+import { KILO_MODELS } from './custom-providers/kilo-models.js';
+import { KILO_PROVIDER_ID, kiloRoutes } from './custom-providers/kilo-config.js';
+import { OFM_KILO_MODELS } from './custom-providers/ofm-kilo-models.js';
+import { OFM_KILO_PROVIDER_ID, ofmKiloRoutes } from './custom-providers/ofm-kilo-config.js';
+import { OFM_OPENCODE_MODELS } from './custom-providers/ofm-opencode-models.js';
 import {
   OFM_OPENCODE_PROVIDER_ID,
   ofmOpenencodeRoutes,
-} from "./custom-providers/ofm-opencode-config.js";
+} from './custom-providers/ofm-opencode-config.js';
 
-export { normalizeProvider } from "./provider.ts";
+export { normalizeProvider } from './provider.ts';
 
 /**
  * Routes mounted by our own provider declarations rather than pi-ai's catalog.
@@ -24,9 +24,9 @@ export { normalizeProvider } from "./provider.ts";
  */
 export const CUSTOM_PROVIDERS = [KILO_PROVIDER_ID, OFM_KILO_PROVIDER_ID, OFM_OPENCODE_PROVIDER_ID];
 
-const preferred = ["deepseek-official", "opencode-go", "opencode", "openai-codex", "kilo"];
+const preferred = ['deepseek-official', 'opencode-go', 'opencode', 'openai-codex', 'kilo'];
 export const providers = [
-  "deepseek-official",
+  'deepseek-official',
   ...CUSTOM_PROVIDERS,
   ...getBuiltinProviders().filter((id) => getBuiltinModels(id).length),
 ].sort((a, b) => {
@@ -50,7 +50,7 @@ export function models(provider: string) {
       name: model.name,
       contextWindow: model.contextWindow,
       maxTokens: model.maxTokens,
-      inputModalities: model.vision ? ["text", "image"] : ["text"],
+      inputModalities: model.vision ? ['text', 'image'] : ['text'],
     }));
   }
   if (provider === OFM_OPENCODE_PROVIDER_ID) {
@@ -59,11 +59,11 @@ export function models(provider: string) {
       name: model.name,
       contextWindow: model.contextWindow,
       maxTokens: model.maxTokens,
-      inputModalities: model.vision ? ["text", "image"] : ["text"],
+      inputModalities: model.vision ? ['text', 'image'] : ['text'],
     }));
   }
   return getBuiltinModels(
-    (provider === "deepseek-official" ? "deepseek" : provider) as Parameters<
+    (provider === 'deepseek-official' ? 'deepseek' : provider) as Parameters<
       typeof getBuiltinModels
     >[0],
   );
@@ -75,12 +75,12 @@ export function providerPatch() {
   // routes. A shallow merge would drop one set, so the two tables union by key.
   return [
     {
-      id: "llm-pi-ai",
+      id: 'llm-pi-ai',
       config: {
         providers: {
           ...Object.fromEntries(
             providers
-              .filter((id) => id !== "deepseek-official" && !CUSTOM_PROVIDERS.includes(id))
+              .filter((id) => id !== 'deepseek-official' && !CUSTOM_PROVIDERS.includes(id))
               .map((id) => [id, {}]),
           ),
           ...kiloRoutes(),
@@ -97,7 +97,7 @@ export function validateRoute(provider: string, model: string, customPatches: st
   if (!providers.includes(provider) && !customPatches.length) {
     throw new Error(`Unknown provider: ${provider}. Use --list or configure a route with --patch.`);
   }
-  if (!model?.trim()) throw new Error("A model ID is required. Use --list to see the catalog.");
+  if (!model?.trim()) throw new Error('A model ID is required. Use --list to see the catalog.');
   // Exact model validation belongs to dsh: a user --patch can add models newer
   // than this catalog, so we only require a non-empty model id here.
   return { provider, model };

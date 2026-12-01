@@ -11,8 +11,8 @@
  * @module pi-extension/token-saver/filters/ls.js
  */
 
-import { LS_EXT_SUMMARY_TOP, LS_NOISE_DIRS } from "../constants.js";
-import type { RtkFilter } from "../applyFilter.js";
+import { LS_EXT_SUMMARY_TOP, LS_NOISE_DIRS } from '../constants.js';
+import type { RtkFilter } from '../applyFilter.js';
 
 // Rust LS_DATE_RE: month + day + (year|HH:MM)
 const LS_DATE_RE =
@@ -68,21 +68,21 @@ export function ls(input: string): string {
   const files: Array<[string, string]> = []; // [name, sizeStr]
   const byExt = new Map<string, number>();
 
-  for (const line of input.split("\n")) {
-    if (line.startsWith("total ") || line.length === 0) continue;
+  for (const line of input.split('\n')) {
+    if (line.startsWith('total ') || line.length === 0) continue;
     const parsed = parseLsLine(line);
     if (!parsed) continue;
-    if (parsed.name === "." || parsed.name === "..") continue;
+    if (parsed.name === '.' || parsed.name === '..') continue;
 
     // Rust ls.rs: show_all flag respected — for LLM context always skip noise
     if (LS_NOISE_DIRS.includes(parsed.name)) continue;
 
-    if (parsed.fileType === "d") {
+    if (parsed.fileType === 'd') {
       dirs.push(parsed.name);
-    } else if (parsed.fileType === "-" || parsed.fileType === "l") {
-      const dot = parsed.name.lastIndexOf(".");
+    } else if (parsed.fileType === '-' || parsed.fileType === 'l') {
+      const dot = parsed.name.lastIndexOf('.');
       // dot > 0, not >= 0: a leading dot is a dotfile, not an extension.
-      const ext = dot > 0 ? parsed.name.slice(dot) : "no ext";
+      const ext = dot > 0 ? parsed.name.slice(dot) : 'no ext';
       byExt.set(ext, (byExt.get(ext) || 0) + 1);
       files.push([parsed.name, humanSize(parsed.size)]);
     }
@@ -92,7 +92,7 @@ export function ls(input: string): string {
   // than answer with an empty or misleading compaction.
   if (dirs.length === 0 && files.length === 0) return input;
 
-  let out = "";
+  let out = '';
   for (const d of dirs) out += `${d}/\n`;
   for (const [name, size] of files) out += `${name}  ${size}\n`;
 
@@ -101,14 +101,14 @@ export function ls(input: string): string {
   if (byExt.size > 0) {
     const ext = Array.from(byExt.entries()).sort((a, b) => b[1] - a[1]);
     const parts = ext.slice(0, LS_EXT_SUMMARY_TOP).map(([e, c]) => `${c} ${e}`);
-    summary += ` (${parts.join(", ")}`;
+    summary += ` (${parts.join(', ')}`;
     if (ext.length > LS_EXT_SUMMARY_TOP) {
       summary += `, +${ext.length - LS_EXT_SUMMARY_TOP} more`;
     }
-    summary += ")";
+    summary += ')';
   }
 
   return out + summary;
 }
 
-(ls as RtkFilter).filterName = "ls";
+(ls as RtkFilter).filterName = 'ls';

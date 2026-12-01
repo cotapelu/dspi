@@ -23,15 +23,15 @@ export {
   currentThemeName_,
   setTheme,
   lazydshConfigDir,
-} from "./theme/theme.ts";
+} from './theme/theme.ts';
 
-import { fg as fgColors, theme as activeTheme } from "./theme/theme.ts";
+import { fg as fgColors, theme as activeTheme } from './theme/theme.ts';
 
 /** `bg(token, text)` in the same shape as `fg`, for tool-card backgrounds. */
 export const bg = {
-  toolPendingBg: (text: string) => activeTheme.bg("toolPendingBg", text),
-  toolSuccessBg: (text: string) => activeTheme.bg("toolSuccessBg", text),
-  toolErrorBg: (text: string) => activeTheme.bg("toolErrorBg", text),
+  toolPendingBg: (text: string) => activeTheme.bg('toolPendingBg', text),
+  toolSuccessBg: (text: string) => activeTheme.bg('toolSuccessBg', text),
+  toolErrorBg: (text: string) => activeTheme.bg('toolErrorBg', text),
 };
 
 /** Text attributes, kept for call sites that colorize by hand. */

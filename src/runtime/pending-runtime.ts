@@ -1,4 +1,4 @@
-import type { Runtime } from "./runtime.ts";
+import type { Runtime } from './runtime.ts';
 
 export interface PendingRuntime {
   /** A `Runtime`-shaped object usable before the real instance exists. */
@@ -21,15 +21,15 @@ export function createPendingRuntime(): PendingRuntime {
     get(_placeholder, property) {
       if (target !== undefined) {
         const value: unknown = Reflect.get(target, property);
-        return typeof value === "function"
+        return typeof value === 'function'
           ? (value as (...args: unknown[]) => unknown).bind(target)
           : value;
       }
-      if (property === "session") return undefined;
-      if (property === "close") return async () => {};
-      if (property === "then") return undefined;
+      if (property === 'session') return undefined;
+      if (property === 'close') return async () => {};
+      if (property === 'then') return undefined;
       return () => {
-        throw new Error("lazydsh is still starting");
+        throw new Error('lazydsh is still starting');
       };
     },
   });

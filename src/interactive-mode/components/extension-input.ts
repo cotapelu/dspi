@@ -6,11 +6,11 @@
  * Ported from pi-coding-agent's `extension-input.js`.
  */
 
-import { Container, getKeybindings, Input, Spacer, Text } from "@earendil-works/pi-tui";
-import { theme } from "../theme/theme.ts";
-import { CountdownTimer } from "./countdown-timer.ts";
-import { DynamicBorder } from "./dynamic-border.ts";
-import { keyHint } from "../keybinding-hints.ts";
+import { Container, getKeybindings, Input, Spacer, Text } from '@earendil-works/pi-tui';
+import { theme } from '../theme/theme.ts';
+import { CountdownTimer } from './countdown-timer.ts';
+import { DynamicBorder } from './dynamic-border.ts';
+import { keyHint } from '../keybinding-hints.ts';
 
 export interface ExtensionInputOptions {
   tui?: { requestRender: () => void };
@@ -54,18 +54,18 @@ export class ExtensionInputComponent extends Container {
 
     this.addChild(new DynamicBorder());
     this.addChild(new Spacer(1));
-    this.titleText = new Text(theme.fg("accent", title), 1, 0);
+    this.titleText = new Text(theme.fg('accent', title), 1, 0);
     this.addChild(this.titleText);
     if (opts?.description) {
       this.addChild(new Spacer(1));
-      this.addChild(new Text(theme.fg("text", opts.description), 1, 0));
+      this.addChild(new Text(theme.fg('text', opts.description), 1, 0));
     }
     this.addChild(new Spacer(1));
     if (opts?.timeout && opts.timeout > 0 && opts.tui) {
       this.countdown = new CountdownTimer(
         opts.timeout,
         opts.tui,
-        (s) => this.titleText.setText(theme.fg("accent", `${this.baseTitle} (${s}s)`)),
+        (s) => this.titleText.setText(theme.fg('accent', `${this.baseTitle} (${s}s)`)),
         () => this.onCancelCallback(),
       );
     }
@@ -75,7 +75,7 @@ export class ExtensionInputComponent extends Container {
     this.addChild(new Spacer(1));
     this.addChild(
       new Text(
-        `${keyHint("tui.select.confirm", "submit")}  ${keyHint("tui.select.cancel", "cancel")}`,
+        `${keyHint('tui.select.confirm', 'submit')}  ${keyHint('tui.select.cancel', 'cancel')}`,
         1,
         0,
       ),
@@ -86,9 +86,9 @@ export class ExtensionInputComponent extends Container {
 
   handleInput(keyData: string): void {
     const kb = getKeybindings();
-    if (kb.matches(keyData, "tui.select.confirm") || keyData === "\n") {
+    if (kb.matches(keyData, 'tui.select.confirm') || keyData === '\n') {
       this.onSubmitCallback(this.input.getValue());
-    } else if (kb.matches(keyData, "tui.select.cancel")) {
+    } else if (kb.matches(keyData, 'tui.select.cancel')) {
       this.onCancelCallback();
     } else {
       this.input.handleInput(keyData);

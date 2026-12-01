@@ -1,13 +1,13 @@
-import { normalizeProvider } from "../runtime/provider.ts";
+import { normalizeProvider } from '../runtime/provider.ts';
 
-import { reportBug } from "./bug-report.ts";
+import { reportBug } from './bug-report.ts';
 
-import { generateShareLink } from "./session-share.ts";
+import { generateShareLink } from './session-share.ts';
 
-import { parseBashMode } from "./bash-mode.ts";
-import { StatusPanel } from "./presentation.ts";
-import type { UIContext } from "./ui-types.ts";
-import { canRunDuringTurn, isSlashCommand, shouldQueueDuringTurn } from "./ui-helpers.ts";
+import { parseBashMode } from './bash-mode.ts';
+import { StatusPanel } from './presentation.ts';
+import type { UIContext } from './ui-types.ts';
+import { canRunDuringTurn, isSlashCommand, shouldQueueDuringTurn } from './ui-helpers.ts';
 
 /**
  * Slash command handlers - extracted from editor.onSubmit in ui.ts.
@@ -25,8 +25,8 @@ export async function handleSlashCommand(
   const bashIntent = parseBashMode(trimmed);
   if (bashIntent !== undefined) {
     ctx.editor.addToHistory(trimmed);
-    if (ctx.editor.getText() === trimmed) ctx.editor.setText("");
-    ctx.add("You", trimmed);
+    if (ctx.editor.getText() === trimmed) ctx.editor.setText('');
+    ctx.add('You', trimmed);
     void ctx.runBash(bashIntent);
     return { handled: true, shouldReturn: true };
   }
@@ -37,10 +37,10 @@ export async function handleSlashCommand(
   if (ctx.running && !canRunDuringTurn(trimmed)) {
     if (shouldQueueDuringTurn(trimmed)) {
       ctx.enqueue(trimmed);
-      if (isSlashCommand(trimmed)) ctx.add("Queued", `${trimmed} — will run after this response`);
+      if (isSlashCommand(trimmed)) ctx.add('Queued', `${trimmed} — will run after this response`);
       return { handled: true, shouldReturn: true };
     }
-    ctx.add("Error", "A response is running. Press Esc or Ctrl+C to stop it.");
+    ctx.add('Error', 'A response is running. Press Esc or Ctrl+C to stop it.');
     return { handled: true, shouldReturn: true };
   }
 
@@ -58,30 +58,30 @@ export async function handleSlashCommand(
   }
 
   // Authentication check for non-commands
-  if (!trimmed.startsWith("/") && ctx.runtime.session) {
+  if (!trimmed.startsWith('/') && ctx.runtime.session) {
     if (ctx.checkingAuth) return { handled: true, shouldReturn: true };
     const provider = ctx.runtime.selection()?.provider ?? ctx.route.provider;
     ctx.checkingAuth = true;
-    let source: import("../interfaces.ts").CredentialSource = {
-      kind: "unknown",
-      label: "Provider-managed credentials",
+    let source: import('../interfaces.ts').CredentialSource = {
+      kind: 'unknown',
+      label: 'Provider-managed credentials',
     };
     try {
       source = await ctx.runtime.credentialSource(provider);
     } catch (error) {
-      if (!ctx.closing) ctx.add("Error", error instanceof Error ? error.message : String(error));
+      if (!ctx.closing) ctx.add('Error', error instanceof Error ? error.message : String(error));
     } finally {
       ctx.checkingAuth = false;
     }
     if (ctx.closing) return { handled: true, shouldReturn: true };
-    if (source.kind === "none") {
+    if (source.kind === 'none') {
       const draft = ctx.editor.getText();
       if (ctx.editor.getText() === draft) {
         ctx.editor.addToHistory(trimmed);
-        ctx.editor.setText("");
+        ctx.editor.setText('');
         ctx.blockedPrompt = trimmed;
       } else ctx.blockedPrompt = undefined;
-      ctx.add("Error", `Not logged in to ${provider}. Run /login ${provider}.`);
+      ctx.add('Error', `Not logged in to ${provider}. Run /login ${provider}.`);
       ctx.update();
       return { handled: true, shouldReturn: true };
     }
@@ -90,182 +90,182 @@ export async function handleSlashCommand(
   }
 
   // Simple commands
-  if (trimmed === "/clear") {
+  if (trimmed === '/clear') {
     void ctx.startNewConversation(true);
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/quit") {
+  if (trimmed === '/quit') {
     void ctx.stop();
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/bug") {
+  if (trimmed === '/bug') {
     void (async () => {
-      const url = await reportBug(ctx.runtime, ctx.options, "");
-      ctx.add("Bug Report", `Opened GitHub issue: ${url}`);
+      const url = await reportBug(ctx.runtime, ctx.options, '');
+      ctx.add('Bug Report', `Opened GitHub issue: ${url}`);
     })();
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/share") {
+  if (trimmed === '/share') {
     void (async () => {
       const url = await generateShareLink(ctx.runtime, ctx.options);
-      ctx.add("Share", `Session share link: ${url}`);
+      ctx.add('Share', `Session share link: ${url}`);
     })();
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/changelog") {
-    const { showChangelog } = await import("./show-changelog.ts");
+  if (trimmed === '/changelog') {
+    const { showChangelog } = await import('./show-changelog.ts');
     showChangelog(ctx.tui, ctx.showPanel, ctx.dismissPanel);
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/debug") {
+  if (trimmed === '/debug') {
     const width = ctx.tui.terminal.columns;
     const allLines = ctx.tui.render(width);
     const debugText = [
       `Debug output at ${new Date().toISOString()}`,
       `Terminal: ${width}x${ctx.tui.terminal.rows}`,
       `Total lines: ${allLines.length}`,
-      "",
+      '',
       ...allLines.map((line: string, idx: number) => `[${idx}] ${line}`),
-    ].join("\n");
-    ctx.add("Debug", `Debug log: ${allLines.length} lines rendered`);
+    ].join('\n');
+    ctx.add('Debug', `Debug log: ${allLines.length} lines rendered`);
     console.log(debugText);
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/copy") {
+  if (trimmed === '/copy') {
     void ctx.copyLastMessage();
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/name" || trimmed.startsWith("/name ")) {
-    const title = trimmed.slice(6).trim() || (await ctx.ask("New session title (Esc to cancel)"));
+  if (trimmed === '/name' || trimmed.startsWith('/name ')) {
+    const title = trimmed.slice(6).trim() || (await ctx.ask('New session title (Esc to cancel)'));
     if (title !== null) {
       void ctx.runBusy(async () => {
         const id = ctx.runtime.session?.id;
-        if (id) ctx.add("Renamed", await ctx.runtime.renameSession(id, title));
+        if (id) ctx.add('Renamed', await ctx.runtime.renameSession(id, title));
       });
     }
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/hotkeys") {
+  if (trimmed === '/hotkeys') {
     const lines = [
-      "Keyboard Shortcuts",
-      "",
-      "Navigation:",
-      "  Up/Down/Left/Right  Move cursor",
-      "  Ctrl+Left/Right  Move by word",
-      "  Home/End  Start/end of line",
-      "  PgUp/PgDn  Page up/down",
-      "",
-      "Editing:",
-      "  Enter  Send message",
-      "  Shift+Enter  New line",
-      "  Ctrl+W  Delete word backward",
-      "  Ctrl+Delete  Delete word forward",
-      "  Ctrl+U  Delete to line start",
-      "  Ctrl+K  Delete to line end",
-      "  Ctrl+Y  Paste deleted text",
-      "  Ctrl+_  Undo",
-      "",
-      "App:",
-      "  Esc  Cancel/abort",
-      "  Ctrl+C  Clear editor (first) / exit (second)",
-      "  Ctrl+D  Exit (when empty)",
-      "  Ctrl+Z  Suspend to background",
-      "  Shift+Tab  Cycle thinking level",
-      "  Ctrl+P / Shift+Ctrl+P  Cycle models",
-      "  Ctrl+L  Open model selector",
-      "  Ctrl+O  Toggle tool output",
-      "  Ctrl+T  Toggle thinking blocks",
-      "  Ctrl+G  External editor",
-      "  Ctrl+X  Copy last message",
-      "  Alt+Enter  Queue follow-up",
-      "  Alt+Up  Restore queued messages",
-      "  Ctrl+V  Paste from clipboard",
-      "  /  Slash commands",
-      "  !  Run bash command",
-      "  !!  Run bash command (excluded from context)",
+      'Keyboard Shortcuts',
+      '',
+      'Navigation:',
+      '  Up/Down/Left/Right  Move cursor',
+      '  Ctrl+Left/Right  Move by word',
+      '  Home/End  Start/end of line',
+      '  PgUp/PgDn  Page up/down',
+      '',
+      'Editing:',
+      '  Enter  Send message',
+      '  Shift+Enter  New line',
+      '  Ctrl+W  Delete word backward',
+      '  Ctrl+Delete  Delete word forward',
+      '  Ctrl+U  Delete to line start',
+      '  Ctrl+K  Delete to line end',
+      '  Ctrl+Y  Paste deleted text',
+      '  Ctrl+_  Undo',
+      '',
+      'App:',
+      '  Esc  Cancel/abort',
+      '  Ctrl+C  Clear editor (first) / exit (second)',
+      '  Ctrl+D  Exit (when empty)',
+      '  Ctrl+Z  Suspend to background',
+      '  Shift+Tab  Cycle thinking level',
+      '  Ctrl+P / Shift+Ctrl+P  Cycle models',
+      '  Ctrl+L  Open model selector',
+      '  Ctrl+O  Toggle tool output',
+      '  Ctrl+T  Toggle thinking blocks',
+      '  Ctrl+G  External editor',
+      '  Ctrl+X  Copy last message',
+      '  Alt+Enter  Queue follow-up',
+      '  Alt+Up  Restore queued messages',
+      '  Ctrl+V  Paste from clipboard',
+      '  /  Slash commands',
+      '  !  Run bash command',
+      '  !!  Run bash command (excluded from context)',
     ];
-    ctx.add("Hotkeys", lines.join("\n"));
+    ctx.add('Hotkeys', lines.join('\n'));
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/clone") {
+  if (trimmed === '/clone') {
     // /clone is /fork at the newest completed turn: the same seam, one fewer
     // choice. `/fork` asks first; this path takes the last point directly.
     const points = ctx.runtime.forkPoints();
     if (!points.length) {
-      ctx.add("Error", "Nothing to clone yet.");
+      ctx.add('Error', 'Nothing to clone yet.');
       return { handled: true, shouldReturn: true };
     }
     const boundary = Number(points.at(-1)?.value);
     void ctx.runBusy(async () => {
       const childId = await ctx.runtime.forkSession(boundary);
-      await ctx.connect(ctx.route as import("../interfaces.ts").Route, { sessionId: childId });
-      ctx.add("Cloned", childId);
+      await ctx.connect(ctx.route as import('../interfaces.ts').Route, { sessionId: childId });
+      ctx.add('Cloned', childId);
     });
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/settings") {
-    const { SettingsSelectorComponent } = await import("./settings-selector.ts");
+  if (trimmed === '/settings') {
+    const { SettingsSelectorComponent } = await import('./settings-selector.ts');
     const settings = new SettingsSelectorComponent(ctx.tui, {
-      currentTheme: (await import("./theme.ts")).currentThemeName_(),
+      currentTheme: (await import('./theme.ts')).currentThemeName_(),
       confirmExit: ctx.uiSettings.confirmExit,
       mermaidMode: ctx.uiSettings.mermaidMode,
       onToggle: (key, value) => {
-        if (key === "confirmExit") {
+        if (key === 'confirmExit') {
           ctx.uiSettings.confirmExit = value;
-          void import("./settings-store.ts").then(({ writeUiSettings }) =>
+          void import('./settings-store.ts').then(({ writeUiSettings }) =>
             writeUiSettings(ctx.uiSettings),
           );
-          ctx.add("Settings", `Confirm on exit: ${value ? "on" : "off"}`);
-        } else if (key === "autoResizeImages") {
+          ctx.add('Settings', `Confirm on exit: ${value ? 'on' : 'off'}`);
+        } else if (key === 'autoResizeImages') {
           ctx.uiSettings.autoResizeImages = value;
           ctx.toolLog.imageSettings.autoResizeImages = value;
-          void import("./settings-store.ts").then(({ writeUiSettings }) =>
+          void import('./settings-store.ts').then(({ writeUiSettings }) =>
             writeUiSettings(ctx.uiSettings),
           );
-          ctx.add("Settings", `Auto-resize images: ${value ? "on" : "off"}`);
-        } else if (key === "blockImages") {
+          ctx.add('Settings', `Auto-resize images: ${value ? 'on' : 'off'}`);
+        } else if (key === 'blockImages') {
           ctx.uiSettings.blockImages = value;
           ctx.toolLog.imageSettings.blockImages = value;
-          void import("./settings-store.ts").then(({ writeUiSettings }) =>
+          void import('./settings-store.ts').then(({ writeUiSettings }) =>
             writeUiSettings(ctx.uiSettings),
           );
-          ctx.add("Settings", `Block images: ${value ? "on" : "off"}`);
+          ctx.add('Settings', `Block images: ${value ? 'on' : 'off'}`);
         }
       },
       onSelect: (key, value) => {
-        if (key === "mermaidMode") {
-          ctx.uiSettings.mermaidMode = value as import("./settings-store.ts").MermaidMode;
-          ctx.mermaidMode.current = value as import("./settings-store.ts").MermaidMode;
-          void import("./settings-store.ts").then(({ writeUiSettings }) =>
+        if (key === 'mermaidMode') {
+          ctx.uiSettings.mermaidMode = value as import('./settings-store.ts').MermaidMode;
+          ctx.mermaidMode.current = value as import('./settings-store.ts').MermaidMode;
+          void import('./settings-store.ts').then(({ writeUiSettings }) =>
             writeUiSettings(ctx.uiSettings),
           );
-          ctx.add("Settings", `Mermaid diagrams: ${value}`);
-        } else if (key === "showImages") {
-          ctx.uiSettings.showImages = value === "true";
-          void import("./settings-store.ts").then(({ writeUiSettings }) =>
+          ctx.add('Settings', `Mermaid diagrams: ${value}`);
+        } else if (key === 'showImages') {
+          ctx.uiSettings.showImages = value === 'true';
+          void import('./settings-store.ts').then(({ writeUiSettings }) =>
             writeUiSettings(ctx.uiSettings),
           );
-          ctx.add("Settings", `Show images: ${value}`);
-        } else if (key === "imageWidthCells") {
+          ctx.add('Settings', `Show images: ${value}`);
+        } else if (key === 'imageWidthCells') {
           ctx.uiSettings.imageWidthCells = parseInt(value, 10) || 40;
           ctx.toolLog.imageSettings.imageWidthCells = ctx.uiSettings.imageWidthCells;
-          void import("./settings-store.ts").then(({ writeUiSettings }) =>
+          void import('./settings-store.ts').then(({ writeUiSettings }) =>
             writeUiSettings(ctx.uiSettings),
           );
-          ctx.add("Settings", `Image width: ${ctx.uiSettings.imageWidthCells} cells`);
+          ctx.add('Settings', `Image width: ${ctx.uiSettings.imageWidthCells} cells`);
         }
       },
     });
     settings.onActivate = (key: string) => {
-      if (key === "theme") {
+      if (key === 'theme') {
         ctx.openThemePicker();
         return true;
       }
-      if (key === "submenu") {
+      if (key === 'submenu') {
         void ctx.openSettingsSubmenu();
         return true;
       }
-      if (key === "showImages") {
+      if (key === 'showImages') {
         void ctx.openShowImagesSelector();
         return true;
       }
@@ -275,69 +275,69 @@ export async function handleSlashCommand(
     ctx.showPanel(settings);
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/scoped-models") {
+  if (trimmed === '/scoped-models') {
     void ctx.openScopedModelsPicker();
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/config") {
+  if (trimmed === '/config') {
     void ctx.openConfigSelector();
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/tree") {
+  if (trimmed === '/tree') {
     void ctx.openTreeSelector();
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/trust") {
+  if (trimmed === '/trust') {
     void ctx.openTrustSelector();
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/import") {
+  if (trimmed === '/import') {
     void ctx.openImportSession();
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/reload") {
+  if (trimmed === '/reload') {
     void ctx.reloadResources();
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/model") {
+  if (trimmed === '/model') {
     void ctx.pickModel();
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/effort") {
+  if (trimmed === '/effort') {
     void ctx.openThinkingSelector();
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/new") {
+  if (trimmed === '/new') {
     void ctx.startNewConversation(false);
     return { handled: true, shouldReturn: true };
   }
   const authCommand = /^\/(login|logout)(?:\s+(.*))?$/.exec(trimmed);
   if (authCommand) {
-    const action = authCommand[1] as "login" | "logout";
+    const action = authCommand[1] as 'login' | 'logout';
     const argument = authCommand[2]?.trim();
     if (argument && /\s/.test(argument)) {
-      ctx.add("Error", `Usage: /${action} [provider]`);
+      ctx.add('Error', `Usage: /${action} [provider]`);
       return { handled: true, shouldReturn: true };
     }
     const provider = argument ? normalizeProvider(argument) : undefined;
     if (provider !== undefined) {
       const available = ctx.runtime.authProviders();
       if (
-        !available.some((item: import("../interfaces.ts").AuthProvider) => item.value === provider)
+        !available.some((item: import('../interfaces.ts').AuthProvider) => item.value === provider)
       ) {
         ctx.add(
-          "Error",
-          `Unknown provider: ${provider}. Choose from: ${available.map((item: import("../interfaces.ts").AuthProvider) => item.value).join(", ")}.`,
+          'Error',
+          `Unknown provider: ${provider}. Choose from: ${available.map((item: import('../interfaces.ts').AuthProvider) => item.value).join(', ')}.`,
         );
         return { handled: true, shouldReturn: true };
       }
     }
-    if (action === "login") void ctx.signIn(provider);
+    if (action === 'login') void ctx.signIn(provider);
     else void ctx.signOut(provider);
     return { handled: true, shouldReturn: true };
   }
   if (!ctx.runtime.session) {
-    ctx.add("Error", "No model selected. Run /model.");
+    ctx.add('Error', 'No model selected. Run /model.');
     return { handled: true, shouldReturn: true };
   }
   const renameCommand = /^\/rename(?:\s+([\s\S]*))?$/.exec(trimmed);
@@ -345,29 +345,29 @@ export async function handleSlashCommand(
     const id = ctx.runtime.session.id;
     void ctx.runBusy(async () => {
       const title =
-        renameCommand[1]?.trim() || (await ctx.ask("New session title (Esc to cancel)"));
-      if (title !== null) ctx.add("Renamed", await ctx.runtime.renameSession(id, title));
+        renameCommand[1]?.trim() || (await ctx.ask('New session title (Esc to cancel)'));
+      if (title !== null) ctx.add('Renamed', await ctx.runtime.renameSession(id, title));
     });
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/fork") {
+  if (trimmed === '/fork') {
     const points = ctx.runtime.forkPoints().reverse();
     if (!points.length) {
-      ctx.add("Error", "No completed turns to fork from.");
+      ctx.add('Error', 'No completed turns to fork from.');
       return { handled: true, shouldReturn: true };
     }
     const messages = points.map((p: { value: string; description?: string; label?: string }) => ({
       id: p.value,
-      text: p.description || p.label || "",
+      text: p.description || p.label || '',
     }));
-    const { UserMessageSelectorComponent } = await import("./components/user-message-selector.ts");
+    const { UserMessageSelectorComponent } = await import('./components/user-message-selector.ts');
     const picker = new UserMessageSelectorComponent(
       messages,
       (id: string) => {
         void ctx.runBusy(async () => {
           const childId = await ctx.runtime.forkSession(Number(id));
-          await ctx.connect(ctx.route as import("../interfaces.ts").Route, { sessionId: childId });
-          ctx.add("Forked", childId);
+          await ctx.connect(ctx.route as import('../interfaces.ts').Route, { sessionId: childId });
+          ctx.add('Forked', childId);
         });
       },
       ctx.dismissPanel,
@@ -376,10 +376,10 @@ export async function handleSlashCommand(
     return { handled: true, shouldReturn: true };
   }
   const sessionAction = /^\/(archive|restore|pin|unpin)$/.exec(trimmed)?.[1] as
-    | "archive"
-    | "restore"
-    | "pin"
-    | "unpin"
+    | 'archive'
+    | 'restore'
+    | 'pin'
+    | 'unpin'
     | undefined;
   if (sessionAction) {
     ctx.openSessionActionPicker(sessionAction);
@@ -387,15 +387,15 @@ export async function handleSlashCommand(
   }
   const jobCommand = /^\/(ps|stop)(?:\s+(\S+))?$/.exec(trimmed);
   if (jobCommand) {
-    const stopping = jobCommand[1] === "stop";
+    const stopping = jobCommand[1] === 'stop';
     const perform = async (id: string) => {
       const result = await ctx.runtime.job(id, stopping);
-      const text = typeof result === "string" ? result : (result?.text ?? "");
-      if (stopping) ctx.add("Job", `${id} · ${text || "stopped"}`);
+      const text = typeof result === 'string' ? result : (result?.text ?? '');
+      if (stopping) ctx.add('Job', `${id} · ${text || 'stopped'}`);
       else {
         ctx.transcript.addChild(
-          new (await import("@earendil-works/pi-tui")).Text(
-            (await import("./theme.ts")).safeText(text),
+          new (await import('@earendil-works/pi-tui')).Text(
+            (await import('./theme.ts')).safeText(text),
             2,
             1,
           ),
@@ -404,13 +404,13 @@ export async function handleSlashCommand(
       }
     };
     const handleError = (error: unknown) =>
-      ctx.add("Error", error instanceof Error ? error.message : String(error));
+      ctx.add('Error', error instanceof Error ? error.message : String(error));
     if (jobCommand[2]) void perform(jobCommand[2]).catch(handleError);
     else {
       // SearchPicker imported below
-      const picker = new (await import("./picker.ts")).SearchPicker(
+      const picker = new (await import('./picker.ts')).SearchPicker(
         [],
-        stopping ? "Stop job" : "Background jobs",
+        stopping ? 'Stop job' : 'Background jobs',
         Math.max(1, Math.min(6, ctx.tui.terminal.rows - 10)),
         undefined,
         true,
@@ -421,18 +421,18 @@ export async function handleSlashCommand(
       picker.setLoading();
       void ctx.runtime
         .jobs()
-        .then((jobs: import("../runtime/runtime.ts").JobInfo[]) => {
+        .then((jobs: import('../runtime/runtime.ts').JobInfo[]) => {
           if (!ctx.selecting) return;
           picker.setItems(
             jobs
               .filter(
-                (job: import("../runtime/runtime.ts").JobInfo) =>
-                  !stopping || job.status === "running" || job.status === "stopping",
+                (job: import('../runtime/runtime.ts').JobInfo) =>
+                  !stopping || job.status === 'running' || job.status === 'stopping',
               )
-              .map((job: import("../runtime/runtime.ts").JobInfo) => ({
+              .map((job: import('../runtime/runtime.ts').JobInfo) => ({
                 value: job.id,
                 label: job.label,
-                description: `${job.status} · ${job.id}${job.progress ? " · " + job.progress : ""}`,
+                description: `${job.status} · ${job.id}${job.progress ? ' · ' + job.progress : ''}`,
               })),
           );
           ctx.tui.requestRender();
@@ -448,22 +448,22 @@ export async function handleSlashCommand(
   if (choiceCommand) {
     const name = choiceCommand[1];
     const argument = choiceCommand[2]?.trim();
-    const kind = name === "resume" ? "sessions" : "directories";
+    const kind = name === 'resume' ? 'sessions' : 'directories';
     const apply = async (value: string) => {
-      if (name === "resume") return ctx.applyResume(value);
+      if (name === 'resume') return ctx.applyResume(value);
       ctx.options.cwd = await ctx.runtime.cd(value);
       ctx.setAutocomplete();
-      ctx.add("Directory", ctx.options.cwd);
+      ctx.add('Directory', ctx.options.cwd);
     };
     void ctx.runBusy(async () => {
       if (argument) await apply(argument);
-      else if (name === "resume") {
+      else if (name === 'resume') {
         ctx.openSessionPicker();
       } else {
         // SearchPicker imported below
-        const picker = new (await import("./picker.ts")).SearchPicker(
+        const picker = new (await import('./picker.ts')).SearchPicker(
           [],
-          "Directories",
+          'Directories',
           Math.max(1, Math.min(6, ctx.tui.terminal.rows - 10)),
           undefined,
           true,
@@ -483,19 +483,19 @@ export async function handleSlashCommand(
     });
     return { handled: true, shouldReturn: true };
   }
-  if (ctx.runtime.authFailed && trimmed.startsWith("/") && trimmed !== "/status") {
-    ctx.add("Error", "Login failed. Run /login.");
+  if (ctx.runtime.authFailed && trimmed.startsWith('/') && trimmed !== '/status') {
+    ctx.add('Error', 'Login failed. Run /login.');
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/session") {
-    ctx.add("Session", ctx.runtime.session?.id ?? "No active session.");
+  if (trimmed === '/session') {
+    ctx.add('Session', ctx.runtime.session?.id ?? 'No active session.');
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/status") {
+  if (trimmed === '/status') {
     ctx.busy = true;
     ctx.update();
-    let panel: import("./presentation.ts").StatusPanel | undefined;
-    const showSnapshot = (next: import("../utils/stats.ts").SessionStats) => {
+    let panel: import('./presentation.ts').StatusPanel | undefined;
+    const showSnapshot = (next: import('../utils/stats.ts').SessionStats) => {
       if (ctx.closing) return;
       ctx.stats = next;
       if (panel) panel.updateStats(next);
@@ -511,7 +511,7 @@ export async function handleSlashCommand(
       .catch((error: unknown) => {
         if (panel) ctx.transcript.removeChild(panel);
         ctx.stats = undefined;
-        ctx.add("Error", error instanceof Error ? error.message : String(error));
+        ctx.add('Error', error instanceof Error ? error.message : String(error));
       })
       .finally(() => {
         ctx.busy = false;
@@ -522,26 +522,26 @@ export async function handleSlashCommand(
   if (/^\/file(?:\s|$)/.test(trimmed)) {
     const path = trimmed.slice(5).trim();
     if (!path) {
-      ctx.add("File", "Usage: /file <path> · /file clear");
+      ctx.add('File', 'Usage: /file <path> · /file clear');
       return { handled: true, shouldReturn: true };
     }
-    if (path === "clear") {
+    if (path === 'clear') {
       ctx.pendingFiles = [];
-      ctx.add("File", "Attachments cleared.");
+      ctx.add('File', 'Attachments cleared.');
       return { handled: true, shouldReturn: true };
     }
     void ctx.runBusy(async () => {
       ctx.pendingFiles.push(await ctx.runtime.attach(path));
-      ctx.add("Attached", path);
-    }, "Error");
+      ctx.add('Attached', path);
+    }, 'Error');
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed === "/dsh") {
-    ctx.add("dsh", "Usage: /dsh <command> [arguments]");
+  if (trimmed === '/dsh') {
+    ctx.add('dsh', 'Usage: /dsh <command> [arguments]');
     return { handled: true, shouldReturn: true };
   }
-  if (trimmed.startsWith("/dsh ")) {
-    const newText = "/" + trimmed.slice(5).trimStart().replace(/^\//, "");
+  if (trimmed.startsWith('/dsh ')) {
+    const newText = '/' + trimmed.slice(5).trimStart().replace(/^\//, '');
     return ctx.handleSlashCommand(newText);
   }
 

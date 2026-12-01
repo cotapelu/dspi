@@ -24,13 +24,13 @@
  *
  * @module pi-extension/opencode-bridge.js
  */
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { exec } from "node:child_process";
-import { readFile } from "node:fs/promises";
-import { homedir } from "node:os";
-import { join } from "node:path";
-import { promisify } from "node:util";
-import { OpenCode } from "@opencode/client/promise";
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { exec } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { OpenCode } from '@opencode/client/promise';
 
 /**
  * The port our OpenAI-compatible shim listens on. Distinct from common agent
@@ -39,9 +39,9 @@ import { OpenCode } from "@opencode/client/promise";
  */
 export const BRIDGE_PORT = Number(process.env.OFM_OPENCODE_SDK_BRIDGE_PORT ?? 47183);
 /** The agent the free-tier gate fingerprints. */
-const FREE_LANE_AGENT = "build";
+const FREE_LANE_AGENT = 'build';
 /** Provider id under which every free model is served on the OpenCode gateway. */
-const GATEWAY_PROVIDER = "opencode";
+const GATEWAY_PROVIDER = 'opencode';
 /** Upper bound for one session turn before we give up, so a wedged feed cannot hang the caller. */
 const TURN_TIMEOUT_MS = Number(process.env.OFM_OPENCODE_SDK_TURN_TIMEOUT_MS ?? 300_000);
 /** Read the request body up to this many bytes. */
@@ -54,8 +54,8 @@ const execAsync = promisify(exec);
 
 /** Where the OpenCode background service records its password (XDG-aware). */
 function servicePasswordPath(): string {
-  const base = process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config");
-  return join(base, "opencode", "service.json");
+  const base = process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config');
+  return join(base, 'opencode', 'service.json');
 }
 
 /**
@@ -65,20 +65,20 @@ function servicePasswordPath(): string {
  * credential and is answered `401`.
  */
 async function connectService(): Promise<ReturnType<typeof OpenCode.make>> {
-  const { stdout } = await execAsync("opencode service start", { timeout: 30000 });
-  const url = /https?:\/\/[^\s]+/.exec(stdout)?.[0] ?? "http://127.0.0.1:4096";
-  let password = "";
+  const { stdout } = await execAsync('opencode service start', { timeout: 30000 });
+  const url = /https?:\/\/[^\s]+/.exec(stdout)?.[0] ?? 'http://127.0.0.1:4096';
+  let password = '';
   try {
-    const parsed = JSON.parse(await readFile(servicePasswordPath(), "utf8")) as {
+    const parsed = JSON.parse(await readFile(servicePasswordPath(), 'utf8')) as {
       password?: string;
     };
-    password = parsed.password ?? "";
+    password = parsed.password ?? '';
   } catch {
     // No service.json: proceed unauthenticated; the request then fails clearly.
   }
   const headers: Record<string, string> = {};
   if (password) {
-    headers["Authorization"] = `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}`;
+    headers['Authorization'] = `Basic ${Buffer.from(`opencode:${password}`).toString('base64')}`;
   }
   return OpenCode.make({ baseUrl: url, headers });
 }
@@ -124,8 +124,8 @@ export async function ensureBridge(): Promise<string> {
         });
       });
       await new Promise<void>((resolve, reject) => {
-        server.once("error", (error: NodeJS.ErrnoException) => {
-          if (error.code === "EADDRINUSE") {
+        server.once('error', (error: NodeJS.ErrnoException) => {
+          if (error.code === 'EADDRINUSE') {
             // Lost a race with a just-starting shim: wait for it to answer
             // rather than assuming the port is usable.
             void (async () => {
@@ -137,13 +137,13 @@ export async function ensureBridge(): Promise<string> {
                 }
                 await new Promise((r) => setTimeout(r, 100));
               }
-              reject(new Error("port held but no healthy bridge answered"));
+              reject(new Error('port held but no healthy bridge answered'));
             })();
             return;
           }
           reject(error);
         });
-        server.listen(BRIDGE_PORT, "127.0.0.1", () => {
+        server.listen(BRIDGE_PORT, '127.0.0.1', () => {
           bridge = { url: BRIDGE_BASE_URL, close: () => server.close() };
           resolve();
         });
@@ -155,7 +155,7 @@ export async function ensureBridge(): Promise<string> {
           // best-effort
         }
       };
-      process.once("exit", stop);
+      process.once('exit', stop);
     })();
   }
   await bridgeStarting;
@@ -187,16 +187,16 @@ export function closeBridge(): void {
 
 // ── HTTP handling ──────────────────────────────────────────────────────────────
 async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const url = new URL(req.url ?? "/", `http://127.0.0.1:${BRIDGE_PORT}`);
+  const url = new URL(req.url ?? '/', `http://127.0.0.1:${BRIDGE_PORT}`);
   // Health/listing route the reuse probe (and OpenAI clients) hit.
-  if (req.method === "GET" && url.pathname.endsWith("/models")) {
-    res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ object: "list", data: [] }));
+  if (req.method === 'GET' && url.pathname.endsWith('/models')) {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ object: 'list', data: [] }));
     return;
   }
-  if (req.method !== "POST" || !url.pathname.endsWith("/chat/completions")) {
-    res.writeHead(404, { "content-type": "application/json" });
-    res.end(JSON.stringify({ error: { message: "Not found. Use POST /v1/chat/completions." } }));
+  if (req.method !== 'POST' || !url.pathname.endsWith('/chat/completions')) {
+    res.writeHead(404, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: { message: 'Not found. Use POST /v1/chat/completions.' } }));
     return;
   }
   const body = await readBody(req);
@@ -204,31 +204,31 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   try {
     request = JSON.parse(body);
   } catch {
-    sendError(res, new Error("Request body is not valid JSON"));
+    sendError(res, new Error('Request body is not valid JSON'));
     return;
   }
-  const model = String(request.model ?? "");
+  const model = String(request.model ?? '');
   const messages = Array.isArray(request.messages) ? request.messages : [];
   const promptText = messagesToPrompt(messages);
-  if (promptText.trim() === "") {
-    sendError(res, new Error("No user message to send"));
+  if (promptText.trim() === '') {
+    sendError(res, new Error('No user message to send'));
     return;
   }
 
   const sdk = await ensureServe();
 
   res.writeHead(200, {
-    "content-type": "text/event-stream; charset=utf-8",
-    "cache-control": "no-cache",
-    connection: "keep-alive",
-    "x-accel-buffering": "no",
+    'content-type': 'text/event-stream; charset=utf-8',
+    'cache-control': 'no-cache',
+    connection: 'keep-alive',
+    'x-accel-buffering': 'no',
   });
   const chunkId = `chatcmpl-${Math.random().toString(36).slice(2)}`;
   const sendDelta = (delta: Record<string, unknown>, finish: string | null = null) => {
     res.write(
       `data: ${JSON.stringify({
         id: chunkId,
-        object: "chat.completion.chunk",
+        object: 'chat.completion.chunk',
         created: Math.floor(Date.now() / 1000),
         model,
         choices: [{ index: 0, delta, finish_reason: finish }],
@@ -236,7 +236,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     );
   };
   // Announce the role once so OpenAI clients assemble a message.
-  sendDelta({ role: "assistant" });
+  sendDelta({ role: 'assistant' });
 
   let sessionID: string | undefined;
   try {
@@ -252,19 +252,19 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     const out = await Promise.race([
       sdk.session.generate({ sessionID, prompt: promptText }),
       new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("generate exceeded its time budget")), TURN_TIMEOUT_MS),
+        setTimeout(() => reject(new Error('generate exceeded its time budget')), TURN_TIMEOUT_MS),
       ),
     ]);
-    const text = String(out?.text ?? "");
-    if (text !== "") sendDelta({ content: text }, "stop");
-    else sendDelta({}, "stop");
+    const text = String(out?.text ?? '');
+    if (text !== '') sendDelta({ content: text }, 'stop');
+    else sendDelta({}, 'stop');
   } catch (error) {
-    sendDelta({}, "stop");
+    sendDelta({}, 'stop');
     res.write(
       `data: ${JSON.stringify({
         error: {
           message: error instanceof Error ? error.message : String(error),
-          type: "server_error",
+          type: 'server_error',
         },
       })}\n\n`,
     );
@@ -273,7 +273,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       void sdk.session.interrupt({ sessionID }).catch(() => {});
       void sdk.session.remove({ sessionID }).catch(() => {});
     }
-    res.write("data: [DONE]\n\n");
+    res.write('data: [DONE]\n\n');
     res.end();
   }
 }
@@ -282,32 +282,32 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
 function messagesToPrompt(messages: any[]): string {
   const parts: string[] = [];
   for (const message of messages) {
-    if (!message || typeof message !== "object") continue;
+    if (!message || typeof message !== 'object') continue;
     if (Array.isArray(message.content)) {
       for (const piece of message.content)
-        if (piece?.type === "text" && typeof piece.text === "string") parts.push(piece.text);
-    } else if (typeof message.content === "string") {
+        if (piece?.type === 'text' && typeof piece.text === 'string') parts.push(piece.text);
+    } else if (typeof message.content === 'string') {
       parts.push(message.content);
     }
   }
-  return parts.join("\n\n");
+  return parts.join('\n\n');
 }
 
 function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks: Buffer[] = [];
-    req.on("data", (chunk: Buffer) => {
+    req.on('data', (chunk: Buffer) => {
       size += chunk.length;
       if (size > MAX_BODY_BYTES) {
-        reject(new Error("Request body too large"));
+        reject(new Error('Request body too large'));
         req.destroy();
         return;
       }
       chunks.push(chunk);
     });
-    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
-    req.on("error", reject);
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
   });
 }
 
@@ -316,6 +316,6 @@ function sendError(res: ServerResponse, error: Error): void {
     res.end(`data: ${JSON.stringify({ error: { message: error.message } })}\n\ndata: [DONE]\n\n`);
     return;
   }
-  res.writeHead(500, { "content-type": "application/json" });
-  res.end(JSON.stringify({ error: { message: error.message, type: "server_error" } }));
+  res.writeHead(500, { 'content-type': 'application/json' });
+  res.end(JSON.stringify({ error: { message: error.message, type: 'server_error' } }));
 }

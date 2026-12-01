@@ -1,31 +1,31 @@
-import { continuationCommand } from "./history.ts";
-import { preferencesPath, saveModel } from "../runtime/preferences.ts";
-import { selectionTheme } from "./picker.ts";
+import { continuationCommand } from './history.ts';
+import { preferencesPath, saveModel } from '../runtime/preferences.ts';
+import { selectionTheme } from './picker.ts';
 import {
   pickModel as pickModelFlow,
   pickProviderModel as pickProviderModelFlow,
   type ModelPickerHost,
-} from "./model-picker.ts";
+} from './model-picker.ts';
 
-import type { SessionStats } from "../utils/stats.ts";
-import { Autocomplete } from "./autocomplete.ts";
-import { commandMenu } from "./commands.ts";
-import type { RuntimeOptions } from "../interfaces.ts";
-import type { AdmittedPromptContentPart } from "@deepseek-ai/dsh-attachment";
-import { ToolLog, ToolRow } from "./tools.ts";
-import { AssistantMessageComponent } from "./components/assistant-message.ts";
-import { CompactionSummaryMessageComponent } from "./components/compaction-summary-message.ts";
-import { BranchSummaryMessageComponent } from "./components/branch-summary-message.ts";
-import { editInExternalEditor, editorCommand } from "./external-editor.ts";
-import { BashExecutionComponent } from "./bash-execution.ts";
-import { createMermaidMarkdownTransformer } from "./components/mermaid.ts";
-import { UserMessageComponent } from "./components/user-message.ts";
-import { extensionWidgets, createExtensionWidgetContainer } from "./extensions.ts";
-import { ProgramStatusReporter } from "./program-status.ts";
-import { StatusIndicatorContainer } from "./components/status-container.ts";
-import { FooterComponent } from "./footer.ts";
-import { createFooterDataProvider } from "./footer-data-provider.ts";
-import { getAppKeybindings } from "./keybindings.ts";
+import type { SessionStats } from '../utils/stats.ts';
+import { Autocomplete } from './autocomplete.ts';
+import { commandMenu } from './commands.ts';
+import type { RuntimeOptions } from '../interfaces.ts';
+import type { AdmittedPromptContentPart } from '@deepseek-ai/dsh-attachment';
+import { ToolLog, ToolRow } from './tools.ts';
+import { AssistantMessageComponent } from './components/assistant-message.ts';
+import { CompactionSummaryMessageComponent } from './components/compaction-summary-message.ts';
+import { BranchSummaryMessageComponent } from './components/branch-summary-message.ts';
+import { editInExternalEditor, editorCommand } from './external-editor.ts';
+import { BashExecutionComponent } from './bash-execution.ts';
+import { createMermaidMarkdownTransformer } from './components/mermaid.ts';
+import { UserMessageComponent } from './components/user-message.ts';
+import { extensionWidgets, createExtensionWidgetContainer } from './extensions.ts';
+import { ProgramStatusReporter } from './program-status.ts';
+import { StatusIndicatorContainer } from './components/status-container.ts';
+import { FooterComponent } from './footer.ts';
+import { createFooterDataProvider } from './footer-data-provider.ts';
+import { getAppKeybindings } from './keybindings.ts';
 
 import {
   ScrollView,
@@ -34,17 +34,17 @@ import {
   type Component,
   type OverlayHandle,
   type EditorTheme,
-} from "@earendil-works/pi-tui";
-import { createInteractiveTui } from "./tui-renderer.ts";
-import type { TuiAltScreen } from "@earendil-works/pi-tui";
+} from '@earendil-works/pi-tui';
+import { createInteractiveTui } from './tui-renderer.ts';
+import type { TuiAltScreen } from '@earendil-works/pi-tui';
 
-import { signIn as signInFlow, signOut as signOutFlow, type AuthHost } from "./auth-flow.ts";
-import type { Runtime } from "../runtime/runtime.ts";
-import type { Route, Callbacks, CredentialSource } from "../interfaces.ts";
+import { signIn as signInFlow, signOut as signOutFlow, type AuthHost } from './auth-flow.ts';
+import type { Runtime } from '../runtime/runtime.ts';
+import type { Route, Callbacks, CredentialSource } from '../interfaces.ts';
 
-import type { BashIntent } from "./bash-mode.ts";
-import { captureConsole } from "./tui-console.ts";
-import { dshCachePath } from "@deepseek-ai/dsh-home-paths";
+import type { BashIntent } from './bash-mode.ts';
+import { captureConsole } from './tui-console.ts';
+import { dshCachePath } from '@deepseek-ai/dsh-home-paths';
 
 import {
   PromptEditor,
@@ -53,18 +53,18 @@ import {
   Notification,
   Transcript,
   editorBorder,
-} from "./presentation.ts";
-import { HeaderComponent } from "./components/header.ts";
-import { ThemeController, readThemeSetting } from "./theme.ts";
+} from './presentation.ts';
+import { HeaderComponent } from './components/header.ts';
+import { ThemeController, readThemeSetting } from './theme.ts';
 import {
   DEFAULT_UI_SETTINGS,
   readUiSettings,
   type MermaidMode,
   type UiSettings,
-} from "./settings-store.ts";
-import { safeText, dim } from "./theme.ts";
-import { theme as themeProxy } from "./theme.ts";
-import { getMarkdownTheme } from "./theme/theme.ts";
+} from './settings-store.ts';
+import { safeText, dim } from './theme.ts';
+import { theme as themeProxy } from './theme.ts';
+import { getMarkdownTheme } from './theme/theme.ts';
 
 export const markdownTheme = getMarkdownTheme();
 
@@ -87,14 +87,14 @@ export {
   isSlashCommand,
   shouldQueueDuringTurn,
   answerNeedsNotice,
-} from "./ui-helpers.ts";
-import { safeRead, safeSessionId, safeLeafId, displayDirectory } from "./ui-helpers.ts";
-import { createAliasedContext } from "./ui-context.ts";
-import type { UIContext } from "./ui-types.ts";
-import { setupKeybindings } from "./ui-keybindings.ts";
-import { createCallbacks } from "./ui-callbacks.ts";
-import { handleSubmit, executeTurn } from "./ui-streaming.ts";
-import { handleSlashCommand as handleSlashCommandFlow } from "./ui-commands.ts";
+} from './ui-helpers.ts';
+import { safeRead, safeSessionId, safeLeafId, displayDirectory } from './ui-helpers.ts';
+import { createAliasedContext } from './ui-context.ts';
+import type { UIContext } from './ui-types.ts';
+import { setupKeybindings } from './ui-keybindings.ts';
+import { createCallbacks } from './ui-callbacks.ts';
+import { handleSubmit, executeTurn } from './ui-streaming.ts';
+import { handleSlashCommand as handleSlashCommandFlow } from './ui-commands.ts';
 import {
   openThemePicker as openThemePickerPanel,
   openThinkingSelector as openThinkingSelectorPanel,
@@ -115,7 +115,7 @@ import {
   select as selectFlow,
   persistThemeSetting as persistThemeSettingFlow,
   chooseResumeDirectory as chooseResumeDirectoryFlow,
-} from "./ui-panels.ts";
+} from './ui-panels.ts';
 import {
   suspendToBackground as suspendToBackgroundFlow,
   cycleModel as cycleModelFlow,
@@ -132,8 +132,8 @@ import {
   renderToText as renderToTextFlow,
   cycleThinking as cycleThinkingFlow,
   toggleThinkingBlockVisibility as toggleThinkingBlockVisibilityFlow,
-} from "./ui-lifecycle.ts";
-import { connect as connectFlow, switchModel as switchModelFlow } from "./ui-connect.ts";
+} from './ui-lifecycle.ts';
+import { connect as connectFlow, switchModel as switchModelFlow } from './ui-connect.ts';
 
 export async function runUI(
   options: RuntimeOptions & { cwd: string },
@@ -150,7 +150,7 @@ export async function runUI(
   // The launcher always runs fullscreen; the alt-screen surface (search,
   // selection, URL support) is what the cast below exposes.
   const tui = createInteractiveTui({
-    tuiMode: "fullscreen",
+    tuiMode: 'fullscreen',
     mouse: true,
   }) as TuiAltScreen;
   const header = new HeaderComponent();
@@ -185,7 +185,7 @@ export async function runUI(
     if (totals === undefined) return [];
     return [
       {
-        type: "usage",
+        type: 'usage',
         usage: {
           input: totals.uncachedInputTokens,
           output: totals.outputTokens,
@@ -250,7 +250,7 @@ export async function runUI(
   mermaidMode.current = uiSettings.mermaidMode;
   const themeController = new ThemeController(tui, {
     getSettingsManager: () => ({ getThemeSetting: () => themeSetting }),
-    showError: (msg: string) => add("Error", msg),
+    showError: (msg: string) => add('Error', msg),
     onChanged: () => tui.requestRender(),
     initialThemeSetting: themeSetting,
   });
@@ -298,7 +298,7 @@ export async function runUI(
     selecting: false,
     overlayHandles: [] as OverlayHandle[],
     overlayPanels: [] as Component[],
-    bashContext: "",
+    bashContext: '',
     uiSettings,
     themeSetting,
     lastAssistant: undefined as string | undefined,
@@ -330,11 +330,11 @@ export async function runUI(
   history.addChild(queueView);
   const scroll = new ScrollView(history, {
     primary: true,
-    follow: "end",
-    scrollbar: "auto",
+    follow: 'end',
+    scrollbar: 'auto',
   });
-  const widgetsAbove = createExtensionWidgetContainer(extensionWidgets, "above");
-  const widgetsBelow = createExtensionWidgetContainer(extensionWidgets, "below");
+  const widgetsAbove = createExtensionWidgetContainer(extensionWidgets, 'above');
+  const widgetsBelow = createExtensionWidgetContainer(extensionWidgets, 'below');
   tui.setLayoutRoot(
     new VStack([
       { component: scroll, basis: 0, grow: 1, minSize: 1 },
@@ -356,7 +356,7 @@ export async function runUI(
     );
   }
 
-  async function runBusy(action: () => Promise<unknown>, label = "Error") {
+  async function runBusy(action: () => Promise<unknown>, label = 'Error') {
     st.busy = true;
     update();
     try {
@@ -373,18 +373,18 @@ export async function runUI(
     const directory = st.stats?.session?.directory ?? options.cwd;
     // Same shortening the footer and session list use (see `ui-helpers.ts`).
     const shownDirectory = displayDirectory(directory);
-    const queued = queue.length ? ` · ${queue.length} queued` : "";
+    const queued = queue.length ? ` · ${queue.length} queued` : '';
     // The route/context line lives in the footer; the queue count rides the status area.
     if (queued) {
-      statusContainer.show("idle", {
+      statusContainer.show('idle', {
         message: `Ready · ${queue.length} queued`,
       });
       programStatus.idle(
-        `${st.route.provider}/${st.route.model ?? "no model"} · ${shownDirectory}${queued}`,
+        `${st.route.provider}/${st.route.model ?? 'no model'} · ${shownDirectory}${queued}`,
       );
     } else {
       programStatus.idle(
-        `${st.route.provider}/${st.route.model ?? "no model"} · ${shownDirectory}`,
+        `${st.route.provider}/${st.route.model ?? 'no model'} · ${shownDirectory}`,
       );
     }
     // Extension widgets may contribute a one-line footer status; a widget
@@ -396,7 +396,7 @@ export async function runUI(
       } catch {
         text = undefined;
       }
-      if (text === undefined || text.trim() === "")
+      if (text === undefined || text.trim() === '')
         footerDataProvider.removeExtensionStatus(widget.id);
       else footerDataProvider.setExtensionStatus(widget.id, text);
     }
@@ -427,18 +427,18 @@ export async function runUI(
 
   function add(
     label: string,
-    text: unknown = "",
-    stop?: "aborted" | "length" | "error",
+    text: unknown = '',
+    stop?: 'aborted' | 'length' | 'error',
     reasoning?: string,
   ) {
-    if (label === "You") {
+    if (label === 'You') {
       transcript.addChild(
         new UserMessageComponent(String(text), markdownTheme, 1, [mermaidTransformer]),
       );
       tui.requestRender();
       return;
     }
-    if (label === "assistant") {
+    if (label === 'assistant') {
       // Final answers render as one assistant message: markdown text, OSC133
       // zone markers, the model's reasoning folded in above (hidden by
       // default, expanded with Ctrl+T), and the stop reason.
@@ -446,14 +446,14 @@ export async function runUI(
         new AssistantMessageComponent(
           {
             content: [
-              ...(reasoning?.trim() ? [{ type: "thinking" as const, thinking: reasoning }] : []),
-              { type: "text" as const, text: safeText(text) },
+              ...(reasoning?.trim() ? [{ type: 'thinking' as const, thinking: reasoning }] : []),
+              { type: 'text' as const, text: safeText(text) },
             ],
             ...(stop === undefined ? {} : { stopReason: stop }),
           },
           st.hideThinkingBlock,
           markdownTheme,
-          "✻ Thought",
+          '✻ Thought',
           1,
           [mermaidTransformer],
         ),
@@ -486,7 +486,7 @@ export async function runUI(
   /** Bash output waiting to be prepended to the next prompt (`!!` runs are skipped). */
   function enqueue(text: string) {
     editor.addToHistory(text);
-    editor.setText("");
+    editor.setText('');
     const view = new QueuedMessage(text);
     queue.push({ text, view });
     queueView.addChild(view);
@@ -533,22 +533,22 @@ export async function runUI(
       drainAskQueue();
       return;
     }
-    add("Input", pending.message);
-    editor.setText("");
+    add('Input', pending.message);
+    editor.setText('');
     let settled = false;
     const settle = (value: string | null) => {
       if (settled) return;
       settled = true;
-      pending.signal?.removeEventListener("abort", abort);
+      pending.signal?.removeEventListener('abort', abort);
       st.decision = undefined;
-      editor.setText("");
+      editor.setText('');
       update();
       pending.resolve(value);
       drainAskQueue();
     };
     const abort = () => settle(null);
     st.decision = settle;
-    pending.signal?.addEventListener("abort", abort, { once: true });
+    pending.signal?.addEventListener('abort', abort, { once: true });
     update();
   }
 
@@ -651,13 +651,13 @@ export async function runUI(
   }
 
   function announceCredentialSource(provider: string, source: CredentialSource) {
-    if (source.kind !== "environment") {
+    if (source.kind !== 'environment') {
       st.announcedAuth.delete(provider);
       return;
     }
     if (st.announcedAuth.has(provider)) return;
     st.announcedAuth.add(provider);
-    add("Credentials", `Using ${source.label} for ${provider}. Unset it to switch.`);
+    add('Credentials', `Using ${source.label} for ${provider}. Unset it to switch.`);
   }
 
   async function probeCredentialSource(provider: string) {
@@ -758,7 +758,7 @@ export async function runUI(
 
   /** Resume the chosen session (kept beside the picker it belongs to). */
   async function applyResume(value: string) {
-    if (!st.route.model) throw new Error("Select a model first with /model.");
+    if (!st.route.model) throw new Error('Select a model first with /model.');
     const directory = await chooseResumeDirectory(value);
     if (directory === null) return;
     await connect(
@@ -776,7 +776,7 @@ export async function runUI(
   }
 
   /** Session management picker (archive/restore/pin/unpin), shared by the slash commands and Ctrl+Backspace. */
-  function openSessionActionPicker(sessionAction: "archive" | "restore" | "pin" | "unpin"): void {
+  function openSessionActionPicker(sessionAction: 'archive' | 'restore' | 'pin' | 'unpin'): void {
     openSessionActionPickerPanel(ctx, sessionAction);
   }
 
@@ -916,16 +916,16 @@ export async function runUI(
     await openInitialSessionFlow(ctx);
   }
 
-  options.signal?.addEventListener("abort", signalHandler, { once: true });
-  process.on("SIGINT", signalHandler);
-  process.on("SIGTERM", signalHandler);
+  options.signal?.addEventListener('abort', signalHandler, { once: true });
+  process.on('SIGINT', signalHandler);
+  process.on('SIGTERM', signalHandler);
   let restoreConsole: (() => void) | undefined;
   try {
     // DSH provider plugins write diagnostics with console.warn/error. The TUI
     // owns the terminal, so capture those lines in a log instead of letting
     // them corrupt the chat area.
     restoreConsole = captureConsole(
-      dshCachePath({ dshHome: options.dshHome }, "lazydsh", "tui.log"),
+      dshCachePath({ dshHome: options.dshHome }, 'lazydsh', 'tui.log'),
     );
     tui.start();
     update();
@@ -940,9 +940,9 @@ export async function runUI(
     if (!st.startupFailed) await openInitialSession();
     await done;
   } finally {
-    options.signal?.removeEventListener("abort", signalHandler);
-    process.off("SIGINT", signalHandler);
-    process.off("SIGTERM", signalHandler);
+    options.signal?.removeEventListener('abort', signalHandler);
+    process.off('SIGINT', signalHandler);
+    process.off('SIGTERM', signalHandler);
     st.decision?.(null);
     keybindings.dispose();
     themeController.dispose();

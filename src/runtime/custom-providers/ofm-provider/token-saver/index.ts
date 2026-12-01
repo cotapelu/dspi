@@ -38,9 +38,9 @@
  * @module pi-extension/token-saver/index.js
  */
 
-import { RAW_CAP, MIN_COMPRESS_SIZE } from "./constants.js";
-import { autoDetectFilter } from "./autodetect.js";
-import { safeApply } from "./applyFilter.js";
+import { RAW_CAP, MIN_COMPRESS_SIZE } from './constants.js';
+import { autoDetectFilter } from './autodetect.js';
+import { safeApply } from './applyFilter.js';
 
 /** One recorded compaction: which wire shape, which filter, how many bytes. */
 export interface RtkHit {
@@ -131,13 +131,13 @@ export function compressText(text: string, stats: RtkStats, shape: string): stri
  */
 export function compressRequest(
   payload: unknown,
-  wire: "chat" | "messages" | "responses",
+  wire: 'chat' | 'messages' | 'responses',
   options: boolean | { enabled?: boolean } = true,
 ): RtkResult {
   const enabled = resolveEnabled(options);
   const stats: RtkStats = { enabled, bytesBefore: 0, bytesAfter: 0, saved: 0, hits: [] };
   if (!enabled) return { payload, stats };
-  if (payload === null || typeof payload !== "object") return { payload, stats };
+  if (payload === null || typeof payload !== 'object') return { payload, stats };
 
   // Snapshot so a partial in-place mutation can be rolled back on failure.
   let snapshot: unknown;
@@ -148,17 +148,17 @@ export function compressRequest(
   }
 
   try {
-    if (wire === "chat") compressChatPayload(payload as Record<string, unknown>, stats);
-    else if (wire === "messages")
+    if (wire === 'chat') compressChatPayload(payload as Record<string, unknown>, stats);
+    else if (wire === 'messages')
       compressMessagesPayload(payload as Record<string, unknown>, stats);
-    else if (wire === "responses")
+    else if (wire === 'responses')
       compressResponsesPayload(payload as Record<string, unknown>, stats);
   } catch (error) {
     console.warn(
       `[rtk] compressRequest error: ${error instanceof Error ? error.message : String(error)}`,
     );
     // Roll back any partial in-place mutation so payload stays consistent.
-    if (snapshot !== undefined && payload && typeof payload === "object") {
+    if (snapshot !== undefined && payload && typeof payload === 'object') {
       try {
         for (const key of Object.keys(payload as Record<string, unknown>))
           delete (payload as Record<string, unknown>)[key];
@@ -181,28 +181,28 @@ export function compressRequest(
 function compressChatPayload(payload: Record<string, unknown>, stats: RtkStats) {
   const items = Array.isArray(payload.messages) ? (payload.messages as unknown[]) : [];
   for (const msg of items) {
-    if (!msg || typeof msg !== "object") continue;
+    if (!msg || typeof msg !== 'object') continue;
     const entry = msg as Record<string, unknown>;
     // Assistant turns carry the model's own `tool_calls`; those arguments are
     // the model's input to the tool, not its output, and rewriting them would
     // change what the tool was asked to do.
-    if (entry.role !== "tool") continue;
-    if (typeof entry.content === "string") {
-      entry.content = compressText(entry.content, stats, "openai-tool");
+    if (entry.role !== 'tool') continue;
+    if (typeof entry.content === 'string') {
+      entry.content = compressText(entry.content, stats, 'openai-tool');
       continue;
     }
     if (!Array.isArray(entry.content)) continue;
     for (const part of entry.content as unknown[]) {
       if (
         part &&
-        typeof part === "object" &&
-        (part as Record<string, unknown>).type === "text" &&
-        typeof (part as Record<string, unknown>).text === "string"
+        typeof part === 'object' &&
+        (part as Record<string, unknown>).type === 'text' &&
+        typeof (part as Record<string, unknown>).text === 'string'
       ) {
         (part as Record<string, unknown>).text = compressText(
           (part as Record<string, unknown>).text as string,
           stats,
-          "openai-tool-array",
+          'openai-tool-array',
         );
       }
     }
@@ -213,31 +213,31 @@ function compressChatPayload(payload: Record<string, unknown>, stats: RtkStats) 
 function compressMessagesPayload(payload: Record<string, unknown>, stats: RtkStats) {
   const items = Array.isArray(payload.messages) ? (payload.messages as unknown[]) : [];
   for (const msg of items) {
-    if (!msg || typeof msg !== "object") continue;
+    if (!msg || typeof msg !== 'object') continue;
     const content = (msg as Record<string, unknown>).content;
     if (!Array.isArray(content)) continue;
     for (const block of content as unknown[]) {
-      if (!block || typeof block !== "object") continue;
+      if (!block || typeof block !== 'object') continue;
       const entry = block as Record<string, unknown>;
-      if (entry.type !== "tool_result") continue;
+      if (entry.type !== 'tool_result') continue;
       // An errored tool result is the model's only evidence of the failure.
       if (entry.is_error === true) continue;
-      if (typeof entry.content === "string") {
-        entry.content = compressText(entry.content, stats, "claude-string");
+      if (typeof entry.content === 'string') {
+        entry.content = compressText(entry.content, stats, 'claude-string');
         continue;
       }
       if (!Array.isArray(entry.content)) continue;
       for (const part of entry.content as unknown[]) {
         if (
           part &&
-          typeof part === "object" &&
-          (part as Record<string, unknown>).type === "text" &&
-          typeof (part as Record<string, unknown>).text === "string"
+          typeof part === 'object' &&
+          (part as Record<string, unknown>).type === 'text' &&
+          typeof (part as Record<string, unknown>).text === 'string'
         ) {
           (part as Record<string, unknown>).text = compressText(
             (part as Record<string, unknown>).text as string,
             stats,
-            "claude-array",
+            'claude-array',
           );
         }
       }
@@ -249,25 +249,25 @@ function compressMessagesPayload(payload: Record<string, unknown>, stats: RtkSta
 function compressResponsesPayload(payload: Record<string, unknown>, stats: RtkStats) {
   const items = Array.isArray(payload.input) ? (payload.input as unknown[]) : [];
   for (const item of items) {
-    if (!item || typeof item !== "object") continue;
+    if (!item || typeof item !== 'object') continue;
     const entry = item as Record<string, unknown>;
-    if (entry.type !== "function_call_output") continue;
-    if (typeof entry.output === "string") {
-      entry.output = compressText(entry.output, stats, "openai-responses-string");
+    if (entry.type !== 'function_call_output') continue;
+    if (typeof entry.output === 'string') {
+      entry.output = compressText(entry.output, stats, 'openai-responses-string');
       continue;
     }
     if (!Array.isArray(entry.output)) continue;
     for (const part of entry.output as unknown[]) {
       if (
         part &&
-        typeof part === "object" &&
-        (part as Record<string, unknown>).type === "input_text" &&
-        typeof (part as Record<string, unknown>).text === "string"
+        typeof part === 'object' &&
+        (part as Record<string, unknown>).type === 'input_text' &&
+        typeof (part as Record<string, unknown>).text === 'string'
       ) {
         (part as Record<string, unknown>).text = compressText(
           (part as Record<string, unknown>).text as string,
           stats,
-          "openai-responses-array",
+          'openai-responses-array',
         );
       }
     }
@@ -294,7 +294,7 @@ export function describeSavings(stats: RtkStats | null | undefined): string | nu
   if (hits.length === 0) {
     return `[token-saver] ${humanBytes(before)} -> ${humanBytes(after)} (0%) — no tool output compacted`;
   }
-  return `[token-saver] ${humanBytes(before)} -> ${humanBytes(after)} (${pct}%) via ${filters.join(", ")} (${hits.length} blocks)`;
+  return `[token-saver] ${humanBytes(before)} -> ${humanBytes(after)} (${pct}%) via ${filters.join(', ')} (${hits.length} blocks)`;
 }
 
 /** Byte count as a human would read it: B below 1 KiB, one decimal above. */
@@ -311,6 +311,6 @@ function humanBytes(bytes: number): string {
  */
 function resolveEnabled(options: boolean | { enabled?: boolean } | undefined | null): boolean {
   if (options === undefined || options === null) return true;
-  if (typeof options === "object") return options.enabled !== false;
+  if (typeof options === 'object') return options.enabled !== false;
   return options !== false;
 }

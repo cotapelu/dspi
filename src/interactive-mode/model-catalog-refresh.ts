@@ -6,7 +6,7 @@
  * Ported from pi-coding-agent's model-catalog-refresh.js
  */
 
-import type { ModelRuntime } from "../interfaces.ts";
+import type { ModelRuntime } from '../interfaces.ts';
 
 interface RefreshResult {
   aborted: boolean;
@@ -51,9 +51,9 @@ class ModelCatalogRefreshCoordinator {
     return Promise.race([
       promise,
       new Promise<never>((_, reject) => {
-        const abort = () => reject(new DOMException("Aborted", "AbortError"));
+        const abort = () => reject(new DOMException('Aborted', 'AbortError'));
         if (signal.aborted) abort();
-        else signal.addEventListener("abort", abort, { once: true });
+        else signal.addEventListener('abort', abort, { once: true });
       }),
     ]);
   }

@@ -13,19 +13,19 @@ import {
   Input,
   Spacer,
   TruncatedText,
-} from "@earendil-works/pi-tui";
-import { theme } from "../theme/theme.ts";
-import { DynamicBorder } from "./dynamic-border.ts";
-import { getProviderBrandStyle, startBrandAnimation } from "./provider-brand.ts";
+} from '@earendil-works/pi-tui';
+import { theme } from '../theme/theme.ts';
+import { DynamicBorder } from './dynamic-border.ts';
+import { getProviderBrandStyle, startBrandAnimation } from './provider-brand.ts';
 
 const MAX_VISIBLE = 8;
 
 export interface ProviderOption {
   id: string;
   name: string;
-  authType: "oauth" | "api_key";
+  authType: 'oauth' | 'api_key';
   status?: {
-    type: "oauth" | "api_key";
+    type: 'oauth' | 'api_key';
     source: string;
   };
   subscription?: boolean;
@@ -36,30 +36,30 @@ export interface ProviderOption {
 }
 
 export function formatAuthSelectorProviderType(
-  authType: "oauth" | "api_key",
+  authType: 'oauth' | 'api_key',
   subscription: boolean | undefined,
 ): string {
-  if (authType === "api_key") return "API key";
-  return subscription === false ? "account" : "subscription";
+  if (authType === 'api_key') return 'API key';
+  return subscription === false ? 'account' : 'subscription';
 }
 
 export function formatAuthSelectorProviderStatus(provider: ProviderOption): string {
-  if (!provider.status) return theme.fg("muted", " • not configured");
+  if (!provider.status) return theme.fg('muted', ' • not configured');
   if (provider.status.type !== provider.authType) {
     const label = `${formatAuthSelectorProviderType(provider.status.type, provider.subscription)} configured`;
-    return theme.fg("muted", " • ") + theme.fg("warning", label);
+    return theme.fg('muted', ' • ') + theme.fg('warning', label);
   }
   if (
     !provider.status.source ||
-    provider.status.source === "OAuth" ||
-    provider.status.source === "stored credential"
+    provider.status.source === 'OAuth' ||
+    provider.status.source === 'stored credential'
   ) {
-    return theme.fg("success", " ✓ configured");
+    return theme.fg('success', ' ✓ configured');
   }
   const source = /^[A-Z][A-Z0-9_]*(?:, [A-Z][A-Z0-9_]*)*$/.test(provider.status.source)
     ? `env: ${provider.status.source}`
     : provider.status.source;
-  return theme.fg("success", ` ✓ ${source}`);
+  return theme.fg('success', ` ✓ ${source}`);
 }
 
 export class OAuthSelectorComponent extends Container {
@@ -70,8 +70,8 @@ export class OAuthSelectorComponent extends Container {
   allProviders: ProviderOption[];
   filteredProviders: ProviderOption[];
   selectedIndex = 0;
-  mode: "login" | "logout";
-  onSelectCallback: (providerId: string, authType: "oauth" | "api_key") => void;
+  mode: 'login' | 'logout';
+  onSelectCallback: (providerId: string, authType: 'oauth' | 'api_key') => void;
   onCancelCallback: () => void;
   showAuthTypeLabels: boolean;
   animationStart = performance.now();
@@ -88,11 +88,11 @@ export class OAuthSelectorComponent extends Container {
   }
 
   constructor(
-    mode: "login" | "logout",
+    mode: 'login' | 'logout',
     providers: ProviderOption[],
-    onSelect: (providerId: string, authType: "oauth" | "api_key") => void,
+    onSelect: (providerId: string, authType: 'oauth' | 'api_key') => void,
     onCancel: () => void,
-    initialSearchInput = "",
+    initialSearchInput = '',
     tui?: {
       requestRender: () => void;
       setTerminalColorSchemeNotifications: (enabled: boolean) => void;
@@ -109,8 +109,8 @@ export class OAuthSelectorComponent extends Container {
     this.addChild(new DynamicBorder());
     this.addChild(new Spacer(1));
 
-    const title = mode === "login" ? "Select provider to configure:" : "Select provider to logout:";
-    this.addChild(new TruncatedText(theme.fg("accent", theme.bold(title)), 1, 0));
+    const title = mode === 'login' ? 'Select provider to configure:' : 'Select provider to logout:';
+    this.addChild(new TruncatedText(theme.fg('accent', theme.bold(title)), 1, 0));
     this.addChild(new Spacer(1));
 
     this.searchInput = new Input();
@@ -127,7 +127,7 @@ export class OAuthSelectorComponent extends Container {
     this.addChild(new Spacer(1));
     this.addChild(new DynamicBorder());
 
-    this.filterProviders(initialSearchInput ?? "");
+    this.filterProviders(initialSearchInput ?? '');
     if (tui)
       this.stopAnimation = startBrandAnimation(
         tui,
@@ -165,7 +165,7 @@ export class OAuthSelectorComponent extends Container {
           this.allProviders,
           query,
           (provider) =>
-            `${provider.name} ${provider.id} ${provider.authType} ${provider.method?.loginLabel ?? ""}`,
+            `${provider.name} ${provider.id} ${provider.authType} ${provider.method?.loginLabel ?? ''}`,
         )
       : this.allProviders;
     this.selectedIndex = Math.max(
@@ -191,24 +191,24 @@ export class OAuthSelectorComponent extends Container {
       if (!provider) continue;
       const isSelected = i === this.selectedIndex;
       const statusIndicator = formatAuthSelectorProviderStatus({ ...provider } as ProviderOption);
-      const partnerMarker = isSelected ? theme.fg("muted", " ✦") : "";
+      const partnerMarker = isSelected ? theme.fg('muted', ' ✦') : '';
       const authTypeLabel = this.showAuthTypeLabels
         ? theme.fg(
-            "muted",
+            'muted',
             ` [${formatAuthSelectorProviderType(provider.authType, provider.subscription)}]`,
           )
-        : "";
+        : '';
 
-      let line = "";
+      let line = '';
       if (isSelected) {
-        const prefix = theme.fg("accent", "→ ");
+        const prefix = theme.fg('accent', '→ ');
         const brandStyle = this.stopAnimation && this.getSelectedBrandStyle();
         const text = brandStyle
           ? brandStyle(provider.name, performance.now() - this.animationStart)
-          : theme.fg("accent", provider.name);
+          : theme.fg('accent', provider.name);
         line = prefix + text + partnerMarker + authTypeLabel + statusIndicator;
       } else {
-        const text = `  ${theme.fg("text", provider.name)}`;
+        const text = `  ${theme.fg('text', provider.name)}`;
         line = text + partnerMarker + authTypeLabel + statusIndicator;
       }
       this.listContainer.addChild(new TruncatedText(line, 1, 0));
@@ -216,7 +216,7 @@ export class OAuthSelectorComponent extends Container {
 
     if (startIndex > 0 || endIndex < this.filteredProviders.length) {
       const scrollInfo = theme.fg(
-        "muted",
+        'muted',
         `  (${this.selectedIndex + 1}/${this.filteredProviders.length})`,
       );
       this.listContainer.addChild(new TruncatedText(scrollInfo, 1, 0));
@@ -225,13 +225,13 @@ export class OAuthSelectorComponent extends Container {
     if (this.filteredProviders.length === 0) {
       const message =
         this.allProviders.length === 0
-          ? this.mode === "login"
-            ? "No providers available"
-            : this.mode === "logout"
-              ? "No providers logged in. Use /login first."
-              : "No matching providers"
-          : "No matching providers";
-      this.listContainer.addChild(new TruncatedText(theme.fg("muted", `  ${message}`), 1, 0));
+          ? this.mode === 'login'
+            ? 'No providers available'
+            : this.mode === 'logout'
+              ? 'No providers logged in. Use /login first.'
+              : 'No matching providers'
+          : 'No matching providers';
+      this.listContainer.addChild(new TruncatedText(theme.fg('muted', `  ${message}`), 1, 0));
     }
   }
 
@@ -245,11 +245,11 @@ export class OAuthSelectorComponent extends Container {
       MAX_VISIBLE,
     );
 
-    if (kb.matches(keyData, "tui.select.up")) {
+    if (kb.matches(keyData, 'tui.select.up')) {
       if (this.filteredProviders.length === 0) return;
       this.selectedIndex = Math.max(0, this.selectedIndex - 1);
       this.updateList();
-    } else if (kb.matches(keyData, "tui.select.down")) {
+    } else if (kb.matches(keyData, 'tui.select.down')) {
       if (this.filteredProviders.length === 0) return;
       this.selectedIndex = Math.min(this.filteredProviders.length - 1, this.selectedIndex + 1);
       this.updateList();
@@ -257,10 +257,10 @@ export class OAuthSelectorComponent extends Container {
       if (this.filteredProviders.length === 0) return;
       this.selectedIndex = pageIndex;
       this.updateList();
-    } else if (kb.matches(keyData, "tui.select.confirm")) {
+    } else if (kb.matches(keyData, 'tui.select.confirm')) {
       const selectedProvider = this.filteredProviders[this.selectedIndex];
       if (selectedProvider) this.onSelectCallback(selectedProvider.id, selectedProvider.authType);
-    } else if (kb.matches(keyData, "tui.select.cancel")) {
+    } else if (kb.matches(keyData, 'tui.select.cancel')) {
       this.onCancelCallback();
     } else {
       this.searchInput.handleInput(keyData);

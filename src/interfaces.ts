@@ -6,14 +6,14 @@
  * `runtime/runtime.ts` (implementation) and `runtime-events.ts` (events);
  * this file is types only by design.
  */
-import type { ReasoningEffortId } from "@deepseek-ai/dsh-llm";
-import type { SessionEvent } from "@deepseek-ai/dsh-session";
+import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm';
+import type { SessionEvent } from '@deepseek-ai/dsh-session';
 import type {
   AskUserQuestionAnswer,
   AskUserQuestionRequest,
-} from "@deepseek-ai/dsh-user-questions";
-import type { AutocompleteItem } from "@earendil-works/pi-tui";
-import type { SessionStats } from "./utils/stats.ts";
+} from '@deepseek-ai/dsh-user-questions';
+import type { AutocompleteItem } from '@earendil-works/pi-tui';
+import type { SessionStats } from './utils/stats.ts';
 
 export type { SessionStats };
 
@@ -27,7 +27,7 @@ export type QuestionResult = AskUserQuestionAnswer | { cancelled: true };
 
 /** Where the credential for a route currently comes from. */
 export type CredentialSource = {
-  kind: "environment" | "store" | "oauth" | "ambient" | "keyless" | "none" | "unknown";
+  kind: 'environment' | 'store' | 'oauth' | 'ambient' | 'keyless' | 'none' | 'unknown';
   /** Human-readable description for notices. */
   label: string;
   /** Environment-variable name when `kind` is `environment`. */
@@ -59,7 +59,7 @@ export type ApprovalRequest = {
  * so the runtime remembers the tool name for the session and answers every
  * later request with `allowed-once`.
  */
-export type ApprovalOutcome = "allowed-once" | "allowed-always" | "rejected" | "cancelled";
+export type ApprovalOutcome = 'allowed-once' | 'allowed-always' | 'rejected' | 'cancelled';
 
 /** UI hooks the runtime calls when it needs a human. */
 export type Callbacks = {
@@ -80,7 +80,7 @@ export type Callbacks = {
 export type RunResult = {
   sessionId: string;
   finalResponse: string;
-  finishReason: "completed" | "error" | "aborted";
+  finishReason: 'completed' | 'error' | 'aborted';
   events: SessionEvent[];
 };
 

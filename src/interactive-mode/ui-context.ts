@@ -14,7 +14,7 @@
  * source of truth, call sites unchanged.
  */
 
-import type { UIState } from "./ui-types.ts";
+import type { UIState } from './ui-types.ts';
 
 /** A constructed context: the state surface plus the `st` back-reference. */
 export type AliasedContext = UIState & { readonly st: UIState };
@@ -27,36 +27,36 @@ export type AliasedContext = UIState & { readonly st: UIState };
  * `UIState` and this list is not updated — the duplication cannot drift.
  */
 const UI_STATE_KEYS = [
-  "toolLog",
-  "route",
-  "resume",
-  "resumeDirectory",
-  "commands",
-  "stats",
-  "pendingFiles",
-  "liveAssistant",
-  "hideThinkingBlock",
-  "busy",
-  "starting",
-  "startupFailed",
-  "checkingAuth",
-  "blockedPrompt",
-  "announcedAuth",
-  "running",
-  "closing",
-  "stopping",
-  "submittingQueued",
-  "continuationId",
-  "pendingStartupConnection",
-  "decision",
-  "askQueue",
-  "selecting",
-  "overlayHandles",
-  "overlayPanels",
-  "bashContext",
-  "uiSettings",
-  "themeSetting",
-  "lastAssistant",
+  'toolLog',
+  'route',
+  'resume',
+  'resumeDirectory',
+  'commands',
+  'stats',
+  'pendingFiles',
+  'liveAssistant',
+  'hideThinkingBlock',
+  'busy',
+  'starting',
+  'startupFailed',
+  'checkingAuth',
+  'blockedPrompt',
+  'announcedAuth',
+  'running',
+  'closing',
+  'stopping',
+  'submittingQueued',
+  'continuationId',
+  'pendingStartupConnection',
+  'decision',
+  'askQueue',
+  'selecting',
+  'overlayHandles',
+  'overlayPanels',
+  'bashContext',
+  'uiSettings',
+  'themeSetting',
+  'lastAssistant',
 ] as const satisfies readonly (keyof UIState)[];
 
 /**
@@ -82,7 +82,7 @@ export function createAliasedContext(state: UIState): AliasedContext {
   // with `Object.assign(ctx, { …, st, … })`, and Object.assign uses [[Set]], so
   // an accessor-less non-writable property throws "Cannot assign to read only
   // property 'st'" in strict mode (every ESM module).
-  Object.defineProperty(ctx, "st", {
+  Object.defineProperty(ctx, 'st', {
     enumerable: true,
     configurable: true,
     writable: true,
@@ -90,6 +90,6 @@ export function createAliasedContext(state: UIState): AliasedContext {
   });
   const missing = UI_STATE_KEYS.filter((key) => !(key in ctx));
   if (missing.length > 0)
-    throw new Error(`lazydsh: context is missing state fields: ${missing.join(", ")}`);
+    throw new Error(`lazydsh: context is missing state fields: ${missing.join(', ')}`);
   return ctx as unknown as AliasedContext;
 }

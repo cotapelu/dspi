@@ -5,14 +5,14 @@
  * Ported from pi-coding-agent's status handling in interactive-mode.ts.
  */
 
-import { Container } from "@earendil-works/pi-tui";
-import type { TuiHost } from "../../interfaces.ts";
+import { Container } from '@earendil-works/pi-tui';
+import type { TuiHost } from '../../interfaces.ts';
 import {
   WorkingStatusIndicator,
   RetryStatusIndicator,
   CompactionStatusIndicator,
   IdleStatus,
-} from "./status-indicator.ts";
+} from './status-indicator.ts';
 
 export interface StatusOptions {
   message?: string;
@@ -20,7 +20,7 @@ export interface StatusOptions {
   /** Attempt ceiling shown in the retry label; DSH's policy supplies it. */
   maxAttempts?: number;
   delayMs?: number;
-  reason?: "manual" | "overflow";
+  reason?: 'manual' | 'overflow';
 }
 
 export class StatusIndicatorContainer extends Container {
@@ -40,17 +40,17 @@ export class StatusIndicatorContainer extends Container {
     this.tui = tui;
   }
 
-  show(kind: "working" | "retry" | "compaction" | "idle", options: StatusOptions = {}): void {
+  show(kind: 'working' | 'retry' | 'compaction' | 'idle', options: StatusOptions = {}): void {
     // Re-asserting `working` is the one state that repeats on every streamed
     // event: rebuilding the indicator restarts its spinner, so a turn that
     // calls "working" per delta flickers. The label is the only thing that
     // changes, and `setMessage` keeps the animation alive. Other kinds build
     // fresh indicators, because their options (reason, attempts) mean the old
     // component is not reusable by relabelling alone.
-    const message = options.message ?? "Working";
-    if (kind === "working" && this.currentKind === "working" && this.currentMessage === message)
+    const message = options.message ?? 'Working';
+    if (kind === 'working' && this.currentKind === 'working' && this.currentMessage === message)
       return;
-    this.currentMessage = kind === "working" ? message : undefined;
+    this.currentMessage = kind === 'working' ? message : undefined;
     // Dispose of current indicator
     if (this.currentIndicator) {
       this.currentIndicator.dispose();
@@ -60,14 +60,14 @@ export class StatusIndicatorContainer extends Container {
 
     // Create new indicator
     switch (kind) {
-      case "working":
+      case 'working':
         this.currentIndicator = new WorkingStatusIndicator(
           this.tui,
-          options.message ?? "Working",
+          options.message ?? 'Working',
           undefined,
         );
         break;
-      case "retry":
+      case 'retry':
         this.currentIndicator = new RetryStatusIndicator(
           this.tui,
           options.retryCount ?? 1,
@@ -75,11 +75,11 @@ export class StatusIndicatorContainer extends Container {
           options.delayMs ?? 1000,
         );
         break;
-      case "compaction":
-        this.currentIndicator = new CompactionStatusIndicator(this.tui, options.reason ?? "manual");
+      case 'compaction':
+        this.currentIndicator = new CompactionStatusIndicator(this.tui, options.reason ?? 'manual');
         break;
-      case "idle":
-        this.currentIndicator = new IdleStatus(options.message ?? "Ready");
+      case 'idle':
+        this.currentIndicator = new IdleStatus(options.message ?? 'Ready');
         break;
     }
 

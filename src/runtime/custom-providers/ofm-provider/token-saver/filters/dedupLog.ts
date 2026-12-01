@@ -10,11 +10,11 @@
  * @module pi-extension/token-saver/filters/dedupLog.js
  */
 
-import { DEDUP_LINE_MAX } from "../constants.js";
-import type { RtkFilter } from "../applyFilter.js";
+import { DEDUP_LINE_MAX } from '../constants.js';
+import type { RtkFilter } from '../applyFilter.js';
 
 export function dedupLog(input: string): string {
-  const lines = input.split("\n");
+  const lines = input.split('\n');
   const out: string[] = [];
   let prev: string | null = null;
   let runCount = 0;
@@ -29,7 +29,7 @@ export function dedupLog(input: string): string {
   };
 
   for (const line of lines) {
-    if (line.trim() === "") {
+    if (line.trim() === '') {
       // Collapse a blank streak to one blank: paragraph structure survives,
       // but a page of padding does not.
       if (blankStreak < 1) out.push(line);
@@ -50,11 +50,11 @@ export function dedupLog(input: string): string {
     runCount = 1;
     if (out.length >= DEDUP_LINE_MAX) {
       out.push(`... (truncated at ${DEDUP_LINE_MAX} lines)`);
-      return out.join("\n");
+      return out.join('\n');
     }
   }
   flushRun();
-  return out.join("\n");
+  return out.join('\n');
 }
 
-(dedupLog as RtkFilter).filterName = "dedup-log";
+(dedupLog as RtkFilter).filterName = 'dedup-log';

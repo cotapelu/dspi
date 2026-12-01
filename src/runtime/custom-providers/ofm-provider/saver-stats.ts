@@ -10,9 +10,9 @@
  * @module pi-extension/saver-stats.js
  */
 
-import type { RtkStats } from "./token-saver/index.js";
-import { PROVIDER_ID as OPENECODE_ID } from "./opencode.js";
-import { PROVIDER_ID as KILO_ID } from "./kilo.js";
+import type { RtkStats } from './token-saver/index.js';
+import { PROVIDER_ID as OPENECODE_ID } from './opencode.js';
+import { PROVIDER_ID as KILO_ID } from './kilo.js';
 
 /** What one lane last reported. */
 export interface LaneSavings {

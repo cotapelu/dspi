@@ -14,16 +14,16 @@
  * @module pi-extension/token-saver/filters/gitStatus.js
  */
 
-import { STATUS_MAX_FILES, STATUS_MAX_UNTRACKED } from "../constants.js";
-import type { RtkFilter } from "../applyFilter.js";
+import { STATUS_MAX_FILES, STATUS_MAX_UNTRACKED } from '../constants.js';
+import type { RtkFilter } from '../applyFilter.js';
 
 export function gitStatus(input: string): string {
-  const lines = input.split("\n");
+  const lines = input.split('\n');
   if (lines.length === 0 || (lines.length === 1 && !lines[0].trim())) {
-    return "Clean working tree";
+    return 'Clean working tree';
   }
 
-  let branch = "";
+  let branch = '';
   const stagedFiles: string[] = [];
   const modifiedFiles: string[] = [];
   const untrackedFiles: string[] = [];
@@ -43,8 +43,8 @@ export function gitStatus(input: string): string {
     }
 
     // Porcelain branch header: "## main...origin/main"
-    if (raw.startsWith("##")) {
-      branch = raw.replace(/^##\s*/, "");
+    if (raw.startsWith('##')) {
+      branch = raw.replace(/^##\s*/, '');
       continue;
     }
 
@@ -54,22 +54,22 @@ export function gitStatus(input: string): string {
       const y = raw[1];
       const file = raw.slice(3);
 
-      if (raw.slice(0, 2) === "??") {
+      if (raw.slice(0, 2) === '??') {
         untracked++;
         untrackedFiles.push(file);
         continue;
       }
 
       // Column 1 is the index: any letter that can be staged counts as staged.
-      if ("MADRC".includes(x)) {
+      if ('MADRC'.includes(x)) {
         staged++;
         stagedFiles.push(file);
-      } else if (x === "U") {
+      } else if (x === 'U') {
         conflicts++;
       }
 
       // Column 2 is the worktree: modified or deleted but not staged.
-      if (y === "M" || y === "D") {
+      if (y === 'M' || y === 'D') {
         modified++;
         modifiedFiles.push(file);
       }
@@ -81,12 +81,12 @@ export function gitStatus(input: string): string {
     if (longMatch) {
       const kind = longMatch[1];
       const path = longMatch[2].trim();
-      if (kind === "both modified") {
+      if (kind === 'both modified') {
         conflicts++;
-      } else if (kind === "modified" || kind === "deleted") {
+      } else if (kind === 'modified' || kind === 'deleted') {
         modified++;
         modifiedFiles.push(path);
-      } else if (kind === "new file" || kind === "renamed") {
+      } else if (kind === 'new file' || kind === 'renamed') {
         staged++;
         stagedFiles.push(path);
       }
@@ -97,7 +97,7 @@ export function gitStatus(input: string): string {
     // Handled implicitly: plain paths without markers are skipped (safer).
   }
 
-  let out = "";
+  let out = '';
   if (branch) out += `* ${branch}\n`;
 
   if (staged > 0) {
@@ -131,10 +131,10 @@ export function gitStatus(input: string): string {
   // An empty status is a fact the model must be told explicitly: silence reads
   // as "the command failed", and the model then runs status again.
   if (staged === 0 && modified === 0 && untracked === 0 && conflicts === 0) {
-    out += "clean — nothing to commit\n";
+    out += 'clean — nothing to commit\n';
   }
 
-  return out.replace(/\n+$/, "");
+  return out.replace(/\n+$/, '');
 }
 
-(gitStatus as RtkFilter).filterName = "git-status";
+(gitStatus as RtkFilter).filterName = 'git-status';

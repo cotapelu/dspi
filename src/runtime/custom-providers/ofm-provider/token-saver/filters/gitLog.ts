@@ -13,14 +13,14 @@
  * @module pi-extension/token-saver/filters/gitLog.js
  */
 
-import { GIT_LOG_MAX_LINES } from "../constants.js";
-import type { RtkFilter } from "../applyFilter.js";
+import { GIT_LOG_MAX_LINES } from '../constants.js';
+import type { RtkFilter } from '../applyFilter.js';
 
 export function gitLog(text: string, maxLines = GIT_LOG_MAX_LINES): string {
-  if (!text) return "";
+  if (!text) return '';
 
   const input = String(text);
-  const lines = input.split("\n");
+  const lines = input.split('\n');
   const out: string[] = [];
   let skipped = 0;
   let inCommit = false;
@@ -61,21 +61,21 @@ export function gitLog(text: string, maxLines = GIT_LOG_MAX_LINES): string {
         continue;
       }
       // blank — skip
-      if (trimmed === "") continue;
+      if (trimmed === '') continue;
       // indented subject (4 spaces, optionally preceded by graph decoration) — first one is subject
       if (!subjectSeen && /^[*|/\\ ]*    \S/.test(line)) {
-        pushLine("  Subject: " + trimmed);
+        pushLine('  Subject: ' + trimmed);
         subjectSeen = true;
         continue;
       }
       // stat summary: "N file(s) changed, N insertions(+), N deletions(-)"
       if (/^\d+ file\w* changed/.test(trimmed)) {
-        pushLine("  " + trimmed);
+        pushLine('  ' + trimmed);
         continue;
       }
       // embedded diff header — one-line marker
-      if (trimmed.startsWith("diff --git ")) {
-        pushLine("  ... diff body omitted");
+      if (trimmed.startsWith('diff --git ')) {
+        pushLine('  ... diff body omitted');
         continue;
       }
       // everything else in commit body — drop
@@ -108,7 +108,7 @@ export function gitLog(text: string, maxLines = GIT_LOG_MAX_LINES): string {
 
   if (skipped > 0) out.push(`... (${skipped} more lines)`);
 
-  const result = out.join("\n");
+  const result = out.join('\n');
   // A filter must never make the request bigger or blank it out; both are
   // worse than the original, so the original wins.
   if (!result && input) return input;
@@ -116,4 +116,4 @@ export function gitLog(text: string, maxLines = GIT_LOG_MAX_LINES): string {
   return result;
 }
 
-(gitLog as RtkFilter).filterName = "git-log";
+(gitLog as RtkFilter).filterName = 'git-log';

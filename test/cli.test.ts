@@ -1,129 +1,129 @@
-import { test } from "vite-plus/test";
-import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { test } from 'vite-plus/test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const executable = process.execPath;
-const cliEntry = resolve("dist/cli.mjs");
+const cliEntry = resolve('dist/cli.mjs');
 
-function cli(executable: string, args: string[], input = "", env: NodeJS.ProcessEnv = {}) {
+function cli(executable: string, args: string[], input = '', env: NodeJS.ProcessEnv = {}) {
   return new Promise<{ code: number | null; stdout: string; stderr: string }>(
     (resolveResult, reject) => {
       const child = spawn(executable, [cliEntry, ...args], {
-        env: { PATH: process.env.PATH, NO_COLOR: "1", DSH_TELEMETRY_DISABLED: "1", ...env },
+        env: { PATH: process.env.PATH, NO_COLOR: '1', DSH_TELEMETRY_DISABLED: '1', ...env },
       });
-      let stdout = "",
-        stderr = "";
-      child.stdout.setEncoding("utf8").on("data", (data) => {
+      let stdout = '',
+        stderr = '';
+      child.stdout.setEncoding('utf8').on('data', (data) => {
         stdout += data;
       });
-      child.stderr.setEncoding("utf8").on("data", (data) => {
+      child.stderr.setEncoding('utf8').on('data', (data) => {
         stderr += data;
       });
       const timer = setTimeout(() => {
-        child.kill("SIGKILL");
-        reject(new Error("CLI timed out"));
+        child.kill('SIGKILL');
+        reject(new Error('CLI timed out'));
       }, 60000);
-      child.on("error", (error) => {
+      child.on('error', (error) => {
         clearTimeout(timer);
         reject(error);
       });
-      child.on("close", (code) => {
+      child.on('close', (code) => {
         clearTimeout(timer);
         resolveResult({ code, stdout, stderr });
       });
-      child.stdin.on("error", () => {});
+      child.stdin.on('error', () => {});
       child.stdin.end(input);
     },
   );
 }
 
-test.concurrent("CLI help and validation", async () => {
-  const help = await cli(executable, ["--help"]);
+test.concurrent('CLI help and validation', async () => {
+  const help = await cli(executable, ['--help']);
   assert.equal(help.code, 0);
   for (const name of [
-    "Usage:",
-    "Commands:",
-    "Flags:",
-    "ask [prompt]",
-    "resume [session-id]",
-    "login [provider]",
-    "logout [provider]",
-    "upgrade",
+    'Usage:',
+    'Commands:',
+    'Flags:',
+    'ask [prompt]',
+    'resume [session-id]',
+    'login [provider]',
+    'logout [provider]',
+    'upgrade',
   ])
     assert.ok(help.stdout.includes(name));
-  const missing = await cli(executable, ["ask"]);
+  const missing = await cli(executable, ['ask']);
   assert.equal(missing.code, 1);
   assert.match(missing.stderr, /Provide a prompt/);
-  const login = await cli(executable, ["login", "openai-codex"]);
+  const login = await cli(executable, ['login', 'openai-codex']);
   assert.equal(login.code, 1);
   assert.match(login.stderr, /interactive terminal/);
-  const unknown = await cli(executable, ["unknown"]);
+  const unknown = await cli(executable, ['unknown']);
   assert.equal(unknown.code, 1);
   assert.match(unknown.stderr, /Unknown command: unknown/);
   assert.doesNotMatch(unknown.stderr, /A lazier terminal UI|Usage:|Commands:|Flags:/);
-  const missingSession = await cli(executable, ["resume"]);
+  const missingSession = await cli(executable, ['resume']);
   assert.equal(missingSession.code, 1);
   assert.match(missingSession.stderr, /interactive terminal/);
   assert.doesNotMatch(missingSession.stderr, /A lazier terminal UI/);
-  const tooManySessions = await cli(executable, ["resume", "first", "second"]);
+  const tooManySessions = await cli(executable, ['resume', 'first', 'second']);
   assert.equal(tooManySessions.code, 1);
   assert.match(tooManySessions.stderr, /at most one session ID/);
   assert.doesNotMatch(tooManySessions.stderr, /A lazier terminal UI/);
-  const tooMany = await cli(executable, ["login", "codex", "extra"]);
+  const tooMany = await cli(executable, ['login', 'codex', 'extra']);
   assert.equal(tooMany.code, 1);
   assert.match(tooMany.stderr, /at most one provider/);
   assert.doesNotMatch(tooMany.stderr, /A lazier terminal UI/);
-  for (const action of ["login", "logout"]) {
+  for (const action of ['login', 'logout']) {
     const picker = await cli(executable, [action]);
     assert.equal(picker.code, 1);
     assert.match(picker.stderr, /interactive terminal/);
     assert.doesNotMatch(picker.stderr, /A lazier terminal UI|Provider must not/);
   }
-  const upgrade = await cli(executable, ["upgrade"]);
+  const upgrade = await cli(executable, ['upgrade']);
   assert.equal(upgrade.code, 1);
   assert.match(upgrade.stderr, /Source\/link installations/);
 });
 
-test.concurrent("subcommand help", async () => {
-  for (const command of ["ask", "resume", "login", "logout", "upgrade"]) {
-    const result = await cli(executable, [command, "--help"]);
+test.concurrent('subcommand help', async () => {
+  for (const command of ['ask', 'resume', 'login', 'logout', 'upgrade']) {
+    const result = await cli(executable, [command, '--help']);
     assert.equal(result.code, 0, result.stderr);
     assert.match(result.stdout, new RegExp(`Usage:\\n  lazydsh ${command}`));
     assert.match(result.stdout, /Flags:/);
     assert.doesNotMatch(result.stdout, /Examples:|Notes:/);
     assert.doesNotMatch(result.stdout, /Commands:/);
-    assert.equal(result.stderr, "");
-    if (["login", "logout", "upgrade"].includes(command))
+    assert.equal(result.stderr, '');
+    if (['login', 'logout', 'upgrade'].includes(command))
       assert.doesNotMatch(result.stdout, /--model|--effort|--permission/);
-    if (command === "ask") assert.match(result.stdout, /--permission/);
-    if (command === "resume") assert.match(result.stdout, /resume \[session-id\]/);
-    if (command === "upgrade") assert.doesNotMatch(result.stdout, /--home|--cwd|--patch/);
+    if (command === 'ask') assert.match(result.stdout, /--permission/);
+    if (command === 'resume') assert.match(result.stdout, /resume \[session-id\]/);
+    if (command === 'upgrade') assert.doesNotMatch(result.stdout, /--home|--cwd|--patch/);
   }
-  const unknown = await cli(executable, ["unknown", "--help"]);
+  const unknown = await cli(executable, ['unknown', '--help']);
   assert.equal(unknown.code, 1);
 });
 
-test.concurrent("ask, stdin, authentication and logout", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "lazydsh-cli-"));
+test.concurrent('ask, stdin, authentication and logout', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'lazydsh-cli-'));
   try {
-    const patch = join(directory, "patch.json");
-    const preload = join(directory, "mock.mjs");
-    const bodyFile = join(directory, "request.json");
+    const patch = join(directory, 'patch.json');
+    const preload = join(directory, 'mock.mjs');
+    const bodyFile = join(directory, 'request.json');
     await writeFile(
       patch,
       JSON.stringify([
         {
-          id: "llm-pi-ai",
+          id: 'llm-pi-ai',
           config: {
             providers: {
-              "opencode-go": {
-                api: "openai-completions",
-                baseURL: "https://lazydsh-test.invalid/v1",
-                models: [{ id: "test-model", contextWindow: 131072, maxTokens: 4096 }],
+              'opencode-go': {
+                api: 'openai-completions',
+                baseURL: 'https://lazydsh-test.invalid/v1',
+                models: [{ id: 'test-model', contextWindow: 131072, maxTokens: 4096 }],
               },
             },
           },
@@ -146,42 +146,42 @@ test.concurrent("ask, stdin, authentication and logout", async () => {
     );
     const env = {
       HOME: directory,
-      OPENCODE_API_KEY: "test-only",
+      OPENCODE_API_KEY: 'test-only',
       NODE_OPTIONS: `--import=${pathToFileURL(preload).href}`,
     };
     const flags = [
-      "--home",
-      join(directory, "home"),
-      "--cwd",
+      '--home',
+      join(directory, 'home'),
+      '--cwd',
       directory,
-      "--provider",
-      "opencode-go",
-      "--model",
-      "test-model",
-      "--patch",
+      '--provider',
+      'opencode-go',
+      '--model',
+      'test-model',
+      '--patch',
       patch,
     ];
     const result = await cli(
       executable,
-      ["ask", "/explain", "this", ...flags],
-      "piped context",
+      ['ask', '/explain', 'this', ...flags],
+      'piped context',
       env,
     );
     assert.equal(result.code, 0, result.stderr);
-    assert.equal(result.stdout, "Plain answer.\n");
-    const body = JSON.parse(await readFile(bodyFile, "utf8"));
-    assert.ok(JSON.stringify(body.messages).includes("/explain this\\n\\npiped context"));
-    const failed = await cli(executable, ["ask", "hello", ...flags], "", {
+    assert.equal(result.stdout, 'Plain answer.\n');
+    const body = JSON.parse(await readFile(bodyFile, 'utf8'));
+    assert.ok(JSON.stringify(body.messages).includes('/explain this\\n\\npiped context'));
+    const failed = await cli(executable, ['ask', 'hello', ...flags], '', {
       ...env,
-      TEST_UNAUTHORIZED: "1",
+      TEST_UNAUTHORIZED: '1',
     });
     assert.equal(failed.code, 1);
-    assert.equal(failed.stdout, "");
+    assert.equal(failed.stdout, '');
     assert.match(failed.stderr, /lazydsh login opencode-go/);
     const logout = await cli(
       executable,
-      ["logout", "opencode-go", "--home", join(directory, "home")],
-      "",
+      ['logout', 'opencode-go', '--home', join(directory, 'home')],
+      '',
       {
         HOME: directory,
       },
@@ -190,8 +190,8 @@ test.concurrent("ask, stdin, authentication and logout", async () => {
     assert.match(logout.stdout, /not logged in to opencode-go/i);
     const alias = await cli(
       executable,
-      ["logout", "codex", "--home", join(directory, "home")],
-      "",
+      ['logout', 'codex', '--home', join(directory, 'home')],
+      '',
       {
         HOME: directory,
       },
@@ -200,11 +200,11 @@ test.concurrent("ask, stdin, authentication and logout", async () => {
     assert.match(alias.stdout, /not logged in to openai-codex/i);
     const envLogout = await cli(
       executable,
-      ["logout", "opencode-go", "--home", join(directory, "home")],
-      "",
+      ['logout', 'opencode-go', '--home', join(directory, 'home')],
+      '',
       {
         HOME: directory,
-        OPENCODE_API_KEY: "test-only",
+        OPENCODE_API_KEY: 'test-only',
       },
     );
     assert.equal(envLogout.code, 0, envLogout.stderr);

@@ -6,14 +6,14 @@
  * done, or error. pi-tui owns the encoding; this module owns when to report.
  */
 
-import { formatProgramStatus, type ProgramStatus } from "@earendil-works/pi-tui";
-import type { TUI } from "@earendil-works/pi-tui";
+import { formatProgramStatus, type ProgramStatus } from '@earendil-works/pi-tui';
+import type { TUI } from '@earendil-works/pi-tui';
 
-const APP = "lazydsh";
+const APP = 'lazydsh';
 
 /** No-op on terminals without status support: writes are plain text writes. */
 export class ProgramStatusReporter {
-  private last: ProgramStatus["state"] | undefined;
+  private last: ProgramStatus['state'] | undefined;
 
   private readonly tui: TUI;
 
@@ -32,27 +32,27 @@ export class ProgramStatusReporter {
   }
 
   idle(message?: string): void {
-    this.report({ state: "idle", ...(message === undefined ? {} : { message }) });
+    this.report({ state: 'idle', ...(message === undefined ? {} : { message }) });
   }
 
-  working(message = "Working"): void {
-    this.report({ state: "working", message });
+  working(message = 'Working'): void {
+    this.report({ state: 'working', message });
   }
 
-  blocked(kind: "permission" | "question" | "auth", message: string): void {
-    this.report({ state: "blocked", kind, message });
+  blocked(kind: 'permission' | 'question' | 'auth', message: string): void {
+    this.report({ state: 'blocked', kind, message });
   }
 
-  done(message = "Done"): void {
-    this.report({ state: "done", message });
+  done(message = 'Done'): void {
+    this.report({ state: 'done', message });
   }
 
   error(message: string): void {
-    this.report({ state: "error", message });
+    this.report({ state: 'error', message });
   }
 
   /** Clear the status line. */
   clear(): void {
-    this.report({ state: "clear" });
+    this.report({ state: 'clear' });
   }
 }

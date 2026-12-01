@@ -12,63 +12,63 @@ import {
   parseColor,
   styleTextWithAnsi,
   type Color,
-} from "@earendil-works/pi-tui";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+} from '@earendil-works/pi-tui';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 
-export const DEFAULT_THEME = "default";
-export const SYSTEM_THEME = "system";
+export const DEFAULT_THEME = 'default';
+export const SYSTEM_THEME = 'system';
 
 // ──────────────────────────────────────────────────────────────────────
 // Token Registry — định nghĩa tên token, slot fg/bg
 // ──────────────────────────────────────────────────────────────────────
 
 interface TokenDescriptor {
-  slot: "foreground" | "background";
+  slot: 'foreground' | 'background';
 }
 
 export const THEME_TOKENS: Record<string, TokenDescriptor> = {
   // Foreground
-  accent: { slot: "foreground" },
-  border: { slot: "foreground" },
-  borderAccent: { slot: "foreground" },
-  borderMuted: { slot: "foreground" },
-  success: { slot: "foreground" },
-  error: { slot: "foreground" },
-  warning: { slot: "foreground" },
-  muted: { slot: "foreground" },
-  dim: { slot: "foreground" },
-  text: { slot: "foreground" },
-  thinkingText: { slot: "foreground" },
-  mdHeading: { slot: "foreground" },
-  mdLink: { slot: "foreground" },
-  mdLinkUrl: { slot: "foreground" },
-  mdCode: { slot: "foreground" },
-  mdCodeBlock: { slot: "foreground" },
-  mdCodeBlockBorder: { slot: "foreground" },
-  mdQuote: { slot: "foreground" },
-  mdQuoteBorder: { slot: "foreground" },
-  mdHr: { slot: "foreground" },
-  mdListBullet: { slot: "foreground" },
+  accent: { slot: 'foreground' },
+  border: { slot: 'foreground' },
+  borderAccent: { slot: 'foreground' },
+  borderMuted: { slot: 'foreground' },
+  success: { slot: 'foreground' },
+  error: { slot: 'foreground' },
+  warning: { slot: 'foreground' },
+  muted: { slot: 'foreground' },
+  dim: { slot: 'foreground' },
+  text: { slot: 'foreground' },
+  thinkingText: { slot: 'foreground' },
+  mdHeading: { slot: 'foreground' },
+  mdLink: { slot: 'foreground' },
+  mdLinkUrl: { slot: 'foreground' },
+  mdCode: { slot: 'foreground' },
+  mdCodeBlock: { slot: 'foreground' },
+  mdCodeBlockBorder: { slot: 'foreground' },
+  mdQuote: { slot: 'foreground' },
+  mdQuoteBorder: { slot: 'foreground' },
+  mdHr: { slot: 'foreground' },
+  mdListBullet: { slot: 'foreground' },
   // Background
-  selectedBg: { slot: "background" },
-  searchMatchBg: { slot: "background" },
-  userMessageBg: { slot: "background" },
-  userMessageText: { slot: "foreground" },
-  assistantMessageBg: { slot: "background" },
-  customMessageBg: { slot: "background" },
-  customMessageText: { slot: "foreground" },
-  customMessageLabel: { slot: "foreground" },
-  toolPendingBg: { slot: "background" },
-  toolSuccessBg: { slot: "background" },
-  toolErrorBg: { slot: "background" },
-  toolTitle: { slot: "foreground" },
-  toolOutput: { slot: "foreground" },
-  toolDiffAdded: { slot: "foreground" },
-  toolDiffRemoved: { slot: "foreground" },
-  bashMode: { slot: "foreground" },
-  bashSuccess: { slot: "foreground" },
+  selectedBg: { slot: 'background' },
+  searchMatchBg: { slot: 'background' },
+  userMessageBg: { slot: 'background' },
+  userMessageText: { slot: 'foreground' },
+  assistantMessageBg: { slot: 'background' },
+  customMessageBg: { slot: 'background' },
+  customMessageText: { slot: 'foreground' },
+  customMessageLabel: { slot: 'foreground' },
+  toolPendingBg: { slot: 'background' },
+  toolSuccessBg: { slot: 'background' },
+  toolErrorBg: { slot: 'background' },
+  toolTitle: { slot: 'foreground' },
+  toolOutput: { slot: 'foreground' },
+  toolDiffAdded: { slot: 'foreground' },
+  toolDiffRemoved: { slot: 'foreground' },
+  bashMode: { slot: 'foreground' },
+  bashSuccess: { slot: 'foreground' },
 } as const;
 
 export type ThemeTokenName = keyof typeof THEME_TOKENS;
@@ -79,45 +79,45 @@ export type ThemeTokenName = keyof typeof THEME_TOKENS;
 
 const BUILTIN_COLORS: Record<string, string> = {
   // Foreground
-  accent: "#4d6bfe",
-  border: "",
-  borderAccent: "#4d6bfe",
-  borderMuted: "#3c3f44",
-  success: "#50fa7b",
-  error: "#ff5555",
-  warning: "#ffb400",
-  muted: "#a0a6ac",
-  dim: "#6a6e73",
-  text: "",
-  thinkingText: "#6b8fa8",
-  mdHeading: "#4d6bfe",
-  mdLink: "#4d6bfe",
-  mdLinkUrl: "#a0a6ac",
-  mdCode: "#9bcaff",
-  mdCodeBlock: "#c8c8c8",
-  mdCodeBlockBorder: "#3c3f44",
-  mdQuote: "#a0a6ac",
-  mdQuoteBorder: "#3c3f44",
-  mdHr: "#6a6e73",
-  mdListBullet: "#4d6bfe",
+  accent: '#4d6bfe',
+  border: '',
+  borderAccent: '#4d6bfe',
+  borderMuted: '#3c3f44',
+  success: '#50fa7b',
+  error: '#ff5555',
+  warning: '#ffb400',
+  muted: '#a0a6ac',
+  dim: '#6a6e73',
+  text: '',
+  thinkingText: '#6b8fa8',
+  mdHeading: '#4d6bfe',
+  mdLink: '#4d6bfe',
+  mdLinkUrl: '#a0a6ac',
+  mdCode: '#9bcaff',
+  mdCodeBlock: '#c8c8c8',
+  mdCodeBlockBorder: '#3c3f44',
+  mdQuote: '#a0a6ac',
+  mdQuoteBorder: '#3c3f44',
+  mdHr: '#6a6e73',
+  mdListBullet: '#4d6bfe',
   // Background
-  selectedBg: "#4d6bfe",
-  searchMatchBg: "#4d6bfe",
-  userMessageBg: "#2d3a4f",
-  userMessageText: "#a8d0ff",
-  assistantMessageBg: "",
-  customMessageBg: "#2d2d3d",
-  customMessageText: "#c0c0d0",
-  customMessageLabel: "#4d6bfe",
-  toolPendingBg: "#1e2332",
-  toolSuccessBg: "#14321e",
-  toolErrorBg: "#3c1414",
-  toolTitle: "#4d6bfe",
-  toolOutput: "#c8c8c8",
-  toolDiffAdded: "#64ff64",
-  toolDiffRemoved: "#ff6464",
-  bashMode: "#6a6e73",
-  bashSuccess: "#4a4e55",
+  selectedBg: '#4d6bfe',
+  searchMatchBg: '#4d6bfe',
+  userMessageBg: '#2d3a4f',
+  userMessageText: '#a8d0ff',
+  assistantMessageBg: '',
+  customMessageBg: '#2d2d3d',
+  customMessageText: '#c0c0d0',
+  customMessageLabel: '#4d6bfe',
+  toolPendingBg: '#1e2332',
+  toolSuccessBg: '#14321e',
+  toolErrorBg: '#3c1414',
+  toolTitle: '#4d6bfe',
+  toolOutput: '#c8c8c8',
+  toolDiffAdded: '#64ff64',
+  toolDiffRemoved: '#ff6464',
+  bashMode: '#6a6e73',
+  bashSuccess: '#4a4e55',
 };
 
 // ──────────────────────────────────────────────────────────────────────
@@ -125,12 +125,12 @@ const BUILTIN_COLORS: Record<string, string> = {
 // ──────────────────────────────────────────────────────────────────────
 
 export function lazydshConfigDir(): string {
-  const root = process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config");
-  return join(root, "lazydsh");
+  const root = process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config');
+  return join(root, 'lazydsh');
 }
 
 function themeSettingPath(): string {
-  return join(lazydshConfigDir(), "theme.json");
+  return join(lazydshConfigDir(), 'theme.json');
 }
 
 // ──────────────────────────────────────────────────────────────────────
@@ -146,11 +146,11 @@ export class Theme {
   constructor(colors: Record<string, string> = {}) {
     const resolved = { ...BUILTIN_COLORS, ...colors };
     for (const [token, value] of Object.entries(resolved)) {
-      if (value === "") continue;
+      if (value === '') continue;
       const color = parseColor(value);
       this.concreteColors[token] = color;
       const desc = THEME_TOKENS[token];
-      if (desc?.slot === "background") {
+      if (desc?.slot === 'background') {
         this.bgAnsi.set(token, backgroundAnsi(color, this.mode));
       } else {
         this.fgAnsi.set(token, foregroundAnsi(color, this.mode));
@@ -160,27 +160,27 @@ export class Theme {
     for (const token of Object.keys(THEME_TOKENS)) {
       if (!this.fgAnsi.has(token) && !this.bgAnsi.has(token)) {
         const desc = THEME_TOKENS[token];
-        if (desc?.slot === "background") {
-          this.bgAnsi.set(token, "\x1b[49m");
+        if (desc?.slot === 'background') {
+          this.bgAnsi.set(token, '\x1b[49m');
         } else {
-          this.fgAnsi.set(token, "\x1b[39m");
+          this.fgAnsi.set(token, '\x1b[39m');
         }
       }
     }
   }
 
-  get appearance(): "light" | "dark" {
+  get appearance(): 'light' | 'dark' {
     // Always return "dark" for the minimal theme
-    return "dark";
+    return 'dark';
   }
 
   fg(token: string, text: string): string {
-    const a = this.fgAnsi.get(token) ?? "\x1b[39m";
+    const a = this.fgAnsi.get(token) ?? '\x1b[39m';
     return `${a}${text}\x1b[39m`;
   }
 
   bg(token: string, text: string): string {
-    const a = this.bgAnsi.get(token) ?? "\x1b[49m";
+    const a = this.bgAnsi.get(token) ?? '\x1b[49m';
     return `${a}${text}\x1b[49m`;
   }
 
@@ -189,13 +189,13 @@ export class Theme {
     return styleTextWithAnsi(
       text,
       fg
-        ? typeof fg === "string"
-          ? (this.fgAnsi.get(fg) ?? "")
+        ? typeof fg === 'string'
+          ? (this.fgAnsi.get(fg) ?? '')
           : foregroundAnsi(fg, this.mode)
         : undefined,
       bg
-        ? typeof bg === "string"
-          ? (this.bgAnsi.get(bg) ?? "")
+        ? typeof bg === 'string'
+          ? (this.bgAnsi.get(bg) ?? '')
           : backgroundAnsi(bg, this.mode)
         : undefined,
       { dim },
@@ -222,7 +222,7 @@ export function setTheme(colors: Record<string, string>): void {
 export const theme = new Proxy({} as Theme, {
   get(_t, prop) {
     const v = Reflect.get(_theme, prop);
-    return typeof v === "function" ? v.bind(_theme) : v;
+    return typeof v === 'function' ? v.bind(_theme) : v;
   },
 });
 
@@ -242,11 +242,11 @@ export const bg = new Proxy({} as Record<ThemeTokenName, (t: string) => string>,
   },
 });
 
-export const accent = (t: string) => _theme.fg("accent", t);
-export const dim = (t: string) => _theme.fg("dim", t);
-export const success = (t: string) => _theme.fg("success", t);
-export const error = (t: string) => _theme.fg("error", t);
-export const warning = (t: string) => _theme.fg("warning", t);
+export const accent = (t: string) => _theme.fg('accent', t);
+export const dim = (t: string) => _theme.fg('dim', t);
+export const success = (t: string) => _theme.fg('success', t);
+export const error = (t: string) => _theme.fg('error', t);
+export const warning = (t: string) => _theme.fg('warning', t);
 export const bold = (t: string) => _theme.bold(t);
 export const italic = (t: string) => _theme.italic(t);
 export const underline = (t: string) => _theme.underline(t);
@@ -254,53 +254,53 @@ export const inverse = (t: string) => _theme.inverse(t);
 export const strikethrough = (t: string) => _theme.strikethrough(t);
 
 export function safeText(v: unknown): string {
-  if (v === null || v === undefined) return "";
-  const s = typeof v === "string" ? v : JSON.stringify(v);
+  if (v === null || v === undefined) return '';
+  const s = typeof v === 'string' ? v : JSON.stringify(v);
   // Remove ANSI escape sequences and C0/C1 control chars
   // eslint-disable-next-line no-control-regex
   return (
     s
       // eslint-disable-next-line no-control-regex
-      .replace(/\x1b\[[0-9;]*[a-zA-Z]/g, "") // CSI sequences like ESC[2J
+      .replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '') // CSI sequences like ESC[2J
       // eslint-disable-next-line no-control-regex
-      .replace(/\x1b\][^\x07\x1b]*[\x07\x1b\\]/g, "") // OSC sequences like ESC]...BEL or ESC]...ST
+      .replace(/\x1b\][^\x07\x1b]*[\x07\x1b\\]/g, '') // OSC sequences like ESC]...BEL or ESC]...ST
       // eslint-disable-next-line no-control-regex
-      .replace(/\x1b[PX^_][^\x1b\x07]*[\x07\x1b\\]/g, "") // DCS, PM, APC sequences
+      .replace(/\x1b[PX^_][^\x1b\x07]*[\x07\x1b\\]/g, '') // DCS, PM, APC sequences
       // eslint-disable-next-line no-control-regex
-      .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "") // C0 control chars (except \n=0x0a, \t=0x09)
+      .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '') // C0 control chars (except \n=0x0a, \t=0x09)
       // eslint-disable-next-line no-control-regex
-      .replace(/\r/g, "")
+      .replace(/\r/g, '')
   ); // CR (0x0d)
 }
 
 export function formatNotification(label: string, text: string, color?: boolean): string {
   const c = color ? accent : (s: string) => s;
   // Special handling for Interrupted, Error, Logout, Login, and logged out to match expected test output
-  if (label === "Interrupted") {
-    return c("✓") + " " + (text || "interrupted");
+  if (label === 'Interrupted') {
+    return c('✓') + ' ' + (text || 'interrupted');
   }
-  if (label === "Error") {
-    return c("✗") + " " + (text ? "error: " + text : "error");
+  if (label === 'Error') {
+    return c('✗') + ' ' + (text ? 'error: ' + text : 'error');
   }
-  if (label === "Logout") {
-    return c("✓") + " " + text;
+  if (label === 'Logout') {
+    return c('✓') + ' ' + text;
   }
-  if (label === "Login") {
+  if (label === 'Login') {
     // Test expects "login: Cancelled." (lowercase, no checkmark)
-    return "login: " + text;
+    return 'login: ' + text;
   }
-  if (label === "Logged in") {
+  if (label === 'Logged in') {
     // Test expects "logged in: <provider>" (lowercase, no checkmark)
-    return "logged in: " + text;
+    return 'logged in: ' + text;
   }
-  if (label === "logged out") {
-    return c("✓") + " " + text;
+  if (label === 'logged out') {
+    return c('✓') + ' ' + text;
   }
   return `${c(`[${label}]`)} ${text}`;
 }
 
 export function terminalColor(stream: NodeJS.WriteStream): boolean {
-  return Boolean(stream.isTTY && (process.env.FORCE_COLOR || process.env.TERM !== "dumb"));
+  return Boolean(stream.isTTY && (process.env.FORCE_COLOR || process.env.TERM !== 'dumb'));
 }
 
 // ──────────────────────────────────────────────────────────────────────
@@ -309,16 +309,16 @@ export function terminalColor(stream: NodeJS.WriteStream): boolean {
 
 export function getMarkdownTheme() {
   return {
-    heading: (x: string) => _theme.fg("mdHeading", x),
-    link: (x: string) => _theme.fg("mdLink", x),
-    linkUrl: (x: string) => _theme.fg("mdLinkUrl", x),
-    code: (x: string) => _theme.fg("mdCode", x),
-    codeBlock: (x: string) => _theme.fg("mdCodeBlock", x),
-    codeBlockBorder: (x: string) => _theme.fg("mdCodeBlockBorder", x),
-    quote: (x: string) => _theme.fg("mdQuote", x),
-    quoteBorder: (x: string) => _theme.fg("mdQuoteBorder", x),
-    hr: (x: string) => _theme.fg("mdHr", x),
-    listBullet: (x: string) => _theme.fg("mdListBullet", x),
+    heading: (x: string) => _theme.fg('mdHeading', x),
+    link: (x: string) => _theme.fg('mdLink', x),
+    linkUrl: (x: string) => _theme.fg('mdLinkUrl', x),
+    code: (x: string) => _theme.fg('mdCode', x),
+    codeBlock: (x: string) => _theme.fg('mdCodeBlock', x),
+    codeBlockBorder: (x: string) => _theme.fg('mdCodeBlockBorder', x),
+    quote: (x: string) => _theme.fg('mdQuote', x),
+    quoteBorder: (x: string) => _theme.fg('mdQuoteBorder', x),
+    hr: (x: string) => _theme.fg('mdHr', x),
+    listBullet: (x: string) => _theme.fg('mdListBullet', x),
     bold: (x: string) => _theme.bold(x),
     italic: (x: string) => _theme.italic(x),
     underline: (x: string) => _theme.underline(x),
@@ -328,31 +328,31 @@ export function getMarkdownTheme() {
 
 export function getSelectListTheme() {
   return {
-    selectedPrefix: (x: string) => _theme.fg("accent", x),
-    selectedText: (x: string) => _theme.fg("accent", x),
-    description: (x: string) => _theme.fg("muted", x),
-    scrollInfo: (x: string) => _theme.fg("muted", x),
-    noMatch: (x: string) => _theme.fg("muted", x),
+    selectedPrefix: (x: string) => _theme.fg('accent', x),
+    selectedText: (x: string) => _theme.fg('accent', x),
+    description: (x: string) => _theme.fg('muted', x),
+    scrollInfo: (x: string) => _theme.fg('muted', x),
+    noMatch: (x: string) => _theme.fg('muted', x),
   };
 }
 
 export function getEditorTheme() {
   return {
-    borderColor: (x: string) => _theme.fg("borderMuted", x),
+    borderColor: (x: string) => _theme.fg('borderMuted', x),
     selectList: getSelectListTheme(),
   };
 }
 
 export function getAvailableThemes(): string[] {
-  return ["default", "light"];
+  return ['default', 'light'];
 }
 
 export function readThemeSetting(): string | undefined {
   try {
-    const raw = readFileSync(themeSettingPath(), "utf8");
+    const raw = readFileSync(themeSettingPath(), 'utf8');
     const parsed = JSON.parse(raw);
-    const theme = typeof parsed === "string" ? parsed : parsed?.theme;
-    return typeof theme === "string" && theme.trim() !== "" ? theme : undefined;
+    const theme = typeof parsed === 'string' ? parsed : parsed?.theme;
+    return typeof theme === 'string' && theme.trim() !== '' ? theme : undefined;
   } catch {
     return undefined;
   }
@@ -361,60 +361,60 @@ export function readThemeSetting(): string | undefined {
 export function writeThemeSetting(name: string): void {
   try {
     mkdirSync(dirname(themeSettingPath()), { recursive: true });
-    writeFileSync(themeSettingPath(), JSON.stringify({ theme: name }) + "\n", { mode: 0o600 });
+    writeFileSync(themeSettingPath(), JSON.stringify({ theme: name }) + '\n', { mode: 0o600 });
   } catch {}
 }
 
 const LIGHT_COLORS: Record<string, string> = {
   // Foreground
-  accent: "#4d6bfe",
-  border: "",
-  borderAccent: "#4d6bfe",
-  borderMuted: "#b0b0b0",
-  success: "#2e8b57",
-  error: "#cc3333",
-  warning: "#b8860b",
-  muted: "#5a5a5a",
-  dim: "#8a8a8a",
-  text: "",
-  thinkingText: "#5a7a9a",
-  mdHeading: "#4d6bfe",
-  mdLink: "#4d6bfe",
-  mdLinkUrl: "#5a5a5a",
-  mdCode: "#2a6a9a",
-  mdCodeBlock: "#333333",
-  mdCodeBlockBorder: "#b0b0b0",
-  mdQuote: "#5a5a5a",
-  mdQuoteBorder: "#b0b0b0",
-  mdHr: "#8a8a8a",
-  mdListBullet: "#4d6bfe",
+  accent: '#4d6bfe',
+  border: '',
+  borderAccent: '#4d6bfe',
+  borderMuted: '#b0b0b0',
+  success: '#2e8b57',
+  error: '#cc3333',
+  warning: '#b8860b',
+  muted: '#5a5a5a',
+  dim: '#8a8a8a',
+  text: '',
+  thinkingText: '#5a7a9a',
+  mdHeading: '#4d6bfe',
+  mdLink: '#4d6bfe',
+  mdLinkUrl: '#5a5a5a',
+  mdCode: '#2a6a9a',
+  mdCodeBlock: '#333333',
+  mdCodeBlockBorder: '#b0b0b0',
+  mdQuote: '#5a5a5a',
+  mdQuoteBorder: '#b0b0b0',
+  mdHr: '#8a8a8a',
+  mdListBullet: '#4d6bfe',
   // Background
-  selectedBg: "#4d6bfe",
-  searchMatchBg: "#4d6bfe",
-  userMessageBg: "#e8edf5",
-  userMessageText: "#1a3a6a",
-  assistantMessageBg: "",
-  customMessageBg: "#e8e8f0",
-  customMessageText: "#333344",
-  customMessageLabel: "#4d6bfe",
-  toolPendingBg: "#f0f0f5",
-  toolSuccessBg: "#e8f5e8",
-  toolErrorBg: "#f5e8e8",
-  toolTitle: "#4d6bfe",
-  toolOutput: "#333333",
-  toolDiffAdded: "#2e8b57",
-  toolDiffRemoved: "#cc3333",
-  bashMode: "#5a5a5a",
-  bashSuccess: "#8a8a8a",
+  selectedBg: '#4d6bfe',
+  searchMatchBg: '#4d6bfe',
+  userMessageBg: '#e8edf5',
+  userMessageText: '#1a3a6a',
+  assistantMessageBg: '',
+  customMessageBg: '#e8e8f0',
+  customMessageText: '#333344',
+  customMessageLabel: '#4d6bfe',
+  toolPendingBg: '#f0f0f5',
+  toolSuccessBg: '#e8f5e8',
+  toolErrorBg: '#f5e8e8',
+  toolTitle: '#4d6bfe',
+  toolOutput: '#333333',
+  toolDiffAdded: '#2e8b57',
+  toolDiffRemoved: '#cc3333',
+  bashMode: '#5a5a5a',
+  bashSuccess: '#8a8a8a',
 };
 
-export function initTheme(name = "default"): void {
-  const colors = name === "light" ? LIGHT_COLORS : undefined;
+export function initTheme(name = 'default'): void {
+  const colors = name === 'light' ? LIGHT_COLORS : undefined;
   _theme = new Theme(colors);
 }
 
 export function setThemeByName(name: string): { success: boolean; error?: string } {
-  if (name !== "default" && name !== "light") {
+  if (name !== 'default' && name !== 'light') {
     return { success: false, error: `Unknown theme: ${name}` };
   }
   try {
@@ -447,11 +447,11 @@ export class ThemeController {
     this.tui = tui;
     this.onChanged = opts.onChanged;
     this.getSetting = opts.getSettingsManager().getThemeSetting;
-    initTheme(opts.initialThemeSetting ?? this.getSetting() ?? "default");
+    initTheme(opts.initialThemeSetting ?? this.getSetting() ?? 'default');
   }
 
   applyFromSettings(): void {
-    initTheme(readThemeSetting() ?? this.getSetting() ?? "default");
+    initTheme(readThemeSetting() ?? this.getSetting() ?? 'default');
     this.onChanged();
   }
 
@@ -492,7 +492,7 @@ export class ThemeController {
 }
 
 export function currentThemeName_(): string {
-  return readThemeSetting() ?? "default";
+  return readThemeSetting() ?? 'default';
 }
 
-export type { Color } from "@earendil-works/pi-tui";
+export type { Color } from '@earendil-works/pi-tui';

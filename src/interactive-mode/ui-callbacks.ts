@@ -1,10 +1,10 @@
-import type { Callbacks, ApprovalOutcome, QuestionResult } from "../interfaces.ts";
-import type { AskUserQuestionRequest } from "@deepseek-ai/dsh-user-questions";
-import { LoginDialog } from "./components/login-dialog.ts";
-import { ApprovalPanel } from "./approval.ts";
-import { QuestionPanel } from "./question.ts";
-import { openAuthUrl } from "./open-url.ts";
-import type { UIContext } from "./ui-types.ts";
+import type { Callbacks, ApprovalOutcome, QuestionResult } from '../interfaces.ts';
+import type { AskUserQuestionRequest } from '@deepseek-ai/dsh-user-questions';
+import { LoginDialog } from './components/login-dialog.ts';
+import { ApprovalPanel } from './approval.ts';
+import { QuestionPanel } from './question.ts';
+import { openAuthUrl } from './open-url.ts';
+import type { UIContext } from './ui-types.ts';
 
 /**
  * Create the runtime callbacks object that DSH will call when it needs human interaction.
@@ -14,22 +14,22 @@ export function createCallbacks(ctx: UIContext): Callbacks {
   return {
     onAuth: async (method: string, params: Record<string, unknown>, signal?: AbortSignal) => {
       if (signal?.aborted) return null;
-      if (ctx.decision) throw new Error("Another question is already awaiting an answer.");
-      const message = typeof params.message === "string" ? params.message : "Login";
+      if (ctx.decision) throw new Error('Another question is already awaiting an answer.');
+      const message = typeof params.message === 'string' ? params.message : 'Login';
 
       // OAuth notices carry a URL and an optional device code
-      if (method === "lazydsh/auth-notice") {
+      if (method === 'lazydsh/auth-notice') {
         void openAuthUrl(params.url);
         const dialog = new LoginDialog(
           {
-            kind: "notice",
+            kind: 'notice',
             message,
-            ...(typeof params.url === "string" ? { url: params.url } : {}),
-            ...(typeof params.code === "string" ? { code: params.code } : {}),
+            ...(typeof params.url === 'string' ? { url: params.url } : {}),
+            ...(typeof params.code === 'string' ? { code: params.code } : {}),
           },
           ctx.tui,
         );
-        signal?.addEventListener("abort", () => dialog.cancel(), { once: true });
+        signal?.addEventListener('abort', () => dialog.cancel(), { once: true });
         ctx.showPanel(dialog);
         try {
           return await dialog.whenDone();
@@ -38,12 +38,12 @@ export function createCallbacks(ctx: UIContext): Callbacks {
         }
       }
 
-      if (params.kind === "secret" || params.kind === "select") {
+      if (params.kind === 'secret' || params.kind === 'select') {
         const options =
-          params.kind === "select" && Array.isArray(params.options)
+          params.kind === 'select' && Array.isArray(params.options)
             ? (params.options as { id: string; label: string; description?: string }[])
             : undefined;
-        if (params.kind === "select" && (options?.length ?? 0) === 0) return null;
+        if (params.kind === 'select' && (options?.length ?? 0) === 0) return null;
         const dialog = new LoginDialog(
           {
             kind: params.kind,
@@ -52,7 +52,7 @@ export function createCallbacks(ctx: UIContext): Callbacks {
           },
           ctx.tui,
         );
-        signal?.addEventListener("abort", () => dialog.cancel(), { once: true });
+        signal?.addEventListener('abort', () => dialog.cancel(), { once: true });
         ctx.showPanel(dialog);
         try {
           return await dialog.whenDone();
@@ -70,8 +70,8 @@ export function createCallbacks(ctx: UIContext): Callbacks {
       callId?: string;
       signal?: AbortSignal;
     }): Promise<{ outcome: ApprovalOutcome }> => {
-      if (ctx.closing || params.signal?.aborted) return { outcome: "cancelled" };
-      if (ctx.decision) throw new Error("Another question is already awaiting an answer.");
+      if (ctx.closing || params.signal?.aborted) return { outcome: 'cancelled' };
+      if (ctx.decision) throw new Error('Another question is already awaiting an answer.');
       return new Promise<{ outcome: ApprovalOutcome }>((resolve) => {
         const callArguments = ctx.toolLog.find(params.callId)?.callArguments;
         const panel = new ApprovalPanel(
@@ -86,24 +86,24 @@ export function createCallbacks(ctx: UIContext): Callbacks {
         const settle = (outcome: ApprovalOutcome) => {
           if (settled) return;
           settled = true;
-          params.signal?.removeEventListener("abort", abort);
+          params.signal?.removeEventListener('abort', abort);
           ctx.decision = undefined;
           ctx.dismissPanel();
           ctx.add(
-            "Permission",
-            outcome === "allowed-once"
+            'Permission',
+            outcome === 'allowed-once'
               ? `${params.toolName}: allowed once`
-              : outcome === "allowed-always"
+              : outcome === 'allowed-always'
                 ? `${params.toolName}: always allowed this session`
                 : `${params.toolName}: ${outcome}`,
           );
           resolve({ outcome });
         };
-        const abort = () => settle("cancelled");
+        const abort = () => settle('cancelled');
         panel.onSelect = settle;
         panel.onCancel = abort;
         ctx.decision = abort;
-        params.signal?.addEventListener("abort", abort, { once: true });
+        params.signal?.addEventListener('abort', abort, { once: true });
         ctx.showPanel(panel);
         ctx.update();
       });
@@ -114,26 +114,26 @@ export function createCallbacks(ctx: UIContext): Callbacks {
       context: { signal: AbortSignal },
     ): Promise<QuestionResult> => {
       if (ctx.closing || context.signal.aborted) return { cancelled: true };
-      if (ctx.decision) throw new Error("Another question is already awaiting an answer.");
+      if (ctx.decision) throw new Error('Another question is already awaiting an answer.');
       return new Promise((resolve) => {
         const panel = new QuestionPanel(request.questions, ctx.panelHeight());
         let settled = false;
         const settle = (answer: QuestionResult) => {
           if (settled) return;
           settled = true;
-          context.signal.removeEventListener("abort", abort);
+          context.signal.removeEventListener('abort', abort);
           ctx.decision = undefined;
           ctx.dismissPanel();
-          if ("answers" in answer)
+          if ('answers' in answer)
             ctx.add(
-              "Answered",
+              'Answered',
               answer.answers
                 .map(
                   (
-                    item: import("@deepseek-ai/dsh-user-questions").AskUserQuestionAnswer["answers"][number],
-                  ) => [...item.selected, ...(item.custom ? [item.custom] : [])].join(", "),
+                    item: import('@deepseek-ai/dsh-user-questions').AskUserQuestionAnswer['answers'][number],
+                  ) => [...item.selected, ...(item.custom ? [item.custom] : [])].join(', '),
                 )
-                .join(" · "),
+                .join(' · '),
             );
           resolve(answer);
         };
@@ -141,7 +141,7 @@ export function createCallbacks(ctx: UIContext): Callbacks {
         panel.onAnswer = settle;
         panel.onCancel = abort;
         ctx.decision = abort;
-        context.signal.addEventListener("abort", abort, { once: true });
+        context.signal.addEventListener('abort', abort, { once: true });
         ctx.showPanel(panel);
         ctx.update();
       });

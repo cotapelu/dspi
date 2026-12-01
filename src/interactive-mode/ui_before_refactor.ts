@@ -1,44 +1,44 @@
 // @ts-nocheck
 // ui_before_refactor.ts - ban sao ui.ts tai commit a763b73 (truoc refactor), chi de doc, khong import vao bat ky file nao
-import { QuestionPanel } from "./question.ts";
-import { ApprovalPanel } from "./approval.ts";
-import { historyRows, continuationCommand } from "./history.ts";
-import { openAuthUrl } from "./open-url.ts";
-import { homedir } from "node:os";
-import { sep } from "node:path";
-import { loadModel, preferencesPath, saveModel } from "../runtime/preferences.ts";
-import { normalizeProvider } from "../runtime/provider.ts";
-import { SearchPicker, selectionTheme } from "./picker.ts";
+import { QuestionPanel } from './question.ts';
+import { ApprovalPanel } from './approval.ts';
+import { historyRows, continuationCommand } from './history.ts';
+import { openAuthUrl } from './open-url.ts';
+import { homedir } from 'node:os';
+import { sep } from 'node:path';
+import { loadModel, preferencesPath, saveModel } from '../runtime/preferences.ts';
+import { normalizeProvider } from '../runtime/provider.ts';
+import { SearchPicker, selectionTheme } from './picker.ts';
 import {
   pickModel as pickModelFlow,
   pickProviderModel as pickProviderModelFlow,
   type ModelPickerHost,
-} from "./model-picker.ts";
+} from './model-picker.ts';
 
-import type { SessionStats } from "../utils/stats.ts";
-import { Autocomplete } from "./autocomplete.ts";
-import { commandMenu } from "./commands.ts";
-import type { RuntimeOptions, QuestionResult } from "../interfaces.ts";
-import type { AdmittedPromptContentPart } from "@deepseek-ai/dsh-attachment";
-import { ToolLog, ToolRow } from "./tools.ts";
-import type { ApprovalChoice } from "./approval.ts";
-import { SessionSelector } from "./session-selector.ts";
-import { LoginDialog } from "./components/login-dialog.ts";
-import { AssistantMessageComponent } from "./components/assistant-message.ts";
-import { createMermaidMarkdownTransformer } from "./components/mermaid.ts";
-import { UserMessageComponent } from "./components/user-message.ts";
-import { CompactionSummaryMessageComponent } from "./components/compaction-summary-message.ts";
-import { BranchSummaryMessageComponent } from "./components/branch-summary-message.ts";
-import { editInExternalEditor, editorCommand } from "./external-editor.ts";
-import { reportBug } from "./bug-report.ts";
-import { showChangelog } from "./show-changelog.ts";
-import { extensionWidgets, createExtensionWidgetContainer } from "./extensions.ts";
-import { ProgramStatusReporter } from "./program-status.ts";
-import { StatusIndicatorContainer } from "./components/status-container.ts";
-import { FooterComponent } from "./footer.ts";
-import { createFooterDataProvider } from "./footer-data-provider.ts";
-import { getAppKeybindings } from "./keybindings.ts";
-import type { SessionRecord } from "./components/session-selector-search.ts";
+import type { SessionStats } from '../utils/stats.ts';
+import { Autocomplete } from './autocomplete.ts';
+import { commandMenu } from './commands.ts';
+import type { RuntimeOptions, QuestionResult } from '../interfaces.ts';
+import type { AdmittedPromptContentPart } from '@deepseek-ai/dsh-attachment';
+import { ToolLog, ToolRow } from './tools.ts';
+import type { ApprovalChoice } from './approval.ts';
+import { SessionSelector } from './session-selector.ts';
+import { LoginDialog } from './components/login-dialog.ts';
+import { AssistantMessageComponent } from './components/assistant-message.ts';
+import { createMermaidMarkdownTransformer } from './components/mermaid.ts';
+import { UserMessageComponent } from './components/user-message.ts';
+import { CompactionSummaryMessageComponent } from './components/compaction-summary-message.ts';
+import { BranchSummaryMessageComponent } from './components/branch-summary-message.ts';
+import { editInExternalEditor, editorCommand } from './external-editor.ts';
+import { reportBug } from './bug-report.ts';
+import { showChangelog } from './show-changelog.ts';
+import { extensionWidgets, createExtensionWidgetContainer } from './extensions.ts';
+import { ProgramStatusReporter } from './program-status.ts';
+import { StatusIndicatorContainer } from './components/status-container.ts';
+import { FooterComponent } from './footer.ts';
+import { createFooterDataProvider } from './footer-data-provider.ts';
+import { getAppKeybindings } from './keybindings.ts';
+import type { SessionRecord } from './components/session-selector-search.ts';
 import {
   ScrollView,
   VStack,
@@ -47,23 +47,23 @@ import {
   type Component,
   type OverlayHandle,
   type EditorTheme,
-} from "@earendil-works/pi-tui";
-import { createInteractiveTui } from "./tui-renderer.ts";
-import type { TuiAltScreen } from "@earendil-works/pi-tui";
-import { isAuthFailure, eventText } from "../runtime-events.ts";
-import { signIn as signInFlow, signOut as signOutFlow, type AuthHost } from "./auth-flow.ts";
-import type { Runtime } from "../runtime/runtime.ts";
-import type { Route, Callbacks, CredentialSource, ApprovalOutcome } from "../interfaces.ts";
+} from '@earendil-works/pi-tui';
+import { createInteractiveTui } from './tui-renderer.ts';
+import type { TuiAltScreen } from '@earendil-works/pi-tui';
+import { isAuthFailure, eventText } from '../runtime-events.ts';
+import { signIn as signInFlow, signOut as signOutFlow, type AuthHost } from './auth-flow.ts';
+import type { Runtime } from '../runtime/runtime.ts';
+import type { Route, Callbacks, CredentialSource, ApprovalOutcome } from '../interfaces.ts';
 import {
   resumeDirectoryOptions,
   resumeDirectoryTarget,
   sameDirectory,
-} from "./resume-directory.ts";
-import { captureConsole } from "./tui-console.ts";
-import { ctrlCAction } from "./interrupt.ts";
-import { bashContextBlock, parseBashMode, type BashIntent } from "./bash-mode.ts";
-import { BashExecutionComponent } from "./bash-execution.ts";
-import { dshCachePath } from "@deepseek-ai/dsh-home-paths";
+} from './resume-directory.ts';
+import { captureConsole } from './tui-console.ts';
+import { ctrlCAction } from './interrupt.ts';
+import { bashContextBlock, parseBashMode, type BashIntent } from './bash-mode.ts';
+import { BashExecutionComponent } from './bash-execution.ts';
+import { dshCachePath } from '@deepseek-ai/dsh-home-paths';
 
 import {
   StatusPanel,
@@ -73,19 +73,19 @@ import {
   Notification,
   Transcript,
   editorBorder,
-} from "./presentation.ts";
-import { HeaderComponent } from "./components/header.ts";
-import { ThemeController, readThemeSetting, writeThemeSetting } from "./theme.ts";
+} from './presentation.ts';
+import { HeaderComponent } from './components/header.ts';
+import { ThemeController, readThemeSetting, writeThemeSetting } from './theme.ts';
 import {
   DEFAULT_UI_SETTINGS,
   readUiSettings,
   writeUiSettings,
   type MermaidMode,
   type UiSettings,
-} from "./settings-store.ts";
-import { safeText, dim } from "./theme.ts";
-import { theme as themeProxy, SYSTEM_THEME, currentThemeName_ } from "./theme.ts";
-import { getMarkdownTheme } from "./theme/theme.ts";
+} from './settings-store.ts';
+import { safeText, dim } from './theme.ts';
+import { theme as themeProxy, SYSTEM_THEME, currentThemeName_ } from './theme.ts';
+import { getMarkdownTheme } from './theme/theme.ts';
 
 export const markdownTheme = getMarkdownTheme();
 
@@ -131,7 +131,7 @@ export function answerNeedsNotice(options: {
   lastAssistant?: string;
 }): boolean {
   const { streamed, finalResponse, lastAssistant } = options;
-  if (streamed || finalResponse.trim() === "") return false;
+  if (streamed || finalResponse.trim() === '') return false;
   return finalResponse !== lastAssistant;
 }
 
@@ -149,22 +149,22 @@ function safeRead<T>(runtime: Runtime, read: () => T): T | undefined {
 }
 function safeSessionId(runtime: Runtime): string {
   try {
-    return runtime.session?.id ?? "";
+    return runtime.session?.id ?? '';
   } catch {
-    return "";
+    return '';
   }
 }
 function safeLeafId(runtime: Runtime): string {
   try {
     return String(runtime.session?.seq ?? 0);
   } catch {
-    return "0";
+    return '0';
   }
 }
 
 /** Map DSH session records onto the selector's view model. */
 function toSessionRecords(
-  records: Awaited<ReturnType<Runtime["sessions"]>>,
+  records: Awaited<ReturnType<Runtime['sessions']>>,
   currentDirectory: string,
 ): SessionRecord[] {
   return records.map((record) => ({
@@ -193,7 +193,7 @@ export async function runUI(
   // The launcher always runs fullscreen; the alt-screen surface (search,
   // selection, URL support) is what the cast below exposes.
   const tui = createInteractiveTui({
-    tuiMode: "fullscreen",
+    tuiMode: 'fullscreen',
     mouse: true,
   }) as TuiAltScreen;
   const header = new HeaderComponent();
@@ -228,7 +228,7 @@ export async function runUI(
     if (totals === undefined) return [];
     return [
       {
-        type: "usage",
+        type: 'usage',
         usage: {
           input: totals.uncachedInputTokens,
           output: totals.outputTokens,
@@ -293,7 +293,7 @@ export async function runUI(
   mermaidMode = uiSettings.mermaidMode;
   const themeController = new ThemeController(tui, {
     getSettingsManager: () => ({ getThemeSetting: () => themeSetting }),
-    showError: (msg: string) => add("Error", msg),
+    showError: (msg: string) => add('Error', msg),
     onChanged: () => tui.requestRender(),
     initialThemeSetting: themeSetting,
   });
@@ -367,11 +367,11 @@ export async function runUI(
   history.addChild(queueView);
   const scroll = new ScrollView(history, {
     primary: true,
-    follow: "end",
-    scrollbar: "auto",
+    follow: 'end',
+    scrollbar: 'auto',
   });
-  const widgetsAbove = createExtensionWidgetContainer(extensionWidgets, "above");
-  const widgetsBelow = createExtensionWidgetContainer(extensionWidgets, "below");
+  const widgetsAbove = createExtensionWidgetContainer(extensionWidgets, 'above');
+  const widgetsBelow = createExtensionWidgetContainer(extensionWidgets, 'below');
   tui.setLayoutRoot(
     new VStack([
       { component: scroll, basis: 0, grow: 1, minSize: 1 },
@@ -393,7 +393,7 @@ export async function runUI(
     );
   }
 
-  async function runBusy(action: () => Promise<unknown>, label = "Error") {
+  async function runBusy(action: () => Promise<unknown>, label = 'Error') {
     busy = true;
     update();
     try {
@@ -411,21 +411,21 @@ export async function runUI(
     const home = homedir();
     const displayDirectory =
       directory === home
-        ? "~"
+        ? '~'
         : directory.startsWith(home + sep)
-          ? "~" + directory.slice(home.length)
+          ? '~' + directory.slice(home.length)
           : directory;
-    const queued = queue.length ? ` · ${queue.length} queued` : "";
+    const queued = queue.length ? ` · ${queue.length} queued` : '';
     // The route/context line lives in the footer; the queue count rides the status area.
     if (queued) {
-      statusContainer.show("idle", {
+      statusContainer.show('idle', {
         message: `Ready · ${queue.length} queued`,
       });
       programStatus.idle(
-        `${route.provider}/${route.model ?? "no model"} · ${displayDirectory}${queued}`,
+        `${route.provider}/${route.model ?? 'no model'} · ${displayDirectory}${queued}`,
       );
     } else {
-      programStatus.idle(`${route.provider}/${route.model ?? "no model"} · ${displayDirectory}`);
+      programStatus.idle(`${route.provider}/${route.model ?? 'no model'} · ${displayDirectory}`);
     }
     // Extension widgets may contribute a one-line footer status; a widget
     // without one (or one that stopped reporting) drops out of the row.
@@ -436,7 +436,7 @@ export async function runUI(
       } catch {
         text = undefined;
       }
-      if (text === undefined || text.trim() === "")
+      if (text === undefined || text.trim() === '')
         footerDataProvider.removeExtensionStatus(widget.id);
       else footerDataProvider.setExtensionStatus(widget.id, text);
     }
@@ -466,18 +466,18 @@ export async function runUI(
 
   function add(
     label: string,
-    text: unknown = "",
-    stop?: "aborted" | "length" | "error",
+    text: unknown = '',
+    stop?: 'aborted' | 'length' | 'error',
     reasoning?: string,
   ) {
-    if (label === "You") {
+    if (label === 'You') {
       transcript.addChild(
         new UserMessageComponent(String(text), markdownTheme, 1, [mermaidTransformer]),
       );
       tui.requestRender();
       return;
     }
-    if (label === "assistant") {
+    if (label === 'assistant') {
       // Final answers render as one assistant message: markdown text, OSC133
       // zone markers, the model's reasoning folded in above (hidden by
       // default, expanded with Ctrl+T), and the stop reason.
@@ -485,14 +485,14 @@ export async function runUI(
         new AssistantMessageComponent(
           {
             content: [
-              ...(reasoning?.trim() ? [{ type: "thinking" as const, thinking: reasoning }] : []),
-              { type: "text" as const, text: safeText(text) },
+              ...(reasoning?.trim() ? [{ type: 'thinking' as const, thinking: reasoning }] : []),
+              { type: 'text' as const, text: safeText(text) },
             ],
             ...(stop === undefined ? {} : { stopReason: stop }),
           },
           hideThinkingBlock,
           markdownTheme,
-          "✻ Thought",
+          '✻ Thought',
           1,
           [mermaidTransformer],
         ),
@@ -519,7 +519,7 @@ export async function runUI(
    * the shell executor returns the captured result in one shot.
    */
   async function runBash(intent: BashIntent) {
-    const { BashExecutionComponent } = await import("./bash-execution.ts");
+    const { BashExecutionComponent } = await import('./bash-execution.ts');
     const card = new BashExecutionComponent(intent.command, tui, intent.excludeFromContext);
     transcript.addChild(card);
     scroll.scrollToEnd();
@@ -532,10 +532,10 @@ export async function runUI(
       const result = await runtime.shell(intent.command, {
         signal: options.signal,
       });
-      const stdout = result.stdout?.text ?? "";
-      const stderr = result.stderr?.text ?? "";
-      const combined = [stdout, stderr].filter((part) => part !== "").join("\n");
-      if (combined !== "") card.appendOutput(combined);
+      const stdout = result.stdout?.text ?? '';
+      const stderr = result.stderr?.text ?? '';
+      const combined = [stdout, stderr].filter((part) => part !== '').join('\n');
+      if (combined !== '') card.appendOutput(combined);
       const truncated = result.stdout?.truncated === true || result.stderr?.truncated === true;
       const spillPath = result.stdout?.spillPath ?? result.stderr?.spillPath;
       card.setComplete(
@@ -554,13 +554,13 @@ export async function runUI(
         stdout,
         stderr,
       });
-      if (block !== "") bashContext = bashContext === "" ? block : `${bashContext}\n\n${block}`;
-      if (intent.excludeFromContext) add("Bash", "Output excluded from context.");
+      if (block !== '') bashContext = bashContext === '' ? block : `${bashContext}\n\n${block}`;
+      if (intent.excludeFromContext) add('Bash', 'Output excluded from context.');
     } catch (error) {
       // Report the run as failed rather than as a clean exit: a rejected
       // execution (no shell executor, aborted start) must not look completed.
       card.setComplete(1, false, undefined, undefined);
-      add("Bash", error instanceof Error ? error.message : String(error));
+      add('Bash', error instanceof Error ? error.message : String(error));
     } finally {
       busy = previousBusy;
       scroll.scrollToEnd();
@@ -569,11 +569,11 @@ export async function runUI(
   }
 
   /** Bash output waiting to be prepended to the next prompt (`!!` runs are skipped). */
-  let bashContext = "";
+  let bashContext = '';
 
   function enqueue(text: string) {
     editor.addToHistory(text);
-    editor.setText("");
+    editor.setText('');
     const view = new QueuedMessage(text);
     queue.push({ text, view });
     queueView.addChild(view);
@@ -620,44 +620,44 @@ export async function runUI(
       drainAskQueue();
       return;
     }
-    add("Input", pending.message);
-    editor.setText("");
+    add('Input', pending.message);
+    editor.setText('');
     let settled = false;
     const settle = (value: string | null) => {
       if (settled) return;
       settled = true;
-      pending.signal?.removeEventListener("abort", abort);
+      pending.signal?.removeEventListener('abort', abort);
       decision = undefined;
-      editor.setText("");
+      editor.setText('');
       update();
       pending.resolve(value);
       drainAskQueue();
     };
     const abort = () => settle(null);
     decision = settle;
-    pending.signal?.addEventListener("abort", abort, { once: true });
+    pending.signal?.addEventListener('abort', abort, { once: true });
     update();
   }
 
   const callbacks: Callbacks = {
     onAuth: async (method, params, signal) => {
       if (signal?.aborted) return null;
-      if (decision) throw new Error("Another question is already awaiting an answer.");
-      const message = typeof params.message === "string" ? params.message : "Login";
+      if (decision) throw new Error('Another question is already awaiting an answer.');
+      const message = typeof params.message === 'string' ? params.message : 'Login';
       // OAuth notices carry a URL and an optional device code; the dialog shows
       // both and opens the browser.
-      if (method === "lazydsh/auth-notice") {
+      if (method === 'lazydsh/auth-notice') {
         void openAuthUrl(params.url);
         const dialog = new LoginDialog(
           {
-            kind: "notice",
+            kind: 'notice',
             message,
-            ...(typeof params.url === "string" ? { url: params.url } : {}),
-            ...(typeof params.code === "string" ? { code: params.code } : {}),
+            ...(typeof params.url === 'string' ? { url: params.url } : {}),
+            ...(typeof params.code === 'string' ? { code: params.code } : {}),
           },
           tui,
         );
-        signal?.addEventListener("abort", () => dialog.cancel(), {
+        signal?.addEventListener('abort', () => dialog.cancel(), {
           once: true,
         });
         showPanel(dialog);
@@ -669,16 +669,16 @@ export async function runUI(
           dismissPanel();
         }
       }
-      if (params.kind === "secret" || params.kind === "select") {
+      if (params.kind === 'secret' || params.kind === 'select') {
         const options =
-          params.kind === "select" && Array.isArray(params.options)
+          params.kind === 'select' && Array.isArray(params.options)
             ? (params.options as {
                 id: string;
                 label: string;
                 description?: string;
               }[])
             : undefined;
-        if (params.kind === "select" && (options?.length ?? 0) === 0) return null;
+        if (params.kind === 'select' && (options?.length ?? 0) === 0) return null;
         const dialog: LoginDialog = new LoginDialog(
           {
             kind: params.kind,
@@ -687,7 +687,7 @@ export async function runUI(
           },
           tui,
         );
-        signal?.addEventListener("abort", () => dialog.cancel(), {
+        signal?.addEventListener('abort', () => dialog.cancel(), {
           once: true,
         });
         showPanel(dialog);
@@ -700,8 +700,8 @@ export async function runUI(
       return ask(message, signal);
     },
     onApproval: async (params) => {
-      if (closing || params.signal?.aborted) return { outcome: "cancelled" };
-      if (decision) throw new Error("Another question is already awaiting an answer.");
+      if (closing || params.signal?.aborted) return { outcome: 'cancelled' };
+      if (decision) throw new Error('Another question is already awaiting an answer.');
       return new Promise<{ outcome: ApprovalOutcome }>((resolve) => {
         // The pending tool-call row already holds the exact arguments; approval
         // requests only carry the call ID, so show them while deciding.
@@ -718,46 +718,46 @@ export async function runUI(
         const settle = (outcome: ApprovalChoice) => {
           if (settled) return;
           settled = true;
-          params.signal?.removeEventListener("abort", abort);
+          params.signal?.removeEventListener('abort', abort);
           decision = undefined;
           dismissPanel();
           add(
-            "Permission",
-            outcome === "allowed-once"
+            'Permission',
+            outcome === 'allowed-once'
               ? `${params.toolName}: allowed once`
-              : outcome === "allowed-always"
+              : outcome === 'allowed-always'
                 ? `${params.toolName}: always allowed this session`
                 : `${params.toolName}: ${outcome}`,
           );
           resolve({ outcome });
         };
-        const abort = () => settle("cancelled");
+        const abort = () => settle('cancelled');
         panel.onSelect = settle;
         panel.onCancel = abort;
         decision = abort;
-        params.signal?.addEventListener("abort", abort, { once: true });
+        params.signal?.addEventListener('abort', abort, { once: true });
         showPanel(panel);
         update();
       });
     },
     onUserQuestion: async (request, { signal }) => {
       if (closing || signal.aborted) return { cancelled: true };
-      if (decision) throw new Error("Another question is already awaiting an answer.");
+      if (decision) throw new Error('Another question is already awaiting an answer.');
       return new Promise((resolve) => {
         const panel = new QuestionPanel(request.questions, panelHeight);
         let settled = false;
         const settle = (answer: QuestionResult) => {
           if (settled) return;
           settled = true;
-          signal.removeEventListener("abort", abort);
+          signal.removeEventListener('abort', abort);
           decision = undefined;
           dismissPanel();
-          if ("answers" in answer)
+          if ('answers' in answer)
             add(
-              "Answered",
+              'Answered',
               answer.answers
-                .map((item) => [...item.selected, ...(item.custom ? [item.custom] : [])].join(", "))
-                .join(" · "),
+                .map((item) => [...item.selected, ...(item.custom ? [item.custom] : [])].join(', '))
+                .join(' · '),
             );
           resolve(answer);
         };
@@ -765,7 +765,7 @@ export async function runUI(
         panel.onAnswer = settle;
         panel.onCancel = abort;
         decision = abort;
-        signal.addEventListener("abort", abort, { once: true });
+        signal.addEventListener('abort', abort, { once: true });
         showPanel(panel);
         update();
       });
@@ -789,7 +789,7 @@ export async function runUI(
     // A pending `!cmd` output belongs to the session that produced it; opening
     // a different session (resume, fork, clone, model switch) must not prepend
     // it to the first prompt of the new one.
-    bashContext = "";
+    bashContext = '';
     busy = true;
     update();
     try {
@@ -829,12 +829,12 @@ export async function runUI(
       clearQueue();
       if (!keepTranscript) transcript.clear();
       if (sessionId) {
-        let events: Awaited<ReturnType<Runtime["history"]>> = [];
+        let events: Awaited<ReturnType<Runtime['history']>> = [];
         try {
           events = await runtime.history();
         } catch (error) {
           add(
-            "Error",
+            'Error',
             `Could not read session history: ${error instanceof Error ? error.message : String(error)}`,
           );
         }
@@ -844,22 +844,22 @@ export async function runUI(
         // and leave a marker for the omitted older rows.
         const maxHistoryRows = 500;
         const omitted = Math.max(0, rows.length - maxHistoryRows);
-        if (omitted > 0) add("History", `${omitted} older rows omitted (history virtualized).`);
+        if (omitted > 0) add('History', `${omitted} older rows omitted (history virtualized).`);
         for (const row of rows.slice(-maxHistoryRows)) {
           if (row instanceof ToolRow) transcript.addChild(row);
-          else if (row.kind === "metrics") transcript.addChild(new Text(dim(row.text), 2, 1));
-          else if (row.kind === "assistant") add("assistant", row.text, undefined, row.reasoning);
-          else add(row.kind === "user" ? "You" : (row.label ?? "dsh"), row.text);
+          else if (row.kind === 'metrics') transcript.addChild(new Text(dim(row.text), 2, 1));
+          else if (row.kind === 'assistant') add('assistant', row.text, undefined, row.reasoning);
+          else add(row.kind === 'user' ? 'You' : (row.label ?? 'dsh'), row.text);
         }
         scroll.scrollToEnd();
       }
       route = nextRoute;
-      if (notifyModel) add("Model", `${nextRoute.provider} / ${nextRoute.model}`);
+      if (notifyModel) add('Model', `${nextRoute.provider} / ${nextRoute.model}`);
       stats = undefined;
       await refreshStats();
       resume = undefined;
-      if (sessionId) add("Resumed", id);
-      if (requestedDirectory !== undefined) add("Directory", requestedDirectory);
+      if (sessionId) add('Resumed', id);
+      if (requestedDirectory !== undefined) add('Directory', requestedDirectory);
       void probeCredentialSource(nextRoute.provider);
     } catch (error) {
       decision?.(null);
@@ -867,7 +867,7 @@ export async function runUI(
         await runtime.close();
       } catch (closeError) {
         add(
-          "Error",
+          'Error',
           `Failed to close runtime: ${closeError instanceof Error ? closeError.message : String(closeError)}`,
         );
       }
@@ -882,11 +882,11 @@ export async function runUI(
         );
       } else if (!closing)
         add(
-          "Error",
+          'Error',
           `${error instanceof Error ? error.message : String(error)}\n${
             isAuthFailure(error)
               ? `Run /login ${nextRoute.provider}, then resend.`
-              : "Run /model to choose another model."
+              : 'Run /model to choose another model.'
           }`,
         );
     } finally {
@@ -926,11 +926,11 @@ export async function runUI(
         // cosmetic only
       }
       route = nextRoute;
-      if (notifyModel) add("Model", `${nextRoute.provider} / ${nextRoute.model}`);
+      if (notifyModel) add('Model', `${nextRoute.provider} / ${nextRoute.model}`);
       stats = undefined;
       await refreshStats();
     } catch (error) {
-      if (!closing) add("Error", error instanceof Error ? error.message : String(error));
+      if (!closing) add('Error', error instanceof Error ? error.message : String(error));
     } finally {
       busy = false;
       if (!closing) update();
@@ -972,7 +972,7 @@ export async function runUI(
    */
   function delegateToTopPanel(data: string): boolean {
     const panel = overlayPanels[overlayPanels.length - 1];
-    if (panel === undefined || typeof panel.handleInput !== "function") return false;
+    if (panel === undefined || typeof panel.handleInput !== 'function') return false;
     panel.handleInput(data);
     return true;
   }
@@ -980,9 +980,9 @@ export async function runUI(
   /** Show a panel (picker, dialog) as an overlay above the editor. */
   function showPanel(panel: Component) {
     selecting = true;
-    programStatus.blocked("question", "Waiting for input");
+    programStatus.blocked('question', 'Waiting for input');
     const handle = tui.showOverlay(panel, {
-      anchor: "center",
+      anchor: 'center',
       margin: 2,
       minWidth: 50,
       maxHeight: tui.terminal.rows - 8,
@@ -1018,30 +1018,30 @@ export async function runUI(
   }
 
   function openThemePicker() {
-    void import("./components/theme-selector.ts").then(({ ThemeSelectorComponent }) => {
+    void import('./components/theme-selector.ts').then(({ ThemeSelectorComponent }) => {
       const setting = themeController.getThemeSetting();
       // The setting is a "<light>/<dark>" pair exactly when auto-sync is on.
       const activePair =
-        setting !== undefined && setting.indexOf("/") !== -1 ? setting.split("/") : undefined;
-      const [light = "light", dark = "dark"] = activePair ?? [];
+        setting !== undefined && setting.indexOf('/') !== -1 ? setting.split('/') : undefined;
+      const [light = 'light', dark = 'dark'] = activePair ?? [];
       const picker = new ThemeSelectorComponent(
         currentThemeName_(),
         (selection) => {
           dismissPanel();
-          if (selection.includes("/")) {
+          if (selection.includes('/')) {
             // Auto: persist the pair; the controller re-applies on every
             // terminal light/dark change from here on.
             persistThemeSetting(selection);
-            add("Theme", `auto: ${selection.split("/").join(" / ")} (follows terminal)`);
+            add('Theme', `auto: ${selection.split('/').join(' / ')} (follows terminal)`);
             return;
           }
           const applied = themeController.setThemeSetting(selection);
           if (!applied.success) {
-            add("Theme", `Cannot apply ${selection}: ${applied.error ?? "unknown error"}`);
+            add('Theme', `Cannot apply ${selection}: ${applied.error ?? 'unknown error'}`);
             return;
           }
           persistThemeSetting(selection);
-          add("Theme", selection);
+          add('Theme', selection);
         },
         () => {
           dismissPanel();
@@ -1056,7 +1056,7 @@ export async function runUI(
   }
 
   function select(
-    items: import("@earendil-works/pi-tui").SelectItem[],
+    items: import('@earendil-works/pi-tui').SelectItem[],
     title: string,
     onSelect: (value: string) => void,
     selected?: string,
@@ -1084,9 +1084,9 @@ export async function runUI(
     const choice = await new Promise<string | null>((resolve) => {
       const picker: SearchPicker = select(
         resumeDirectoryOptions(sessionDirectory, options.cwd),
-        "Resume in directory",
+        'Resume in directory',
         resolve,
-        "session",
+        'session',
         false,
       );
       picker.onCancel = () => {
@@ -1121,8 +1121,8 @@ export async function runUI(
 
   async function openScopedModelsPicker() {
     const { ScopedModelsSelectorComponent } =
-      await import("./components/scoped-models-selector.ts");
-    const { catalogModels } = await import("./model-catalog-runtime.ts");
+      await import('./components/scoped-models-selector.ts');
+    const { catalogModels } = await import('./model-catalog-runtime.ts');
     const authenticated = new Set(runtime.authProviders().map((provider) => provider.value));
     const models = catalogModels([...authenticated]);
     const picker = new ScopedModelsSelectorComponent(
@@ -1131,9 +1131,9 @@ export async function runUI(
         onChange: () => {},
         onPersist: (enabledIds) =>
           add(
-            "Scoped Models",
+            'Scoped Models',
             enabledIds === null
-              ? "All models enabled"
+              ? 'All models enabled'
               : `Enabled: ${enabledIds?.length ?? 0} models`,
           ),
         onCancel: dismissPanel,
@@ -1143,19 +1143,19 @@ export async function runUI(
   }
 
   async function openConfigSelector() {
-    add("Config", "Config selector not yet wired - requires DSH settings integration");
+    add('Config', 'Config selector not yet wired - requires DSH settings integration');
   }
 
   async function openTreeSelector() {
     if (!runtime.session) {
-      add("Error", "No active session. Run /resume or start a new conversation.");
+      add('Error', 'No active session. Run /resume or start a new conversation.');
       return;
     }
-    add("Tree", "Tree selector not yet wired - requires session tree data");
+    add('Tree', 'Tree selector not yet wired - requires session tree data');
   }
 
   async function openTrustSelector() {
-    const { TrustSelectorComponent } = await import("./components/trust-selector.ts");
+    const { TrustSelectorComponent } = await import('./components/trust-selector.ts');
     const cwd = options.cwd;
 
     // Get current trust state from DSH settings (workspace registry)
@@ -1165,7 +1165,7 @@ export async function runUI(
 
     // Try to read from DSH workspace settings
     try {
-      const workspaceRegistry = runtime.ctx.get("workspaceRegistry") as
+      const workspaceRegistry = runtime.ctx.get('workspaceRegistry') as
         | { get: (cwd: string) => { trusted?: boolean } | undefined }
         | undefined;
       const workspace = workspaceRegistry?.get(cwd);
@@ -1177,13 +1177,13 @@ export async function runUI(
 
     const trustOptions = [
       {
-        label: "Trust this project (allow local resources)",
+        label: 'Trust this project (allow local resources)',
         trusted: true,
         updates: true,
         savedPath: cwd,
       },
       {
-        label: "Do not trust this project",
+        label: 'Do not trust this project',
         trusted: false,
         updates: true,
         savedPath: cwd,
@@ -1199,16 +1199,16 @@ export async function runUI(
         dismissPanel();
         // Save trust decision to DSH workspace registry
         try {
-          const workspaceRegistry = runtime.ctx.get("workspaceRegistry") as
+          const workspaceRegistry = runtime.ctx.get('workspaceRegistry') as
             | { set: (cwd: string, val: { trusted: boolean }) => void }
             | undefined;
           workspaceRegistry?.set(cwd, { trusted: result.trusted });
           add(
-            "Trust",
-            `Project ${result.trusted ? "trusted" : "untrusted"} (${result.updates ? "persisted" : "session-only"})`,
+            'Trust',
+            `Project ${result.trusted ? 'trusted' : 'untrusted'} (${result.updates ? 'persisted' : 'session-only'})`,
           );
         } catch (error) {
-          add("Error", error instanceof Error ? error.message : String(error));
+          add('Error', error instanceof Error ? error.message : String(error));
         }
       },
       onCancel: dismissPanel,
@@ -1217,96 +1217,96 @@ export async function runUI(
   }
 
   async function openImportSession() {
-    add("Import", "Session import not yet wired - requires JSONL file picker");
+    add('Import', 'Session import not yet wired - requires JSONL file picker');
   }
 
   async function reloadResources() {
-    add("Reload", "Resource reload not yet wired - requires DSH extension system");
+    add('Reload', 'Resource reload not yet wired - requires DSH extension system');
   }
 
   async function openSettingsSubmenu() {
-    const { SteppedSubmenu } = await import("./components/settings-submenu.ts");
+    const { SteppedSubmenu } = await import('./components/settings-submenu.ts');
     const steps = [
       {
-        key: "editor",
-        title: "Editor Settings",
-        description: "Configure editor behavior",
+        key: 'editor',
+        title: 'Editor Settings',
+        description: 'Configure editor behavior',
         options: () => [
           {
-            value: "editorPadding",
-            label: "Editor padding",
-            description: "Padding around editor text",
+            value: 'editorPadding',
+            label: 'Editor padding',
+            description: 'Padding around editor text',
           },
           {
-            value: "outputPadding",
-            label: "Output padding",
-            description: "Padding around output blocks",
+            value: 'outputPadding',
+            label: 'Output padding',
+            description: 'Padding around output blocks',
           },
           {
-            value: "autocompleteMaxVisible",
-            label: "Autocomplete max visible",
-            description: "Maximum items in autocomplete list",
+            value: 'autocompleteMaxVisible',
+            label: 'Autocomplete max visible',
+            description: 'Maximum items in autocomplete list',
           },
         ],
       },
       {
-        key: "session",
-        title: "Session Settings",
-        description: "Configure session behavior",
+        key: 'session',
+        title: 'Session Settings',
+        description: 'Configure session behavior',
         options: () => [
           {
-            value: "doubleEscapeAction",
-            label: "Double Escape action",
-            description: "Action on double Escape press",
+            value: 'doubleEscapeAction',
+            label: 'Double Escape action',
+            description: 'Action on double Escape press',
           },
           {
-            value: "treeFilterMode",
-            label: "Tree filter mode",
-            description: "Default filter mode for session tree",
+            value: 'treeFilterMode',
+            label: 'Tree filter mode',
+            description: 'Default filter mode for session tree',
           },
         ],
       },
       {
-        key: "display",
-        title: "Display Settings",
-        description: "Configure display behavior",
+        key: 'display',
+        title: 'Display Settings',
+        description: 'Configure display behavior',
         options: () => [
           {
-            value: "cacheMissNotices",
-            label: "Cache miss notices",
-            description: "Show notices when cache misses occur",
+            value: 'cacheMissNotices',
+            label: 'Cache miss notices',
+            description: 'Show notices when cache misses occur',
           },
           {
-            value: "collapseChangelog",
-            label: "Collapse changelog",
-            description: "Collapse changelog entries by default",
+            value: 'collapseChangelog',
+            label: 'Collapse changelog',
+            description: 'Collapse changelog entries by default',
           },
           {
-            value: "quietStartup",
-            label: "Quiet startup",
-            description: "Suppress startup messages",
+            value: 'quietStartup',
+            label: 'Quiet startup',
+            description: 'Suppress startup messages',
           },
         ],
       },
       {
-        key: "advanced",
-        title: "Advanced Settings",
-        description: "Configure advanced options",
+        key: 'advanced',
+        title: 'Advanced Settings',
+        description: 'Configure advanced options',
         options: () => [
           {
-            value: "installTelemetry",
-            label: "Install telemetry",
-            description: "Enable installation telemetry",
+            value: 'installTelemetry',
+            label: 'Install telemetry',
+            description: 'Enable installation telemetry',
           },
           {
-            value: "defaultProjectTrust",
-            label: "Default project trust",
-            description: "Default trust level for projects",
+            value: 'defaultProjectTrust',
+            label: 'Default project trust',
+            description: 'Default trust level for projects',
           },
           {
-            value: "terminalProgress",
-            label: "Terminal progress (OSC 9;4)",
-            description: "Show terminal progress indicator",
+            value: 'terminalProgress',
+            label: 'Terminal progress (OSC 9;4)',
+            description: 'Show terminal progress indicator',
           },
         ],
       },
@@ -1314,7 +1314,7 @@ export async function runUI(
     const submenu = new SteppedSubmenu(
       steps,
       (ctx) => {
-        add("Settings Submenu", `Completed: ${JSON.stringify(ctx)}`);
+        add('Settings Submenu', `Completed: ${JSON.stringify(ctx)}`);
       },
       dismissPanel,
       { initialContext: {} },
@@ -1323,7 +1323,7 @@ export async function runUI(
   }
 
   async function openShowImagesSelector() {
-    const { ShowImagesSelectorComponent } = await import("./components/show-images-selector.ts");
+    const { ShowImagesSelectorComponent } = await import('./components/show-images-selector.ts');
     const picker = new ShowImagesSelectorComponent(
       uiSettings.showImages ?? true,
       (show) => {
@@ -1331,7 +1331,7 @@ export async function runUI(
         uiSettings.showImages = show;
         toolLog.imageSettings.showImages = show;
         writeUiSettings(uiSettings);
-        add("Settings", `Show images: ${show ? "on" : "off"}`);
+        add('Settings', `Show images: ${show ? 'on' : 'off'}`);
       },
       dismissPanel,
     );
@@ -1341,7 +1341,7 @@ export async function runUI(
   // Codex-compatible chat lifecycle: both commands start a new session, but
   // /new keeps the previous transcript visible while /clear wipes it first.
   async function startNewConversation(clearScreen: boolean) {
-    bashContext = "";
+    bashContext = '';
     if (clearScreen) {
       transcript.clear();
       scroll.scrollToEnd();
@@ -1354,19 +1354,19 @@ export async function runUI(
     }
     await connect({ provider: route.provider, model: route.model }, { keepTranscript: true });
     if (closing || !runtime.session) return;
-    add("New conversation", runtime.session.id);
+    add('New conversation', runtime.session.id);
     scroll.scrollToEnd();
     update();
   }
 
   function announceCredentialSource(provider: string, source: CredentialSource) {
-    if (source.kind !== "environment") {
+    if (source.kind !== 'environment') {
       announcedAuth.delete(provider);
       return;
     }
     if (announcedAuth.has(provider)) return;
     announcedAuth.add(provider);
-    add("Credentials", `Using ${source.label} for ${provider}. Unset it to switch.`);
+    add('Credentials', `Using ${source.label} for ${provider}. Unset it to switch.`);
   }
 
   async function probeCredentialSource(provider: string) {
@@ -1417,7 +1417,7 @@ export async function runUI(
    */
   async function requestExit() {
     if (uiSettings.confirmExit) {
-      const answer = await ask("Exit lazydsh? (y/n)");
+      const answer = await ask('Exit lazydsh? (y/n)');
       if (answer === null || !/^y/i.test(answer.trim())) {
         update();
         return;
@@ -1435,7 +1435,7 @@ export async function runUI(
     try {
       await runtime.close();
     } catch (error) {
-      add("Error", error instanceof Error ? error.message : String(error));
+      add('Error', error instanceof Error ? error.message : String(error));
       process.exitCode = 1;
     } finally {
       finish();
@@ -1449,21 +1449,21 @@ export async function runUI(
     stopping = true;
     // The retry indicator renders its own countdown text, so "Stopping" needs
     // the working row; using retry here showed a bogus "Retrying (1/3)".
-    statusContainer.show("working", { message: "Stopping" });
-    programStatus.working("Stopping");
+    statusContainer.show('working', { message: 'Stopping' });
+    programStatus.working('Stopping');
     update();
     void runtime
       .cancel()
       .then(() => {
         // A queued prompt starts as soon as the turn stops, so a notice saying
         // the turn was cancelled would only be noise there.
-        if (queued === 0) add("Interrupted");
+        if (queued === 0) add('Interrupted');
       })
-      .catch((error) => add("Error", error instanceof Error ? error.message : String(error)))
+      .catch((error) => add('Error', error instanceof Error ? error.message : String(error)))
       .finally(() => {
         stopping = false;
-        statusContainer.show(running ? "working" : "idle", {
-          message: running ? "Working" : "Ready",
+        statusContainer.show(running ? 'working' : 'idle', {
+          message: running ? 'Working' : 'Ready',
         });
         programStatus.idle();
         drainQueue();
@@ -1497,8 +1497,8 @@ export async function runUI(
     const bashIntent = parseBashMode(text);
     if (bashIntent !== undefined) {
       editor.addToHistory(text);
-      if (editor.getText() === text) editor.setText("");
-      add("You", text);
+      if (editor.getText() === text) editor.setText('');
+      add('You', text);
       void runBash(bashIntent);
       return;
     }
@@ -1507,7 +1507,7 @@ export async function runUI(
         enqueue(text);
         return;
       }
-      add("Error", "A response is running. Press Esc or Ctrl+C to stop it.");
+      add('Error', 'A response is running. Press Esc or Ctrl+C to stop it.');
       return;
     }
     if (
@@ -1530,24 +1530,24 @@ export async function runUI(
       const provider = runtime.selection()?.provider ?? route.provider;
       checkingAuth = true;
       let source: CredentialSource = {
-        kind: "unknown",
-        label: "Provider-managed credentials",
+        kind: 'unknown',
+        label: 'Provider-managed credentials',
       };
       try {
         source = await runtime.credentialSource(provider);
       } catch (error) {
-        if (!closing) add("Error", error instanceof Error ? error.message : String(error));
+        if (!closing) add('Error', error instanceof Error ? error.message : String(error));
       } finally {
         checkingAuth = false;
       }
       if (closing) return;
-      if (source.kind === "none") {
+      if (source.kind === 'none') {
         if (!fromQueue && editor.getText() === draft) {
           editor.addToHistory(text);
-          editor.setText("");
+          editor.setText('');
           blockedPrompt = text;
         } else if (!fromQueue) blockedPrompt = undefined;
-        add("Error", `Not logged in to ${provider}. Run /login ${provider}.`);
+        add('Error', `Not logged in to ${provider}. Run /login ${provider}.`);
         update();
         return;
       }
@@ -1556,157 +1556,157 @@ export async function runUI(
     }
     if (!fromQueue) {
       editor.addToHistory(text);
-      if (editor.getText() === draft) editor.setText("");
+      if (editor.getText() === draft) editor.setText('');
     }
-    add("You", text);
-    if (text === "/clear") {
+    add('You', text);
+    if (text === '/clear') {
       void startNewConversation(true);
       return;
     }
-    if (text === "/quit") {
+    if (text === '/quit') {
       void stop();
       return;
     }
-    if (text === "/bug") {
+    if (text === '/bug') {
       void (async () => {
         const url = await reportBug(runtime, options, text.slice(4).trim());
-        add("Bug Report", `Opened GitHub issue: ${url}`);
+        add('Bug Report', `Opened GitHub issue: ${url}`);
       })();
       return;
     }
-    if (text === "/share") {
+    if (text === '/share') {
       void (async () => {
-        const { generateShareLink } = await import("./session-share.ts");
+        const { generateShareLink } = await import('./session-share.ts');
         const url = await generateShareLink(runtime, options);
-        add("Share", `Session share link: ${url}`);
+        add('Share', `Session share link: ${url}`);
       })();
       return;
     }
-    if (text === "/changelog") {
+    if (text === '/changelog') {
       showChangelog(tui, showPanel, dismissPanel);
       return;
     }
-    if (text === "/debug") {
+    if (text === '/debug') {
       const width = tui.terminal.columns;
       const allLines = tui.render(width);
       const debugText = [
         `Debug output at ${new Date().toISOString()}`,
         `Terminal: ${width}x${tui.terminal.rows}`,
         `Total lines: ${allLines.length}`,
-        "",
+        '',
         ...allLines.map((line, idx) => `[${idx}] ${line}`),
-      ].join("\n");
-      add("Debug", `Debug log: ${allLines.length} lines rendered`);
+      ].join('\n');
+      add('Debug', `Debug log: ${allLines.length} lines rendered`);
       console.log(debugText);
       return;
     }
-    if (text === "/copy") {
+    if (text === '/copy') {
       void copyLastMessage();
       return;
     }
-    if (text === "/name" || text.startsWith("/name ")) {
-      const title = text.slice(6).trim() || (await ask("New session title (Esc to cancel)"));
+    if (text === '/name' || text.startsWith('/name ')) {
+      const title = text.slice(6).trim() || (await ask('New session title (Esc to cancel)'));
       if (title !== null) {
         void runBusy(async () => {
           const id = runtime.session?.id;
-          if (id) add("Renamed", await runtime.renameSession(id, title));
+          if (id) add('Renamed', await runtime.renameSession(id, title));
         });
       }
       return;
     }
-    if (text === "/hotkeys") {
+    if (text === '/hotkeys') {
       const lines = [
-        "Keyboard Shortcuts",
-        "",
-        "Navigation:",
-        "  Up/Down/Left/Right  Move cursor",
-        "  Ctrl+Left/Right  Move by word",
-        "  Home/End  Start/end of line",
-        "  PgUp/PgDn  Page up/down",
-        "",
-        "Editing:",
-        "  Enter  Send message",
-        "  Shift+Enter  New line",
-        "  Ctrl+W  Delete word backward",
-        "  Ctrl+Delete  Delete word forward",
-        "  Ctrl+U  Delete to line start",
-        "  Ctrl+K  Delete to line end",
-        "  Ctrl+Y  Paste deleted text",
-        "  Ctrl+_  Undo",
-        "",
-        "App:",
-        "  Esc  Cancel/abort",
-        "  Ctrl+C  Clear editor (first) / exit (second)",
-        "  Ctrl+D  Exit (when empty)",
-        "  Ctrl+Z  Suspend to background",
-        "  Shift+Tab  Cycle thinking level",
-        "  Ctrl+P / Shift+Ctrl+P  Cycle models",
-        "  Ctrl+L  Open model selector",
-        "  Ctrl+O  Toggle tool output",
-        "  Ctrl+T  Toggle thinking blocks",
-        "  Ctrl+G  External editor",
-        "  Ctrl+X  Copy last message",
-        "  Alt+Enter  Queue follow-up",
-        "  Alt+Up  Restore queued messages",
-        "  Ctrl+V  Paste from clipboard",
-        "  /  Slash commands",
-        "  !  Run bash command",
-        "  !!  Run bash command (excluded from context)",
+        'Keyboard Shortcuts',
+        '',
+        'Navigation:',
+        '  Up/Down/Left/Right  Move cursor',
+        '  Ctrl+Left/Right  Move by word',
+        '  Home/End  Start/end of line',
+        '  PgUp/PgDn  Page up/down',
+        '',
+        'Editing:',
+        '  Enter  Send message',
+        '  Shift+Enter  New line',
+        '  Ctrl+W  Delete word backward',
+        '  Ctrl+Delete  Delete word forward',
+        '  Ctrl+U  Delete to line start',
+        '  Ctrl+K  Delete to line end',
+        '  Ctrl+Y  Paste deleted text',
+        '  Ctrl+_  Undo',
+        '',
+        'App:',
+        '  Esc  Cancel/abort',
+        '  Ctrl+C  Clear editor (first) / exit (second)',
+        '  Ctrl+D  Exit (when empty)',
+        '  Ctrl+Z  Suspend to background',
+        '  Shift+Tab  Cycle thinking level',
+        '  Ctrl+P / Shift+Ctrl+P  Cycle models',
+        '  Ctrl+L  Open model selector',
+        '  Ctrl+O  Toggle tool output',
+        '  Ctrl+T  Toggle thinking blocks',
+        '  Ctrl+G  External editor',
+        '  Ctrl+X  Copy last message',
+        '  Alt+Enter  Queue follow-up',
+        '  Alt+Up  Restore queued messages',
+        '  Ctrl+V  Paste from clipboard',
+        '  /  Slash commands',
+        '  !  Run bash command',
+        '  !!  Run bash command (excluded from context)',
       ];
-      add("Hotkeys", lines.join("\n"));
+      add('Hotkeys', lines.join('\n'));
       return;
     }
-    if (text === "/clone") {
+    if (text === '/clone') {
       const leafId = runtime.session?.id;
       if (!leafId) {
-        add("Error", "Nothing to clone yet.");
+        add('Error', 'Nothing to clone yet.');
         return;
       }
       void runBusy(async () => {
         const childId = await runtime.forkSession(Number(runtime.forkPoints().at(-1)?.value ?? 0));
         await connect(route as Route, { sessionId: childId });
-        add("Cloned", childId);
+        add('Cloned', childId);
       });
       return;
     }
-    if (text === "/settings") {
-      const { SettingsSelectorComponent } = await import("./settings-selector.ts");
+    if (text === '/settings') {
+      const { SettingsSelectorComponent } = await import('./settings-selector.ts');
       const settings = new SettingsSelectorComponent(tui, {
         currentTheme: currentThemeName_(),
         confirmExit: uiSettings.confirmExit,
         mermaidMode: uiSettings.mermaidMode,
         onToggle: (key, value) => {
-          if (key === "confirmExit") {
+          if (key === 'confirmExit') {
             uiSettings.confirmExit = value;
             writeUiSettings(uiSettings);
-            add("Settings", `Confirm on exit: ${value ? "on" : "off"}`);
-          } else if (key === "autoResizeImages") {
+            add('Settings', `Confirm on exit: ${value ? 'on' : 'off'}`);
+          } else if (key === 'autoResizeImages') {
             uiSettings.autoResizeImages = value;
             toolLog.imageSettings.autoResizeImages = value;
             writeUiSettings(uiSettings);
-            add("Settings", `Auto-resize images: ${value ? "on" : "off"}`);
-          } else if (key === "blockImages") {
+            add('Settings', `Auto-resize images: ${value ? 'on' : 'off'}`);
+          } else if (key === 'blockImages') {
             uiSettings.blockImages = value;
             toolLog.imageSettings.blockImages = value;
             writeUiSettings(uiSettings);
-            add("Settings", `Block images: ${value ? "on" : "off"}`);
+            add('Settings', `Block images: ${value ? 'on' : 'off'}`);
           }
         },
         onSelect: (key, value) => {
-          if (key === "mermaidMode") {
+          if (key === 'mermaidMode') {
             uiSettings.mermaidMode = value as MermaidMode;
             mermaidMode = value as MermaidMode;
             writeUiSettings(uiSettings);
-            add("Settings", `Mermaid diagrams: ${value}`);
-          } else if (key === "showImages") {
-            uiSettings.showImages = value === "true";
+            add('Settings', `Mermaid diagrams: ${value}`);
+          } else if (key === 'showImages') {
+            uiSettings.showImages = value === 'true';
             writeUiSettings(uiSettings);
-            add("Settings", `Show images: ${value}`);
-          } else if (key === "imageWidthCells") {
+            add('Settings', `Show images: ${value}`);
+          } else if (key === 'imageWidthCells') {
             uiSettings.imageWidthCells = parseInt(value, 10) || 40;
             toolLog.imageSettings.imageWidthCells = uiSettings.imageWidthCells;
             writeUiSettings(uiSettings);
-            add("Settings", `Image width: ${uiSettings.imageWidthCells} cells`);
+            add('Settings', `Image width: ${uiSettings.imageWidthCells} cells`);
           }
         },
       });
@@ -1714,17 +1714,17 @@ export async function runUI(
       settings.onActivate = (key) => {
         // The theme row opens the real picker with live preview instead of
         // cycling the placeholder options compiled into the panel.
-        if (key === "theme") {
+        if (key === 'theme') {
           openThemePicker();
           return true;
         }
         // Open submenu for additional settings
-        if (key === "submenu") {
+        if (key === 'submenu') {
           void openSettingsSubmenu();
           return true;
         }
         // Show images selector
-        if (key === "showImages") {
+        if (key === 'showImages') {
           void openShowImagesSelector();
           return true;
         }
@@ -1732,44 +1732,44 @@ export async function runUI(
       showPanel(settings);
       return;
     }
-    if (text === "/scoped-models") {
+    if (text === '/scoped-models') {
       void openScopedModelsPicker();
       return;
     }
-    if (text === "/config") {
+    if (text === '/config') {
       void openConfigSelector();
       return;
     }
-    if (text === "/tree") {
+    if (text === '/tree') {
       void openTreeSelector();
       return;
     }
-    if (text === "/trust") {
+    if (text === '/trust') {
       void openTrustSelector();
       return;
     }
-    if (text === "/import") {
+    if (text === '/import') {
       void openImportSession();
       return;
     }
-    if (text === "/reload") {
+    if (text === '/reload') {
       void reloadResources();
       return;
     }
-    if (text === "/model") {
+    if (text === '/model') {
       void pickModel();
       return;
     }
-    if (text === "/new") {
+    if (text === '/new') {
       void startNewConversation(false);
       return;
     }
     const authCommand = /^\/(login|logout)(?:\s+(.*))?$/.exec(text);
     if (authCommand) {
-      const action = authCommand[1] as "login" | "logout";
+      const action = authCommand[1] as 'login' | 'logout';
       const argument = authCommand[2]?.trim();
       if (argument && /\s/.test(argument)) {
-        add("Error", `Usage: /${action} [provider]`);
+        add('Error', `Usage: /${action} [provider]`);
         return;
       }
       const provider = argument ? normalizeProvider(argument) : undefined;
@@ -1777,33 +1777,33 @@ export async function runUI(
         const available = runtime.authProviders();
         if (!available.some((item) => item.value === provider)) {
           add(
-            "Error",
-            `Unknown provider: ${provider}. Choose from: ${available.map((item) => item.value).join(", ")}.`,
+            'Error',
+            `Unknown provider: ${provider}. Choose from: ${available.map((item) => item.value).join(', ')}.`,
           );
           return;
         }
       }
-      if (action === "login") void signIn(provider);
+      if (action === 'login') void signIn(provider);
       else void signOut(provider);
       return;
     }
     if (!runtime.session) {
-      add("Error", "No model selected. Run /model.");
+      add('Error', 'No model selected. Run /model.');
       return;
     }
     const renameCommand = /^\/rename(?:\s+([\s\S]*))?$/.exec(text);
     if (renameCommand) {
       const id = runtime.session.id;
       void runBusy(async () => {
-        const title = renameCommand[1]?.trim() || (await ask("New session title (Esc to cancel)"));
-        if (title !== null) add("Renamed", await runtime.renameSession(id, title));
+        const title = renameCommand[1]?.trim() || (await ask('New session title (Esc to cancel)'));
+        if (title !== null) add('Renamed', await runtime.renameSession(id, title));
       });
       return;
     }
-    if (text === "/fork") {
+    if (text === '/fork') {
       const points = runtime.forkPoints().reverse();
       if (!points.length) {
-        add("Error", "No completed turns to fork from.");
+        add('Error', 'No completed turns to fork from.');
         return;
       }
       // Convert fork points to user messages for the selector
@@ -1812,14 +1812,14 @@ export async function runUI(
         text: p.description || p.label,
       }));
       const { UserMessageSelectorComponent } =
-        await import("./components/user-message-selector.ts");
+        await import('./components/user-message-selector.ts');
       const picker = new UserMessageSelectorComponent(
         messages,
         (id) => {
           void runBusy(async () => {
             const childId = await runtime.forkSession(Number(id));
             await connect(route as Route, { sessionId: childId });
-            add("Forked", childId);
+            add('Forked', childId);
           });
         },
         dismissPanel,
@@ -1828,10 +1828,10 @@ export async function runUI(
       return;
     }
     const sessionAction = /^\/(archive|restore|pin|unpin)$/.exec(text)?.[1] as
-      | "archive"
-      | "restore"
-      | "pin"
-      | "unpin"
+      | 'archive'
+      | 'restore'
+      | 'pin'
+      | 'unpin'
       | undefined;
     if (sessionAction) {
       openSessionActionPicker(sessionAction);
@@ -1840,21 +1840,21 @@ export async function runUI(
 
     const jobCommand = /^\/(ps|stop)(?:\s+(\S+))?$/.exec(text);
     if (jobCommand) {
-      const stopping = jobCommand[1] === "stop";
+      const stopping = jobCommand[1] === 'stop';
       const perform = async (id: string) => {
         const result = await runtime.job(id, stopping);
-        const text = typeof result === "string" ? result : (result?.text ?? "");
-        if (stopping) add("Job", `${id} · ${text || "stopped"}`);
+        const text = typeof result === 'string' ? result : (result?.text ?? '');
+        if (stopping) add('Job', `${id} · ${text || 'stopped'}`);
         else {
           transcript.addChild(new Text(safeText(text), 2, 1));
           tui.requestRender();
         }
       };
       const handleError = (error: unknown) =>
-        add("Error", error instanceof Error ? error.message : String(error));
+        add('Error', error instanceof Error ? error.message : String(error));
       if (jobCommand[2]) void perform(jobCommand[2]).catch(handleError);
       else {
-        const picker: SearchPicker = select([], stopping ? "Stop job" : "Background jobs", (id) => {
+        const picker: SearchPicker = select([], stopping ? 'Stop job' : 'Background jobs', (id) => {
           void perform(id).catch(handleError);
         });
         picker.setLoading();
@@ -1865,11 +1865,11 @@ export async function runUI(
             if (!selecting) return;
             picker.setItems(
               jobs
-                .filter((job) => !stopping || job.status === "running" || job.status === "stopping")
+                .filter((job) => !stopping || job.status === 'running' || job.status === 'stopping')
                 .map((job) => ({
                   value: job.id,
                   label: job.label,
-                  description: `${job.status} · ${job.id}${job.progress ? " · " + job.progress : ""}`,
+                  description: `${job.status} · ${job.id}${job.progress ? ' · ' + job.progress : ''}`,
                 })),
             );
             tui.requestRender();
@@ -1885,20 +1885,20 @@ export async function runUI(
     if (choiceCommand) {
       const name = choiceCommand[1];
       const argument = choiceCommand[2]?.trim();
-      const kind = name === "resume" ? "sessions" : "directories";
+      const kind = name === 'resume' ? 'sessions' : 'directories';
       const apply = async (value: string) => {
-        if (name === "resume") return applyResume(value);
+        if (name === 'resume') return applyResume(value);
         options.cwd = await runtime.cd(value);
         setAutocomplete();
-        add("Directory", options.cwd);
+        add('Directory', options.cwd);
       };
       void runBusy(async () => {
         if (argument) await apply(argument);
-        else if (name === "resume") openSessionPicker();
+        else if (name === 'resume') openSessionPicker();
         else {
           const picker: SearchPicker = select(
             [],
-            "Directories",
+            'Directories',
             (value) => {
               void runBusy(() => apply(value));
             },
@@ -1917,15 +1917,15 @@ export async function runUI(
       });
       return;
     }
-    if (runtime.authFailed && text.startsWith("/") && text !== "/status") {
-      add("Error", "Login failed. Run /login.");
+    if (runtime.authFailed && text.startsWith('/') && text !== '/status') {
+      add('Error', 'Login failed. Run /login.');
       return;
     }
-    if (text === "/session") {
-      add("Session", runtime.session?.id ?? "No active session.");
+    if (text === '/session') {
+      add('Session', runtime.session?.id ?? 'No active session.');
       return;
     }
-    if (text === "/status") {
+    if (text === '/status') {
       busy = true;
       update();
       let panel: StatusPanel | undefined;
@@ -1945,7 +1945,7 @@ export async function runUI(
         .catch((error) => {
           if (panel) transcript.removeChild(panel);
           stats = undefined;
-          add("Error", error instanceof Error ? error.message : String(error));
+          add('Error', error instanceof Error ? error.message : String(error));
         })
         .finally(() => {
           busy = false;
@@ -1956,29 +1956,29 @@ export async function runUI(
     if (/^\/file(?:\s|$)/.test(text)) {
       const path = text.slice(5).trim();
       if (!path) {
-        add("File", "Usage: /file <path> · /file clear");
+        add('File', 'Usage: /file <path> · /file clear');
         return;
       }
-      if (path === "clear") {
+      if (path === 'clear') {
         pendingFiles = [];
-        add("File", "Attachments cleared.");
+        add('File', 'Attachments cleared.');
         return;
       }
       void runBusy(async () => {
         pendingFiles.push(await runtime.attach(path));
-        add("Attached", path);
-      }, "Error");
+        add('Attached', path);
+      }, 'Error');
       return;
     }
-    if (text === "/dsh") {
-      add("dsh", "Usage: /dsh <command> [arguments]");
+    if (text === '/dsh') {
+      add('dsh', 'Usage: /dsh <command> [arguments]');
       return;
     }
-    if (text.startsWith("/dsh ")) text = "/" + text.slice(5).trimStart().replace(/^\//, "");
+    if (text.startsWith('/dsh ')) text = '/' + text.slice(5).trimStart().replace(/^\//, '');
     const ownsTurn = !running;
     if (ownsTurn) {
       running = true;
-      statusContainer.show("working", { message: "Working" });
+      statusContainer.show('working', { message: 'Working' });
       programStatus.working();
     } else busy = true;
     update();
@@ -1988,8 +1988,8 @@ export async function runUI(
       // answer text stream into the same component (reasoning above the answer,
       // hidden until Ctrl+T), exactly like pi's transcript. The previous turn's
       // component is cleared in the finally block below.
-      let liveText = "";
-      let liveReasoning = "";
+      let liveText = '';
+      let liveReasoning = '';
       // True until the first answer delta: it tells the status row when the
       // turn moves from "Thinking" to "Working".
       let thinkingOnly = true;
@@ -2006,7 +2006,7 @@ export async function runUI(
             undefined,
             hideThinkingBlock,
             markdownTheme,
-            "✻ Thought",
+            '✻ Thought',
             1,
             [mermaidTransformer],
           );
@@ -2014,14 +2014,14 @@ export async function runUI(
         }
         return liveAssistant;
       };
-      const renderLive = (streaming: boolean, stopReason?: "aborted" | "length" | "error") =>
+      const renderLive = (streaming: boolean, stopReason?: 'aborted' | 'length' | 'error') =>
         ensureLiveAssistant().updateContent(
           {
             content: [
               ...(liveReasoning.trim()
-                ? [{ type: "thinking" as const, thinking: liveReasoning }]
+                ? [{ type: 'thinking' as const, thinking: liveReasoning }]
                 : []),
-              ...(liveText.trim() ? [{ type: "text" as const, text: liveText }] : []),
+              ...(liveText.trim() ? [{ type: 'text' as const, text: liveText }] : []),
             ],
             ...(stopReason === undefined ? {} : { stopReason }),
           },
@@ -2030,22 +2030,22 @@ export async function runUI(
       try {
         // A `!cmd` run's output rides along with the next prompt; `!!cmd` runs
         // never get here (bashContextBlock drops them).
-        const prompt = bashContext === "" ? text : `${bashContext}\n\n${text}`;
+        const prompt = bashContext === '' ? text : `${bashContext}\n\n${text}`;
         // Consume the context here so a queued follow-up does not repeat it.
-        bashContext = "";
+        bashContext = '';
         const result = await runtime.run(
           prompt,
           (notification) => {
             if (
               ownsTurn &&
-              notification.method === "assistant.reasoning" &&
+              notification.method === 'assistant.reasoning' &&
               notification.params.sessionId === runtime.session?.id
             ) {
               // Segment per assistant attempt so each model step gets its own block.
               if (notification.params.attemptId !== currentAttemptId) {
                 liveAssistant = undefined;
-                liveText = "";
-                liveReasoning = "";
+                liveText = '';
+                liveReasoning = '';
                 streamedAnswer = false;
                 currentAttemptId = notification.params.attemptId;
               }
@@ -2054,32 +2054,32 @@ export async function runUI(
               // names what the turn is doing: a model that spends a minute
               // reasoning shows "Thinking" rather than a generic "Working".
               if (ownsTurn && thinkingOnly)
-                statusContainer.show("working", { message: "Thinking" });
+                statusContainer.show('working', { message: 'Thinking' });
               renderLive(true);
               tui.requestRender();
               return;
             }
             if (
-              notification.method === "assistant.delta" &&
+              notification.method === 'assistant.delta' &&
               notification.params.sessionId === runtime.session?.id
             ) {
               if (notification.params.attemptId !== currentAttemptId) {
                 liveAssistant = undefined;
-                liveText = "";
-                liveReasoning = "";
+                liveText = '';
+                liveReasoning = '';
                 streamedAnswer = false;
                 currentAttemptId = notification.params.attemptId;
               }
               liveText += notification.params.text;
               // Answer text has arrived, so the turn is no longer only thinking.
-              if (ownsTurn && thinkingOnly) statusContainer.show("working", { message: "Working" });
+              if (ownsTurn && thinkingOnly) statusContainer.show('working', { message: 'Working' });
               thinkingOnly = false;
               streamedAnswer = true;
               renderLive(true);
               tui.requestRender();
               return;
             }
-            if (notification.method === "tool_execution_update") {
+            if (notification.method === 'tool_execution_update') {
               const { toolCallId, partialResult } = notification.params;
               const row = toolLog.findAny(toolCallId);
               if (row && partialResult?.args) {
@@ -2092,13 +2092,13 @@ export async function runUI(
                 // Streaming result content
                 if (row instanceof ToolRow) {
                   row.updateResult(
-                    typeof partialResult.content === "string"
+                    typeof partialResult.content === 'string'
                       ? partialResult.content
                       : JSON.stringify(partialResult.content),
                   );
                 } else {
                   (row as BashExecutionComponent).appendOutput(
-                    typeof partialResult.content === "string"
+                    typeof partialResult.content === 'string'
                       ? partialResult.content
                       : JSON.stringify(partialResult.content),
                   );
@@ -2114,12 +2114,12 @@ export async function runUI(
             // from the replayed one). The session-event path below is the single
             // owner of tool rows; `tool_execution_update` still streams partial
             // arguments into the row it already found.
-            if (notification.method === "tool_execution_start") {
+            if (notification.method === 'tool_execution_start') {
               // Keep the live assistant card so the turn doesn't flicker when a
               // tool runs mid-stream; only reset the accumulated text so the next
               // delta starts a fresh segment after the tool row.
-              liveText = "";
-              liveReasoning = "";
+              liveText = '';
+              liveReasoning = '';
               streamedAnswer = false;
               // Mark the tool as running
               const row = toolLog.findAny(notification.params.toolCallId);
@@ -2129,22 +2129,22 @@ export async function runUI(
               tui.requestRender();
               return;
             }
-            if (notification.method === "tool_execution_end") {
+            if (notification.method === 'tool_execution_end') {
               tui.requestRender();
               return;
             }
             if (
-              "sessionId" in notification.params &&
+              'sessionId' in notification.params &&
               notification.params.sessionId === runtime.session?.id &&
-              notification.method === "session.event"
+              notification.method === 'session.event'
             ) {
               const event = notification.params.event;
               // A retry restarts the answer from scratch.
-              if (event.type === "assistant/attempt" && liveAssistant) {
+              if (event.type === 'assistant/attempt' && liveAssistant) {
                 transcript.removeChild(liveAssistant);
                 liveAssistant = undefined;
-                liveText = "";
-                liveReasoning = "";
+                liveText = '';
+                liveReasoning = '';
                 streamedAnswer = false;
                 currentAttemptId = undefined;
               }
@@ -2153,27 +2153,27 @@ export async function runUI(
               // event union only names the base types, so compare as a string.
               const eventType: string = event.type;
               const data = (event as { data?: Record<string, unknown> }).data;
-              if (eventType === "llm/retry") {
-                statusContainer.show("retry", {
-                  retryCount: typeof data?.retry === "number" ? data.retry : 1,
-                  ...(typeof data?.maxRetries === "number" ? { maxAttempts: data.maxRetries } : {}),
-                  ...(typeof data?.delayMs === "number" ? { delayMs: data.delayMs } : {}),
+              if (eventType === 'llm/retry') {
+                statusContainer.show('retry', {
+                  retryCount: typeof data?.retry === 'number' ? data.retry : 1,
+                  ...(typeof data?.maxRetries === 'number' ? { maxAttempts: data.maxRetries } : {}),
+                  ...(typeof data?.delayMs === 'number' ? { delayMs: data.delayMs } : {}),
                 });
-              } else if (eventType === "llm/retry-started" || eventType === "step/start") {
-                if (running) statusContainer.show("working", { message: "Working" });
-              } else if (eventType === "compaction/start") {
-                statusContainer.show("compaction", { reason: "overflow" });
-              } else if (eventType === "compaction/end") {
-                if (running) statusContainer.show("working", { message: "Working" });
-              } else if (eventType === "compaction/summary") {
+              } else if (eventType === 'llm/retry-started' || eventType === 'step/start') {
+                if (running) statusContainer.show('working', { message: 'Working' });
+              } else if (eventType === 'compaction/start') {
+                statusContainer.show('compaction', { reason: 'overflow' });
+              } else if (eventType === 'compaction/end') {
+                if (running) statusContainer.show('working', { message: 'Working' });
+              } else if (eventType === 'compaction/summary') {
                 const summaryBlocks =
                   (data?.summary as Array<{ type?: string; text?: string }>) ?? [];
                 const summaryText = summaryBlocks
-                  .filter((b) => b?.type === "text" && typeof b.text === "string")
+                  .filter((b) => b?.type === 'text' && typeof b.text === 'string')
                   .map((b) => b.text as string)
-                  .join("\n");
+                  .join('\n');
                 const tokensBefore =
-                  typeof data?.shadowedTokenCount === "number" ? data.shadowedTokenCount : 0;
+                  typeof data?.shadowedTokenCount === 'number' ? data.shadowedTokenCount : 0;
                 if (summaryText.trim()) {
                   transcript.addChild(
                     new CompactionSummaryMessageComponent({
@@ -2183,25 +2183,25 @@ export async function runUI(
                   );
                   tui.requestRender();
                 }
-              } else if (eventType === "branch_summary") {
+              } else if (eventType === 'branch_summary') {
                 transcript.addChild(
                   new BranchSummaryMessageComponent({
                     summary:
-                      typeof data?.summary === "string"
+                      typeof data?.summary === 'string'
                         ? data.summary
-                        : JSON.stringify(data?.summary ?? ""),
+                        : JSON.stringify(data?.summary ?? ''),
                   }),
                 );
                 tui.requestRender();
-              } else if (eventType === "tool/call") {
+              } else if (eventType === 'tool/call') {
                 const output = eventText(notification);
-                if (output && output.kind === "tool") {
+                if (output && output.kind === 'tool') {
                   const row = toolLog.record(output, tui);
                   if (row) transcript.addChild(row);
                 }
-              } else if (eventType === "tool/result") {
+              } else if (eventType === 'tool/result') {
                 const output = eventText(notification);
-                if (output && (output.kind === "result" || output.kind === "error")) {
+                if (output && (output.kind === 'result' || output.kind === 'error')) {
                   const row = toolLog.record(output, tui);
                   if (row) {
                     if (row instanceof ToolRow) {
@@ -2216,7 +2216,7 @@ export async function runUI(
           },
           pendingFiles,
         );
-        if (result.finishReason === "completed") {
+        if (result.finishReason === 'completed') {
           pendingFiles = [];
           if (/^\/effort\s+\S/.test(text.trim())) await persistSelection();
         }
@@ -2230,40 +2230,40 @@ export async function runUI(
             lastAssistant,
           })
         )
-          add(result.finishReason === "error" ? "Error" : "dsh", result.finalResponse);
-        else if (result.finishReason === "error") add("Error", "dsh reported an error.");
+          add(result.finishReason === 'error' ? 'Error' : 'dsh', result.finalResponse);
+        else if (result.finishReason === 'error') add('Error', 'dsh reported an error.');
         // Settle the streaming block with everything the turn streamed. The
         // content comes from the deltas — a multi-step turn keeps the text it
         // produced before its tool calls — while only the stop reason comes
         // from the persisted record (DSH messages carry no stop reason).
         if (liveAssistant !== undefined) {
-          let events: Awaited<ReturnType<Runtime["history"]>> = [];
+          let events: Awaited<ReturnType<Runtime['history']>> = [];
           try {
             events = await runtime.history();
           } catch (error) {
             add(
-              "Error",
+              'Error',
               `Could not read session history: ${error instanceof Error ? error.message : String(error)}`,
             );
           }
-          const final = events.findLast((item) => item.type === "assistant/message");
+          const final = events.findLast((item) => item.type === 'assistant/message');
           const stop =
-            final?.type === "assistant/message" && final.data.interrupted === true
-              ? "aborted"
-              : result.finishReason === "error"
-                ? "error"
+            final?.type === 'assistant/message' && final.data.interrupted === true
+              ? 'aborted'
+              : result.finishReason === 'error'
+                ? 'error'
                 : undefined;
           renderLive(false, stop);
           lastAssistant = liveText;
           liveAssistant = undefined;
         }
       } catch (error) {
-        if (!closing) add("Error", error instanceof Error ? error.message : String(error));
+        if (!closing) add('Error', error instanceof Error ? error.message : String(error));
       } finally {
         if (ownsTurn) {
           liveAssistant = undefined;
           running = false;
-          statusContainer.show("idle", { message: "Ready" });
+          statusContainer.show('idle', { message: 'Ready' });
           programStatus.done();
         } else busy = false;
         tui.requestRender();
@@ -2281,18 +2281,18 @@ export async function runUI(
   async function openExternalEditor() {
     const command = editorCommand();
     if (command === undefined) {
-      add("Error", "No editor configured. Set $EDITOR or $VISUAL.");
+      add('Error', 'No editor configured. Set $EDITOR or $VISUAL.');
       return;
     }
     const draft = editor.getText();
     tui.stop({ preserveScreen: true });
     try {
       const result = await editInExternalEditor({ content: draft, command });
-      if (result.status === "complete") {
-        editor.setText(result.content ?? "");
-        add("Editor", "Saved from " + command + ".");
+      if (result.status === 'complete') {
+        editor.setText(result.content ?? '');
+        add('Editor', 'Saved from ' + command + '.');
       } else {
-        add("Editor", result.message ?? "Editor cancelled.");
+        add('Editor', result.message ?? 'Editor cancelled.');
       }
     } finally {
       tui.start();
@@ -2309,14 +2309,14 @@ export async function runUI(
       const row = rows[index];
       if (row === undefined) continue;
       const text = renderToText(row);
-      if (text !== undefined && text.trim() !== "") {
-        const { copyToClipboard } = await import("./clipboard.ts");
-        if (await copyToClipboard(text)) add("Copied", "Last message copied to clipboard.");
-        else add("Error", "No clipboard mechanism available.");
+      if (text !== undefined && text.trim() !== '') {
+        const { copyToClipboard } = await import('./clipboard.ts');
+        if (await copyToClipboard(text)) add('Copied', 'Last message copied to clipboard.');
+        else add('Error', 'No clipboard mechanism available.');
         return;
       }
     }
-    add("Error", "Nothing to copy yet.");
+    add('Error', 'Nothing to copy yet.');
   }
 
   function renderToText(component: Component): string | undefined {
@@ -2326,8 +2326,8 @@ export async function runUI(
     return (
       rendered
         // eslint-disable-next-line no-control-regex
-        .map((line) => line.replace(/\x1b\[[0-9;]*m/g, ""))
-        .join("\n")
+        .map((line) => line.replace(/\x1b\[[0-9;]*m/g, ''))
+        .join('\n')
         .trim()
     );
   }
@@ -2335,34 +2335,34 @@ export async function runUI(
   /** Ctrl+T: cycle the model's reasoning effort. */
   async function cycleThinking() {
     if (!runtime.session) {
-      add("Error", "No model selected. Run /model.");
+      add('Error', 'No model selected. Run /model.');
       return;
     }
     let order: string[] = [];
-    let current = "";
+    let current = '';
     try {
       const info = await runtime.efforts();
-      order = ["default", ...info.options];
+      order = ['default', ...info.options];
       current = info.current;
     } catch (error) {
-      add("Error", error instanceof Error ? error.message : String(error));
+      add('Error', error instanceof Error ? error.message : String(error));
       return;
     }
     if (order.length === 0) {
-      add("Thinking", "This model has no reasoning effort levels.");
+      add('Thinking', 'This model has no reasoning effort levels.');
       return;
     }
     const index = order.indexOf(current);
-    const next = order[(index + 1) % order.length] ?? "default";
+    const next = order[(index + 1) % order.length] ?? 'default';
     try {
-      await runtime.run("/effort " + next, undefined, [], { commands: false });
+      await runtime.run('/effort ' + next, undefined, [], { commands: false });
       add(
-        "Thinking",
-        next === "default" ? "Reasoning effort: provider default" : "Reasoning effort: " + next,
+        'Thinking',
+        next === 'default' ? 'Reasoning effort: provider default' : 'Reasoning effort: ' + next,
       );
       await refreshStats();
     } catch (error) {
-      add("Error", error instanceof Error ? error.message : String(error));
+      add('Error', error instanceof Error ? error.message : String(error));
     }
   }
 
@@ -2372,7 +2372,7 @@ export async function runUI(
     for (const child of transcript.children)
       if (child instanceof AssistantMessageComponent) child.setHideThinkingBlock(hideThinkingBlock);
     liveAssistant?.setHideThinkingBlock(hideThinkingBlock);
-    add("Preferences", `Thinking blocks: ${hideThinkingBlock ? "hidden" : "visible"}`);
+    add('Preferences', `Thinking blocks: ${hideThinkingBlock ? 'hidden' : 'visible'}`);
     update();
   }
 
@@ -2389,9 +2389,9 @@ export async function runUI(
       onCancel: () => dismissPanel(),
       onDeleteMultiple: async (ids) => {
         for (const id of ids) {
-          await runtime.manageSession(id, "archive");
+          await runtime.manageSession(id, 'archive');
         }
-        add("Sessions", `Archived ${ids.length} session${ids.length > 1 ? "s" : ""}`);
+        add('Sessions', `Archived ${ids.length} session${ids.length > 1 ? 's' : ''}`);
         // Refresh session list
         void runtime.sessions().then((records) => {
           selector.setSessions(toSessionRecords(records, options.cwd));
@@ -2411,7 +2411,7 @@ export async function runUI(
       .catch((error) => {
         selector.setStatus(
           {
-            type: "error",
+            type: 'error',
             message: error instanceof Error ? error.message : String(error),
           },
           4000,
@@ -2421,7 +2421,7 @@ export async function runUI(
 
   /** Resume the chosen session (kept beside the picker it belongs to). */
   async function applyResume(value: string) {
-    if (!route.model) throw new Error("Select a model first with /model.");
+    if (!route.model) throw new Error('Select a model first with /model.');
     const directory = await chooseResumeDirectory(value);
     if (directory === null) return;
     await connect(
@@ -2437,18 +2437,18 @@ export async function runUI(
    */
   function suspendToBackground() {
     if (busy || running) {
-      add("Suspend", "Wait for the current turn to finish before suspending.");
+      add('Suspend', 'Wait for the current turn to finish before suspending.');
       return;
     }
     const resumed = () => {
-      process.off("SIGCONT", resumed);
+      process.off('SIGCONT', resumed);
       themeController.applyFromSettings();
       tui.start();
       update();
     };
-    process.on("SIGCONT", resumed);
+    process.on('SIGCONT', resumed);
     tui.stop({ preserveScreen: false });
-    process.kill(process.pid, "SIGTSTP");
+    process.kill(process.pid, 'SIGTSTP');
   }
 
   /**
@@ -2459,12 +2459,12 @@ export async function runUI(
    */
   async function cycleModel(direction: 1 | -1) {
     if (busy) {
-      add("Model", "Wait for the current operation to finish before switching models.");
+      add('Model', 'Wait for the current operation to finish before switching models.');
       return;
     }
     const [{ providers, models }, { nextProvider }] = await Promise.all([
-      import("../runtime/catalog.ts"),
-      import("./model-cycle.ts"),
+      import('../runtime/catalog.ts'),
+      import('./model-cycle.ts'),
     ]);
     const authenticated = runtime.authProviders().map((provider) => provider.value);
     const order = authenticated.filter((provider) => providers.includes(provider));
@@ -2472,16 +2472,16 @@ export async function runUI(
     const current = selection?.provider ?? route.provider;
     const next = nextProvider(order, current, direction);
     if (next === undefined) {
-      add("Model", "No logged-in providers to cycle. Run /login first.");
+      add('Model', 'No logged-in providers to cycle. Run /login first.');
       return;
     }
     const saved = await loadModel(preferencesPath(options.dshHome));
     const model = saved?.provider === next ? saved.model : (models(next)[0]?.id ?? undefined);
     if (model === undefined) {
-      add("Model", `${next} has no models in the catalog.`);
+      add('Model', `${next} has no models in the catalog.`);
       return;
     }
-    add("Model", `${current} → ${next}/${model}`);
+    add('Model', `${current} → ${next}/${model}`);
     await switchModel(
       { provider: next, model },
       { sessionId: runtime.session?.id, notifyModel: false },
@@ -2489,24 +2489,24 @@ export async function runUI(
   }
 
   /** Session management picker (archive/restore/pin/unpin), shared by the slash commands and Ctrl+Backspace. */
-  function openSessionActionPicker(sessionAction: "archive" | "restore" | "pin" | "unpin"): void {
+  function openSessionActionPicker(sessionAction: 'archive' | 'restore' | 'pin' | 'unpin'): void {
     const title = {
-      archive: "Archive conversation",
-      restore: "Restore conversation",
-      pin: "Pin conversation",
-      unpin: "Unpin conversation",
+      archive: 'Archive conversation',
+      restore: 'Restore conversation',
+      pin: 'Pin conversation',
+      unpin: 'Unpin conversation',
     }[sessionAction];
-    let records: Awaited<ReturnType<Runtime["sessions"]>> = [];
+    let records: Awaited<ReturnType<Runtime['sessions']>> = [];
     const picker: SearchPicker = select([], title, (id) => {
       void runBusy(async () => {
         await runtime.manageSession(id, sessionAction);
-        if (sessionAction === "archive" && runtime.session?.id === id)
+        if (sessionAction === 'archive' && runtime.session?.id === id)
           await connect(route as Route);
         const label = {
-          archive: "Archived",
-          restore: "Restored",
-          pin: "Pinned",
-          unpin: "Unpinned",
+          archive: 'Archived',
+          restore: 'Restored',
+          pin: 'Pinned',
+          unpin: 'Unpinned',
         }[sessionAction];
         add(label, records.find((record) => record.id === id)?.title ?? id);
       });
@@ -2516,12 +2516,12 @@ export async function runUI(
       .sessions()
       .then((next) => {
         records = next.filter((record) =>
-          sessionAction === "restore"
+          sessionAction === 'restore'
             ? record.archived
             : !record.archived &&
-              (sessionAction === "pin"
+              (sessionAction === 'pin'
                 ? !record.pinned
-                : sessionAction === "unpin"
+                : sessionAction === 'unpin'
                   ? record.pinned
                   : true),
         );
@@ -2532,23 +2532,23 @@ export async function runUI(
           records.map((record) => ({
             value: record.id,
             label: record.title,
-            description: [record.id === runtime.session?.id ? "Current" : "", record.directory]
+            description: [record.id === runtime.session?.id ? 'Current' : '', record.directory]
               .filter(Boolean)
-              .join(" · "),
+              .join(' · '),
           })),
         );
         tui.requestRender();
       })
       .catch((error) => {
         if (selecting) dismissPanel();
-        add("Error", error instanceof Error ? error.message : String(error));
+        add('Error', error instanceof Error ? error.message : String(error));
       });
   }
 
   /** Alt+Up: pull the oldest queued message back into the editor. */
   function dequeueToEditor() {
     if (!queue.length) {
-      add("Queue", "No queued messages.");
+      add('Queue', 'No queued messages.');
       return;
     }
     const restored = queue.shift()!;
@@ -2569,59 +2569,59 @@ export async function runUI(
     //     promise it owns. Hiding the overlay from a listener instead leaves
     //     the panel's promise pending forever.
     if (selecting) {
-      const cancel = kb.matches(data, "app.clear");
-      if (data === "\x1b" || cancel) {
-        if (delegateToTopPanel("\x1b")) return { consume: true };
+      const cancel = kb.matches(data, 'app.clear');
+      if (data === '\x1b' || cancel) {
+        if (delegateToTopPanel('\x1b')) return { consume: true };
         dismissPanel(true);
         return { consume: true };
       }
       return undefined;
     }
-    if (kb.matches(data, "app.model.select")) {
+    if (kb.matches(data, 'app.model.select')) {
       void pickModel();
       return { consume: true };
     }
-    if (kb.matches(data, "app.model.cycleForward")) {
+    if (kb.matches(data, 'app.model.cycleForward')) {
       void cycleModel(1);
       return { consume: true };
     }
-    if (kb.matches(data, "app.model.cycleBackward")) {
+    if (kb.matches(data, 'app.model.cycleBackward')) {
       void cycleModel(-1);
       return { consume: true };
     }
-    if (kb.matches(data, "app.message.followUp")) {
+    if (kb.matches(data, 'app.message.followUp')) {
       // Alt+Enter queues the current draft instead of sending it now.
       const text = editor.getText();
       if (text.trim()) enqueue(text);
       return { consume: true };
     }
-    if (kb.matches(data, "app.message.dequeue")) {
+    if (kb.matches(data, 'app.message.dequeue')) {
       dequeueToEditor();
       return { consume: true };
     }
     // Unbound by default; users who map them get the same flows as the commands.
-    if (kb.matches(data, "app.session.resume")) {
+    if (kb.matches(data, 'app.session.resume')) {
       openSessionPicker();
       return { consume: true };
     }
-    if (kb.matches(data, "app.session.new")) {
+    if (kb.matches(data, 'app.session.new')) {
       void startNewConversation(false);
       return { consume: true };
     }
-    if (kb.matches(data, "app.suspend")) {
+    if (kb.matches(data, 'app.suspend')) {
       suspendToBackground();
       return { consume: true };
     }
     // "Delete session when query is empty": the archive picker, straight in.
-    if (kb.matches(data, "app.session.deleteNoninvasive") && editor.getText().length === 0) {
-      openSessionActionPicker("archive");
+    if (kb.matches(data, 'app.session.deleteNoninvasive') && editor.getText().length === 0) {
+      openSessionActionPicker('archive');
       return { consume: true };
     }
-    if (kb.matches(data, "app.exit") && editor.getText().length === 0) {
+    if (kb.matches(data, 'app.exit') && editor.getText().length === 0) {
       void requestExit();
       return { consume: true };
     }
-    if (kb.matches(data, "app.clear")) {
+    if (kb.matches(data, 'app.clear')) {
       // Ctrl+C follows the agent-CLI convention: a draft is discarded first, a
       // live turn is interrupted (never exits mid-answer), a second press while
       // cancelling forces the exit, and an idle press exits.
@@ -2629,37 +2629,37 @@ export async function runUI(
         draft: editor.getText().length > 0 || pendingFiles.length > 0,
         active: running || busy,
       });
-      if (action === "clear") {
-        editor.setText("");
+      if (action === 'clear') {
+        editor.setText('');
         pendingFiles = [];
         update();
-      } else if (action === "interrupt") cancelTurn();
+      } else if (action === 'interrupt') cancelTurn();
       else void requestExit(); // idle press
       return { consume: true };
     }
     // Global ESC closes every nested overlay at once.
-    if (selecting && data === "\x1b") {
+    if (selecting && data === '\x1b') {
       dismissPanel(true);
       return { consume: true };
     }
-    if (kb.matches(data, "app.interrupt") && !selecting) {
+    if (kb.matches(data, 'app.interrupt') && !selecting) {
       if (decision) decision(null);
       else if (busy || running) cancelTurn();
       return { consume: true };
     }
-    if (kb.matches(data, "app.editor.external")) {
+    if (kb.matches(data, 'app.editor.external')) {
       void openExternalEditor();
       return { consume: true };
     }
-    if (kb.matches(data, "app.message.copy")) {
+    if (kb.matches(data, 'app.message.copy')) {
       void copyLastMessage();
       return { consume: true };
     }
-    if (kb.matches(data, "app.thinking.toggle")) {
+    if (kb.matches(data, 'app.thinking.toggle')) {
       toggleThinkingBlockVisibility();
       return { consume: true };
     }
-    if (kb.matches(data, "app.thinking.cycle")) {
+    if (kb.matches(data, 'app.thinking.cycle')) {
       void cycleThinking();
       return { consume: true };
     }
@@ -2680,28 +2680,28 @@ export async function runUI(
   async function runAfterFirstPaint(): Promise<void> {
     if (hooks.afterFirstPaint === undefined) return;
     starting = true;
-    statusContainer.show("working", { message: "Loading plugins…" });
+    statusContainer.show('working', { message: 'Loading plugins…' });
     update();
     const onBootProgress = (loaded: number, total: number, id: string) => {
-      statusContainer.show("working", {
+      statusContainer.show('working', {
         message: `Loading plugins ${loaded}/${total}: ${id}`,
       });
       tui.requestRender();
     };
-    process.on("lazydsh:boot-progress", onBootProgress);
+    process.on('lazydsh:boot-progress', onBootProgress);
     tui.renderNow();
     try {
       await hooks.afterFirstPaint();
       startupFailed = false;
     } catch (error) {
       startupFailed = true;
-      add("Error", error instanceof Error ? error.message : String(error));
-      add("Boot", "Press Enter to retry, or /quit to exit.");
+      add('Error', error instanceof Error ? error.message : String(error));
+      add('Boot', 'Press Enter to retry, or /quit to exit.');
     } finally {
-      process.off("lazydsh:boot-progress", onBootProgress);
+      process.off('lazydsh:boot-progress', onBootProgress);
       starting = false;
-      statusContainer.show("idle", {
-        message: startupFailed ? "Startup failed · Enter to retry" : "Ready",
+      statusContainer.show('idle', {
+        message: startupFailed ? 'Startup failed · Enter to retry' : 'Ready',
       });
       update();
     }
@@ -2713,11 +2713,11 @@ export async function runUI(
 
     // Check if first-time setup is needed (e.g., no theme selected yet)
     const themeSetting = readThemeSetting();
-    const isFirstRun = !themeSetting || themeSetting === "";
+    const isFirstRun = !themeSetting || themeSetting === '';
 
     if (isFirstRun) {
-      const { FirstTimeSetupComponent } = await import("./components/first-time-setup.ts");
-      const { writeThemeSetting } = await import("./theme/theme.ts");
+      const { FirstTimeSetupComponent } = await import('./components/first-time-setup.ts');
+      const { writeThemeSetting } = await import('./theme/theme.ts');
 
       await new Promise<void>((resolve) => {
         const setup = new FirstTimeSetupComponent({
@@ -2728,10 +2728,10 @@ export async function runUI(
             dismissPanel();
             writeThemeSetting(result.theme);
             themeController.setThemeSetting(result.theme);
-            add("Theme", `Set to ${result.theme}`);
+            add('Theme', `Set to ${result.theme}`);
             if (result.shareAnalytics) {
               // Analytics opt-in would be stored here
-              add("Analytics", "Anonymous usage data sharing enabled");
+              add('Analytics', 'Anonymous usage data sharing enabled');
             }
             resolve();
           },
@@ -2753,22 +2753,22 @@ export async function runUI(
         { sessionId: resume, startup: true },
       );
     else {
-      const { providers } = await import("../runtime/catalog.ts");
+      const { providers } = await import('../runtime/catalog.ts');
       if (providers.includes(route.provider)) await pickProviderModel(route.provider, resume);
       else await pickModel();
     }
   }
 
-  options.signal?.addEventListener("abort", signalHandler, { once: true });
-  process.on("SIGINT", signalHandler);
-  process.on("SIGTERM", signalHandler);
+  options.signal?.addEventListener('abort', signalHandler, { once: true });
+  process.on('SIGINT', signalHandler);
+  process.on('SIGTERM', signalHandler);
   let restoreConsole: (() => void) | undefined;
   try {
     // DSH provider plugins write diagnostics with console.warn/error. The TUI
     // owns the terminal, so capture those lines in a log instead of letting
     // them corrupt the chat area.
     restoreConsole = captureConsole(
-      dshCachePath({ dshHome: options.dshHome }, "lazydsh", "tui.log"),
+      dshCachePath({ dshHome: options.dshHome }, 'lazydsh', 'tui.log'),
     );
     tui.start();
     update();
@@ -2783,9 +2783,9 @@ export async function runUI(
     if (!startupFailed) await openInitialSession();
     await done;
   } finally {
-    options.signal?.removeEventListener("abort", signalHandler);
-    process.off("SIGINT", signalHandler);
-    process.off("SIGTERM", signalHandler);
+    options.signal?.removeEventListener('abort', signalHandler);
+    process.off('SIGINT', signalHandler);
+    process.off('SIGTERM', signalHandler);
     decision?.(null);
     keybindings.dispose();
     themeController.dispose();

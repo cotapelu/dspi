@@ -6,12 +6,12 @@
  * Ported from pi-coding-agent's `extension-editor.js`.
  */
 
-import { Container, Editor, getKeybindings, Spacer, Text } from "@earendil-works/pi-tui";
-import { editInExternalEditor } from "../external-editor.ts";
-import { narrowedUi } from "../tui-renderer.ts";
-import { getEditorTheme, theme } from "../theme/theme.ts";
-import { DynamicBorder } from "./dynamic-border.ts";
-import { keyHint } from "../keybinding-hints.ts";
+import { Container, Editor, getKeybindings, Spacer, Text } from '@earendil-works/pi-tui';
+import { editInExternalEditor } from '../external-editor.ts';
+import { narrowedUi } from '../tui-renderer.ts';
+import { getEditorTheme, theme } from '../theme/theme.ts';
+import { DynamicBorder } from './dynamic-border.ts';
+import { keyHint } from '../keybinding-hints.ts';
 
 export interface ExtensionEditorOptions {
   description?: string;
@@ -29,7 +29,7 @@ export class ExtensionEditorComponent extends Container {
   private keybindings: { matches: (data: string, key: string) => boolean };
   private externalEditorCommand: string;
   /** Shows external editor failures; renders nothing while empty. */
-  private externalEditorStatus = new Text("", 1, 0);
+  private externalEditorStatus = new Text('', 1, 0);
   private _focused = false;
 
   get focused(): boolean {
@@ -58,7 +58,7 @@ export class ExtensionEditorComponent extends Container {
       externalEditorCommand ||
       process.env.VISUAL ||
       process.env.EDITOR ||
-      (process.platform === "win32" ? "notepad" : "nano");
+      (process.platform === 'win32' ? 'notepad' : 'nano');
     this.onSubmitCallback = onSubmit;
     this.onCancelCallback = onCancel;
     const { description, ...editorOptions } = options ?? {};
@@ -67,10 +67,10 @@ export class ExtensionEditorComponent extends Container {
     this.addChild(new DynamicBorder());
     this.addChild(new Spacer(1));
     // Add title and optional description
-    this.addChild(new Text(theme.fg("accent", title), 1, 0));
+    this.addChild(new Text(theme.fg('accent', title), 1, 0));
     if (description) {
       this.addChild(new Spacer(1));
-      this.addChild(new Text(theme.fg("text", description), 1, 0));
+      this.addChild(new Text(theme.fg('text', description), 1, 0));
     }
     this.addChild(new Spacer(1));
     // Create editor
@@ -87,12 +87,12 @@ export class ExtensionEditorComponent extends Container {
     this.addChild(new Spacer(1));
     // Add hint
     const hint =
-      keyHint("tui.select.confirm", "submit") +
-      "  " +
-      keyHint("tui.input.newLine", "newline") +
-      "  " +
-      keyHint("tui.select.cancel", "cancel") +
-      `  ${keyHint("app.editor.external", "external editor")}`;
+      keyHint('tui.select.confirm', 'submit') +
+      '  ' +
+      keyHint('tui.input.newLine', 'newline') +
+      '  ' +
+      keyHint('tui.select.cancel', 'cancel') +
+      `  ${keyHint('app.editor.external', 'external editor')}`;
     this.addChild(new Text(hint, 1, 0));
     this.addChild(new Spacer(1));
     // Add bottom border
@@ -102,12 +102,12 @@ export class ExtensionEditorComponent extends Container {
   handleInput(keyData: string): void {
     const kb = getKeybindings();
     // Escape or Ctrl+C to cancel
-    if (kb.matches(keyData, "tui.select.cancel")) {
+    if (kb.matches(keyData, 'tui.select.cancel')) {
       this.onCancelCallback();
       return;
     }
     // External editor (app keybinding)
-    if (this.keybindings.matches(keyData, "app.editor.external")) {
+    if (this.keybindings.matches(keyData, 'app.editor.external')) {
       void this.handleOpenExternalEditor();
       return;
     }
@@ -124,10 +124,10 @@ export class ExtensionEditorComponent extends Container {
         content,
       });
       this.externalEditorStatus.setText(
-        result.status === "failed" ? theme.fg("warning", result.message ?? "") : "",
+        result.status === 'failed' ? theme.fg('warning', result.message ?? '') : '',
       );
-      if (result.status === "complete") {
-        this.editor.setText(result.content ?? "");
+      if (result.status === 'complete') {
+        this.editor.setText(result.content ?? '');
       }
     } finally {
       this.tui.start();

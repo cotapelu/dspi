@@ -28,14 +28,14 @@ import {
   type Component,
   Spacer,
   Text,
-} from "@earendil-works/pi-tui";
-import { getMarkdownTheme, theme } from "../theme/theme.ts";
-import { createMarkdownTransform, type MarkdownTransformers } from "./markdown-transform.ts";
-import { createIncrementalHighlightCode } from "../stream-highlight.ts";
+} from '@earendil-works/pi-tui';
+import { getMarkdownTheme, theme } from '../theme/theme.ts';
+import { createMarkdownTransform, type MarkdownTransformers } from './markdown-transform.ts';
+import { createIncrementalHighlightCode } from '../stream-highlight.ts';
 
-const OSC133_ZONE_START = "\x1b]133;A\x07";
-const OSC133_ZONE_END = "\x1b]133;B\x07";
-const OSC133_ZONE_FINAL = "\x1b]133;C\x07";
+const OSC133_ZONE_START = '\x1b]133;A\x07';
+const OSC133_ZONE_END = '\x1b]133;B\x07';
+const OSC133_ZONE_FINAL = '\x1b]133;C\x07';
 
 /** Horizontal inset of the card, so a message reads as a block, not a wall of text. */
 const MESSAGE_PADDING_X = 2;
@@ -43,14 +43,14 @@ const MESSAGE_PADDING_X = 2;
 const MESSAGE_PADDING_Y = 1;
 
 interface MessageContent {
-  type: "text" | "thinking" | "toolCall";
+  type: 'text' | 'thinking' | 'toolCall';
   text?: string;
   thinking?: string;
 }
 
 interface AssistantMessage {
   content: MessageContent[];
-  stopReason?: "length" | "aborted" | "error";
+  stopReason?: 'length' | 'aborted' | 'error';
   errorMessage?: string;
   messageId?: string;
   timestamp?: number;
@@ -90,10 +90,10 @@ class ThinkingBoundary extends Container {
  * authority, so boundaries can never drift out of sync with the renderer.
  */
 class BlockLedger {
-  private committed = ""; // text frozen into `committedBlocks`
+  private committed = ''; // text frozen into `committedBlocks`
   private committedBlocks: Markdown[] = [];
   private tail: Markdown;
-  private fullText = "";
+  private fullText = '';
   private lastLexerLen = 0; // throttle: only re-lex when text grew enough
   private readonly pad: number;
   private readonly frozenTheme: ReturnType<typeof getMarkdownTheme>;
@@ -116,7 +116,7 @@ class BlockLedger {
     this.colorFn = colorFn;
     this.italic = italic;
     this.transform = transform;
-    this.tail = this.makeMarkdown("", tailTheme);
+    this.tail = this.makeMarkdown('', tailTheme);
   }
 
   private makeMarkdown(text: string, theme: ReturnType<typeof getMarkdownTheme>): Markdown {
@@ -130,7 +130,7 @@ class BlockLedger {
     if (fullText === this.fullText) return; // nothing changed
     // Text shrank (reset / new message): discard frozen blocks.
     if (fullText.length < this.committed.length) {
-      this.committed = "";
+      this.committed = '';
       this.committedBlocks = [];
       this.lastLexerLen = 0;
     }
@@ -180,11 +180,11 @@ class BlockLedger {
   }
 
   reset(): void {
-    this.committed = "";
+    this.committed = '';
     this.committedBlocks = [];
-    this.fullText = "";
+    this.fullText = '';
     this.lastLexerLen = 0;
-    this.tail.setText("");
+    this.tail.setText('');
   }
 }
 
@@ -210,13 +210,13 @@ export class AssistantMessageComponent extends Box {
     message: AssistantMessage | undefined,
     hideThinkingBlock = false,
     markdownTheme = getMarkdownTheme(),
-    hiddenThinkingLabel = "✻ Thought",
+    hiddenThinkingLabel = '✻ Thought',
     outputPad = 1,
     markdownTransformers: MarkdownTransformers = [],
     messageId?: string,
     timestamp?: number,
   ) {
-    super(MESSAGE_PADDING_X, MESSAGE_PADDING_Y, (t) => theme.bg("assistantMessageBg", t));
+    super(MESSAGE_PADDING_X, MESSAGE_PADDING_Y, (t) => theme.bg('assistantMessageBg', t));
     this.hideThinkingBlock = hideThinkingBlock;
     this.markdownTheme = markdownTheme;
     this.hiddenThinkingLabel = hiddenThinkingLabel;
@@ -296,7 +296,7 @@ export class AssistantMessageComponent extends Box {
     let thinkingRunIndex = 0;
     for (let index = 0; index < message.content.length; index++) {
       const content = message.content[index];
-      if (content.type === "text" && content.text?.trim()) {
+      if (content.type === 'text' && content.text?.trim()) {
         const text = content.text.trim();
         const ledgerIndex = this.ledgers.length;
         const prev = previousLedgers[ledgerIndex];
@@ -310,7 +310,7 @@ export class AssistantMessageComponent extends Box {
                 undefined,
                 false,
                 createMarkdownTransform(
-                  "assistant",
+                  'assistant',
                   () => this.isStreaming,
                   this.markdownTransformers,
                   this.messageId,
@@ -320,13 +320,13 @@ export class AssistantMessageComponent extends Box {
         ledger.setText(text);
         this.ledgers.push(ledger);
         for (const component of ledger.getComponents()) addVisibleChild(component);
-      } else if (content.type === "thinking") {
+      } else if (content.type === 'thinking') {
         const thinkingBlocks: string[] = [];
         for (; index < message.content.length; index++) {
           const next = message.content[index];
-          if (next.type !== "thinking") break;
+          if (next.type !== 'thinking') break;
           const thinking = next.thinking?.trim();
-          if (thinking !== undefined && thinking !== "") thinkingBlocks.push(thinking);
+          if (thinking !== undefined && thinking !== '') thinkingBlocks.push(thinking);
         }
         index--;
         if (thinkingBlocks.length === 0) continue;
@@ -334,9 +334,9 @@ export class AssistantMessageComponent extends Box {
         const runIndex = thinkingRunIndex++;
         const hidden = this.thinkingVisibilityOverrides.get(runIndex) ?? this.hideThinkingBlock;
         // A hidden run with an empty label renders nothing at all.
-        if (hidden && this.hiddenThinkingLabel.trim() === "") continue;
+        if (hidden && this.hiddenThinkingLabel.trim() === '') continue;
 
-        const thinking = thinkingBlocks.join("\n\n");
+        const thinking = thinkingBlocks.join('\n\n');
         const ledgerIndex = this.ledgers.length;
         const prev = previousLedgers[ledgerIndex];
         const ledger =
@@ -346,10 +346,10 @@ export class AssistantMessageComponent extends Box {
                 this.outputPad,
                 this.markdownTheme,
                 incrementalTheme,
-                (text: string) => theme.fg("thinkingText", text),
+                (text: string) => theme.fg('thinkingText', text),
                 true,
                 createMarkdownTransform(
-                  "assistant-thinking",
+                  'assistant-thinking',
                   () => this.isStreaming,
                   this.markdownTransformers,
                   this.messageId,
@@ -363,7 +363,7 @@ export class AssistantMessageComponent extends Box {
           ...(hidden
             ? [
                 new Text(
-                  theme.italic(theme.fg("thinkingText", this.hiddenThinkingLabel)),
+                  theme.italic(theme.fg('thinkingText', this.hiddenThinkingLabel)),
                   this.outputPad,
                   0,
                 ),
@@ -372,7 +372,7 @@ export class AssistantMessageComponent extends Box {
         ]);
         addVisibleChild(
           new MouseRegion(zone, (event) => {
-            if (event.type !== "click" || event.button !== "left") return undefined;
+            if (event.type !== 'click' || event.button !== 'left') return undefined;
             this.thinkingVisibilityOverrides.set(runIndex, !hidden);
             if (this.lastMessage !== undefined) this.updateContent(this.lastMessage);
             return { handled: true };
@@ -381,28 +381,28 @@ export class AssistantMessageComponent extends Box {
       }
     }
 
-    this.hasToolCalls = message.content.some((content) => content.type === "toolCall");
+    this.hasToolCalls = message.content.some((content) => content.type === 'toolCall');
 
-    if (message.stopReason === "length") {
+    if (message.stopReason === 'length') {
       this.contentContainer.addChild(new Spacer(1));
       this.contentContainer.addChild(
-        new Text(theme.fg("error", "Response was truncated before completion."), this.outputPad, 0),
+        new Text(theme.fg('error', 'Response was truncated before completion.'), this.outputPad, 0),
       );
     } else if (!this.hasToolCalls) {
-      if (message.stopReason === "aborted") {
+      if (message.stopReason === 'aborted') {
         const abortMessage =
-          message.errorMessage !== undefined && message.errorMessage !== "Request was aborted"
+          message.errorMessage !== undefined && message.errorMessage !== 'Request was aborted'
             ? message.errorMessage
-            : "Operation aborted";
+            : 'Operation aborted';
         this.contentContainer.addChild(new Spacer(1));
         this.contentContainer.addChild(
-          new Text(theme.fg("error", abortMessage), this.outputPad, 0),
+          new Text(theme.fg('error', abortMessage), this.outputPad, 0),
         );
-      } else if (message.stopReason === "error") {
+      } else if (message.stopReason === 'error') {
         this.contentContainer.addChild(new Spacer(1));
         this.contentContainer.addChild(
           new Text(
-            theme.fg("error", `Error: ${message.errorMessage ?? "Unknown error"}`),
+            theme.fg('error', `Error: ${message.errorMessage ?? 'Unknown error'}`),
             this.outputPad,
             0,
           ),

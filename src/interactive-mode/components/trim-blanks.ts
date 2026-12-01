@@ -5,8 +5,8 @@
  * Useful when stacking multiple Markdown components to avoid double-spacing.
  */
 
-import { type Component } from "@earendil-works/pi-tui";
-import { stripVTControlCharacters } from "node:util";
+import { type Component } from '@earendil-works/pi-tui';
+import { stripVTControlCharacters } from 'node:util';
 
 export class TrimBlanks implements Component {
   private readonly child: Component;

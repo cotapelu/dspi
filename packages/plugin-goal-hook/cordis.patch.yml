@@ -3,7 +3,7 @@
 
 - insert:
     - id: goal-hook
-      name: "@lazydsh/plugin-goal-hook"
+      name: '@lazydsh/plugin-goal-hook'
       config:
         enabled: true
         logToolCalls: true

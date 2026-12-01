@@ -12,55 +12,55 @@
  */
 
 /** DeepSeek v4 sometimes leaks DSML control markup into visible text. */
-const DSML_OPENING = "<｜DSML｜";
+const DSML_OPENING = '<｜DSML｜';
 const DSML_TAG = /<｜DSML｜[^>]*>/g;
 
 /** Scrub `<｜DSML｜…>` from a text stream, holding a tail that could still grow. */
 export function createDsmlScrubber() {
-  let held = "";
+  let held = '';
   return {
     push(delta: string) {
       let text = held + delta;
-      held = "";
-      const cut = text.lastIndexOf("<");
+      held = '';
+      const cut = text.lastIndexOf('<');
       if (cut !== -1) {
         const tail = text.slice(cut);
         if (
           DSML_OPENING.startsWith(tail) ||
-          (tail.startsWith(DSML_OPENING) && !tail.includes(">"))
+          (tail.startsWith(DSML_OPENING) && !tail.includes('>'))
         ) {
           held = tail;
           text = text.slice(0, cut);
         }
       }
-      return text.replace(DSML_TAG, "");
+      return text.replace(DSML_TAG, '');
     },
     flush() {
       const out = held;
-      held = "";
+      held = '';
       if (
-        out === "" ||
+        out === '' ||
         DSML_OPENING.startsWith(out) ||
-        (out.startsWith(DSML_OPENING) && !out.includes(">"))
+        (out.startsWith(DSML_OPENING) && !out.includes('>'))
       )
-        return "";
-      return out.replace(DSML_TAG, "");
+        return '';
+      return out.replace(DSML_TAG, '');
     },
   };
 }
 
 /** Classify the beginning of a body by shape (ported from src/http.js). */
 export function sniffBody(text: unknown) {
-  const head = text?.toString() ?? "";
-  const normalized = head.replace(/^﻿/, "").trimStart();
-  if (normalized === "") return "empty";
+  const head = text?.toString() ?? '';
+  const normalized = head.replace(/^﻿/, '').trimStart();
+  if (normalized === '') return 'empty';
   if (
-    normalized.startsWith(":") ||
+    normalized.startsWith(':') ||
     /^(?:data|event|id|retry)[ \t]*:/m.test(normalized.slice(0, 64))
   )
-    return "sse";
-  if (head.startsWith("{") || head.startsWith("[")) return "json";
-  return "unknown";
+    return 'sse';
+  if (head.startsWith('{') || head.startsWith('[')) return 'json';
+  return 'unknown';
 }
 
 /**
@@ -83,23 +83,23 @@ export function foldToSse(text: string) {
     const message = choice?.message ?? choice?.delta ?? {};
     const delta: any = {};
     if (index === 0 && message.role !== undefined) delta.role = message.role;
-    if (typeof message.content === "string" && message.content !== "")
+    if (typeof message.content === 'string' && message.content !== '')
       delta.content = message.content;
     if (
       message.reasoning_content !== undefined &&
       message.reasoning_content !== null &&
-      message.reasoning_content !== ""
+      message.reasoning_content !== ''
     )
       delta.reasoning_content = message.reasoning_content;
     if (Array.isArray(message.tool_calls) && message.tool_calls.length > 0) {
       delta.tool_calls = message.tool_calls.map((call: any, position: number) => ({
         index: position,
         id: call?.id,
-        type: "function",
+        type: 'function',
         function: {
-          name: call?.function?.name ?? call?.name ?? "",
+          name: call?.function?.name ?? call?.name ?? '',
           arguments:
-            typeof call?.function?.arguments === "string"
+            typeof call?.function?.arguments === 'string'
               ? call.function.arguments
               : JSON.stringify(call?.function?.arguments ?? call?.arguments ?? {}),
         },
@@ -109,7 +109,7 @@ export function foldToSse(text: string) {
       frames.push(
         frame({
           id: document?.id,
-          object: "chat.completion.chunk",
+          object: 'chat.completion.chunk',
           choices: [{ index, delta, finish_reason: null }],
         }),
       );
@@ -117,7 +117,7 @@ export function foldToSse(text: string) {
       frames.push(
         frame({
           id: document?.id,
-          object: "chat.completion.chunk",
+          object: 'chat.completion.chunk',
           choices: [{ index, delta: {}, finish_reason: choice.finish_reason }],
         }),
       );
@@ -127,14 +127,14 @@ export function foldToSse(text: string) {
     frames.push(
       frame({
         id: document?.id,
-        object: "chat.completion.chunk",
+        object: 'chat.completion.chunk',
         choices: [],
         usage: document.usage,
       }),
     );
   }
-  frames.push("data: [DONE]\n\n");
-  return frames.join("");
+  frames.push('data: [DONE]\n\n');
+  return frames.join('');
 }
 
 /** How many bytes to look at before deciding what the body is (ported from src/http.js). */
@@ -142,7 +142,7 @@ export const SNIFF_BYTES = 4096;
 
 /** The abort error shape a cancelled read is rejected with. */
 function abortError() {
-  return Object.assign(new Error("the request was aborted"), { name: "AbortError" });
+  return Object.assign(new Error('the request was aborted'), { name: 'AbortError' });
 }
 
 /**
@@ -166,7 +166,7 @@ export async function readHead(
   const decoder = new TextDecoder();
   const chunks = [];
   let size = 0;
-  let text = "";
+  let text = '';
   let done = false;
   const deadline = Date.now() + timeoutMs;
   try {
@@ -176,7 +176,7 @@ export async function readHead(
       let onAbort: (() => void) | undefined;
       const halted = new Promise<never>((_, reject) => {
         onAbort = () => reject(abortError());
-        signal?.addEventListener("abort", onAbort, { once: true });
+        signal?.addEventListener('abort', onAbort, { once: true });
         timer = setTimeout(
           () =>
             reject(
@@ -191,7 +191,7 @@ export async function readHead(
         row = await Promise.race([reader.read(), halted]);
       } finally {
         clearTimeout(timer);
-        if (onAbort) signal?.removeEventListener("abort", onAbort);
+        if (onAbort) signal?.removeEventListener('abort', onAbort);
       }
       if (row.done === true) {
         done = true;
@@ -202,7 +202,7 @@ export async function readHead(
         size += row.value.byteLength ?? 0;
         text += decoder.decode(row.value, { stream: true });
       }
-      if (sniffBody(text) === "sse") break;
+      if (sniffBody(text) === 'sse') break;
     }
   } catch (error) {
     await reader.cancel().catch(() => {});
@@ -312,7 +312,7 @@ export function withIdleTimeout(
           controller.close();
           return;
         }
-        if (decoder.decode(row.value, { stream: true }).includes("data:"))
+        if (decoder.decode(row.value, { stream: true }).includes('data:'))
           deadline = Date.now() + ms;
         controller.enqueue(row.value);
       } catch (error) {
@@ -335,35 +335,35 @@ export function withIdleTimeout(
  */
 export function friendlyMessage(message: string) {
   if (/FreeTierError/i.test(message)) {
-    return "upstream refused the free lane: the client fingerprint no longer matches (the gateway tightened its gate). Update this extension; the lane needs no key, so nothing on your side is wrong.";
+    return 'upstream refused the free lane: the client fingerprint no longer matches (the gateway tightened its gate). Update this extension; the lane needs no key, so nothing on your side is wrong.';
   }
   if (/FreeUsageLimitError|429|usage limit|rate limit/i.test(message)) {
     // The upstream's own discriminator stays in the text on purpose: pi-ai reads
     // `FreeUsageLimitError` as a non-retryable account limit, and rewriting it
     // into a bare "429" would put quota walls into the retryable set — the same
     // turn, paid three times, arriving later.
-    return "free quota for this egress is spent (429 FreeUsageLimitError). The lane meters per session/IP; wait for the reset, change egress, or fall back to another lane/model.";
+    return 'free quota for this egress is spent (429 FreeUsageLimitError). The lane meters per session/IP; wait for the reset, change egress, or fall back to another lane/model.';
   }
   if (
     /RegionError|not available in your country/i.test(message) ||
     (/region/i.test(message) && /403|forbidden/i.test(message))
   ) {
-    return "upstream blocks this model for this egress region (403). Route the request through a proxy (NODE_USE_ENV_PROXY=1 with HTTPS_PROXY) and retry.";
+    return 'upstream blocks this model for this egress region (403). Route the request through a proxy (NODE_USE_ENV_PROXY=1 with HTTPS_PROXY) and retry.';
   }
   if (/HTML error page/i.test(message) || /^\s*<(!doctype|html[\s>])/i.test(message)) {
     return "the gateway's front proxy answered with an HTML error page — usually a WAF or a body-size limit in front of the gateway; if this hit a long conversation, its request size is the likely trigger.";
   }
   if (/Model is unavailable|ModelError/i.test(message)) {
-    return "the gateway no longer routes this model id on the free pool; pick another model.";
+    return 'the gateway no longer routes this model id on the free pool; pick another model.';
   }
   if (/PAID_MODEL_AUTH_REQUIRED/i.test(message)) {
-    return "this model is not on the free pool: it needs a Kilo account, so this keyless lane does not serve it; pick a model from the free roster.";
+    return 'this model is not on the free pool: it needs a Kilo account, so this keyless lane does not serve it; pick a model from the free roster.';
   }
   if (/INVALID_TOKEN|authentication_required/i.test(message)) {
     return "the gateway refused the request's credentials — this lane is keyless, so this means the request carried a token it should not have; update the extension.";
   }
   if (/signature rejected|signature mismatch/i.test(message)) {
-    return "the gateway rejected the request signature — the request body was modified in transit; if a local proxy plugin is installed, disable it for this lane.";
+    return 'the gateway rejected the request signature — the request body was modified in transit; if a local proxy plugin is installed, disable it for this lane.';
   }
   if (/moderation|flagged|filtered/i.test(message)) {
     return "the upstream blocked this request's content (moderation): the free model refused it, which is a terms problem, not a key or transport fault.";
@@ -386,13 +386,13 @@ export function transportCause(error: unknown) {
   let node: any = error;
   for (let depth = 0; depth < 3 && node?.cause !== undefined; depth += 1) {
     node = node.cause;
-    if (node === null || typeof node !== "object") break;
-    const code = typeof node.code === "string" && node.code !== "" ? node.code : "";
-    const line = typeof node.message === "string" ? node.message.split("\n")[0].trim() : "";
-    if (line === "" && code === "") continue;
+    if (node === null || typeof node !== 'object') break;
+    const code = typeof node.code === 'string' && node.code !== '' ? node.code : '';
+    const line = typeof node.message === 'string' ? node.message.split('\n')[0].trim() : '';
+    if (line === '' && code === '') continue;
     const fact =
-      line === "" || line.includes(code) ? (line === "" ? code : line) : `${line} (${code})`;
+      line === '' || line.includes(code) ? (line === '' ? code : line) : `${line} (${code})`;
     if (!parts.includes(fact)) parts.push(fact);
   }
-  return parts.length > 0 ? ` — ${parts.join("; ")}` : "";
+  return parts.length > 0 ? ` — ${parts.join('; ')}` : '';
 }

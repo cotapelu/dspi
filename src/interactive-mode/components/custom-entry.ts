@@ -7,9 +7,9 @@
  * Ported from pi-coding-agent's `custom-entry.js`.
  */
 
-import { Box, Container, Spacer, Text, type Component } from "@earendil-works/pi-tui";
-import { theme } from "../theme/theme.ts";
-import { keyHint, keyText } from "../keybinding-hints.ts";
+import { Box, Container, Spacer, Text, type Component } from '@earendil-works/pi-tui';
+import { theme } from '../theme/theme.ts';
+import { keyHint, keyText } from '../keybinding-hints.ts';
 
 export interface CustomEntry {
   customType: string;
@@ -19,7 +19,7 @@ export interface CustomEntry {
 type CustomEntryRenderer = (
   entry: CustomEntry,
   options: { expanded: boolean; keyText: typeof keyText; keyHint: typeof keyHint },
-  theme: typeof import("../theme/theme.ts").theme,
+  theme: typeof import('../theme/theme.ts').theme,
 ) => Component | undefined;
 
 /**
@@ -69,9 +69,9 @@ export class CustomEntryComponent extends Container {
       component = this.renderer(this.entry, { expanded: this._expanded, keyText, keyHint }, theme);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      const box = new Box(this.outputPad, 1, (text) => theme.bg("customMessageBg", text));
+      const box = new Box(this.outputPad, 1, (text) => theme.bg('customMessageBg', text));
       box.addChild(
-        new Text(theme.fg("error", `[${this.entry.customType}] renderer failed: ${message}`), 0, 0),
+        new Text(theme.fg('error', `[${this.entry.customType}] renderer failed: ${message}`), 0, 0),
       );
       component = box;
     }

@@ -11,26 +11,26 @@
  * @module pi-extension/token-saver/filters/find.js
  */
 
-import { FIND_PER_DIR_MAX, FIND_TOTAL_DIR_MAX } from "../constants.js";
-import type { RtkFilter } from "../applyFilter.js";
+import { FIND_PER_DIR_MAX, FIND_TOTAL_DIR_MAX } from '../constants.js';
+import type { RtkFilter } from '../applyFilter.js';
 
 export function find(input: string): string {
-  const lines = input.split("\n").filter((l) => l.trim());
+  const lines = input.split('\n').filter((l) => l.trim());
   if (lines.length === 0) return input;
 
   const byDir = new Map<string, string[]>();
 
   for (const path of lines) {
     // Accept both Unix ("/a/b") and Windows ("C:\a\b") separators
-    const lastSep = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
+    const lastSep = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
     let dir: string;
     let basename: string;
     if (lastSep === -1) {
-      dir = ".";
+      dir = '.';
       basename = path;
     } else {
       // Rust: PathBuf::from(path).parent().display() + file_name().display()
-      dir = path.slice(0, lastSep) || "/";
+      dir = path.slice(0, lastSep) || '/';
       basename = path.slice(lastSep + 1);
     }
     if (!byDir.has(dir)) byDir.set(dir, []);
@@ -46,7 +46,7 @@ export function find(input: string): string {
     const files = byDir.get(dir)!;
     // Normalise Windows separators so the grouped label is comparable with the
     // Unix-shaped labels in the same list.
-    const dirLabel = dir.replace(/\\/g, "/");
+    const dirLabel = dir.replace(/\\/g, '/');
     out += `${dirLabel}/  (${files.length})\n`;
     const showFiles = files.slice(0, FIND_PER_DIR_MAX);
     for (const f of showFiles) out += `  ${f}\n`;
@@ -61,4 +61,4 @@ export function find(input: string): string {
   return out;
 }
 
-(find as RtkFilter).filterName = "find";
+(find as RtkFilter).filterName = 'find';

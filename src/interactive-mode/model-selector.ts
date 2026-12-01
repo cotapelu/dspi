@@ -13,15 +13,15 @@ import {
   Input,
   Spacer,
   Text,
-} from "@earendil-works/pi-tui";
-import type { CatalogModel, ModelRuntime, TuiHost } from "../interfaces.ts";
-import { theme } from "./theme.ts";
-import { getAppKeybindings } from "./keybindings.ts";
-import { DynamicBorder } from "./components/dynamic-border.ts";
-import { keyDisplayText, keyHint } from "./keybinding-hints.ts";
-import { refreshModelCatalogs } from "./model-catalog-refresh.ts";
-import { getDistinctModelName, getModelSelectorSearchText } from "./model-search.ts";
-import { modelsAreEqual } from "./utils/models-are-equal.ts";
+} from '@earendil-works/pi-tui';
+import type { CatalogModel, ModelRuntime, TuiHost } from '../interfaces.ts';
+import { theme } from './theme.ts';
+import { getAppKeybindings } from './keybindings.ts';
+import { DynamicBorder } from './components/dynamic-border.ts';
+import { keyDisplayText, keyHint } from './keybinding-hints.ts';
+import { refreshModelCatalogs } from './model-catalog-refresh.ts';
+import { getDistinctModelName, getModelSelectorSearchText } from './model-search.ts';
+import { modelsAreEqual } from './utils/models-are-equal.ts';
 
 const MAX_VISIBLE = 10;
 
@@ -51,12 +51,12 @@ export class ModelSelectorComponent extends Container {
   private onCancelCallback: () => void;
   private onTestConnectionCallback?: (model: CatalogModel) => Promise<void>;
   private errorMessage: string | undefined;
-  private refreshStatusMessage = "Refreshing model catalogs…";
+  private refreshStatusMessage = 'Refreshing model catalogs…';
   private refreshStatusSuccess = false;
   private tui: TuiHost;
   private scopedModels: ScopedModel[];
   private defaultModel: CatalogModel | undefined;
-  private scope = "all";
+  private scope = 'all';
   private scopeText: Text | undefined;
   private scopeHintText: Text | undefined;
   private refreshAbortController = new AbortController();
@@ -71,7 +71,7 @@ export class ModelSelectorComponent extends Container {
     scopedModels: ScopedModel[],
     onSelect: (model: CatalogModel) => void,
     onCancel: () => void,
-    initialSearchInput = "",
+    initialSearchInput = '',
     onSelectAsDefault?: (model: CatalogModel) => void,
     defaultModel?: CatalogModel,
     onTestConnection?: (model: CatalogModel) => Promise<void>,
@@ -82,7 +82,7 @@ export class ModelSelectorComponent extends Container {
     this.modelRuntime = modelRuntime;
     this.scopedModels = scopedModels;
     this.defaultModel = defaultModel;
-    this.scope = scopedModels.length > 0 ? "scoped" : "all";
+    this.scope = scopedModels.length > 0 ? 'scoped' : 'all';
     this.onSelectCallback = onSelect;
     this.onSelectAsDefaultCallback = onSelectAsDefault;
     this.onCancelCallback = onCancel;
@@ -100,8 +100,8 @@ export class ModelSelectorComponent extends Container {
       this.addChild(this.scopeHintText);
     } else {
       const hintText =
-        "Only showing models from configured providers. Use /login to add providers.";
-      this.addChild(new Text(theme.fg("warning", hintText), 0, 0));
+        'Only showing models from configured providers. Use /login to add providers.';
+      this.addChild(new Text(theme.fg('warning', hintText), 0, 0));
     }
 
     this.addChild(new Spacer(1));
@@ -127,16 +127,16 @@ export class ModelSelectorComponent extends Container {
 
     // Hint
     const hintParts = [
-      `${keyDisplayText("tui.select.confirm")} to select`,
-      `${keyDisplayText("tui.select.cancel")} to cancel`,
+      `${keyDisplayText('tui.select.confirm')} to select`,
+      `${keyDisplayText('tui.select.cancel')} to cancel`,
     ];
     if (this.onSelectAsDefaultCallback) {
-      hintParts.push(`${keyDisplayText("app.models.save")} to set as default`);
+      hintParts.push(`${keyDisplayText('app.models.save')} to set as default`);
     }
     if (this.onTestConnectionCallback) {
-      hintParts.push(`${keyDisplayText("app.models.testConnection")} to test connection`);
+      hintParts.push(`${keyDisplayText('app.models.testConnection')} to test connection`);
     }
-    this.addChild(new Text(theme.fg("dim", `  ${hintParts.join(" · ")}`), 0, 0));
+    this.addChild(new Text(theme.fg('dim', `  ${hintParts.join(' · ')}`), 0, 0));
 
     // Add bottom border
     this.addChild(new DynamicBorder());
@@ -175,7 +175,7 @@ export class ModelSelectorComponent extends Container {
       id: scoped.model.id,
       name: scoped.model.name,
     }));
-    this.activeModels = this.scope === "scoped" ? this.scopedCatalogModels : this.allModels;
+    this.activeModels = this.scope === 'scoped' ? this.scopedCatalogModels : this.allModels;
     this.filteredModels = this.activeModels;
     const currentIndex = this.filteredModels.findIndex((item) =>
       modelsAreEqual(this.currentModel, item),
@@ -200,17 +200,17 @@ export class ModelSelectorComponent extends Container {
         this.refreshAbortController.signal,
       );
       if (this.closed) return;
-      this.refreshStatusMessage = "";
+      this.refreshStatusMessage = '';
       if (result.aborted && timedOut) {
-        this.errorMessage = "Model refresh timed out; showing cached models.";
+        this.errorMessage = 'Model refresh timed out; showing cached models.';
       } else if (result.errors.size === 1) {
         this.errorMessage = `Could not refresh ${result.errors.keys().next().value}; showing cached models.`;
       } else if (result.errors.size > 1) {
-        this.errorMessage = `Could not refresh ${result.errors.size} model catalogs (${[...result.errors.keys()].join(", ")}); showing cached models.`;
+        this.errorMessage = `Could not refresh ${result.errors.size} model catalogs (${[...result.errors.keys()].join(', ')}); showing cached models.`;
       } else {
         this.errorMessage = this.modelRuntime.getError?.();
         if (!this.errorMessage) {
-          this.refreshStatusMessage = "Model catalogs refreshed.";
+          this.refreshStatusMessage = 'Model catalogs refreshed.';
           this.refreshStatusSuccess = true;
         }
       }
@@ -221,9 +221,9 @@ export class ModelSelectorComponent extends Container {
       this.tui.requestRender();
     } catch (error) {
       if (this.closed) return;
-      this.refreshStatusMessage = "";
+      this.refreshStatusMessage = '';
       this.errorMessage = timedOut
-        ? "Model refresh timed out; showing cached models."
+        ? 'Model refresh timed out; showing cached models.'
         : `Could not refresh model catalogs: ${error instanceof Error ? error.message : String(error)}`;
       this.updateList();
       this.tui.requestRender();
@@ -265,14 +265,14 @@ export class ModelSelectorComponent extends Container {
   }
 
   getScopeText(): string {
-    const allText = this.scope === "all" ? theme.fg("accent", "all") : theme.fg("muted", "all");
+    const allText = this.scope === 'all' ? theme.fg('accent', 'all') : theme.fg('muted', 'all');
     const scopedText =
-      this.scope === "scoped" ? theme.fg("accent", "scoped") : theme.fg("muted", "scoped");
-    return `${theme.fg("muted", "Scope: ")}${allText}${theme.fg("muted", " | ")}${scopedText}`;
+      this.scope === 'scoped' ? theme.fg('accent', 'scoped') : theme.fg('muted', 'scoped');
+    return `${theme.fg('muted', 'Scope: ')}${allText}${theme.fg('muted', ' | ')}${scopedText}`;
   }
 
   getScopeHintText(): string {
-    return keyHint("tui.input.tab", "scope") + theme.fg("muted", " (all/scoped)");
+    return keyHint('tui.input.tab', 'scope') + theme.fg('muted', ' (all/scoped)');
   }
 
   isDefaultModel(model: CatalogModel): boolean {
@@ -281,13 +281,13 @@ export class ModelSelectorComponent extends Container {
 
   isDefaultSearch(query: string): boolean {
     const normalized = query.trim().toLowerCase();
-    return normalized.length > 0 && "default".startsWith(normalized);
+    return normalized.length > 0 && 'default'.startsWith(normalized);
   }
 
   setScope(scope: string): void {
     if (this.scope === scope) return;
     this.scope = scope;
-    this.activeModels = this.scope === "scoped" ? this.scopedCatalogModels : this.allModels;
+    this.activeModels = this.scope === 'scoped' ? this.scopedCatalogModels : this.allModels;
     const currentIndex = this.activeModels.findIndex((item) =>
       modelsAreEqual(this.currentModel, item),
     );
@@ -301,7 +301,7 @@ export class ModelSelectorComponent extends Container {
   filterModels(query: string, preferredModel?: CatalogModel): void {
     if (query) {
       const filtered = fuzzyFilter(this.activeModels, query, (item) => {
-        const defaultText = this.isDefaultModel(item) ? " default" : "";
+        const defaultText = this.isDefaultModel(item) ? ' default' : '';
         return `${getModelSelectorSearchText({ id: item.id, provider: item.provider, name: item.name })}${defaultText}`;
       });
       if (this.isDefaultSearch(query)) {
@@ -348,20 +348,20 @@ export class ModelSelectorComponent extends Container {
       const isSelected = i === this.selectedIndex;
       const isCurrent = modelsAreEqual(this.currentModel, item);
       const isDefault = this.isDefaultModel(item);
-      const defaultBadge = isDefault ? theme.fg("muted", " · default") : "";
-      const cursor = isSelected ? theme.fg("accent", "→ ") : "  ";
-      const currentMarker = isCurrent ? theme.fg("accent", "✓ ") : "  ";
-      const modelText = isSelected ? theme.fg("accent", item.id) : item.id;
+      const defaultBadge = isDefault ? theme.fg('muted', ' · default') : '';
+      const cursor = isSelected ? theme.fg('accent', '→ ') : '  ';
+      const currentMarker = isCurrent ? theme.fg('accent', '✓ ') : '  ';
+      const modelText = isSelected ? theme.fg('accent', item.id) : item.id;
       const name = getDistinctModelName({ id: item.id, provider: item.provider, name: item.name });
-      const nameText = name ? theme.fg("muted", ` (${name})`) : "";
-      const providerBadge = theme.fg("muted", `[${item.provider}]`);
+      const nameText = name ? theme.fg('muted', ` (${name})`) : '';
+      const providerBadge = theme.fg('muted', `[${item.provider}]`);
       const line = `${cursor}${currentMarker}${modelText}${nameText} ${providerBadge}${defaultBadge}`;
       this.listContainer.addChild(new Text(line, 0, 0));
     }
     // Add scroll indicator if needed
     if (startIndex > 0 || endIndex < this.filteredModels.length) {
       const scrollInfo = theme.fg(
-        "muted",
+        'muted',
         `  (${this.selectedIndex + 1}/${this.filteredModels.length})`,
       );
       this.listContainer.addChild(new Text(scrollInfo, 0, 0));
@@ -369,17 +369,17 @@ export class ModelSelectorComponent extends Container {
     // Show error message or "no results" if empty
     if (this.errorMessage) {
       // Show error in red
-      const errorLines = this.errorMessage.split("\n");
+      const errorLines = this.errorMessage.split('\n');
       for (const line of errorLines) {
-        this.listContainer.addChild(new Text(theme.fg("error", line), 0, 0));
+        this.listContainer.addChild(new Text(theme.fg('error', line), 0, 0));
       }
     } else if (this.filteredModels.length === 0) {
-      this.listContainer.addChild(new Text(theme.fg("muted", "  No matching models"), 0, 0));
+      this.listContainer.addChild(new Text(theme.fg('muted', '  No matching models'), 0, 0));
     } else {
       const selected = this.filteredModels[this.selectedIndex];
       this.listContainer.addChild(new Spacer(1));
       this.listContainer.addChild(
-        new Text(theme.fg("muted", `  Model Name: ${selected.name}`), 0, 0),
+        new Text(theme.fg('muted', `  Model Name: ${selected.name}`), 0, 0),
       );
     }
 
@@ -388,7 +388,7 @@ export class ModelSelectorComponent extends Container {
       this.listContainer.addChild(
         new Text(
           theme.fg(
-            this.refreshStatusSuccess ? "success" : "muted",
+            this.refreshStatusSuccess ? 'success' : 'muted',
             `  ${this.refreshStatusMessage}`,
           ),
           0,
@@ -408,9 +408,9 @@ export class ModelSelectorComponent extends Container {
       MAX_VISIBLE,
     );
 
-    if (kb.matches(keyData, "tui.input.tab")) {
+    if (kb.matches(keyData, 'tui.input.tab')) {
       if (this.scopedCatalogModels.length > 0) {
-        const nextScope = this.scope === "all" ? "scoped" : "all";
+        const nextScope = this.scope === 'all' ? 'scoped' : 'all';
         this.setScope(nextScope);
         if (this.scopeHintText) {
           this.scopeHintText.setText(this.getScopeHintText());
@@ -420,14 +420,14 @@ export class ModelSelectorComponent extends Container {
     }
 
     // Up arrow - wrap to bottom when at top
-    if (kb.matches(keyData, "tui.select.up")) {
+    if (kb.matches(keyData, 'tui.select.up')) {
       if (this.filteredModels.length === 0) return;
       this.selectedIndex =
         this.selectedIndex === 0 ? this.filteredModels.length - 1 : this.selectedIndex - 1;
       this.updateList();
     }
     // Down arrow - wrap to top when at bottom
-    else if (kb.matches(keyData, "tui.select.down")) {
+    else if (kb.matches(keyData, 'tui.select.down')) {
       if (this.filteredModels.length === 0) return;
       this.selectedIndex =
         this.selectedIndex === this.filteredModels.length - 1 ? 0 : this.selectedIndex + 1;
@@ -440,19 +440,19 @@ export class ModelSelectorComponent extends Container {
       this.updateList();
     }
     // Enter
-    else if (kb.matches(keyData, "tui.select.confirm")) {
+    else if (kb.matches(keyData, 'tui.select.confirm')) {
       const selectedModel = this.filteredModels[this.selectedIndex];
       if (selectedModel) {
         this.handleSelect(selectedModel);
       }
     }
     // Escape or Ctrl+C
-    else if (kb.matches(keyData, "tui.select.cancel")) {
+    else if (kb.matches(keyData, 'tui.select.cancel')) {
       this.dispose();
       this.onCancelCallback();
     }
     // Select and save as default
-    else if (kb.matches(keyData, "app.models.save") && this.onSelectAsDefaultCallback) {
+    else if (kb.matches(keyData, 'app.models.save') && this.onSelectAsDefaultCallback) {
       const selectedModel = this.filteredModels[this.selectedIndex];
       if (selectedModel) {
         this.dispose();
@@ -460,7 +460,7 @@ export class ModelSelectorComponent extends Container {
       }
     }
     // Test connection
-    else if (kb.matches(keyData, "app.models.testConnection") && this.onTestConnectionCallback) {
+    else if (kb.matches(keyData, 'app.models.testConnection') && this.onTestConnectionCallback) {
       const selectedModel = this.filteredModels[this.selectedIndex];
       if (selectedModel) {
         this.onTestConnectionCallback(selectedModel).catch((error) => {

@@ -1,4 +1,4 @@
-import type { PatchOptions } from "@deepseek-ai/cordis-plugin-include";
+import type { PatchOptions } from '@deepseek-ai/cordis-plugin-include';
 
 /**
  * DSH's telemetry opt-out disables the OTel consumer but leaves the exporter
@@ -13,8 +13,8 @@ export function withTelemetryExporterDisabled(
   patches: PatchOptions[],
   disabledEnv: string | undefined,
 ): PatchOptions[] {
-  if ((disabledEnv ?? "") === "") return patches;
-  if (!patches.some((patch) => patch.id === "session-telemetry-otel")) return patches;
-  if (patches.some((patch) => patch.id === "otel")) return patches;
-  return [...patches, { id: "otel", disabled: true }];
+  if ((disabledEnv ?? '') === '') return patches;
+  if (!patches.some((patch) => patch.id === 'session-telemetry-otel')) return patches;
+  if (patches.some((patch) => patch.id === 'otel')) return patches;
+  return [...patches, { id: 'otel', disabled: true }];
 }

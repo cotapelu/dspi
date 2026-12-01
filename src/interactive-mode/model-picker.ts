@@ -6,11 +6,11 @@
  * default. Extracted from `ui.ts`; the orchestrator supplies the host below.
  */
 
-import type { Component, SelectItem } from "@earendil-works/pi-tui";
-import { loadModel, preferencesPath, saveModel } from "../runtime/preferences.ts";
-import type { Runtime } from "../runtime/runtime.ts";
-import type { Route } from "../interfaces.ts";
-import type { SearchPicker } from "./picker.ts";
+import type { Component, SelectItem } from '@earendil-works/pi-tui';
+import { loadModel, preferencesPath, saveModel } from '../runtime/preferences.ts';
+import type { Runtime } from '../runtime/runtime.ts';
+import type { Route } from '../interfaces.ts';
+import type { SearchPicker } from './picker.ts';
 
 /** Orchestrator services the model picker flows need. */
 export interface ModelPickerHost {
@@ -55,9 +55,9 @@ export async function saveModelDefault(
       model: model.id,
       ...(sameRoute && selection.effort !== undefined ? { effort: selection.effort } : {}),
     });
-    host.add("Model", `Default: ${model.provider}/${model.id}`);
+    host.add('Model', `Default: ${model.provider}/${model.id}`);
   } catch (error) {
-    host.add("Error", error instanceof Error ? error.message : String(error));
+    host.add('Error', error instanceof Error ? error.message : String(error));
   }
 }
 
@@ -67,8 +67,8 @@ export async function pickModel(
   sessionId: string | undefined = host.runtime.session?.id,
 ): Promise<void> {
   const [{ ModelSelectorComponent }, { catalogModelRuntime, catalogModels }] = await Promise.all([
-    import("./model-selector.ts"),
-    import("./model-catalog-runtime.ts"),
+    import('./model-selector.ts'),
+    import('./model-catalog-runtime.ts'),
   ]);
   const selection = host.runtime.selection();
   const current =
@@ -100,7 +100,7 @@ export async function pickModel(
       host.dismissPanel();
       picker.dispose();
     },
-    "",
+    '',
     (model) => {
       host.dismissPanel();
       picker.dispose();
@@ -109,12 +109,12 @@ export async function pickModel(
     defaultModel,
     async (model) => {
       try {
-        host.add("Test Connection", `Testing ${model.provider}/${model.id}...`);
+        host.add('Test Connection', `Testing ${model.provider}/${model.id}...`);
         await host.runtime.testModelConnection(model.provider, model.id);
-        host.add("Test Connection", `✓ ${model.provider}/${model.id} connected successfully`);
+        host.add('Test Connection', `✓ ${model.provider}/${model.id} connected successfully`);
       } catch (error) {
         host.add(
-          "Test Connection",
+          'Test Connection',
           `✗ ${model.provider}/${model.id} failed: ${error instanceof Error ? error.message : String(error)}`,
         );
       }
@@ -129,14 +129,14 @@ export async function pickProviderModel(
   provider: string,
   sessionId?: string,
 ): Promise<void> {
-  const { models } = await import("../runtime/catalog.ts");
+  const { models } = await import('../runtime/catalog.ts');
   const picker = host.select(
     models(provider).map((model) => ({
       value: model.id,
       label: model.id,
       description: model.name,
     })),
-    "Models",
+    'Models',
     (model) => {
       // Close all overlays (provider + model picker) before connecting.
       host.dismissPanel(true);

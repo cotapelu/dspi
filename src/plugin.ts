@@ -1,23 +1,23 @@
-import type { Context } from "@deepseek-ai/cordis";
-import type {} from "@deepseek-ai/dsh-cmdline";
-import type { Runtime as RuntimeInstance } from "./runtime/runtime.ts";
-import type { RuntimeOptions } from "./interfaces.ts";
+import type { Context } from '@deepseek-ai/cordis';
+import type {} from '@deepseek-ai/dsh-cmdline';
+import type { Runtime as RuntimeInstance } from './runtime/runtime.ts';
+import type { RuntimeOptions } from './interfaces.ts';
 import {
   activateDeferredPlugins,
   applyDeferredPatches,
   RUNTIME_SERVICE_NAMES,
   waitForRuntimeServices,
   type DeferredPlan,
-} from "./runtime/deferred.ts";
-import { activateCustomPlugins } from "./runtime/custom-deferred.ts";
-import { createPendingRuntime } from "./runtime/pending-runtime.ts";
-import { loadModel, preferencesPath } from "./runtime/preferences.ts";
-import { resolve } from "node:path";
+} from './runtime/deferred.ts';
+import { activateCustomPlugins } from './runtime/custom-deferred.ts';
+import { createPendingRuntime } from './runtime/pending-runtime.ts';
+import { loadModel, preferencesPath } from './runtime/preferences.ts';
+import { resolve } from 'node:path';
 
-export const name = "lazydsh";
+export const name = 'lazydsh';
 // The shell must be paintable before the core plugins exist; service
 // readiness is awaited explicitly once the deferred plugins have loaded.
-export const inject = ["appReady", "appExit"];
+export const inject = ['appReady', 'appExit'];
 
 export interface PluginOptions {
   cwd?: string;
@@ -28,14 +28,14 @@ export interface PluginOptions {
   pickSession?: boolean;
   effort?: string;
   resumeArgs?: string[];
-  command?: "ask" | "login" | "logout";
+  command?: 'ask' | 'login' | 'logout';
   prompt?: string;
   permission?: string;
   /** The provider catalog and pi-ai provider patch are applied after first paint. */
   catalogDeferred?: boolean;
   customPatches?: boolean;
 }
-declare module "@deepseek-ai/cordis" {
+declare module '@deepseek-ai/cordis' {
   interface Context {
     lazydshApp: { done: Promise<void> };
   }
@@ -51,8 +51,8 @@ async function createRuntime(
   effort?: string,
 ): Promise<RuntimeInstance> {
   const [{ Runtime }, { ReasoningEffortId }] = await Promise.all([
-    import("./runtime/runtime.ts"),
-    import("@deepseek-ai/dsh-llm"),
+    import('./runtime/runtime.ts'),
+    import('@deepseek-ai/dsh-llm'),
   ]);
   let runtime: RuntimeInstance | undefined;
   const fiber = ctx.inject([...RUNTIME_SERVICE_NAMES], (runtimeCtx) => {
@@ -67,34 +67,34 @@ async function createRuntime(
     await fiber.dispose();
     throw error;
   }
-  if (runtime === undefined) throw new Error("lazydsh: Runtime did not start");
+  if (runtime === undefined) throw new Error('lazydsh: Runtime did not start');
   return runtime;
 }
 
 export function apply(ctx: Context, config: PluginOptions = {}) {
   const lifetime = new AbortController();
   const completion = Promise.withResolvers<void>();
-  ctx.provide("lazydshApp", { done: completion.promise });
+  ctx.provide('lazydshApp', { done: completion.promise });
   let task: Promise<void> | undefined;
   const start = async () => {
     const saved =
-      config.command === "login" || config.command === "logout" || (config.provider && config.model)
+      config.command === 'login' || config.command === 'logout' || (config.provider && config.model)
         ? undefined
         : await loadModel(preferencesPath(config.home));
-    const provider = config.provider ?? saved?.provider ?? "deepseek-official";
+    const provider = config.provider ?? saved?.provider ?? 'deepseek-official';
     const effort = config.effort ?? (config.provider && config.model ? undefined : saved?.effort);
     const model =
       config.model ??
       (config.provider === undefined || config.provider === saved?.provider
         ? saved?.model
         : undefined) ??
-      (provider === "deepseek-official" ? "deepseek-flash" : undefined);
+      (provider === 'deepseek-official' ? 'deepseek-flash' : undefined);
     const options: RuntimeOptions & { cwd: string } = {
-      cwd: resolve(config.cwd ?? "."),
+      cwd: resolve(config.cwd ?? '.'),
       dshHome: config.home,
       signal: lifetime.signal,
     };
-    const plan = ctx.get("lazydshDeferred") as DeferredPlan | undefined;
+    const plan = ctx.get('lazydshDeferred') as DeferredPlan | undefined;
     const fullDefer = plan?.full === true;
     const pending = fullDefer ? createPendingRuntime() : undefined;
     if (pending === undefined) await waitForRuntimeServices(ctx);
@@ -103,16 +103,16 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
       // Phase 3 for non-interactive modes: the TUI's `afterFirstPaint` never
       // runs here, so mount the user's custom plugins directly.
       await activateCustomPlugins(ctx, (loaded, total, id) => {
-        process.emit("lazydsh:boot-progress", loaded, total, id);
+        process.emit('lazydsh:boot-progress', loaded, total, id);
       });
-      const { runCommand } = await import("./interactive-mode/command-runner.ts");
+      const { runCommand } = await import('./interactive-mode/command-runner.ts');
       await runCommand(
         runtime,
         {
           ...config,
           command: config.command,
           provider:
-            config.command === "login" || config.command === "logout" ? config.provider : provider,
+            config.command === 'login' || config.command === 'logout' ? config.provider : provider,
           model,
         },
         lifetime.signal,
@@ -122,60 +122,60 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
     let resume = config.resume;
     let resumeDirectory: string | undefined;
     if (config.pickSession) {
-      const { selectSession } = await import("./interactive-mode/session-select.ts");
+      const { selectSession } = await import('./interactive-mode/session-select.ts');
       const selection = await selectSession(runtime, lifetime.signal, options.cwd);
       resume = selection?.id;
       resumeDirectory = selection?.directory;
       if (!resume) return;
     } else if (resume) {
-      const { selectResumeDirectory } = await import("./interactive-mode/session-select.ts");
+      const { selectResumeDirectory } = await import('./interactive-mode/session-select.ts');
       const selection = await selectResumeDirectory(runtime, resume, options.cwd, lifetime.signal);
       if (!selection) return;
       resumeDirectory = selection.directory;
     }
-    const { runUI } = await import("./interactive-mode/ui.ts");
+    const { runUI } = await import('./interactive-mode/ui.ts');
     const deferred = plan?.rows ?? [];
     const afterFirstPaint =
       pending !== undefined
         ? async () => {
             let rows = deferred;
             if (config.catalogDeferred) {
-              const catalog = await import("./runtime/catalog.ts");
+              const catalog = await import('./runtime/catalog.ts');
               if (model !== undefined)
                 catalog.validateRoute(
                   provider,
                   model,
-                  config.customPatches === true ? ["custom"] : [],
+                  config.customPatches === true ? ['custom'] : [],
                 );
               rows = applyDeferredPatches(rows, catalog.providerPatch());
             }
-            const packages = ctx.get("pluginPackages") as { refresh(): Promise<void> } | undefined;
+            const packages = ctx.get('pluginPackages') as { refresh(): Promise<void> } | undefined;
             if (packages === undefined)
-              throw new Error("lazydsh: package resolution is unavailable");
+              throw new Error('lazydsh: package resolution is unavailable');
             await packages.refresh();
             await activateDeferredPlugins(ctx, rows, (loaded, total, id) => {
-              process.emit("lazydsh:boot-progress", loaded, total, id);
+              process.emit('lazydsh:boot-progress', loaded, total, id);
             });
             await waitForRuntimeServices(ctx);
             await activateCustomPlugins(ctx, (loaded, total, id) => {
-              process.emit("lazydsh:boot-progress", loaded, total, id);
+              process.emit('lazydsh:boot-progress', loaded, total, id);
             });
             pending.attach(await createRuntime(ctx, options, effort));
           }
         : deferred.length > 0
           ? async () => {
               await activateDeferredPlugins(ctx, deferred, (loaded, total, id) => {
-                process.emit("lazydsh:boot-progress", loaded, total, id);
+                process.emit('lazydsh:boot-progress', loaded, total, id);
               });
               await waitForRuntimeServices(ctx);
               await activateCustomPlugins(ctx, (loaded, total, id) => {
-                process.emit("lazydsh:boot-progress", loaded, total, id);
+                process.emit('lazydsh:boot-progress', loaded, total, id);
               });
             }
           : async () => {
               await waitForRuntimeServices(ctx);
               await activateCustomPlugins(ctx, (loaded, total, id) => {
-                process.emit("lazydsh:boot-progress", loaded, total, id);
+                process.emit('lazydsh:boot-progress', loaded, total, id);
               });
             };
     await runUI(
@@ -185,7 +185,7 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
         model,
         resume,
         resumeDirectory,
-        resumeArgs: config.resumeArgs ?? (config.home ? ["--home", resolve(config.home)] : []),
+        resumeArgs: config.resumeArgs ?? (config.home ? ['--home', resolve(config.home)] : []),
       },
       runtime,
       { afterFirstPaint },

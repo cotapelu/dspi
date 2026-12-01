@@ -7,10 +7,10 @@
  * - CWD formatting
  * - Available provider count
  */
-import { spawn } from "node:child_process";
-import { existsSync, watch, type FSWatcher } from "node:fs";
-import { resolve, relative, isAbsolute, sep, join } from "node:path";
-import { sanitizeStatusText } from "./shared-utils.ts";
+import { spawn } from 'node:child_process';
+import { existsSync, watch, type FSWatcher } from 'node:fs';
+import { resolve, relative, isAbsolute, sep, join } from 'node:path';
+import { sanitizeStatusText } from './shared-utils.ts';
 
 /** Format token counts for compact display */
 export function formatTokens(count: number): string {
@@ -28,12 +28,12 @@ export function formatCwdForFooter(cwd: string, home?: string): string {
   const resolvedHome = resolve(home);
   const relativeToHome = relative(resolvedHome, resolvedCwd);
   const isInsideHome =
-    relativeToHome === "" ||
-    (relativeToHome !== ".." &&
+    relativeToHome === '' ||
+    (relativeToHome !== '..' &&
       !relativeToHome.startsWith(`..${sep}`) &&
       !isAbsolute(relativeToHome));
   if (!isInsideHome) return cwd;
-  return relativeToHome === "" ? "~" : `~${sep}${relativeToHome}`;
+  return relativeToHome === '' ? '~' : `~${sep}${relativeToHome}`;
 }
 
 /** Data provider interface for footer */
@@ -63,16 +63,16 @@ export function createFooterDataProvider(initialCwd: string): FooterDataProvider
 
   /** Update git branch and notify listeners */
   function updateGitBranch(): void {
-    const child = spawn("git", ["branch", "--show-current"], {
+    const child = spawn('git', ['branch', '--show-current'], {
       cwd,
-      stdio: ["ignore", "pipe", "ignore"],
+      stdio: ['ignore', 'pipe', 'ignore'],
     });
-    let output = "";
-    child.stdout.setEncoding("utf-8");
-    child.stdout.on("data", (chunk) => {
+    let output = '';
+    child.stdout.setEncoding('utf-8');
+    child.stdout.on('data', (chunk) => {
       output += chunk;
     });
-    child.on("close", (code) => {
+    child.on('close', (code) => {
       if (code !== 0) return;
       const newBranch = output?.trim();
       if (newBranch && newBranch !== gitBranch) {
@@ -90,11 +90,11 @@ export function createFooterDataProvider(initialCwd: string): FooterDataProvider
   function startBranchWatcher(): void {
     if (branchWatcher) return;
     updateGitBranch();
-    const headPath = join(cwd, ".git", "HEAD");
+    const headPath = join(cwd, '.git', 'HEAD');
     if (!existsSync(headPath)) return;
     try {
       branchWatcher = watch(headPath, () => updateGitBranch());
-      branchWatcher.on("error", () => {
+      branchWatcher.on('error', () => {
         branchWatcher?.close();
         branchWatcher = undefined;
       });

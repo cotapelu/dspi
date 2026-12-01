@@ -2,11 +2,11 @@ import {
   CombinedAutocompleteProvider,
   type AutocompleteItem,
   type SlashCommand,
-} from "@earendil-works/pi-tui";
-import { activeAtToken } from "@deepseek-ai/dsh-file-reference/grammar";
+} from '@earendil-works/pi-tui';
+import { activeAtToken } from '@deepseek-ai/dsh-file-reference/grammar';
 
 export class Autocomplete extends CombinedAutocompleteProvider {
-  triggerCharacters = ["@", "/"];
+  triggerCharacters = ['@', '/'];
   private readonly references: (query: string, signal: AbortSignal) => Promise<AutocompleteItem[]>;
   constructor(
     commands: SlashCommand[],
@@ -17,10 +17,10 @@ export class Autocomplete extends CombinedAutocompleteProvider {
     this.references = references;
   }
   override async getSuggestions(
-    ...args: Parameters<CombinedAutocompleteProvider["getSuggestions"]>
+    ...args: Parameters<CombinedAutocompleteProvider['getSuggestions']>
   ) {
     const [lines, line, col, options] = args;
-    const token = activeAtToken(lines[line] ?? "", col);
+    const token = activeAtToken(lines[line] ?? '', col);
     if (!token) return super.getSuggestions(...args);
     const items = await this.references(token.query, options.signal);
     return options.signal.aborted || !items.length ? null : { items, prefix: token.prefix };

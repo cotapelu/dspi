@@ -1,5 +1,5 @@
-import { Container, Text } from "@earendil-works/pi-tui";
-import { dim } from "./theme.ts";
+import { Container, Text } from '@earendil-works/pi-tui';
+import { dim } from './theme.ts';
 
 /** Extension widget interface. */
 export interface ExtensionWidget {
@@ -10,7 +10,7 @@ export interface ExtensionWidget {
   /** The component to render. */
   component: Container;
   /** Position: "above" or "below" editor. */
-  position: "above" | "below";
+  position: 'above' | 'below';
   /** Optional priority for ordering (lower = first). */
   priority?: number;
   /**
@@ -44,7 +44,7 @@ export class ExtensionWidgetRegistry {
   }
 
   /** Get all widgets for a position, sorted by priority. */
-  getWidgets(position: "above" | "below"): ExtensionWidget[] {
+  getWidgets(position: 'above' | 'below'): ExtensionWidget[] {
     return Array.from(this.widgets.values())
       .filter((w) => w.position === position)
       .sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
@@ -62,7 +62,7 @@ export class ExtensionWidgetRegistry {
    * position first so they see input before the editor.
    */
   dispatchShortcut(data: string): boolean {
-    for (const position of ["above", "below"] as const)
+    for (const position of ['above', 'below'] as const)
       for (const widget of this.getWidgets(position)) {
         if (widget.handleShortcut === undefined) continue;
         try {
@@ -78,7 +78,7 @@ export class ExtensionWidgetRegistry {
 /** Create a container for extension widgets at a specific position. */
 export function createExtensionWidgetContainer(
   registry: ExtensionWidgetRegistry,
-  position: "above" | "below",
+  position: 'above' | 'below',
 ): Container {
   const container = new Container();
   const widgets = registry.getWidgets(position);

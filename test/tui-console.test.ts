@@ -1,9 +1,9 @@
-import { test } from "vite-plus/test";
-import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { captureConsole } from "../src/interactive-mode/tui-console.ts";
+import { test } from 'vite-plus/test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { captureConsole } from '../src/interactive-mode/tui-console.ts';
 
 function currentConsole() {
   return {
@@ -23,21 +23,21 @@ function restoreConsole(original: ReturnType<typeof currentConsole>) {
   console.error = original.error;
 }
 
-test("TUI console capture logs diagnostics and restores the console", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "lazydsh-console-"));
+test('TUI console capture logs diagnostics and restores the console', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'lazydsh-console-'));
   const original = currentConsole();
   let restore: (() => void) | undefined;
   try {
-    const logFile = join(directory, "nested", "tui.log");
+    const logFile = join(directory, 'nested', 'tui.log');
     restore = captureConsole(logFile);
     assert.notEqual(console.warn, original.warn);
-    console.warn("[tag]", "listing failed");
-    console.error("plain error");
+    console.warn('[tag]', 'listing failed');
+    console.error('plain error');
     restore();
     restore = undefined;
     assert.equal(console.warn, original.warn);
     assert.equal(console.log, original.log);
-    const text = await readFile(logFile, "utf8");
+    const text = await readFile(logFile, 'utf8');
     assert.match(text, /WARN \[tag\] listing failed/);
     assert.match(text, /ERROR plain error/);
   } finally {
@@ -47,15 +47,15 @@ test("TUI console capture logs diagnostics and restores the console", async () =
   }
 });
 
-test("TUI console capture never writes over the screen when the log is unavailable", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "lazydsh-console-"));
+test('TUI console capture never writes over the screen when the log is unavailable', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'lazydsh-console-'));
   const original = currentConsole();
   let restore: (() => void) | undefined;
   try {
-    const blocker = join(directory, "not-a-directory");
-    await writeFile(blocker, "x");
-    restore = captureConsole(join(blocker, "tui.log"));
-    assert.doesNotThrow(() => console.warn("dropped"));
+    const blocker = join(directory, 'not-a-directory');
+    await writeFile(blocker, 'x');
+    restore = captureConsole(join(blocker, 'tui.log'));
+    assert.doesNotThrow(() => console.warn('dropped'));
     restore();
     restore = undefined;
     assert.equal(console.warn, original.warn);

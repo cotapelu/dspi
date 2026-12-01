@@ -5,14 +5,14 @@ import {
   matchesKey,
   truncateToWidth,
   type Component,
-} from "@earendil-works/pi-tui";
-import type { AskUserQuestionItem, AskUserQuestionAnswer } from "@deepseek-ai/dsh-user-questions";
-import { selectionTheme } from "./picker.ts";
-import { keyDisplayText, keyHint } from "./keybinding-hints.ts";
-import { accent, dim, safeText } from "./theme.ts";
+} from '@earendil-works/pi-tui';
+import type { AskUserQuestionItem, AskUserQuestionAnswer } from '@deepseek-ai/dsh-user-questions';
+import { selectionTheme } from './picker.ts';
+import { keyDisplayText, keyHint } from './keybinding-hints.ts';
+import { accent, dim, safeText } from './theme.ts';
 
 type Question = AskUserQuestionItem;
-type Answer = AskUserQuestionAnswer["answers"][number];
+type Answer = AskUserQuestionAnswer['answers'][number];
 type State = { index: number; selected: Set<number>; input: Input; answer?: Answer };
 
 /** Upper bound on option rows; more choices scroll inside the list. */
@@ -34,11 +34,11 @@ export class QuestionPanel implements Component {
   private readonly height?: number | (() => number);
 
   constructor(questions: Question[], height?: number | (() => number)) {
-    if (!questions.length) throw new Error("No questions supplied");
+    if (!questions.length) throw new Error('No questions supplied');
     this.questions = questions;
     this.height = height;
     this.states = questions.map(() => {
-      const input = new Input({ prompt: accent("┃ "), placeholder: "Type your answer…" });
+      const input = new Input({ prompt: accent('┃ '), placeholder: 'Type your answer…' });
       input.onSubmit = () => this.confirm();
       return { index: 0, selected: new Set(), input };
     });
@@ -62,7 +62,7 @@ export class QuestionPanel implements Component {
     return this.states[this.current];
   }
   private get customAllowed() {
-    return this.question.intent?.kind !== "approval";
+    return this.question.intent?.kind !== 'approval';
   }
   private get optionCount() {
     return (this.question.options?.length ?? 0) + (this.customAllowed ? 1 : 0);
@@ -83,7 +83,7 @@ export class QuestionPanel implements Component {
       : state.index < options.length
         ? [options[state.index].label]
         : [];
-    const custom = this.editing ? state.input.getValue().trim() : "";
+    const custom = this.editing ? state.input.getValue().trim() : '';
     if (this.editing && !custom) return;
     if (!selected.length && !custom) return;
     state.answer = { id: this.question.id, selected, ...(custom ? { custom } : {}) };
@@ -95,24 +95,24 @@ export class QuestionPanel implements Component {
     }
   }
   handleInput(data: string) {
-    if (matchesKey(data, "escape")) {
+    if (matchesKey(data, 'escape')) {
       if (this.current > 0) {
         this.current--;
         this.focused = this.active;
       } else this.onCancel?.();
       return;
     }
-    if (matchesKey(data, "tab") || matchesKey(data, "shift+tab")) {
-      this.switchQuestion(matchesKey(data, "shift+tab") ? -1 : 1);
+    if (matchesKey(data, 'tab') || matchesKey(data, 'shift+tab')) {
+      this.switchQuestion(matchesKey(data, 'shift+tab') ? -1 : 1);
       return;
     }
-    if (matchesKey(data, "up") || matchesKey(data, "down")) {
-      const direction = matchesKey(data, "up") ? -1 : 1;
+    if (matchesKey(data, 'up') || matchesKey(data, 'down')) {
+      const direction = matchesKey(data, 'up') ? -1 : 1;
       this.state.index = (this.state.index + direction + this.optionCount) % this.optionCount;
       this.state.answer = undefined;
       return;
     }
-    if (matchesKey(data, "enter")) {
+    if (matchesKey(data, 'enter')) {
       this.confirm();
       return;
     }
@@ -121,7 +121,7 @@ export class QuestionPanel implements Component {
       this.state.input.handleInput(data);
       return;
     }
-    if (this.question.multiSelect && data === " ") {
+    if (this.question.multiSelect && data === ' ') {
       this.toggle(this.state.index);
       return;
     }
@@ -140,7 +140,7 @@ export class QuestionPanel implements Component {
   }
   /** Current height budget in rows; unlimited when the caller gave none. */
   private budget() {
-    const value = typeof this.height === "function" ? this.height() : this.height;
+    const value = typeof this.height === 'function' ? this.height() : this.height;
     if (value === undefined || !Number.isFinite(value)) return Number.POSITIVE_INFINITY;
     return Math.max(1, Math.floor(value));
   }
@@ -163,33 +163,33 @@ export class QuestionPanel implements Component {
     const options = this.question.options ?? [];
     const labels = [
       ...options.map((option) => safeText(option.label)),
-      ...(this.customAllowed ? ["Other"] : []),
+      ...(this.customAllowed ? ['Other'] : []),
     ];
     const question = text(safeText(this.question.question));
     const detail = this.question.detail ? text(dim(safeText(this.question.detail))) : [];
     const input = this.editing
       ? this.state.input
           .render(Math.max(1, width - 4))
-          .map((line) => truncateToWidth("  " + line, width))
+          .map((line) => truncateToWidth('  ' + line, width))
       : [];
     const help = this.editing
-      ? "type answer"
+      ? 'type answer'
       : this.question.multiSelect
-        ? "Space toggle"
+        ? 'Space toggle'
         : `1–${Math.min(9, labels.length)} choose now`;
     // Only mention Tab when there is more than one question; the shorter hint
     // fits one row on mid-width terminals and leaves room for choices.
     const keys = this.editing
-      ? `${help} · ${keyHint("tui.select.confirm", "confirm")} · ${keyHint("tui.select.cancel", "back")}`
+      ? `${help} · ${keyHint('tui.select.confirm', 'confirm')} · ${keyHint('tui.select.cancel', 'back')}`
       : [
-          `${keyDisplayText("tui.select.down")} move`,
+          `${keyDisplayText('tui.select.down')} move`,
           help,
-          ...(this.questions.length > 1 ? [`${keyDisplayText("tui.input.tab")} questions`] : []),
-          keyHint("tui.select.confirm", "select"),
-          keyHint("tui.select.cancel", "back"),
-        ].join(" · ");
+          ...(this.questions.length > 1 ? [`${keyDisplayText('tui.input.tab')} questions`] : []),
+          keyHint('tui.select.confirm', 'select'),
+          keyHint('tui.select.cancel', 'back'),
+        ].join(' · ');
     const helpLines = text(dim(keys));
-    const heading = text(dim("Question"));
+    const heading = text(dim('Question'));
     const budget = this.budget();
     const chrome = (includeDetail: boolean, includeHelp: boolean) =>
       question.length +
@@ -228,7 +228,7 @@ export class QuestionPanel implements Component {
     }
 
     let head = [...question, ...(showDetail ? detail : [])];
-    let foot = this.editing ? ["", ...input] : [];
+    let foot = this.editing ? ['', ...input] : [];
     if (showHelp) foot.push(...helpLines);
 
     // Spend leftover rows on the decorative frame (heading and separators) only
@@ -239,10 +239,10 @@ export class QuestionPanel implements Component {
         ? Number.POSITIVE_INFINITY
         : budget - (head.length + foot.length + listCount);
     if (showHelp && spare >= 4) {
-      head = [...heading, "", ...head, ""];
+      head = [...heading, '', ...head, ''];
       foot = [
         ...foot.slice(0, foot.length - helpLines.length),
-        "",
+        '',
         ...foot.slice(foot.length - helpLines.length),
       ];
     }
@@ -256,15 +256,15 @@ export class QuestionPanel implements Component {
         const checked =
           this.question.multiSelect && index < options.length
             ? this.state.selected.has(index)
-              ? "[x] "
-              : "[ ] "
-            : "";
+              ? '[x] '
+              : '[ ] '
+            : '';
         return {
           value: String(index),
           label: `${index + 1}) ${checked}${label}`,
           description:
             options[index]?.description &&
-            safeText(options[index].description!).replace(/\s+/g, " "),
+            safeText(options[index].description!).replace(/\s+/g, ' '),
         };
       }),
       visible,
@@ -273,7 +273,7 @@ export class QuestionPanel implements Component {
     list.setSelectedIndex(this.state.index);
     let listLines = list
       .render(Math.max(1, width - 4))
-      .map((line) => truncateToWidth("  " + line, width));
+      .map((line) => truncateToWidth('  ' + line, width));
     if (listLines.length > room) listLines = listLines.slice(0, room);
     return [...head, ...listLines, ...foot];
   }

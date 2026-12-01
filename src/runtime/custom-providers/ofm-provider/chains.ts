@@ -27,32 +27,32 @@
  *
  * @module pi-extension/chains.js
  */
-import { createHash } from "node:crypto";
+import { createHash } from 'node:crypto';
 
 /** Prefix for a chain's id, deliberately not a valid provider id. */
-export const CHAIN_PREFIX = "chain:";
+export const CHAIN_PREFIX = 'chain:';
 /** The provider id chains are listed under; no physical model uses it. */
-export const CHAIN_PROVIDER = "ofm-chain";
-export const CHAIN_STRATEGIES = ["fallback", "round-robin", "smart", "usage", "pace"];
+export const CHAIN_PROVIDER = 'ofm-chain';
+export const CHAIN_STRATEGIES = ['fallback', 'round-robin', 'smart', 'usage', 'pace'];
 
 /** pi's thinking levels, in the order the picker lists them. */
-const PI_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
+const PI_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 const UNBOUNDED = Number.MAX_SAFE_INTEGER;
 
 /** Stable, URL-safe id: `My Chain` -> `chain:my-chain`. */
 export function chainId(name: string) {
-  const normalized = String(name ?? "")
+  const normalized = String(name ?? '')
     .trim()
     .toLowerCase();
-  if (normalized === "") return "";
+  if (normalized === '') return '';
   const slug = normalized
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
     .slice(0, 48);
   const identity =
     slug && !/[^\x20-\x7e]/.test(normalized)
       ? slug
-      : `${slug || "chain"}-${createHash("sha256").update(normalized).digest("hex").slice(0, 8)}`;
+      : `${slug || 'chain'}-${createHash('sha256').update(normalized).digest('hex').slice(0, 8)}`;
   return `${CHAIN_PREFIX}${identity}`;
 }
 
@@ -69,15 +69,15 @@ export function normalizeChains(raw: any) {
   const seen = new Set();
   const out = [];
   for (const row of rows) {
-    if (row === null || typeof row !== "object") continue;
-    const name = String(row.name ?? "").trim();
+    if (row === null || typeof row !== 'object') continue;
+    const name = String(row.name ?? '').trim();
     const id =
-      typeof row.id === "string" && row.id.startsWith(CHAIN_PREFIX) ? row.id : chainId(name);
-    if (id === "" || seen.has(id)) continue;
+      typeof row.id === 'string' && row.id.startsWith(CHAIN_PREFIX) ? row.id : chainId(name);
+    if (id === '' || seen.has(id)) continue;
     const links = [
       ...new Set(
         (Array.isArray(row.models) ? row.models : [])
-          .map((value: any) => String(value ?? "").trim())
+          .map((value: any) => String(value ?? '').trim())
           .filter(
             (value: string) => /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.:-]+$/.test(value) && value !== id,
           ),
@@ -89,7 +89,7 @@ export function normalizeChains(raw: any) {
       id,
       name: name || id.slice(CHAIN_PREFIX.length),
       models: links,
-      strategy: CHAIN_STRATEGIES.includes(row.strategy) ? row.strategy : "fallback",
+      strategy: CHAIN_STRATEGIES.includes(row.strategy) ? row.strategy : 'fallback',
       stickyLimit:
         Number.isFinite(Number(row.stickyLimit)) && Number(row.stickyLimit) > 0
           ? Math.min(16, Math.trunc(Number(row.stickyLimit)))
@@ -102,8 +102,8 @@ export function normalizeChains(raw: any) {
 
 /** Find a chain by its id, its id-from-name, or its display name. */
 export function chainByName(chains: any[], nameOrId: string) {
-  const wanted = String(nameOrId ?? "").trim();
-  if (wanted === "") return undefined;
+  const wanted = String(nameOrId ?? '').trim();
+  if (wanted === '') return undefined;
   return chains.find(
     (chain: any) => chain.id === wanted || chain.id === chainId(wanted) || chain.name === wanted,
   );
@@ -117,10 +117,10 @@ export function chainByName(chains: any[], nameOrId: string) {
  * @returns {{links:string[], bad?:string}}
  */
 export function parseLinkList(text: string) {
-  const raw = String(text ?? "")
+  const raw = String(text ?? '')
     .split(/[\n|]/)
     .map((field) => field.trim())
-    .filter((field) => field !== "" && !field.startsWith("#"));
+    .filter((field) => field !== '' && !field.startsWith('#'));
   const bad = raw.find((link) => !LINK_FIELD.test(link));
   const links = [...new Set(raw)];
   return bad === undefined ? { links } : { links, bad };
@@ -135,18 +135,18 @@ export function parseLinkList(text: string) {
  * @returns {{chain:object}|{error:string}}
  */
 export function buildChainEdit({ current, name, links, strategy, stickyLimit }: any) {
-  if (current === undefined || current === null) return { error: "no such chain" };
+  if (current === undefined || current === null) return { error: 'no such chain' };
   const parsedLinks = Array.isArray(links) ? links : parseLinkList(links).links;
   if (!Array.isArray(parsedLinks) || parsedLinks.length === 0)
-    return { error: "the chain needs at least one link" };
-  const wantedStrategy = String(strategy ?? current.strategy ?? "fallback").toLowerCase();
-  const nextStrategy = CHAIN_STRATEGIES.includes(wantedStrategy) ? wantedStrategy : "fallback";
+    return { error: 'the chain needs at least one link' };
+  const wantedStrategy = String(strategy ?? current.strategy ?? 'fallback').toLowerCase();
+  const nextStrategy = CHAIN_STRATEGIES.includes(wantedStrategy) ? wantedStrategy : 'fallback';
   const wantedSticky = Number(stickyLimit);
   const nextSticky =
     Number.isInteger(wantedSticky) && wantedSticky > 0
       ? Math.min(16, wantedSticky)
       : (current.stickyLimit ?? 1);
-  const nextName = typeof name === "string" && name.trim() !== "" ? name.trim() : current.name;
+  const nextName = typeof name === 'string' && name.trim() !== '' ? name.trim() : current.name;
   return {
     chain: {
       ...current,
@@ -168,24 +168,24 @@ export function buildChainEdit({ current, name, links, strategy, stickyLimit }: 
  * @returns {{target:string, models:string[]}|{error:string}}
  */
 export function parseChainSetLinks(input: string) {
-  const text = String(input ?? "").trim();
+  const text = String(input ?? '').trim();
   // `<id|name> links <a> | <b>` — the id and the keyword share the first field,
   // because only the link list is pipe-separated.
   const match = /^(\S+)\s+links\s+(.+)$/i.exec(text);
   if (match === null) {
-    return { error: "usage: /ofm chain set <id|name> links <provider/model> | <provider/model>" };
+    return { error: 'usage: /ofm chain set <id|name> links <provider/model> | <provider/model>' };
   }
   const models = [
     ...new Set(
       match[2]
-        .split("|")
+        .split('|')
         .map((field) => field.trim())
-        .filter((field) => field !== ""),
+        .filter((field) => field !== ''),
     ),
   ];
   const bad = models.find((link) => !LINK_FIELD.test(link));
   if (bad !== undefined) return { error: `"${bad}" is not a provider/model link` };
-  if (models.length === 0) return { error: "the chain needs at least one link" };
+  if (models.length === 0) return { error: 'the chain needs at least one link' };
   return { target: match[1], models };
 }
 
@@ -221,7 +221,7 @@ export function evaluateAdd(parsed: any, resolves: (address: string) => boolean)
       ok: false,
       live,
       dead,
-      error: `no link resolves right now: ${dead.join(", ")} — check the provider/model spelling (this extension registers ofm-kilo and ofm-opencode)`,
+      error: `no link resolves right now: ${dead.join(', ')} — check the provider/model spelling (this extension registers ofm-kilo and ofm-opencode)`,
     };
   }
   return { ok: true, live, dead };
@@ -246,17 +246,17 @@ const LINK_FIELD = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.:-]+$/;
  * @returns {{name:string, models:string[], strategy:string, stickyLimit:number}|{error:string}}
  */
 export function parseChainAdd(input: string) {
-  const fields = String(input ?? "")
-    .split("|")
+  const fields = String(input ?? '')
+    .split('|')
     .map((field) => field.trim());
-  while (fields.length > 0 && fields[fields.length - 1] === "") fields.pop();
+  while (fields.length > 0 && fields[fields.length - 1] === '') fields.pop();
   if (fields.length < 2)
     return {
       error:
-        "usage: /ofm chain add <name> | <provider/model> | <provider/model> [| fallback|round-robin[:sticky]]",
+        'usage: /ofm chain add <name> | <provider/model> | <provider/model> [| fallback|round-robin[:sticky]]',
     };
   const name = fields[0];
-  let strategy = "fallback";
+  let strategy = 'fallback';
   let stickyLimit = 1;
   let links = fields.slice(1);
   const last = links[links.length - 1];
@@ -266,12 +266,12 @@ export function parseChainAdd(input: string) {
     if (matched[2] !== undefined) stickyLimit = Math.min(16, Number(matched[2]));
     links = links.slice(0, -1);
   }
-  if (name === "") return { error: "the chain needs a name" };
-  if (links.length === 0) return { error: "the chain needs at least one link" };
+  if (name === '') return { error: 'the chain needs a name' };
+  if (links.length === 0) return { error: 'the chain needs at least one link' };
   const bad = links.find((link) => !LINK_FIELD.test(link));
   if (bad !== undefined) return { error: `"${bad}" is not a provider/model link` };
-  if (strategy === "round-robin" && stickyLimit < 1)
-    return { error: "round-robin needs a sticky window of at least 1 turn" };
+  if (strategy === 'round-robin' && stickyLimit < 1)
+    return { error: 'round-robin needs a sticky window of at least 1 turn' };
   return { name, models: [...new Set(links)], strategy, stickyLimit };
 }
 
@@ -286,7 +286,7 @@ export function parseChainAdd(input: string) {
 export function intersectCapabilities(models: any[]) {
   const members = models.filter(Boolean);
   if (members.length === 0) return {};
-  const input = ["text", "image"].filter((kind) =>
+  const input = ['text', 'image'].filter((kind) =>
     members.every((model: any) => (model.input ?? []).includes(kind)),
   );
   const levels = PI_LEVELS.filter((level) =>
@@ -296,13 +296,13 @@ export function intersectCapabilities(models: any[]) {
     contextWindow: Math.min(...members.map((model: any) => model.contextWindow || UNBOUNDED)),
     maxTokens: Math.min(...members.map((model: any) => model.maxTokens || UNBOUNDED)),
     input,
-    thinkingLevels: levels.length > 0 ? levels : ["off"],
+    thinkingLevels: levels.length > 0 ? levels : ['off'],
   };
 }
 
 function supportsLevel(model: any, level: string) {
   const map = model.thinkingLevelMap;
-  if (map === undefined) return level === "off";
+  if (map === undefined) return level === 'off';
   const mapped = map[level];
   return mapped !== null && mapped !== undefined;
 }
@@ -323,10 +323,10 @@ function pickBestLink(chain: any, members: any[], request: any): number {
   const address = (m: any) => `${m?.provider}/${m?.id}`;
   const readings = (row: any) => {
     const quota = quotaMap[address(row)];
-    const checked = Date.parse(quota?.checkedAt ?? "");
+    const checked = Date.parse(quota?.checkedAt ?? '');
     if (
       !quota ||
-      !["ok", "available"].includes(quota.status) ||
+      !['ok', 'available'].includes(quota.status) ||
       !Number.isFinite(checked) ||
       now - checked > 15 * 60_000 ||
       checked > now + 60_000
@@ -334,7 +334,7 @@ function pickBestLink(chain: any, members: any[], request: any): number {
       return [];
     return (quota.windows ?? []).filter(
       (w: any) =>
-        typeof w?.remainingPercent === "number" &&
+        typeof w?.remainingPercent === 'number' &&
         w.remainingPercent >= 0 &&
         w.remainingPercent <= 100,
     );
@@ -345,17 +345,17 @@ function pickBestLink(chain: any, members: any[], request: any): number {
     const reset = Math.min(
       ...windows
         .filter((w: any) => w.remainingPercent > 0)
-        .map((w: any) => Date.parse(w.resetsAt ?? ""))
+        .map((w: any) => Date.parse(w.resetsAt ?? ''))
         .filter(Number.isFinite),
     );
-    const weekly = windows.find((w: any) => w.kind === "weekly" || w.windowSeconds === 604800);
-    const hours = weekly ? (Date.parse(weekly.resetsAt ?? "") - now) / 3600000 : NaN;
+    const weekly = windows.find((w: any) => w.kind === 'weekly' || w.windowSeconds === 604800);
+    const hours = weekly ? (Date.parse(weekly.resetsAt ?? '') - now) / 3600000 : NaN;
     const pace =
       weekly && Number.isFinite(hours) && hours > 0
         ? weekly.remainingPercent / Math.max(hours, 1 / 60)
         : null;
     const use = usageMap[address(row)];
-    const usage = typeof use === "number" && Number.isFinite(use) && use >= 0 ? use : null;
+    const usage = typeof use === 'number' && Number.isFinite(use) && use >= 0 ? use : null;
     const known = windows.length > 0;
     return { row, index, exhausted, known, reset, pace, usage };
   });
@@ -364,11 +364,11 @@ function pickBestLink(chain: any, members: any[], request: any): number {
     .filter((v) => !v.exhausted)
     .sort((left: any, right: any) => {
       if (left.exhausted !== right.exhausted) return left.exhausted ? 1 : -1;
-      if (strategy === "usage") {
+      if (strategy === 'usage') {
         if ((left.usage !== null) !== (right.usage !== null)) return left.usage !== null ? -1 : 1;
         if (left.usage !== null && right.usage !== null && left.usage !== right.usage)
           return left.usage - right.usage;
-      } else if (strategy === "pace") {
+      } else if (strategy === 'pace') {
         if ((left.pace !== null) !== (right.pace !== null)) return left.pace !== null ? -1 : 1;
         if (left.pace !== null && right.pace !== null && left.pace !== right.pace)
           return right.pace - left.pace;
@@ -407,8 +407,8 @@ export function decideLink({ chain, members, request }: any) {
   const currentIndex = () => wrap(Number.isFinite(state.index) ? state.index : 0, total);
   // The chain's own last pick answered, so the failure streak is over.
   if (
-    typeof state.lastPick === "string" &&
-    state.lastPick !== "" &&
+    typeof state.lastPick === 'string' &&
+    state.lastPick !== '' &&
     previousAddress === state.lastPick
   ) {
     state = { ...state, walks: 0 };
@@ -417,8 +417,8 @@ export function decideLink({ chain, members, request }: any) {
 
   // The chain's own last pick is dead unless it is the model that answered last.
   const lastPickDead =
-    typeof state.lastPick === "string" &&
-    state.lastPick !== "" &&
+    typeof state.lastPick === 'string' &&
+    state.lastPick !== '' &&
     state.lastPick !== previousAddress;
   // When pi does populate `request.failed` (its overflow-recovery retry) it is
   // authoritative: a context overflow must not move the chain at all.
@@ -431,20 +431,20 @@ export function decideLink({ chain, members, request }: any) {
         ? state.lastPick
         : undefined;
 
-  if (request.reason === "continuation" && previousAddress !== undefined) {
+  if (request.reason === 'continuation' && previousAddress !== undefined) {
     const position = positionOf(previousAddress);
     if (position >= 0)
       return { index: position, state: { ...state, index: position, lastPick: previousAddress } };
-  } else if (request.reason === "retry" && dead !== undefined) {
+  } else if (request.reason === 'retry' && dead !== undefined) {
     state = advanceFrom(dead);
-  } else if (request.reason === "user" && dead !== undefined) {
+  } else if (request.reason === 'user' && dead !== undefined) {
     // A failure pi will not retry (quota, region) still costs this turn; the
     // next one starts past the wall.
     state = { ...advanceFrom(dead), turn: 0 };
-  } else if (request.reason === "user" && ["smart", "usage", "pace"].includes(chain.strategy)) {
+  } else if (request.reason === 'user' && ['smart', 'usage', 'pace'].includes(chain.strategy)) {
     const best = pickBestLink(chain, members, request);
     state = { ...state, index: best, turn: 0 };
-  } else if (request.reason === "user" && chain.strategy === "round-robin") {
+  } else if (request.reason === 'user' && chain.strategy === 'round-robin') {
     const cursor = Number.isFinite(state.cursor) ? state.cursor : 0;
     const windowTurn = (Number.isFinite(state.windowTurn) ? state.windowTurn : 0) + 1;
     const full = windowTurn >= chain.stickyLimit;
@@ -455,7 +455,7 @@ export function decideLink({ chain, members, request }: any) {
       cursor: full ? cursor + 1 : cursor,
       turn: (Number.isFinite(state.turn) ? state.turn : 0) + 1,
     };
-  } else if (request.reason === "user") {
+  } else if (request.reason === 'user') {
     state = { ...state, index: 0, turn: 0 };
   }
 
@@ -473,9 +473,9 @@ function lastAnswerIn(messages: any[]) {
   const list = Array.isArray(messages) ? messages : [];
   for (let index = list.length - 1; index >= 0; index -= 1) {
     const message = list[index];
-    if (message?.role !== "assistant") continue;
-    if (message.stopReason === "error" || message.stopReason === "aborted") continue;
-    if (typeof message.provider !== "string" || typeof message.model !== "string") continue;
+    if (message?.role !== 'assistant') continue;
+    if (message.stopReason === 'error' || message.stopReason === 'aborted') continue;
+    if (typeof message.provider !== 'string' || typeof message.model !== 'string') continue;
     return `${message.provider}/${message.model}`;
   }
   return undefined;
@@ -490,9 +490,9 @@ function lastAnswerIn(messages: any[]) {
  * chain exists for.
  */
 export function isAdvanceable(message: any) {
-  if (!message || typeof message !== "object") return false;
-  if (message.stopReason === "aborted") return false;
-  const text = String(message.errorMessage ?? "");
+  if (!message || typeof message !== 'object') return false;
+  if (message.stopReason === 'aborted') return false;
+  const text = String(message.errorMessage ?? '');
   if (/context.{0,12}(length|window).{0,24}(exceed|overflow)|context.?length.?exceeded/i.test(text))
     return false;
   return true;

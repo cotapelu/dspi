@@ -4,8 +4,8 @@
  * Produces colored diff output with intra-line change highlighting.
  * Ported from pi-coding-agent's diff.js using the `diff` package.
  */
-import * as Diff from "diff";
-import { fg, inverse } from "./theme.ts";
+import * as Diff from 'diff';
+import { fg, inverse } from './theme.ts';
 
 /** Parse a diff line into prefix, line number, and content */
 function parseDiffLine(line: string): { prefix: string; lineNum: string; content: string } | null {
@@ -16,7 +16,7 @@ function parseDiffLine(line: string): { prefix: string; lineNum: string; content
 
 /** Replace tabs with spaces for consistent rendering */
 function replaceTabs(text: string): string {
-  return text.replace(/\t/g, "   ");
+  return text.replace(/\t/g, '   ');
 }
 
 /** Compute word-level diff and render with inverse on changed parts */
@@ -51,7 +51,7 @@ function renderIntraLineDiff(
       let value = part.value;
       // Strip leading whitespace from first removed part
       if (isFirstRemoved) {
-        const leadingWs = value.match(/^(\s*)/)?.[1] || "";
+        const leadingWs = value.match(/^(\s*)/)?.[1] || '';
         value = value.slice(leadingWs.length);
         removedLine += leadingWs;
         isFirstRemoved = false;
@@ -63,7 +63,7 @@ function renderIntraLineDiff(
       let value = part.value;
       // Strip leading whitespace from first added part
       if (isFirstAdded) {
-        const leadingWs = value.match(/^(\s*)/)?.[1] || "";
+        const leadingWs = value.match(/^(\s*)/)?.[1] || '';
         value = value.slice(leadingWs.length);
         addedLine += leadingWs;
         isFirstAdded = false;
@@ -86,7 +86,7 @@ function renderIntraLineDiff(
  * - Added lines: green with inverse on changed words
  */
 export function renderDiff(diffText: string, _options: {} = {}): string {
-  const lines = diffText.split("\n");
+  const lines = diffText.split('\n');
   const result: string[] = [];
   let i = 0;
 
@@ -99,12 +99,12 @@ export function renderDiff(diffText: string, _options: {} = {}): string {
       continue;
     }
 
-    if (parsed.prefix === "-") {
+    if (parsed.prefix === '-') {
       // Collect consecutive removed lines
       const removedLines: { lineNum: string; content: string }[] = [];
       while (i < lines.length) {
         const p = parseDiffLine(lines[i]);
-        if (!p || p.prefix !== "-") break;
+        if (!p || p.prefix !== '-') break;
         removedLines.push({ lineNum: p.lineNum, content: p.content });
         i++;
       }
@@ -112,7 +112,7 @@ export function renderDiff(diffText: string, _options: {} = {}): string {
       const addedLines: { lineNum: string; content: string }[] = [];
       while (i < lines.length) {
         const p = parseDiffLine(lines[i]);
-        if (!p || p.prefix !== "+") break;
+        if (!p || p.prefix !== '+') break;
         addedLines.push({ lineNum: p.lineNum, content: p.content });
         i++;
       }
@@ -136,7 +136,7 @@ export function renderDiff(diffText: string, _options: {} = {}): string {
           result.push(fg.toolDiffAdded(`+${added.lineNum} ${replaceTabs(added.content)}`));
         }
       }
-    } else if (parsed.prefix === "+") {
+    } else if (parsed.prefix === '+') {
       // Standalone added line (no corresponding removed)
       result.push(fg.toolDiffAdded(`+${parsed.lineNum} ${replaceTabs(parsed.content)}`));
       i++;
@@ -146,12 +146,12 @@ export function renderDiff(diffText: string, _options: {} = {}): string {
       i++;
     }
   }
-  return result.join("\n");
+  return result.join('\n');
 }
 
 /** Color tokens for diff rendering (used by theme) */
 export const diffColors = {
-  toolDiffContext: "toolDiffContext",
-  toolDiffRemoved: "toolDiffRemoved",
-  toolDiffAdded: "toolDiffAdded",
+  toolDiffContext: 'toolDiffContext',
+  toolDiffRemoved: 'toolDiffRemoved',
+  toolDiffAdded: 'toolDiffAdded',
 };

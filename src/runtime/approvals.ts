@@ -9,7 +9,7 @@
  * the session-scoped wording on the panel promises.
  */
 
-import type { ApprovalOutcome } from "../interfaces.ts";
+import type { ApprovalOutcome } from '../interfaces.ts';
 
 /** Tool names the user told lazydsh to always allow, per runtime. */
 export class ApprovalGrants {
@@ -26,9 +26,9 @@ export class ApprovalGrants {
   }
 
   /** Record a session grant; returns the outcome to report upstream. */
-  allow(toolName: string): "allowed-once" {
+  allow(toolName: string): 'allowed-once' {
     this.granted.add(toolName);
-    return "allowed-once";
+    return 'allowed-once';
   }
 
   clear(): void {
@@ -46,7 +46,7 @@ export function resolveApprovalOutcome(
   choice: ApprovalOutcome,
   grants: ApprovalGrants,
   toolName: string,
-): "allowed-once" | "rejected" | "cancelled" {
-  if (choice === "allowed-always") return grants.allow(toolName);
+): 'allowed-once' | 'rejected' | 'cancelled' {
+  if (choice === 'allowed-always') return grants.allow(toolName);
   return choice;
 }

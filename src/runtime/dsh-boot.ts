@@ -1,8 +1,8 @@
 // Adapted from @deepseek-ai/dsh 0.2.2-rc.2 (MIT, Copyright (c) 2026 DeepSeek).
-import { existsSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { join, resolve } from "node:path";
-import type { Context } from "@deepseek-ai/cordis";
+import { existsSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join, resolve } from 'node:path';
+import type { Context } from '@deepseek-ai/cordis';
 import {
   PROFILES_DIR,
   PluginPackages,
@@ -18,29 +18,29 @@ import {
   reportSkippedBundles,
   resolveProfileDir,
   type ProfileContext,
-} from "@deepseek-ai/dsh-app-boot";
-import { resolveDshHome } from "@deepseek-ai/dsh-home-paths";
-import { installProxyFromEnvironment } from "@deepseek-ai/dsh-http-proxy";
+} from '@deepseek-ai/dsh-app-boot';
+import { resolveDshHome } from '@deepseek-ai/dsh-home-paths';
+import { installProxyFromEnvironment } from '@deepseek-ai/dsh-http-proxy';
 import {
   DSH_LAUNCH_ENVIRONMENT_KEY,
   type LaunchEnvironmentSnapshot,
-} from "@deepseek-ai/dsh-launch-environment";
-import { provideCmdline } from "@deepseek-ai/dsh-cmdline";
-import type { PatchOptions } from "@deepseek-ai/cordis-plugin-include";
-import { withTelemetryExporterDisabled } from "./telemetry-patch.ts";
+} from '@deepseek-ai/dsh-launch-environment';
+import { provideCmdline } from '@deepseek-ai/dsh-cmdline';
+import type { PatchOptions } from '@deepseek-ai/cordis-plugin-include';
+import { withTelemetryExporterDisabled } from './telemetry-patch.ts';
 import {
   canDeferEveryRow,
   selectAllDeferredPlugins,
   selectDeferredPlugins,
   type DeferredPlan,
-} from "./deferred.ts";
+} from './deferred.ts';
 
-const NAME = "lazydsh";
+const NAME = 'lazydsh';
 const PROCESS_SHUTDOWN_TIMEOUT_MS = 5_000;
 
-export const INSTALL_ANCHOR = fileURLToPath(new URL("../../package.json", import.meta.url));
+export const INSTALL_ANCHOR = fileURLToPath(new URL('../../package.json', import.meta.url));
 
-const PROFILE_ROOT_FILENAME = "cordis.yml";
+const PROFILE_ROOT_FILENAME = 'cordis.yml';
 
 export interface RunProfileOptions {
   environment: LaunchEnvironmentSnapshot;
@@ -55,7 +55,7 @@ export function ensureProfile(
   home = resolveDshHome(),
 ): string {
   const dir = resolveProfileDir(name, home);
-  if (!existsSync(join(dir, "package.json"))) initProfile(dir, [...bundles]);
+  if (!existsSync(join(dir, 'package.json'))) initProfile(dir, [...bundles]);
   return dir;
 }
 
@@ -117,7 +117,7 @@ async function composeProfile(name: string, patchFiles: readonly string[]) {
   reportSkippedBundles(NAME, profile);
   const profileRootPath = join(profile.dir, PROFILE_ROOT_FILENAME);
   if (!existsSync(profileRootPath)) {
-    writeFileSync(profileRootPath, "[]\n");
+    writeFileSync(profileRootPath, '[]\n');
   }
   return {
     profile,
@@ -162,10 +162,10 @@ export async function runProfile(options: RunProfileOptions) {
       interrupted = true;
       shutdown.interrupt(code);
     };
-    process.on("SIGTERM", () => {
+    process.on('SIGTERM', () => {
       interrupt(0);
     });
-    process.on("SIGINT", () => {
+    process.on('SIGINT', () => {
       interrupt(130);
     });
     installFailLoud(NAME, process, async () => {
@@ -188,7 +188,7 @@ export async function runProfile(options: RunProfileOptions) {
       process.env.DSH_TELEMETRY_DISABLED,
     );
     const entries = composeEntries([patches]);
-    const appEntry = entries.find((entry) => entry.id === "lazydsh");
+    const appEntry = entries.find((entry) => entry.id === 'lazydsh');
     const appConfig = appEntry?.config ?? {};
     const interactive = appEntry !== undefined && appConfig.command === undefined;
     // The resume picker needs the Runtime before the TUI exists, so that path
@@ -236,9 +236,9 @@ export async function runProfile(options: RunProfileOptions) {
     }
     const ctx = await boot(NAME, rootConfig, bootPatches, async (hostCtx) => {
       app = hostCtx;
-      hostCtx.provide("profileContext", profileContext);
+      hostCtx.provide('profileContext', profileContext);
       hostCtx.provide(DSH_LAUNCH_ENVIRONMENT_KEY, options.environment);
-      hostCtx.provide("lazydshDeferred", plan);
+      hostCtx.provide('lazydshDeferred', plan);
       await hostCtx.plugin(PluginPackages, { resolution });
       provideCmdline(hostCtx, {
         args: options.args,
@@ -247,7 +247,7 @@ export async function runProfile(options: RunProfileOptions) {
       });
     });
     app = ctx;
-    if (!interrupted && ctx.fiber.state === 2 && ctx.get("loader") !== undefined) appReady.commit();
+    if (!interrupted && ctx.fiber.state === 2 && ctx.get('loader') !== undefined) appReady.commit();
     return { ctx, shutdown };
   } catch (error) {
     try {

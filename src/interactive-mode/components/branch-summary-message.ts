@@ -6,10 +6,10 @@
  * Ported from pi-coding-agent's `branch-summary-message.js`.
  */
 
-import { Box, Container, Markdown, MouseRegion, Spacer, Text } from "@earendil-works/pi-tui";
-import { getMarkdownTheme, theme } from "../theme/theme.ts";
-import { keyText } from "../keybinding-hints.ts";
-import { createMarkdownTransform, type MarkdownTransformers } from "./markdown-transform.ts";
+import { Box, Container, Markdown, MouseRegion, Spacer, Text } from '@earendil-works/pi-tui';
+import { getMarkdownTheme, theme } from '../theme/theme.ts';
+import { keyText } from '../keybinding-hints.ts';
+import { createMarkdownTransform, type MarkdownTransformers } from './markdown-transform.ts';
 
 export interface BranchSummaryMessage {
   summary: string;
@@ -34,7 +34,7 @@ export class BranchSummaryMessageComponent extends Box {
     messageId?: string,
     timestamp?: number,
   ) {
-    super(outputPad, 1, (t) => theme.bg("customMessageBg", t));
+    super(outputPad, 1, (t) => theme.bg('customMessageBg', t));
     this.message = message;
     this.markdownTheme = markdownTheme;
     this.markdownTransformers = markdownTransformers;
@@ -60,13 +60,13 @@ export class BranchSummaryMessageComponent extends Box {
   private updateDisplay(): void {
     this.clear();
     const content = new Container();
-    const label = theme.fg("customMessageLabel", theme.bold("[branch]"));
+    const label = theme.fg('customMessageLabel', theme.bold('[branch]'));
     content.addChild(new Text(label, 0, 0));
     content.addChild(new Spacer(1));
     if (this.expanded) {
-      const header = "**Branch Summary**\n\n";
+      const header = '**Branch Summary**\n\n';
       const transform = createMarkdownTransform(
-        "summary",
+        'summary',
         () => false,
         this.markdownTransformers,
         this.messageId,
@@ -78,7 +78,7 @@ export class BranchSummaryMessageComponent extends Box {
           0,
           0,
           this.markdownTheme,
-          { color: (text) => theme.fg("customMessageText", text) },
+          { color: (text) => theme.fg('customMessageText', text) },
           // Transformers see only the summary content, not the header.
           { transform: (markdown, width) => header + transform(markdown, width) },
         ),
@@ -86,9 +86,9 @@ export class BranchSummaryMessageComponent extends Box {
     } else {
       content.addChild(
         new Text(
-          theme.fg("customMessageText", "Branch summary (") +
-            theme.fg("dim", keyText("app.tools.expand")) +
-            theme.fg("customMessageText", " to expand)"),
+          theme.fg('customMessageText', 'Branch summary (') +
+            theme.fg('dim', keyText('app.tools.expand')) +
+            theme.fg('customMessageText', ' to expand)'),
           0,
           0,
         ),
@@ -96,7 +96,7 @@ export class BranchSummaryMessageComponent extends Box {
     }
     this.addChild(
       new MouseRegion(content, (event) => {
-        if (event.type !== "click" || event.button !== "left") return undefined;
+        if (event.type !== 'click' || event.button !== 'left') return undefined;
         this.setExpanded(!this.expanded);
         return { handled: true };
       }),

@@ -8,10 +8,10 @@
  * Ported from pi-coding-agent's `tui-renderer.js`.
  */
 
-import { ProcessTerminal, TuiAltScreen, TuiMainScreen, type TUI } from "@earendil-works/pi-tui";
-import { keyDisplayText } from "./keybinding-hints.ts";
-import type { TuiHost } from "../interfaces.ts";
-import { theme } from "./theme.ts";
+import { ProcessTerminal, TuiAltScreen, TuiMainScreen, type TUI } from '@earendil-works/pi-tui';
+import { keyDisplayText } from './keybinding-hints.ts';
+import type { TuiHost } from '../interfaces.ts';
+import { theme } from './theme.ts';
 
 /**
  * Narrow a {@link TuiHost} for pi-tui components typed against the full `TUI`.
@@ -30,11 +30,11 @@ export function narrowedUi(host: TuiHost): TUI {
 /** Open a URL in the platform browser without invoking a shell. */
 function openBrowser(target: string): void {
   // Delegate to the "open" package, which is already a dependency.
-  void import("open").then(({ default: open }) => open(target)).catch(() => {});
+  void import('open').then(({ default: open }) => open(target)).catch(() => {});
 }
 
 export interface InteractiveTuiOptions {
-  tuiMode?: "fullscreen" | "regular";
+  tuiMode?: 'fullscreen' | 'regular';
   showHardwareCursor?: boolean;
   logDirectory?: string;
   terminal?: ProcessTerminal;
@@ -42,7 +42,7 @@ export interface InteractiveTuiOptions {
   mouse?: boolean;
   onRightClickPaste?: () => void;
   fullscreenCopyOnSelect?: boolean;
-  fullscreenWheelScrollLines?: number | "auto";
+  fullscreenWheelScrollLines?: number | 'auto';
 }
 
 /**
@@ -51,27 +51,27 @@ export interface InteractiveTuiOptions {
  */
 export function createInteractiveTui(options: InteractiveTuiOptions = {}): TUI {
   const terminal = options.terminal ?? new ProcessTerminal();
-  if (options.tuiMode === "fullscreen") {
+  if (options.tuiMode === 'fullscreen') {
     const styleSearchMatch = (text: string) =>
-      theme.bg("searchMatchBg", theme.fg("searchMatchText", text));
+      theme.bg('searchMatchBg', theme.fg('searchMatchText', text));
     return new TuiAltScreen(terminal, options.showHardwareCursor, options.logDirectory, {
       searchMatchStyle: (text: string) => theme.underline(styleSearchMatch(text)),
       searchCurrentMatchStyle: (text: string) => theme.bold(theme.inverse(styleSearchMatch(text))),
       searchNavigationButtonStyle: (text: string, hovered: boolean) =>
         hovered ? theme.underline(text) : text,
       scrollToEndIndicator: () => {
-        const shortcut = keyDisplayText("tui.altScreen.bottom");
-        const label = ` ↓ Jump to latest message${shortcut ? ` · ${shortcut}` : ""} `;
-        return theme.bg("selectedBg", theme.fg("text", label));
+        const shortcut = keyDisplayText('tui.altScreen.bottom');
+        const label = ` ↓ Jump to latest message${shortcut ? ` · ${shortcut}` : ''} `;
+        return theme.bg('selectedBg', theme.fg('text', label));
       },
       ...(options.mouse === undefined ? {} : { mouse: options.mouse }),
       openUrl: openBrowser,
       onRightClickPaste: options.onRightClickPaste,
       copyOnSelect: options.fullscreenCopyOnSelect,
-      wheelScrollLines: options.fullscreenWheelScrollLines ?? "auto",
+      wheelScrollLines: options.fullscreenWheelScrollLines ?? 'auto',
       copySelection: async (text: string) => {
         try {
-          const { copyToClipboard } = await import("./clipboard.ts");
+          const { copyToClipboard } = await import('./clipboard.ts');
           await copyToClipboard(text);
           return true;
         } catch (error) {
@@ -93,14 +93,14 @@ export function createInteractiveTuiReference(getTui: () => TUI): TUI {
     get: (_target, property) => {
       const tui = getTui();
       const value = Reflect.get(tui, property, tui);
-      if (typeof value !== "function") return value;
+      if (typeof value !== 'function') return value;
       let methodTui = tui;
       let method = value as (...args: unknown[]) => unknown;
       return (...args: unknown[]) => {
         const currentTui = getTui();
         if (currentTui !== methodTui) {
           const currentMethod = Reflect.get(currentTui, property, currentTui);
-          if (typeof currentMethod !== "function") {
+          if (typeof currentMethod !== 'function') {
             throw new TypeError(`TUI property ${String(property)} is not callable`);
           }
           methodTui = currentTui;

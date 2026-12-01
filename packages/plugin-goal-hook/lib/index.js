@@ -19,22 +19,22 @@
  *
  * @module @lazydsh/plugin-goal-hook
  */
-import { boundContextSummary, createUserMessage } from "@deepseek-ai/dsh-llm/message";
+import { boundContextSummary, createUserMessage } from '@deepseek-ai/dsh-llm/message';
 /** Stable loader identity. */
-export const name = "goal-hook";
+export const name = 'goal-hook';
 export function apply(ctx, config = {}) {
   const enabled = config.enabled ?? true;
   const logTurnEnd = config.logTurnEnd ?? true;
   if (!enabled) return;
-  ctx.on("session/event", (session, event) => {
-    if (event.type !== "turn/end") return;
+  ctx.on('session/event', (session, event) => {
+    if (event.type !== 'turn/end') return;
     if (!logTurnEnd) return;
     const turn = event.data.turn;
     const reason = JSON.stringify(event.data.reason);
     const summary = `Turn ${turn} ended: ${reason}`;
     const source = {
-      kind: "goal-hook",
-      form: "notice",
+      kind: 'goal-hook',
+      form: 'notice',
       summary: boundContextSummary(summary),
     };
     // Session log append cannot reenter the publish in progress: `turn/end`
@@ -48,12 +48,12 @@ export function apply(ctx, config = {}) {
     void Promise.resolve().then(() => {
       try {
         session.append(
-          "user/message",
+          'user/message',
           createUserMessage({
-            content: [{ type: "text", text: summary }],
+            content: [{ type: 'text', text: summary }],
             source,
           }),
-          { surfaceOp: "append" },
+          { surfaceOp: 'append' },
         );
       } catch (error) {
         ctx.logger.warn(`goal-hook: turn/end append failed: ${String(error)}`);

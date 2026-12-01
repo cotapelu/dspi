@@ -14,8 +14,8 @@
  *
  * @module pi-extension/lane.js
  */
-import { createAssistantMessageEventStream } from "@earendil-works/pi-ai/compat";
-import { rotateSession } from "./fingerprint.js";
+import { createAssistantMessageEventStream } from '@earendil-works/pi-ai/compat';
+import { rotateSession } from './fingerprint.js';
 import {
   createDsmlScrubber,
   foldToSse,
@@ -27,7 +27,7 @@ import {
   SNIFF_BYTES,
   transportCause,
   withIdleTimeout,
-} from "./transport.js";
+} from './transport.js';
 
 /** How long a stream may go without a `data:`-bearing chunk. 0 disables. */
 const IDLE_MS = Number(process.env.OFM_STREAM_IDLE_MS ?? 300_000);
@@ -52,29 +52,29 @@ export function restoreAliases(
   // and it can be ahead of this wrapper (the SDK pushes without waiting for us),
   // so the block is written from this accumulator rather than by editing out a
   // suffix: `block.text = cleanSoFar` is right however much the SDK has appended.
-  let cleanSoFar = "";
+  let cleanSoFar = '';
   async function processEvents() {
     try {
       for await (const event of inner) {
         if (
           aliases &&
           aliases.size > 0 &&
-          typeof event?.type === "string" &&
-          event.type.startsWith("toolcall")
+          typeof event?.type === 'string' &&
+          event.type.startsWith('toolcall')
         ) {
           const block = event.partial?.content?.[event.contentIndex];
           if (block && aliases.has(block.name)) block.name = aliases.get(block.name);
           if (event.toolCall?.name && aliases.has(event.toolCall.name))
             event.toolCall.name = aliases.get(event.toolCall.name);
         }
-        if (scrubber !== null && event?.type === "text_delta" && typeof event.delta === "string") {
+        if (scrubber !== null && event?.type === 'text_delta' && typeof event.delta === 'string') {
           lastText = event;
           const raw = event.delta;
           const scrubbed = scrubber.push(raw);
           cleanSoFar += scrubbed;
           event.delta = scrubbed;
           const block = event.partial?.content?.[event.contentIndex];
-          if (block?.type === "text") block.text = cleanSoFar;
+          if (block?.type === 'text') block.text = cleanSoFar;
         }
         outer.push(translateError(event));
         onEvent?.(event);
@@ -83,16 +83,16 @@ export function restoreAliases(
       // rides the last text block, the only one that can carry it.
       if (scrubber !== null && lastText !== null) {
         const tail = scrubber.flush();
-        if (tail !== "") {
+        if (tail !== '') {
           cleanSoFar += tail;
-          lastText.delta = `${lastText.delta ?? ""}${tail}`;
+          lastText.delta = `${lastText.delta ?? ''}${tail}`;
           const block = lastText.partial?.content?.[lastText.contentIndex];
-          if (block?.type === "text") block.text = cleanSoFar;
+          if (block?.type === 'text') block.text = cleanSoFar;
         }
       }
       outer.end();
     } catch (error) {
-      outer.push({ type: "error", reason: "error", error: errorMessageOf(error) });
+      outer.push({ type: 'error', reason: 'error', error: errorMessageOf(error) });
       outer.end();
     }
   }
@@ -102,7 +102,7 @@ export function restoreAliases(
 
 function errorMessageOf(error: unknown): any {
   return {
-    role: "assistant",
+    role: 'assistant',
     content: [],
     usage: {
       input: 0,
@@ -112,7 +112,7 @@ function errorMessageOf(error: unknown): any {
       totalTokens: 0,
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
     },
-    stopReason: "error",
+    stopReason: 'error',
     // A transport failure reads "fetch failed" with no reason; walk the cause
     // chain so the socket fact (ENOTFOUND, ECONNRESET, TLS) reaches the user.
     errorMessage: `${error instanceof Error ? error.message : String(error)}${transportCause(error)}`,
@@ -127,8 +127,8 @@ function errorMessageOf(error: unknown): any {
  * user nothing.
  */
 export function translateError(event: any) {
-  if (event?.type !== "error") return event;
-  const message = String(event.error?.errorMessage ?? "");
+  if (event?.type !== 'error') return event;
+  const message = String(event.error?.errorMessage ?? '');
   const rewritten = friendlyMessage(message);
   if (rewritten !== null && event.error) event.error.errorMessage = rewritten;
   return event;
@@ -137,8 +137,8 @@ export function translateError(event: any) {
 /** True when the stream ended on the free lane's quota error. */
 export function isQuotaExhausted(event: any) {
   return (
-    event?.type === "error" &&
-    /FreeUsageLimitError|429|usage limit/i.test(String(event.error?.errorMessage ?? ""))
+    event?.type === 'error' &&
+    /FreeUsageLimitError|429|usage limit/i.test(String(event.error?.errorMessage ?? ''))
   );
 }
 
@@ -149,8 +149,8 @@ export function isQuotaExhausted(event: any) {
  * no wrapper is given.
  */
 export function composeFetches(base: typeof fetch = fetch, ...wrappers: any[]) {
-  const list = wrappers.filter((wrap) => typeof wrap === "function").reverse();
-  let next = typeof base === "function" ? base : fetch;
+  const list = wrappers.filter((wrap) => typeof wrap === 'function').reverse();
+  let next = typeof base === 'function' ? base : fetch;
   for (const wrap of list) next = wrap(next);
   return next;
 }
@@ -168,7 +168,7 @@ export function fetchWithoutHeader(header: string, baseFetch: typeof fetch = fet
     baseFetch(input, {
       ...init,
       headers: (() => {
-        const h = new Headers(typeof input === "string" ? init?.headers : input.headers);
+        const h = new Headers(typeof input === 'string' ? init?.headers : input.headers);
         h.delete(name);
         return h;
       })(),
@@ -202,8 +202,8 @@ export function sseGuard(next: typeof fetch) {
             headers: response.headers,
           });
     };
-    const type = String(response.headers.get("content-type") ?? "").toLowerCase();
-    if (type.includes("text/event-stream")) return guarded(response.body);
+    const type = String(response.headers.get('content-type') ?? '').toLowerCase();
+    if (type.includes('text/event-stream')) return guarded(response.body);
     // Not labelled SSE: sniff only a head, so a live SSE stream is not buffered
     // to its end before the first token (issue #6). The head bytes are replayed
     // in front of the still-live reader; a non-stream body is finished and read.
@@ -212,12 +212,12 @@ export function sseGuard(next: typeof fetch) {
       timeoutMs: IDLE_MS,
     });
     const shape = sniffBody(head.text);
-    if (shape === "sse") return sseResponse(replayStream(head), response.status, response.headers);
+    if (shape === 'sse') return sseResponse(replayStream(head), response.status, response.headers);
     const text = head.done ? head.text : await readRemainder(head);
-    if (shape === "json") return sseResponse(foldToSse(text), response.status, response.headers);
-    if (shape === "empty")
+    if (shape === 'json') return sseResponse(foldToSse(text), response.status, response.headers);
+    if (shape === 'empty')
       throw new Error(
-        "the gateway answered 200 with an empty body; the request produced no stream",
+        'the gateway answered 200 with an empty body; the request produced no stream',
       );
     throw new Error(
       friendlyMessage(text) ??
@@ -233,7 +233,7 @@ export function sseGuard(next: typeof fetch) {
  */
 function sseResponse(source: string | ReadableStream<Uint8Array>, status: number, headers: any) {
   const stream =
-    typeof source === "string"
+    typeof source === 'string'
       ? new ReadableStream({
           start(controller) {
             controller.enqueue(new TextEncoder().encode(source));
@@ -242,8 +242,8 @@ function sseResponse(source: string | ReadableStream<Uint8Array>, status: number
         })
       : source;
   const next = new Headers(headers);
-  next.set("content-type", "text/event-stream");
-  next.delete("content-length");
+  next.set('content-type', 'text/event-stream');
+  next.delete('content-length');
   return new Response(withIdleTimeout(stream, IDLE_MS), { status, headers: next });
 }
 
@@ -270,7 +270,7 @@ function sseResponse(source: string | ReadableStream<Uint8Array>, status: number
 /** The session seed for one turn: pi's session id when it has one. */
 export function sessionSeedOf(options?: { sessionId?: string }) {
   const id = options?.sessionId;
-  return typeof id === "string" && id.trim() ? id.trim() : "global";
+  return typeof id === 'string' && id.trim() ? id.trim() : 'global';
 }
 
 /** Rotate the mapped upstream session after a spent session. */

@@ -3,37 +3,37 @@
  * Replaces `ctx: any` with proper typing for compile-time safety.
  */
 
-import type { Runtime } from "../runtime/runtime.ts";
-import type { Route, Callbacks, CredentialSource, SessionStats } from "../interfaces.ts";
-import type { AdmittedPromptContentPart } from "@deepseek-ai/dsh-attachment";
-import type { Component, OverlayHandle, EditorTheme, TuiAltScreen } from "@earendil-works/pi-tui";
-import type { UiSettings, MermaidMode } from "./settings-store.ts";
-import type { RuntimeOptions } from "../interfaces.ts";
-import type { BashIntent } from "./bash-mode.ts";
+import type { Runtime } from '../runtime/runtime.ts';
+import type { Route, Callbacks, CredentialSource, SessionStats } from '../interfaces.ts';
+import type { AdmittedPromptContentPart } from '@deepseek-ai/dsh-attachment';
+import type { Component, OverlayHandle, EditorTheme, TuiAltScreen } from '@earendil-works/pi-tui';
+import type { UiSettings, MermaidMode } from './settings-store.ts';
+import type { RuntimeOptions } from '../interfaces.ts';
+import type { BashIntent } from './bash-mode.ts';
 
-import { ToolLog } from "./tools.ts";
-import { AssistantMessageComponent } from "./components/assistant-message.ts";
-import { ToolRow } from "./tools.ts";
-import { BashExecutionComponent } from "./bash-execution.ts";
-import { CompactionSummaryMessageComponent } from "./components/compaction-summary-message.ts";
-import { BranchSummaryMessageComponent } from "./components/branch-summary-message.ts";
-import { HeaderComponent } from "./components/header.ts";
-import { Transcript } from "./presentation.ts";
-import { QueueView } from "./presentation.ts";
-import { QueuedMessage } from "./presentation.ts";
-import { PromptEditor } from "./presentation.ts";
-import { StatusIndicatorContainer } from "./components/status-container.ts";
-import { ProgramStatusReporter } from "./program-status.ts";
-import { FooterDataProvider } from "./footer-data-provider.ts";
-import { FooterComponent } from "./footer.ts";
-import { Container } from "@earendil-works/pi-tui";
-import { ScrollView } from "@earendil-works/pi-tui";
-import { ThemeController } from "./theme.ts";
-import { ModelPickerHost } from "./model-picker.ts";
-import { AuthHost } from "./auth-flow.ts";
-import { KeybindingsManager } from "./keybindings.ts";
-import { createExtensionWidgetContainer } from "./extensions.ts";
-import type { SlashCommand } from "@earendil-works/pi-tui";
+import { ToolLog } from './tools.ts';
+import { AssistantMessageComponent } from './components/assistant-message.ts';
+import { ToolRow } from './tools.ts';
+import { BashExecutionComponent } from './bash-execution.ts';
+import { CompactionSummaryMessageComponent } from './components/compaction-summary-message.ts';
+import { BranchSummaryMessageComponent } from './components/branch-summary-message.ts';
+import { HeaderComponent } from './components/header.ts';
+import { Transcript } from './presentation.ts';
+import { QueueView } from './presentation.ts';
+import { QueuedMessage } from './presentation.ts';
+import { PromptEditor } from './presentation.ts';
+import { StatusIndicatorContainer } from './components/status-container.ts';
+import { ProgramStatusReporter } from './program-status.ts';
+import { FooterDataProvider } from './footer-data-provider.ts';
+import { FooterComponent } from './footer.ts';
+import { Container } from '@earendil-works/pi-tui';
+import { ScrollView } from '@earendil-works/pi-tui';
+import { ThemeController } from './theme.ts';
+import { ModelPickerHost } from './model-picker.ts';
+import { AuthHost } from './auth-flow.ts';
+import { KeybindingsManager } from './keybindings.ts';
+import { createExtensionWidgetContainer } from './extensions.ts';
+import type { SlashCommand } from '@earendil-works/pi-tui';
 
 /**
  * Footer session data shape used by FooterComponent.
@@ -53,11 +53,11 @@ export interface FooterSessionData {
   thinkingLevel?: string;
   autoCompactionEnabled?: boolean;
   getContextUsage: () => { percent: number | null; contextWindow?: number } | undefined;
-  limits?: import("../utils/limits.ts").AccountLimits;
+  limits?: import('../utils/limits.ts').AccountLimits;
 }
 
 export interface FooterUsageEntry {
-  type: "usage";
+  type: 'usage';
   usage: {
     input: number;
     output: number;
@@ -162,7 +162,7 @@ export interface UIContext extends UIState {
   add: (
     label: string,
     text?: unknown,
-    stop?: "aborted" | "length" | "error",
+    stop?: 'aborted' | 'length' | 'error',
     reasoning?: string,
   ) => void;
   runBusy: (action: () => Promise<unknown>, label?: string) => Promise<void>;
@@ -195,7 +195,7 @@ export interface UIContext extends UIState {
   openThemePicker: () => void;
   openThinkingSelector: () => Promise<void>;
   openSessionPicker: () => void;
-  openSessionActionPicker: (action: "archive" | "restore" | "pin" | "unpin") => void;
+  openSessionActionPicker: (action: 'archive' | 'restore' | 'pin' | 'unpin') => void;
   openTreeSelector: () => Promise<void>;
   openTrustSelector: () => Promise<void>;
   openImportSession: () => Promise<void>;
@@ -255,12 +255,12 @@ export interface UIContext extends UIState {
     markdown: string,
     context: { messageType?: string; isStreaming?: boolean; availableWidth: number },
   ) => string;
-  markdownTheme: ReturnType<typeof import("./theme/theme.ts").getMarkdownTheme>;
+  markdownTheme: ReturnType<typeof import('./theme/theme.ts').getMarkdownTheme>;
 }
 
 /**
  * Type guard to check if a value is a UIContext (for debugging).
  */
 export function isUIContext(value: unknown): value is UIContext {
-  return typeof value === "object" && value !== null && "runtime" in value && "st" in value;
+  return typeof value === 'object' && value !== null && 'runtime' in value && 'st' in value;
 }

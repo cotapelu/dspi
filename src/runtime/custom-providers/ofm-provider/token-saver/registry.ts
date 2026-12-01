@@ -14,19 +14,19 @@
  * @module pi-extension/token-saver/registry.js
  */
 
-import { FILTERS } from "./constants.js";
-import type { RtkFilter } from "./applyFilter.js";
-import { gitDiff } from "./filters/gitDiff.js";
-import { gitStatus } from "./filters/gitStatus.js";
-import { gitLog } from "./filters/gitLog.js";
-import { grep } from "./filters/grep.js";
-import { find } from "./filters/find.js";
-import { dedupLog } from "./filters/dedupLog.js";
-import { ls } from "./filters/ls.js";
-import { tree } from "./filters/tree.js";
-import { smartTruncate } from "./filters/smartTruncate.js";
-import { readNumbered } from "./filters/readNumbered.js";
-import { searchList } from "./filters/searchList.js";
+import { FILTERS } from './constants.js';
+import type { RtkFilter } from './applyFilter.js';
+import { gitDiff } from './filters/gitDiff.js';
+import { gitStatus } from './filters/gitStatus.js';
+import { gitLog } from './filters/gitLog.js';
+import { grep } from './filters/grep.js';
+import { find } from './filters/find.js';
+import { dedupLog } from './filters/dedupLog.js';
+import { ls } from './filters/ls.js';
+import { tree } from './filters/tree.js';
+import { smartTruncate } from './filters/smartTruncate.js';
+import { readNumbered } from './filters/readNumbered.js';
+import { searchList } from './filters/searchList.js';
 
 const REGISTRY: Record<string, RtkFilter> = {
   [FILTERS.GIT_DIFF]: gitDiff as RtkFilter,

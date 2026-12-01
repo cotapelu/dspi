@@ -18,21 +18,21 @@ import {
   type Model,
   type SimpleStreamOptions,
   type TranscriptContext,
-} from "@earendil-works/pi-ai/compat";
-import { applyFingerprint, gatewayHeaders, sessionFor } from "./fingerprint.js";
+} from '@earendil-works/pi-ai/compat';
+import { applyFingerprint, gatewayHeaders, sessionFor } from './fingerprint.js';
 import {
   OPENECODE_CHAT_BASE,
   fetchOpencodeListing,
   opencodeModel,
   staticOpencodeModels,
-} from "./catalog.js";
-import { composeFetches, restoreAliases, rotateOnQuota, sessionSeedOf, sseGuard } from "./lane.js";
-import { compressRequest } from "./token-saver/index.js";
-import { readSaver } from "./saver-store.js";
-import { recordSavings } from "./saver-stats.js";
+} from './catalog.js';
+import { composeFetches, restoreAliases, rotateOnQuota, sessionSeedOf, sseGuard } from './lane.js';
+import { compressRequest } from './token-saver/index.js';
+import { readSaver } from './saver-store.js';
+import { recordSavings } from './saver-stats.js';
 
 /** Provider id, also the pi model prefix: `ofm-opencode/<model>`. */
-export const PROVIDER_ID = "ofm-opencode";
+export const PROVIDER_ID = 'ofm-opencode';
 
 /** DeepSeek v4 sometimes leaks DSML control markup into visible text. */
 const DSML_FAMILY = /deepseek/i;
@@ -60,7 +60,7 @@ export function streamOpencode(
   const aliases = new Map();
   const headers = gatewayHeaders({ session: sessionFor(seed), stream: true });
   const inner = openAICompletionsApi().streamSimple(
-    { ...model, baseUrl: model.baseUrl ?? OPENECODE_CHAT_BASE, api: "openai-completions" },
+    { ...model, baseUrl: model.baseUrl ?? OPENECODE_CHAT_BASE, api: 'openai-completions' },
     context,
     {
       ...options,
@@ -72,7 +72,7 @@ export function streamOpencode(
         if (!readSaver().rtk) return body;
         // pi-ai builds an OpenAI Chat body, so the wire is `chat`; tool results
         // are `{role:'tool'}` messages and nothing else is touched.
-        recordSavings(PROVIDER_ID, compressRequest(body, "chat", { enabled: true }).stats);
+        recordSavings(PROVIDER_ID, compressRequest(body, 'chat', { enabled: true }).stats);
         return body;
       },
     },
@@ -98,11 +98,11 @@ export async function opencodeModels({ signal }: { signal?: AbortSignal } = {}) 
 /** Registration payload for `pi.registerProvider`. */
 export function opencodeProvider({ models }: { models: Model<Api>[] }) {
   return {
-    name: "Our Free Model · OpenCode",
+    name: 'Our Free Model · OpenCode',
     baseUrl: OPENECODE_CHAT_BASE,
-    api: "ofm-free-api",
+    api: 'ofm-free-api',
     // The pooled public credential this lane publishes; not a per-user secret.
-    apiKey: "public",
+    apiKey: 'public',
     models,
     refreshModels: async (context: { signal?: AbortSignal }) =>
       opencodeModels({ signal: context?.signal }),

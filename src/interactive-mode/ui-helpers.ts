@@ -1,6 +1,6 @@
-import { homedir } from "node:os";
-import type { Runtime } from "../runtime/runtime.ts";
-import type { SessionRecord } from "./components/session-selector-search.ts";
+import { homedir } from 'node:os';
+import type { Runtime } from '../runtime/runtime.ts';
+import type { SessionRecord } from './components/session-selector-search.ts';
 
 /**
  * The Runtime handed to the TUI before the deferred plugins load is a proxy that
@@ -16,22 +16,22 @@ export function safeRead<T>(runtime: Runtime, read: () => T): T | undefined {
 }
 export function safeSessionId(runtime: Runtime): string {
   try {
-    return runtime.session?.id ?? "";
+    return runtime.session?.id ?? '';
   } catch {
-    return "";
+    return '';
   }
 }
 export function safeLeafId(runtime: Runtime): string {
   try {
     return String(runtime.session?.seq ?? 0);
   } catch {
-    return "0";
+    return '0';
   }
 }
 
 /** Map DSH session records onto the selector's view model. */
 export function toSessionRecords(
-  records: Awaited<ReturnType<Runtime["sessions"]>>,
+  records: Awaited<ReturnType<Runtime['sessions']>>,
   currentDirectory: string,
 ): SessionRecord[] {
   return records.map((record) => ({
@@ -55,7 +55,7 @@ export function answerNeedsNotice(options: {
   lastAssistant?: string;
 }): boolean {
   const { streamed, finalResponse, lastAssistant } = options;
-  if (streamed || finalResponse.trim() === "") return false;
+  if (streamed || finalResponse.trim() === '') return false;
   return finalResponse !== lastAssistant;
 }
 
@@ -94,8 +94,8 @@ export function isSlashCommand(text: string): boolean {
 /** Shorten home directory to `~`, leaving every other prefix untouched. */
 export function shortenHome(path: string): string {
   const home = homedir();
-  if (path === home) return "~";
-  const prefix = home.endsWith("/") ? home : `${home}/`;
+  if (path === home) return '~';
+  const prefix = home.endsWith('/') ? home : `${home}/`;
   return path.startsWith(prefix) ? `~${path.slice(home.length)}` : path;
 }
 

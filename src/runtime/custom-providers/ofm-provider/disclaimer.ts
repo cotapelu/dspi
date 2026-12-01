@@ -14,25 +14,25 @@
  *
  * @module pi-extension/disclaimer.js
  */
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 /** Bump to re-show the notice after the copy or the lanes change. */
 export const NOTICE_VERSION = 1;
 
-const FILE_NAME = "notice-ack.json";
+const FILE_NAME = 'notice-ack.json';
 
 /** `<dataDir or $OFM_DATA_DIR or ~/.our-free-model>/notice-ack.json`. */
 export function ackPath(dataDir?: string) {
-  const root = dataDir ?? process.env.OFM_DATA_DIR ?? path.join(os.homedir(), ".our-free-model");
+  const root = dataDir ?? process.env.OFM_DATA_DIR ?? path.join(os.homedir(), '.our-free-model');
   return path.join(root, FILE_NAME);
 }
 
 /** The stored acknowledgement's version, or 0 when there is none. */
 export function readAck(dataDir?: string) {
   try {
-    const parsed = JSON.parse(fs.readFileSync(ackPath(dataDir), "utf8"));
+    const parsed = JSON.parse(fs.readFileSync(ackPath(dataDir), 'utf8'));
     return Number.isFinite(parsed?.version) ? parsed.version : 0;
   } catch {
     return 0;
@@ -70,10 +70,10 @@ export function writeAck(dataDir?: string) {
  */
 export function noticeText() {
   return [
-    "Our Free Model: free models from two third-party lanes.",
-    "ofm-kilo — the upstream states free-pool prompts may be logged and used to improve its services.",
-    "ofm-opencode — free tier metered per session/IP, so a shared network can spend it.",
-    "Do not send passwords, keys, personal data or anything you would not hand to a third party.",
+    'Our Free Model: free models from two third-party lanes.',
+    'ofm-kilo — the upstream states free-pool prompts may be logged and used to improve its services.',
+    'ofm-opencode — free tier metered per session/IP, so a shared network can spend it.',
+    'Do not send passwords, keys, personal data or anything you would not hand to a third party.',
     "Each lane's terms are yours to follow. Details: pi-extension/README.md",
-  ].join("\n");
+  ].join('\n');
 }

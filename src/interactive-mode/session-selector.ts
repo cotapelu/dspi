@@ -19,18 +19,18 @@ import {
   Text,
   truncateToWidth,
   visibleWidth,
-} from "@earendil-works/pi-tui";
-import { theme } from "./theme.ts";
-import { KeybindingsManager } from "./keybindings.ts";
-import { DynamicBorder } from "./components/dynamic-border.ts";
-import { keyHint, keyText } from "./keybinding-hints.ts";
-import { getAppKeybindings } from "./keybindings.ts";
+} from '@earendil-works/pi-tui';
+import { theme } from './theme.ts';
+import { KeybindingsManager } from './keybindings.ts';
+import { DynamicBorder } from './components/dynamic-border.ts';
+import { keyHint, keyText } from './keybinding-hints.ts';
+import { getAppKeybindings } from './keybindings.ts';
 import type {
   SessionRecord,
   SessionScope,
   SessionSortMode,
   SessionNameFilter,
-} from "./components/session-selector-search.ts";
+} from './components/session-selector-search.ts';
 
 export interface SessionSelectorCallbacks {
   onSelect(sessionId: string): void | Promise<void>;
@@ -60,7 +60,7 @@ function formatAge(modified: number): string {
   const mins = Math.floor(diffMs / 60_000);
   const hours = Math.floor(mins / 3_600_000);
   const days = Math.floor(diffMs / 86_400_000);
-  if (mins < 1) return "now";
+  if (mins < 1) return 'now';
   if (mins < 60) return `${mins}m`;
   if (hours < 24) return `${hours}h`;
   if (days < 7) return `${days}d`;
@@ -77,8 +77,8 @@ function formatAge(modified: number): string {
  * the two differ. Re-exporting the shared helper keeps one behaviour and
  * preserves this module's public `shortenHome` name for existing callers.
  */
-export { shortenHome } from "./ui-helpers.ts";
-import { shortenHome } from "./ui-helpers.ts";
+export { shortenHome } from './ui-helpers.ts';
+import { shortenHome } from './ui-helpers.ts';
 
 /** Fuzzy match over the id, title, and directory. */
 function matches(session: SessionRecord, query: string): { matches: boolean; score: number } {
@@ -111,7 +111,7 @@ class SessionSelectorHeader {
   private requestRender: () => void;
   loading = false;
   progress: { loaded: number; total: number } | undefined;
-  status: { type: "error" | "info"; message: string } | undefined;
+  status: { type: 'error' | 'info'; message: string } | undefined;
   private statusTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -148,7 +148,7 @@ class SessionSelectorHeader {
     this.progress = { loaded, total };
   }
   setStatus(
-    status: { type: "error" | "info"; message: string } | undefined,
+    status: { type: 'error' | 'info'; message: string } | undefined,
     autoHideMs?: number,
   ): void {
     this.clearTimer();
@@ -172,50 +172,50 @@ class SessionSelectorHeader {
 
   render(width: number): string[] {
     const title = theme.bold(
-      this.scope === "current" ? "Resume Session (Current Folder)" : "Resume Session (All)",
+      this.scope === 'current' ? 'Resume Session (Current Folder)' : 'Resume Session (All)',
     );
     const sortLabel =
-      this.sortMode === "threaded" ? "Threaded" : this.sortMode === "recent" ? "Recent" : "Fuzzy";
-    const sortText = `${theme.fg("muted", "Sort: ")}${theme.fg("accent", sortLabel)}`;
-    const nameLabel = this.nameFilter === "all" ? "All" : "Named";
-    const nameText = `${theme.fg("muted", "Name: ")}${theme.fg("accent", nameLabel)}`;
+      this.sortMode === 'threaded' ? 'Threaded' : this.sortMode === 'recent' ? 'Recent' : 'Fuzzy';
+    const sortText = `${theme.fg('muted', 'Sort: ')}${theme.fg('accent', sortLabel)}`;
+    const nameLabel = this.nameFilter === 'all' ? 'All' : 'Named';
+    const nameText = `${theme.fg('muted', 'Name: ')}${theme.fg('accent', nameLabel)}`;
 
     let scopeText: string;
     if (this.loading) {
-      const progressText = this.progress ? `${this.progress.loaded}/${this.progress.total}` : "…";
-      scopeText = `${theme.fg("muted", "○ Current Folder | ")}${theme.fg("accent", `Loading ${progressText}`)}`;
-    } else if (this.scope === "current") {
-      scopeText = `${theme.fg("accent", "◉ Current Folder")}${theme.fg("muted", " | ○ All")}`;
+      const progressText = this.progress ? `${this.progress.loaded}/${this.progress.total}` : '…';
+      scopeText = `${theme.fg('muted', '○ Current Folder | ')}${theme.fg('accent', `Loading ${progressText}`)}`;
+    } else if (this.scope === 'current') {
+      scopeText = `${theme.fg('accent', '◉ Current Folder')}${theme.fg('muted', ' | ○ All')}`;
     } else {
-      scopeText = `${theme.fg("muted", "○ Current Folder | ")}${theme.fg("accent", "◉ All")}`;
+      scopeText = `${theme.fg('muted', '○ Current Folder | ')}${theme.fg('accent', '◉ All')}`;
     }
 
-    const rightText = truncateToWidth(`${scopeText}  ${nameText}  ${sortText}`, width, "");
+    const rightText = truncateToWidth(`${scopeText}  ${nameText}  ${sortText}`, width, '');
     const availableLeft = Math.max(0, width - visibleWidth(rightText) - 1);
-    const left = truncateToWidth(title, availableLeft, "");
+    const left = truncateToWidth(title, availableLeft, '');
     const spacing = Math.max(0, width - visibleWidth(left) - visibleWidth(rightText));
 
     let hint1: string;
     let hint2: string;
-    const sep = theme.fg("muted", " · ");
+    const sep = theme.fg('muted', ' · ');
     if (this.status !== undefined) {
-      const color = this.status.type === "error" ? "error" : "accent";
-      hint1 = theme.fg(color, truncateToWidth(this.status.message, width, "…"));
-      hint2 = "";
+      const color = this.status.type === 'error' ? 'error' : 'accent';
+      hint1 = theme.fg(color, truncateToWidth(this.status.message, width, '…'));
+      hint2 = '';
     } else {
-      const pathState = this.showPath ? "(on)" : "(off)";
+      const pathState = this.showPath ? '(on)' : '(off)';
       hint1 =
-        keyHint("tui.input.tab", "scope") + sep + theme.fg("muted", "type to search · re:pattern");
+        keyHint('tui.input.tab', 'scope') + sep + theme.fg('muted', 'type to search · re:pattern');
       hint2 = [
-        keyHint("app.session.toggleSort", "sort"),
-        keyHint("app.session.toggleNamedFilter", "named"),
-        keyHint("app.session.togglePath", `path ${pathState}`),
+        keyHint('app.session.toggleSort', 'sort'),
+        keyHint('app.session.toggleNamedFilter', 'named'),
+        keyHint('app.session.togglePath', `path ${pathState}`),
       ].join(sep);
     }
     return [
-      `${left}${" ".repeat(spacing)}${rightText}`,
-      truncateToWidth(hint1, width, "…"),
-      truncateToWidth(hint2, width, "…"),
+      `${left}${' '.repeat(spacing)}${rightText}`,
+      truncateToWidth(hint1, width, '…'),
+      truncateToWidth(hint2, width, '…'),
     ];
   }
 }
@@ -244,9 +244,9 @@ export class SessionSelector extends Container {
   private selectedSet = new Set<string>();
   private filtered: SessionRecord[] = [];
   private selectedIndex = 0;
-  private scope: SessionScope = "all";
-  private sortMode: SessionSortMode = "threaded";
-  private nameFilter: SessionNameFilter = "all";
+  private scope: SessionScope = 'all';
+  private sortMode: SessionSortMode = 'threaded';
+  private nameFilter: SessionNameFilter = 'all';
   private showPath = false;
   private _focused = false;
   private renderWidth = 0;
@@ -299,7 +299,7 @@ export class SessionSelector extends Container {
     );
 
     this.addChild(new Spacer(1));
-    this.addChild(new DynamicBorder((s) => theme.fg("accent", s)));
+    this.addChild(new DynamicBorder((s) => theme.fg('accent', s)));
     this.addChild(new Spacer(1));
     this.addChild(this.header);
     this.addChild(new Spacer(1));
@@ -307,9 +307,9 @@ export class SessionSelector extends Container {
     this.addChild(new Spacer(1));
     this.addChild(this.listContainer);
     this.addChild(new Spacer(1));
-    this.addChild(new DynamicBorder((s) => theme.fg("accent", s)));
+    this.addChild(new DynamicBorder((s) => theme.fg('accent', s)));
 
-    this.filter("");
+    this.filter('');
   }
 
   /** Replace the session list and re-render. */
@@ -331,27 +331,27 @@ export class SessionSelector extends Container {
     this.callbacks.requestRender();
   }
 
-  setStatus(status: { type: "error" | "info"; message: string }, autoHideMs?: number): void {
+  setStatus(status: { type: 'error' | 'info'; message: string }, autoHideMs?: number): void {
     this.header.setStatus(status, autoHideMs);
     this.callbacks.requestRender();
   }
 
   private filter(query: string): void {
     let list = this.sessions.filter((session) => !session.archived);
-    if (this.scope === "current" && this.currentDirectory !== undefined)
+    if (this.scope === 'current' && this.currentDirectory !== undefined)
       list = list.filter((session) => session.directory === this.currentDirectory);
-    if (this.nameFilter === "named") list = list.filter((session) => session.title.trim() !== "");
+    if (this.nameFilter === 'named') list = list.filter((session) => session.title.trim() !== '');
 
-    if (query.trim() !== "") {
+    if (query.trim() !== '') {
       const scored = list
         .map((session) => ({ session, score: matches(session, query.trim()) }))
         .filter((entry) => entry.score.matches);
-      if (this.sortMode === "recent") list = scored.map((entry) => entry.session);
+      if (this.sortMode === 'recent') list = scored.map((entry) => entry.session);
       else
         list = scored
           .sort((a, b) => b.score.score - a.score.score || b.session.modified - a.session.modified)
           .map((entry) => entry.session);
-    } else if (this.sortMode === "recent") list = [...list].sort((a, b) => b.modified - a.modified);
+    } else if (this.sortMode === 'recent') list = [...list].sort((a, b) => b.modified - a.modified);
 
     this.filtered = list;
     this.selectedIndex = Math.min(this.selectedIndex, Math.max(0, this.filtered.length - 1));
@@ -362,10 +362,10 @@ export class SessionSelector extends Container {
     this.listContainer.clear();
     if (this.filtered.length === 0) {
       const message =
-        this.scope === "current"
-          ? `  No sessions in this folder. Press ${keyText("tui.input.tab")} to view all.`
-          : "  No sessions match";
-      this.listContainer.addChild(new Text(theme.fg("muted", message), 0, 0));
+        this.scope === 'current'
+          ? `  No sessions in this folder. Press ${keyText('tui.input.tab')} to view all.`
+          : '  No sessions match';
+      this.listContainer.addChild(new Text(theme.fg('muted', message), 0, 0));
       return;
     }
 
@@ -386,24 +386,24 @@ export class SessionSelector extends Container {
       const pinned = session.pinned;
       const isMultiSelected = this.selectedSet.has(session.id);
 
-      const cursor = isSelected ? theme.fg("accent", "› ") : "  ";
+      const cursor = isSelected ? theme.fg('accent', '› ') : '  ';
       const marker = isCurrent
-        ? theme.fg("accent", "✓ ")
+        ? theme.fg('accent', '✓ ')
         : pinned
-          ? theme.fg("warning", "★ ")
+          ? theme.fg('warning', '★ ')
           : isMultiSelected
-            ? theme.fg("accent", "✓ ")
-            : "  ";
-      const label = session.title.trim() === "" ? session.id : session.title;
+            ? theme.fg('accent', '✓ ')
+            : '  ';
+      const label = session.title.trim() === '' ? session.id : session.title;
 
       const rightParts: string[] = [];
-      if (isCurrent) rightParts.push(theme.fg("accent", "current"));
-      if (pinned) rightParts.push(theme.fg("warning", "pinned"));
-      if (isMultiSelected) rightParts.push(theme.fg("accent", "selected"));
+      if (isCurrent) rightParts.push(theme.fg('accent', 'current'));
+      if (pinned) rightParts.push(theme.fg('warning', 'pinned'));
+      if (isMultiSelected) rightParts.push(theme.fg('accent', 'selected'));
       if (this.showPath) rightParts.push(shortenHome(session.directory));
       rightParts.push(`${session.messageCount} msg`);
       rightParts.push(formatAge(session.modified));
-      const rightPart = rightParts.join(theme.fg("dim", " · "));
+      const rightPart = rightParts.join(theme.fg('dim', ' · '));
 
       const availableForLabel = Math.max(
         10,
@@ -411,20 +411,20 @@ export class SessionSelector extends Container {
           visibleWidth(cursor) + visibleWidth(marker) + visibleWidth(rightPart) + 2,
         ),
       );
-      const truncatedLabel = truncateToWidth(label, availableForLabel, "…");
+      const truncatedLabel = truncateToWidth(label, availableForLabel, '…');
       const styledLabel = isSelected ? theme.bold(truncatedLabel) : truncatedLabel;
 
       const left = `${cursor}${marker}${styledLabel}`;
       const leftWidth = visibleWidth(left);
       const spacing = Math.max(1, this.widthForLabel(0) - leftWidth - visibleWidth(rightPart));
       this.listContainer.addChild(
-        new Text(`${left}${" ".repeat(spacing)}${theme.fg("dim", rightPart)}`, 0, 0),
+        new Text(`${left}${' '.repeat(spacing)}${theme.fg('dim', rightPart)}`, 0, 0),
       );
     }
 
     if (startIndex > 0 || endIndex < this.filtered.length)
       this.listContainer.addChild(
-        new Text(theme.fg("muted", `  (${this.selectedIndex + 1}/${this.filtered.length})`), 0, 0),
+        new Text(theme.fg('muted', `  (${this.selectedIndex + 1}/${this.filtered.length})`), 0, 0),
       );
   }
 
@@ -438,8 +438,8 @@ export class SessionSelector extends Container {
 
   handleInput(data: string): void {
     const kb = getAppKeybindings();
-    if (kb.matches(data, "tui.input.tab")) {
-      const next = this.scope === "all" ? "current" : "all";
+    if (kb.matches(data, 'tui.input.tab')) {
+      const next = this.scope === 'all' ? 'current' : 'all';
       this.scope = next;
       this.header.setScope(next);
       this.callbacks.onToggleScope?.(next);
@@ -447,13 +447,13 @@ export class SessionSelector extends Container {
       this.callbacks.requestRender();
       return;
     }
-    if (kb.matches(data, "app.session.toggleSort")) {
+    if (kb.matches(data, 'app.session.toggleSort')) {
       const next =
-        this.sortMode === "threaded"
-          ? "recent"
-          : this.sortMode === "recent"
-            ? "relevance"
-            : "threaded";
+        this.sortMode === 'threaded'
+          ? 'recent'
+          : this.sortMode === 'recent'
+            ? 'relevance'
+            : 'threaded';
       this.sortMode = next;
       this.header.setSortMode(next);
       this.callbacks.onToggleSort?.(next);
@@ -461,8 +461,8 @@ export class SessionSelector extends Container {
       this.callbacks.requestRender();
       return;
     }
-    if (kb.matches(data, "app.session.toggleNamedFilter")) {
-      const next = this.nameFilter === "all" ? "named" : "all";
+    if (kb.matches(data, 'app.session.toggleNamedFilter')) {
+      const next = this.nameFilter === 'all' ? 'named' : 'all';
       this.nameFilter = next;
       this.header.setNameFilter(next);
       this.callbacks.onToggleNamedFilter?.(next);
@@ -470,7 +470,7 @@ export class SessionSelector extends Container {
       this.callbacks.requestRender();
       return;
     }
-    if (kb.matches(data, "app.session.togglePath")) {
+    if (kb.matches(data, 'app.session.togglePath')) {
       this.showPath = !this.showPath;
       this.header.setShowPath(this.showPath);
       this.callbacks.onTogglePath?.(this.showPath);
@@ -478,15 +478,15 @@ export class SessionSelector extends Container {
       this.callbacks.requestRender();
       return;
     }
-    if (this.canDelete && kb.matches(data, "app.session.delete")) {
+    if (this.canDelete && kb.matches(data, 'app.session.delete')) {
       const selected = this.filtered[this.selectedIndex];
       if (selected !== undefined && selected.id !== this.currentSessionId)
         void this.callbacks.onDelete?.(selected.id);
       else if (selected !== undefined)
-        this.setStatus({ type: "error", message: "Cannot archive the current session" }, 3000);
+        this.setStatus({ type: 'error', message: 'Cannot archive the current session' }, 3000);
       return;
     }
-    if (data === " " && this.canMultiDelete) {
+    if (data === ' ' && this.canMultiDelete) {
       const selected = this.filtered[this.selectedIndex];
       if (selected !== undefined && selected.id !== this.currentSessionId) {
         if (this.selectedSet.has(selected.id)) {
@@ -498,10 +498,10 @@ export class SessionSelector extends Container {
       }
       return;
     }
-    if (this.canMultiDelete && kb.matches(data, "app.session.deleteMultiple")) {
+    if (this.canMultiDelete && kb.matches(data, 'app.session.deleteMultiple')) {
       if (this.selectedSet.size === 0) {
         this.setStatus(
-          { type: "error", message: "No sessions selected. Use Space to select multiple." },
+          { type: 'error', message: 'No sessions selected. Use Space to select multiple.' },
           3000,
         );
       } else {
@@ -511,41 +511,41 @@ export class SessionSelector extends Container {
       }
       return;
     }
-    if (this.canRename && kb.matches(data, "app.session.rename")) {
+    if (this.canRename && kb.matches(data, 'app.session.rename')) {
       const selected = this.filtered[this.selectedIndex];
       if (selected !== undefined) this.callbacks.onRename?.(selected.id);
       return;
     }
-    if (kb.matches(data, "tui.select.up")) {
+    if (kb.matches(data, 'tui.select.up')) {
       this.selectedIndex = Math.max(0, this.selectedIndex - 1);
       this.renderList();
       this.callbacks.requestRender();
       return;
     }
-    if (kb.matches(data, "tui.select.down")) {
+    if (kb.matches(data, 'tui.select.down')) {
       this.selectedIndex = Math.min(this.filtered.length - 1, this.selectedIndex + 1);
       this.renderList();
       this.callbacks.requestRender();
       return;
     }
-    if (kb.matches(data, "tui.select.pageUp")) {
+    if (kb.matches(data, 'tui.select.pageUp')) {
       this.selectedIndex = Math.max(0, this.selectedIndex - MAX_VISIBLE);
       this.renderList();
       this.callbacks.requestRender();
       return;
     }
-    if (kb.matches(data, "tui.select.pageDown")) {
+    if (kb.matches(data, 'tui.select.pageDown')) {
       this.selectedIndex = Math.min(this.filtered.length - 1, this.selectedIndex + MAX_VISIBLE);
       this.renderList();
       this.callbacks.requestRender();
       return;
     }
-    if (kb.matches(data, "tui.select.confirm")) {
+    if (kb.matches(data, 'tui.select.confirm')) {
       const selected = this.filtered[this.selectedIndex];
       if (selected !== undefined) void this.callbacks.onSelect(selected.id);
       return;
     }
-    if (kb.matches(data, "tui.select.cancel")) {
+    if (kb.matches(data, 'tui.select.cancel')) {
       this.callbacks.onCancel();
       return;
     }

@@ -30,21 +30,21 @@ import {
   DETECT_WINDOW,
   READ_NUMBERED_MIN_HIT_RATIO,
   SMART_TRUNCATE_MIN_LINES,
-} from "./constants.js";
-import type { RtkFilter } from "./applyFilter.js";
-import { gitDiff } from "./filters/gitDiff.js";
-import { gitStatus } from "./filters/gitStatus.js";
-import { gitLog } from "./filters/gitLog.js";
-import { buildOutput } from "./filters/buildOutput.js";
-import { grep } from "./filters/grep.js";
-import { find } from "./filters/find.js";
-import { dedupLog } from "./filters/dedupLog.js";
-import { ls } from "./filters/ls.js";
-import { tree } from "./filters/tree.js";
-import { smartTruncate } from "./filters/smartTruncate.js";
-import { readNumbered, READ_NUMBERED_LINE_RE } from "./filters/readNumbered.js";
-import { searchList, SEARCH_LIST_HEADER_RE } from "./filters/searchList.js";
-import { isGrepHit, splitGrepHit, parseGrepOutput } from "./hitLine.js";
+} from './constants.js';
+import type { RtkFilter } from './applyFilter.js';
+import { gitDiff } from './filters/gitDiff.js';
+import { gitStatus } from './filters/gitStatus.js';
+import { gitLog } from './filters/gitLog.js';
+import { buildOutput } from './filters/buildOutput.js';
+import { grep } from './filters/grep.js';
+import { find } from './filters/find.js';
+import { dedupLog } from './filters/dedupLog.js';
+import { ls } from './filters/ls.js';
+import { tree } from './filters/tree.js';
+import { smartTruncate } from './filters/smartTruncate.js';
+import { readNumbered, READ_NUMBERED_LINE_RE } from './filters/readNumbered.js';
+import { searchList, SEARCH_LIST_HEADER_RE } from './filters/searchList.js';
+import { isGrepHit, splitGrepHit, parseGrepOutput } from './hitLine.js';
 
 const RE_GIT_DIFF = /^diff --git /m;
 const RE_GIT_DIFF_HUNK = /^@@ /m;
@@ -71,7 +71,7 @@ export function autoDetectFilter(text: string): RtkFilter | null {
 
   if (isMostlyPorcelain(head)) return gitStatus as RtkFilter;
 
-  const lines = head.split("\n");
+  const lines = head.split('\n');
   const nonEmpty = lines.filter((l) => l.trim().length > 0);
 
   // Inspect whole lines, not a line cut by DETECT_WINDOW. A candidate may be
@@ -81,7 +81,7 @@ export function autoDetectFilter(text: string): RtkFilter | null {
   // complete-output validation below.
   const first5: string[] = [];
   for (let start = 0; start < text.length && first5.length < 5;) {
-    const newline = text.indexOf("\n", start);
+    const newline = text.indexOf('\n', start);
     const end = newline === -1 ? text.length : newline;
     const line = text.slice(start, end);
     if (line.trim()) first5.push(line);
@@ -116,7 +116,7 @@ export function autoDetectFilter(text: string): RtkFilter | null {
   if (nonEmpty.length >= 5) return dedupLog as RtkFilter;
 
   // Last resort: big blob with no structure — smart truncate
-  if (text.split("\n").length >= SMART_TRUNCATE_MIN_LINES) return smartTruncate as RtkFilter;
+  if (text.split('\n').length >= SMART_TRUNCATE_MIN_LINES) return smartTruncate as RtkFilter;
 
   return null;
 }
@@ -134,8 +134,8 @@ function isPathLike(line: string): boolean {
   const t = line.trim();
   if (t.length === 0) return false;
   if (/^[A-Za-z]:[\\/]/.test(t)) return true;
-  if (t.includes(":")) return false;
-  return t.startsWith(".") || t.startsWith("/") || t.includes("/");
+  if (t.includes(':')) return false;
+  return t.startsWith('.') || t.startsWith('/') || t.includes('/');
 }
 
 /**
@@ -143,7 +143,7 @@ function isPathLike(line: string): boolean {
  * least 60% of the non-empty lines carry the two-column status prefix.
  */
 function isMostlyPorcelain(head: string): boolean {
-  const lines = head.split("\n").filter((l) => l.trim());
+  const lines = head.split('\n').filter((l) => l.trim());
   if (lines.length < 3) return false;
   const hits = lines.filter((l) => RE_PORCELAIN.test(l)).length;
   return hits / lines.length >= 0.6;
@@ -170,6 +170,6 @@ function isLineNumbered(lines: string[]): boolean {
 }
 
 function countMatches(text: string, re: RegExp): number {
-  const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
+  const g = new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
   return (text.match(g) || []).length;
 }

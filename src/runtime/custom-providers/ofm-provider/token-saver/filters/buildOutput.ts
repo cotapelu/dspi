@@ -12,14 +12,14 @@
  * @module pi-extension/token-saver/filters/buildOutput.js
  */
 
-import type { RtkFilter } from "../applyFilter.js";
+import type { RtkFilter } from '../applyFilter.js';
 
 // Cargo/rustc error continuation: " --> file:line", "  |", "N | code", "  = note: ..."
 const RE_CARGO_ERR_CONT = /^\s*(-->|\||\d+\s*\||=)/;
 const DEPRECATION_KEEP = 3;
 
 export function buildOutput(input: string): string {
-  const lines = input.split("\n");
+  const lines = input.split('\n');
   if (lines.length === 0) return input;
 
   const errors: string[] = [];
@@ -64,13 +64,13 @@ export function buildOutput(input: string): string {
       continue;
     }
 
-    if (/^error(\[|:)/i.test(trimmed) || trimmed.startsWith("error -->")) {
+    if (/^error(\[|:)/i.test(trimmed) || trimmed.startsWith('error -->')) {
       errors.push(line);
       inCargoError = true;
       continue;
     }
 
-    if (/^warning(\[|:)/i.test(trimmed) || trimmed.startsWith("warning -->")) {
+    if (/^warning(\[|:)/i.test(trimmed) || trimmed.startsWith('warning -->')) {
       warnings.push(line);
       inCargoError = true;
       continue;
@@ -116,7 +116,7 @@ export function buildOutput(input: string): string {
     }
   }
 
-  let out = "";
+  let out = '';
 
   // Keep first N deprecations verbatim (package name + reason), count the rest
   const keepDep = deprecations.slice(0, DEPRECATION_KEEP);
@@ -145,7 +145,7 @@ export function buildOutput(input: string): string {
   // If every line was progress noise there is nothing to say; the original is
   // more honest than an empty string (which would read as "the build printed
   // nothing").
-  return out.replace(/\n+$/, "") || input;
+  return out.replace(/\n+$/, '') || input;
 }
 
-(buildOutput as RtkFilter).filterName = "build-output";
+(buildOutput as RtkFilter).filterName = 'build-output';

@@ -1,13 +1,13 @@
-import { test } from "vite-plus/test";
-import assert from "node:assert/strict";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import { providerPatch } from "../src/runtime/catalog.ts";
-import { profilePatch } from "../src/runtime/plugin-patch.ts";
+import { test } from 'vite-plus/test';
+import assert from 'node:assert/strict';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { providerPatch } from '../src/runtime/catalog.ts';
+import { profilePatch } from '../src/runtime/plugin-patch.ts';
 
 const executable = process.execPath;
 
@@ -19,16 +19,16 @@ async function nativeTest(
   patches: object[] = [],
   preload?: string,
 ) {
-  const directory = await mkdtemp(join(tmpdir(), "lazydsh-native-"));
-  const patch = join(directory, "patch.json");
-  const driver = join(directory, "driver.mjs");
+  const directory = await mkdtemp(join(tmpdir(), 'lazydsh-native-'));
+  const patch = join(directory, 'patch.json');
+  const driver = join(directory, 'driver.mjs');
   try {
     await writeFile(
       patch,
       JSON.stringify([
         ...providerPatch(),
-        ...profilePatch("lazydshTest"),
-        { insert: [{ name: resolve("test/fixtures/native-runtime.ts") }] },
+        ...profilePatch('lazydshTest'),
+        { insert: [{ name: resolve('test/fixtures/native-runtime.ts') }] },
         ...patches,
       ]),
     );
@@ -38,10 +38,10 @@ async function nativeTest(
       import assert from "node:assert/strict";
       import { writeFile, readFile, realpath, rm, mkdir } from "node:fs/promises";
       import { join } from "node:path";
-      import { ensureProfile, runProfile } from ${JSON.stringify(moduleUrl("src/runtime/dsh-boot.ts"))};
-      import { loadLayeredEnv } from ${JSON.stringify(import.meta.resolve("@deepseek-ai/dsh-app-boot"))};
-      import { models } from ${JSON.stringify(moduleUrl("src/runtime/catalog.ts"))};
-      import { historyRows } from ${JSON.stringify(moduleUrl("src/interactive-mode/history.ts"))};
+      import { ensureProfile, runProfile } from ${JSON.stringify(moduleUrl('src/runtime/dsh-boot.ts'))};
+      import { loadLayeredEnv } from ${JSON.stringify(import.meta.resolve('@deepseek-ai/dsh-app-boot'))};
+      import { models } from ${JSON.stringify(moduleUrl('src/runtime/catalog.ts'))};
+      import { historyRows } from ${JSON.stringify(moduleUrl('src/interactive-mode/history.ts'))};
       const directory = ${JSON.stringify(directory)};
       ${preload ?? 'globalThis.fetch = async () => { throw new Error("Network disabled in test"); };'}
       ensureProfile("lazydsh", ["@deepseek-ai/dsh-base"]);
@@ -59,12 +59,12 @@ async function nativeTest(
       env: {
         PATH: process.env.PATH,
         HOME: directory,
-        DSH_HOME: join(directory, "home"),
+        DSH_HOME: join(directory, 'home'),
         TEST_WORKSPACE: directory,
-        DSH_TELEMETRY_DISABLED: "1",
+        DSH_TELEMETRY_DISABLED: '1',
         // Source-mode driver: map the NodeNext ".js" specifiers to their
         // ".ts" siblings, which Node strips types for natively.
-        NODE_OPTIONS: `--import=${pathToFileURL(resolve("test/ts-resolve-preload.mjs")).href}`,
+        NODE_OPTIONS: `--import=${pathToFileURL(resolve('test/ts-resolve-preload.mjs')).href}`,
       },
     });
     assert.match(result.stdout, /native-ok/);
@@ -73,7 +73,7 @@ async function nativeTest(
   }
 }
 
-test.concurrent("providers, commands and lifecycle", async () => {
+test.concurrent('providers, commands and lifecycle', async () => {
   await nativeTest(
     executable,
     `
@@ -135,21 +135,21 @@ test.concurrent("providers, commands and lifecycle", async () => {
   );
 });
 
-test.concurrent("streaming, authentication and history", async () => {
+test.concurrent('streaming, authentication and history', async () => {
   const patches = [
     {
-      id: "llm-pi-ai",
+      id: 'llm-pi-ai',
       config: {
         providers: {
-          "opencode-go": {
-            api: "openai-completions",
-            baseURL: "https://lazydsh-test.invalid/v1",
+          'opencode-go': {
+            api: 'openai-completions',
+            baseURL: 'https://lazydsh-test.invalid/v1',
 
-            models: ["test-model", "test-model-2"].map((id) => ({
+            models: ['test-model', 'test-model-2'].map((id) => ({
               id,
               contextWindow: 131072,
               maxTokens: 4096,
-              reasoningEfforts: { low: "low", high: "high" },
+              reasoningEfforts: { low: 'low', high: 'high' },
             })),
           },
         },
@@ -316,7 +316,7 @@ test.concurrent("streaming, authentication and history", async () => {
   );
 });
 
-test.concurrent("sessions, jobs and file references", async () => {
+test.concurrent('sessions, jobs and file references', async () => {
   await nativeTest(
     executable,
     `
@@ -384,7 +384,7 @@ test.concurrent("sessions, jobs and file references", async () => {
   );
 });
 
-test.concurrent("sending without credentials asks for /login", async () => {
+test.concurrent('sending without credentials asks for /login', async () => {
   await nativeTest(
     executable,
     `
@@ -418,7 +418,7 @@ test.concurrent("sending without credentials asks for /login", async () => {
   );
 });
 
-test.concurrent("reports credentials read from the environment", async () => {
+test.concurrent('reports credentials read from the environment', async () => {
   await nativeTest(
     executable,
     `
@@ -438,16 +438,16 @@ test.concurrent("reports credentials read from the environment", async () => {
   );
 });
 
-test.concurrent("approval remembers an always-allow grant for the session", async () => {
+test.concurrent('approval remembers an always-allow grant for the session', async () => {
   const patches = [
     {
-      id: "llm-pi-ai",
+      id: 'llm-pi-ai',
       config: {
         providers: {
-          "opencode-go": {
-            api: "openai-completions",
-            baseURL: "https://lazydsh-test.invalid/v1",
-            models: [{ id: "test-model", contextWindow: 131072, maxTokens: 4096 }],
+          'opencode-go': {
+            api: 'openai-completions',
+            baseURL: 'https://lazydsh-test.invalid/v1',
+            models: [{ id: 'test-model', contextWindow: 131072, maxTokens: 4096 }],
           },
         },
       },
@@ -490,7 +490,7 @@ test.concurrent("approval remembers an always-allow grant for the session", asyn
   );
 });
 
-test.concurrent("login and logout", async () => {
+test.concurrent('login and logout', async () => {
   await nativeTest(
     executable,
     `

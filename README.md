@@ -164,11 +164,11 @@ status:
 
 ```typescript
 widgetRegistry.register({
-  id: "my-widget",
-  position: "above",
+  id: 'my-widget',
+  position: 'above',
   priority: 10,
   component,
-  status: () => "ready", // optional footer status
+  status: () => 'ready', // optional footer status
   handleShortcut: (data) => false, // optional key hook
 });
 ```

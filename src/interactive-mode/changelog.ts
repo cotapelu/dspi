@@ -1,7 +1,7 @@
-import { Container, Text, Spacer, matchesKey } from "@earendil-works/pi-tui";
-import { theme, accent, dim } from "./theme.ts";
-import { keyHint } from "./keybinding-hints.ts";
-import { DynamicBorder } from "./components/dynamic-border.ts";
+import { Container, Text, Spacer, matchesKey } from '@earendil-works/pi-tui';
+import { theme, accent, dim } from './theme.ts';
+import { keyHint } from './keybinding-hints.ts';
+import { DynamicBorder } from './components/dynamic-border.ts';
 
 /** Changelog entry. */
 export interface ChangelogEntry {
@@ -13,36 +13,36 @@ export interface ChangelogEntry {
 /** Hardcoded changelog for now. In production, this could be fetched from GitHub releases. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "0.2.0",
-    date: "2025-01-15",
+    version: '0.2.0',
+    date: '2025-01-15',
     changes: [
-      "Added /bug command for reporting issues with crash details",
-      "Added /share command to generate session share links",
-      "Implemented status indicators (working/retry/compaction/idle)",
-      "Added Header component with logo, version, and keybinding hints",
-      "Implemented Login Dialog for OAuth/API key authentication",
-      "Added Program Status (OSC 7501) shell integration",
-      "Implemented External Editor integration (Ctrl+G)",
-      "Added Copy Message to clipboard (Ctrl+X)",
-      "Added Thinking Selector (Ctrl+T) to cycle reasoning effort",
-      "Improved Assistant/User message components with OSC133 zones",
-      "Fixed theme system with DA1 terminal color query and live reload",
-      "Added Keybinding hints throughout UI",
+      'Added /bug command for reporting issues with crash details',
+      'Added /share command to generate session share links',
+      'Implemented status indicators (working/retry/compaction/idle)',
+      'Added Header component with logo, version, and keybinding hints',
+      'Implemented Login Dialog for OAuth/API key authentication',
+      'Added Program Status (OSC 7501) shell integration',
+      'Implemented External Editor integration (Ctrl+G)',
+      'Added Copy Message to clipboard (Ctrl+X)',
+      'Added Thinking Selector (Ctrl+T) to cycle reasoning effort',
+      'Improved Assistant/User message components with OSC133 zones',
+      'Fixed theme system with DA1 terminal color query and live reload',
+      'Added Keybinding hints throughout UI',
     ],
   },
   {
-    version: "0.1.0",
-    date: "2024-12-01",
+    version: '0.1.0',
+    date: '2024-12-01',
     changes: [
-      "Initial release of lazydsh",
-      "Core TUI layout with header, transcript, pending queue, status, editor, footer",
-      "Tool execution cards with expandable output",
-      "Bash execution streaming with ANSI support",
-      "Model selector with fuzzy search",
-      "Session selector with threaded tree view",
-      "Configurable keybindings with hot reload",
-      "Theme system with token-based theming",
-      "Deferred plugin loading for fast startup (<500ms)",
+      'Initial release of lazydsh',
+      'Core TUI layout with header, transcript, pending queue, status, editor, footer',
+      'Tool execution cards with expandable output',
+      'Bash execution streaming with ANSI support',
+      'Model selector with fuzzy search',
+      'Session selector with threaded tree view',
+      'Configurable keybindings with hot reload',
+      'Theme system with token-based theming',
+      'Deferred plugin loading for fast startup (<500ms)',
     ],
   },
 ];
@@ -74,12 +74,12 @@ export class ChangelogComponent extends Container {
   private rebuild(): void {
     this.clear();
     this.addChild(new Spacer(1));
-    this.addChild(new DynamicBorder((s) => theme.fg("accent", s)));
+    this.addChild(new DynamicBorder((s) => theme.fg('accent', s)));
     this.addChild(new Spacer(1));
 
     if (this.expanded) {
       // Full changelog
-      this.addChild(new Text(accent("lazydsh Changelog"), 0, 0));
+      this.addChild(new Text(accent('lazydsh Changelog'), 0, 0));
       this.addChild(new Spacer(1));
 
       for (const entry of CHANGELOG) {
@@ -92,7 +92,7 @@ export class ChangelogComponent extends Container {
     } else {
       // Collapsed - just show latest version
       const latest = CHANGELOG[0];
-      this.addChild(new Text(`${accent("lazydsh Changelog")} ${dim(`v${latest.version}`)}`, 0, 0));
+      this.addChild(new Text(`${accent('lazydsh Changelog')} ${dim(`v${latest.version}`)}`, 0, 0));
       this.addChild(new Text(dim(`  ${latest.changes.length} changes • ${latest.date}`), 0, 0));
     }
 
@@ -100,22 +100,22 @@ export class ChangelogComponent extends Container {
     this.addChild(
       new Text(
         dim(
-          `${keyHint("tui.select.confirm", "toggle")} ${keyHint("tui.select.cancel", "dismiss")}`,
+          `${keyHint('tui.select.confirm', 'toggle')} ${keyHint('tui.select.cancel', 'dismiss')}`,
         ),
         0,
         0,
       ),
     );
     this.addChild(new Spacer(1));
-    this.addChild(new DynamicBorder((s) => theme.fg("accent", s)));
+    this.addChild(new DynamicBorder((s) => theme.fg('accent', s)));
   }
 
   handleInput(data: string): void {
-    if (matchesKey(data, "enter") || matchesKey(data, "space")) {
+    if (matchesKey(data, 'enter') || matchesKey(data, 'space')) {
       this.setExpanded(!this.expanded);
       return;
     }
-    if (matchesKey(data, "escape")) {
+    if (matchesKey(data, 'escape')) {
       this.onCancel?.();
       return;
     }

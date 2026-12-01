@@ -1,18 +1,18 @@
-import { Container, ProcessTerminal, TuiAltScreen, matchesKey } from "@earendil-works/pi-tui";
-import { SearchPicker } from "./picker.ts";
-import type { Runtime } from "../runtime/runtime.ts";
+import { Container, ProcessTerminal, TuiAltScreen, matchesKey } from '@earendil-works/pi-tui';
+import { SearchPicker } from './picker.ts';
+import type { Runtime } from '../runtime/runtime.ts';
 import {
   resumeDirectoryOptions,
   resumeDirectoryTarget,
   sameDirectory,
-} from "./resume-directory.ts";
+} from './resume-directory.ts';
 
 export type SessionSelection = { id: string; directory?: string };
 export type ResumeDirectorySelection = { directory?: string };
 
 function requireInteractive() {
   if (!process.stdin.isTTY || !process.stdout.isTTY)
-    throw new Error("Session selection requires an interactive terminal.");
+    throw new Error('Session selection requires an interactive terminal.');
 }
 
 function pickerLimit(tui: TuiAltScreen) {
@@ -32,7 +32,7 @@ export async function selectSession(
   const container = new Container();
   tui.addChild(container);
   tui.addInputListener((data) => {
-    if (matchesKey(data, "ctrl+c")) {
+    if (matchesKey(data, 'ctrl+c')) {
       controller.abort();
       return { consume: true };
     }
@@ -46,24 +46,24 @@ export async function selectSession(
       const settle = (value: SessionSelection | null) => {
         if (settled) return;
         settled = true;
-        signal.removeEventListener("abort", abort);
+        signal.removeEventListener('abort', abort);
         resolve(value);
       };
       const fail = (error: unknown) => {
         if (settled) return;
         settled = true;
-        signal.removeEventListener("abort", abort);
+        signal.removeEventListener('abort', abort);
         reject(error instanceof Error ? error : new Error(String(error)));
       };
       const abort = () => settle(null);
-      signal.addEventListener("abort", abort, { once: true });
-      const sessions = new SearchPicker([], "Sessions", limit, undefined, true);
+      signal.addEventListener('abort', abort, { once: true });
+      const sessions = new SearchPicker([], 'Sessions', limit, undefined, true);
       sessions.setLoading();
       container.addChild(sessions);
       tui.setFocus(sessions);
       tui.requestRender();
       const chooseDirectory = (id: string) => {
-        const picker = new SearchPicker([], "Resume in directory", limit, "session", false);
+        const picker = new SearchPicker([], 'Resume in directory', limit, 'session', false);
         picker.setLoading();
         container.clear();
         container.addChild(picker);
@@ -83,7 +83,7 @@ export async function selectSession(
             settle({ id });
             return;
           }
-          picker.setItems(resumeDirectoryOptions(sessionDirectory, currentDirectory), "session");
+          picker.setItems(resumeDirectoryOptions(sessionDirectory, currentDirectory), 'session');
           picker.onSelect = (choice) => {
             const directory = resumeDirectoryTarget(choice, currentDirectory);
             settle(directory === undefined ? { id } : { id, directory });
@@ -93,10 +93,10 @@ export async function selectSession(
       };
       sessions.onSelect = chooseDirectory;
       sessions.onCancel = abort;
-      runtime.choices("sessions").then((choices) => {
+      runtime.choices('sessions').then((choices) => {
         if (settled) return;
         if (!choices.options.length) {
-          fail(new Error("No saved sessions to resume."));
+          fail(new Error('No saved sessions to resume.'));
           return;
         }
         sessions.setItems(choices.options);
@@ -124,7 +124,7 @@ export async function selectResumeDirectory(
   const container = new Container();
   tui.addChild(container);
   tui.addInputListener((data) => {
-    if (matchesKey(data, "ctrl+c")) {
+    if (matchesKey(data, 'ctrl+c')) {
       controller.abort();
       return { consume: true };
     }
@@ -134,9 +134,9 @@ export async function selectResumeDirectory(
     tui.start();
     const picker = new SearchPicker(
       resumeDirectoryOptions(sessionDirectory, currentDirectory),
-      "Resume in directory",
+      'Resume in directory',
       pickerLimit(tui),
-      "session",
+      'session',
       false,
     );
     container.addChild(picker);
@@ -147,11 +147,11 @@ export async function selectResumeDirectory(
       const settle = (value: ResumeDirectorySelection | null) => {
         if (settled) return;
         settled = true;
-        signal.removeEventListener("abort", abort);
+        signal.removeEventListener('abort', abort);
         resolve(value);
       };
       const abort = () => settle(null);
-      signal.addEventListener("abort", abort, { once: true });
+      signal.addEventListener('abort', abort, { once: true });
       picker.onSelect = (choice) => {
         const directory = resumeDirectoryTarget(choice, currentDirectory);
         settle(directory === undefined ? {} : { directory });

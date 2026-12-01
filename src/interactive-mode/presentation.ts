@@ -1,8 +1,8 @@
-import { extractAnsiCode } from "@earendil-works/pi-tui/dist/utils.js";
-import { stripVTControlCharacters } from "node:util";
-import { CustomEditor } from "./components/custom-editor.ts";
-import { accent, dim, fg, gray, safeText, formatNotification, success, error } from "./theme.ts";
-import { formatStats, type SessionStats } from "../utils/stats.ts";
+import { extractAnsiCode } from '@earendil-works/pi-tui/dist/utils.js';
+import { stripVTControlCharacters } from 'node:util';
+import { CustomEditor } from './components/custom-editor.ts';
+import { accent, dim, fg, gray, safeText, formatNotification, success, error } from './theme.ts';
+import { formatStats, type SessionStats } from '../utils/stats.ts';
 import {
   Input,
   Text,
@@ -12,67 +12,67 @@ import {
   type Component,
   type EditorTheme,
   type EditorOptions,
-} from "@earendil-works/pi-tui";
+} from '@earendil-works/pi-tui';
 
 export function activityLine(summary: string) {
   const icon = summary.slice(0, 1);
   const rest = summary.slice(1);
-  const color = icon === "✓" ? success : icon === "✗" ? error : icon === "·" ? accent : accent;
+  const color = icon === '✓' ? success : icon === '✗' ? error : icon === '·' ? accent : accent;
   return color(icon) + dim(rest);
 }
 
 // Official deepseek.com SVG silhouette sampled into 2×4 Braille cells (52×44 pixels).
 const whale = [
-  "    ⣀⣤⣤⣤⣤⣤⣴⣶⣿⠃   ⣸⣧⣀    ⢀⣀",
-  " ⢀⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⣄  ⢸⣿⣿⣷⣴⣶⣶⣿⡏",
-  "⢀⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣄ ⠙⢿⣿⣿⣿⡿⠋",
-  "⣼⣿⠉⠉⠉⠙⠛⠿⣿⣿⣿⣿⣿⡿⠛⢿⣿⣷⣦⣿⣿⡏",
-  "⣿⣿⡀     ⠈⠻⣿⣿⣿⣯⣷ ⠙⣿⣿⣿⣿⠃",
-  "⠸⣿⣧       ⠈⢻⣿⣿⣿⣷⣶⣿⣿⣿⠏",
-  " ⠻⣿⣷⡀   ⢀⣀  ⠙⣿⣿⣿⣿⣿⣿⠋",
-  "  ⠙⢿⣿⣶⣄⣀⣈⣿⣷⣦⣀⠈⠻⣿⣿⣿⣧⣄⡀",
-  "    ⠙⠻⢿⣿⣿⣿⣿⣿⣿⣿⠷⠊⠉⠛⠛⠋⠁",
-  "        ⠈⠉⠉⠉⠁",
+  '    ⣀⣤⣤⣤⣤⣤⣴⣶⣿⠃   ⣸⣧⣀    ⢀⣀',
+  ' ⢀⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⣄  ⢸⣿⣿⣷⣴⣶⣶⣿⡏',
+  '⢀⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣄ ⠙⢿⣿⣿⣿⡿⠋',
+  '⣼⣿⠉⠉⠉⠙⠛⠿⣿⣿⣿⣿⣿⡿⠛⢿⣿⣷⣦⣿⣿⡏',
+  '⣿⣿⡀     ⠈⠻⣿⣿⣿⣯⣷ ⠙⣿⣿⣿⣿⠃',
+  '⠸⣿⣧       ⠈⢻⣿⣿⣿⣷⣶⣿⣿⣿⠏',
+  ' ⠻⣿⣷⡀   ⢀⣀  ⠙⣿⣿⣿⣿⣿⣿⠋',
+  '  ⠙⢿⣿⣶⣄⣀⣈⣿⣷⣦⣀⠈⠻⣿⣿⣿⣧⣄⡀',
+  '    ⠙⠻⢿⣿⣿⣿⣿⣿⣿⣿⠷⠊⠉⠛⠛⠋⠁',
+  '        ⠈⠉⠉⠉⠁',
 ];
 
 export class StartupBanner implements Component {
   invalidate() {}
   render(width: number): string[] {
-    const toolDescription = "A lazier terminal UI for DeepSeek Harness.";
+    const toolDescription = 'A lazier terminal UI for DeepSeek Harness.';
 
     if (width < Math.max(64, visibleWidth(toolDescription) + 30))
       return new Text(
-        `\n${whale.map((line) => accent(line)).join("\n")}\n\nlazydsh · ${dim(toolDescription)} `,
+        `\n${whale.map((line) => accent(line)).join('\n')}\n\nlazydsh · ${dim(toolDescription)} `,
         0,
         0,
       ).render(width);
     return [
-      "",
+      '',
       ...whale.map((line, index) => {
-        const label = index === 2 ? "lazydsh" : index === 3 ? dim(toolDescription) : "";
+        const label = index === 2 ? 'lazydsh' : index === 3 ? dim(toolDescription) : '';
         return `  ${accent(line.padEnd(28))}${label}`;
       }),
-      "",
+      '',
     ];
   }
 }
 
 export class StatusPanel extends Text {
   constructor(stats: SessionStats) {
-    super("", 2, 1);
+    super('', 2, 1);
     this.updateStats(stats);
   }
   updateStats(stats: SessionStats) {
     const content = safeText(formatStats(stats))
-      .split("\n")
+      .split('\n')
       .map((line: string) =>
         line
           .replace(/^([^:]+: +)/, gray)
           .replace(/\([^)]*\)/g, gray)
-          .replace(/░+/g, (cells: string) => fg.borderMuted("█".repeat(cells.length)))
+          .replace(/░+/g, (cells: string) => fg.borderMuted('█'.repeat(cells.length)))
           .replace(/·+/g, gray),
       )
-      .join("\n");
+      .join('\n');
     this.setText(content);
   }
 }
@@ -82,7 +82,7 @@ export class Transcript extends Container {
     const lines = renderStack(this.children, width);
     const blank = (line: string) => !stripVTControlCharacters(line).trim();
     while (lines.length && blank(lines.at(-1)!)) lines.pop();
-    return lines.length ? [...lines, ""] : [];
+    return lines.length ? [...lines, ''] : [];
   }
 }
 
@@ -111,12 +111,12 @@ export class QueueView extends Container {
     const blank = (line: string) => !stripVTControlCharacters(line).trim();
     while (lines.length && blank(lines[0])) lines.shift();
     while (lines.length && blank(lines.at(-1)!)) lines.pop();
-    return lines.length ? [...lines, ""] : [];
+    return lines.length ? [...lines, ''] : [];
   }
 }
 
 export class Notification extends Text {
-  constructor(label: string, text: unknown = "") {
+  constructor(label: string, text: unknown = '') {
     super(formatNotification(label, safeText(text)), 2, 1);
   }
 }
@@ -124,7 +124,7 @@ export class Notification extends Text {
 function highlightReferences(text: string) {
   const parts: string[] = [];
   let start = 0;
-  for (let index = text.indexOf("\x1b"); index >= 0; index = text.indexOf("\x1b", index + 1)) {
+  for (let index = text.indexOf('\x1b'); index >= 0; index = text.indexOf('\x1b', index + 1)) {
     const sequence = extractAnsiCode(text, index);
     if (!sequence) continue;
     parts.push(text.slice(start, index), sequence.code);
@@ -132,7 +132,7 @@ function highlightReferences(text: string) {
     index = start - 1;
   }
   parts.push(text.slice(start));
-  const plain = parts.filter((_, index) => index % 2 === 0).join("");
+  const plain = parts.filter((_, index) => index % 2 === 0).join('');
   const ranges = [
     ...plain.matchAll(
       /(?<!\S)(?:@"[^"\n]*(?:"|$)|@[^\s"]+|"(?:\/|\.\.?\/)[^"\n]*"|'(?:\/|\.\.?\/)[^'\n]*'|(?:file:\/\/|\/|\.\.?\/|[A-Za-z]:[\\/])[^\s]+|\[paste #\d+(?: (?:\+\d+ lines|\d+ chars))?\])/g,
@@ -145,7 +145,7 @@ function highlightReferences(text: string) {
       if (index % 2) return part;
       const start = offset;
       offset += part.length;
-      let result = "";
+      let result = '';
       let cursor = 0;
       for (const match of ranges) {
         const from = Math.max(0, match.index - start);
@@ -156,7 +156,7 @@ function highlightReferences(text: string) {
       }
       return result + part.slice(cursor);
     })
-    .join("");
+    .join('');
 }
 
 export class SentMessage implements Component {
@@ -185,19 +185,19 @@ export class SentMessage implements Component {
     const rail = this.queued ? gray : accent;
     const prefix = this.command
       ? width >= 3
-        ? "  "
-        : ""
+        ? '  '
+        : ''
       : width >= 4
-        ? `  ${rail("┃")} `
+        ? `  ${rail('┃')} `
         : width >= 2
-          ? rail("┃")
-          : "";
+          ? rail('┃')
+          : '';
     const lines = [
-      "",
+      '',
       ...this.content
         .render(Math.max(1, width - visibleWidth(prefix)))
         .map((line) => truncateToWidth(prefix + line, width)),
-      "",
+      '',
     ];
     this.cachedWidth = width;
     this.cachedLines = lines;
@@ -215,7 +215,7 @@ export class QueuedMessage extends SentMessage {
 export const editorBorder = (line: string) => `\0border:${line}`;
 
 /** Prefix added to each editor line (gutter). */
-const EDITOR_GUTTER = ` ${gray("┃")} `;
+const EDITOR_GUTTER = ` ${gray('┃')} `;
 const GUTTER_WIDTH = visibleWidth(EDITOR_GUTTER);
 
 /**
@@ -227,7 +227,7 @@ const GUTTER_WIDTH = visibleWidth(EDITOR_GUTTER);
  */
 export class PromptEditor extends CustomEditor {
   constructor(
-    tui: import("@earendil-works/pi-tui").TUI,
+    tui: import('@earendil-works/pi-tui').TUI,
     theme: EditorTheme,
     options?: EditorOptions & { embedWorkingStatus?: boolean },
   ) {
@@ -236,7 +236,7 @@ export class PromptEditor extends CustomEditor {
 
   override render(width: number): string[] {
     // pi Editor needs room for a wide glyph plus its cursor; keep drafts intact on tiny resizes.
-    if (width < 8) return ["…"];
+    if (width < 8) return ['…'];
     const lines: string[] = [];
     let content = false;
     // Render with reduced width to make room for the gutter prefix.
@@ -245,7 +245,7 @@ export class PromptEditor extends CustomEditor {
     // only when `render` itself runs; preserving the border markers below keeps
     // gutter highlighting working with the embedded working-status border.
     for (const line of super.render(innerWidth)) {
-      if (line.startsWith("\0border:")) {
+      if (line.startsWith('\0border:')) {
         // Border markers toggle content mode but are not rendered themselves.
         content = !content;
       } else {
@@ -259,8 +259,8 @@ export class PromptEditor extends CustomEditor {
 
 export class SecretInput extends Input {
   override render(width: number): string[] {
-    const masked = new Input({ prompt: accent("┃ ") });
-    masked.setValue("•".repeat(this.getValue().length));
+    const masked = new Input({ prompt: accent('┃ ') });
+    masked.setValue('•'.repeat(this.getValue().length));
     masked.focused = this.focused;
     return masked.render(width);
   }
