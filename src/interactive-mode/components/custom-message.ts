@@ -7,10 +7,10 @@
  * Ported from pi-coding-agent's `custom-message.js`.
  */
 
-import { Box, Container, Markdown, Spacer, Text, type Component } from "@earendil-works/pi-tui";
-import { getMarkdownTheme, theme } from "../theme/theme.ts";
-import { keyHint, keyText } from "../keybinding-hints.ts";
-import { createMarkdownTransform, type MarkdownTransformers } from "./markdown-transform.ts";
+import { Box, Container, Markdown, Spacer, Text, type Component } from '@earendil-works/pi-tui';
+import { getMarkdownTheme, theme } from '../theme/theme.ts';
+import { keyHint, keyText } from '../keybinding-hints.ts';
+import { createMarkdownTransform, type MarkdownTransformers } from './markdown-transform.ts';
 
 export interface CustomMessage {
   customType: string;
@@ -25,7 +25,7 @@ type CustomRenderer = (
     keyText: typeof keyText;
     keyHint: typeof keyHint;
   },
-  theme: typeof import("../theme/theme.ts").theme,
+  theme: typeof import('../theme/theme.ts').theme,
 ) => Component | undefined;
 
 /**
@@ -62,7 +62,7 @@ export class CustomMessageComponent extends Container {
     this.timestamp = timestamp;
     this.addChild(new Spacer(1));
     // Create box with purple background (used for default rendering)
-    this.box = new Box(1, 1, (t) => theme.bg("customMessageBg", t));
+    this.box = new Box(1, 1, (t) => theme.bg('customMessageBg', t));
     this.rebuild();
   }
 
@@ -117,18 +117,18 @@ export class CustomMessageComponent extends Container {
     this.box.clear();
     this.box.setPaddingX(this.outputPad);
     // Default rendering: label + content
-    const label = theme.fg("customMessageLabel", theme.bold(`[${this.message.customType}]`));
+    const label = theme.fg('customMessageLabel', theme.bold(`[${this.message.customType}]`));
     this.box.addChild(new Text(label, 0, 0));
     this.box.addChild(new Spacer(1));
     // Extract text content
     let text: string;
-    if (typeof this.message.content === "string") {
+    if (typeof this.message.content === 'string') {
       text = this.message.content;
     } else {
       text = this.message.content
-        .filter((c) => c.type === "text")
-        .map((c) => c.text ?? "")
-        .join("\n");
+        .filter((c) => c.type === 'text')
+        .map((c) => c.text ?? '')
+        .join('\n');
     }
     this.box.addChild(
       new Markdown(
@@ -136,10 +136,10 @@ export class CustomMessageComponent extends Container {
         0,
         0,
         this.markdownTheme,
-        { color: (t) => theme.fg("customMessageText", t) },
+        { color: (t) => theme.fg('customMessageText', t) },
         {
           transform: createMarkdownTransform(
-            "custom",
+            'custom',
             () => false,
             this.markdownTransformers,
             this.messageId,

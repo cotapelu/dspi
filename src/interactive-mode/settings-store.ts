@@ -6,12 +6,12 @@
  * anything owned by DSH (context policy, sandbox) stays out.
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { lazydshConfigDir } from "./theme.ts";
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { lazydshConfigDir } from './theme.ts';
 
 /** When Mermaid code blocks render as Unicode diagrams. */
-export type MermaidMode = "off" | "final" | "streaming";
+export type MermaidMode = 'off' | 'final' | 'streaming';
 
 /** The persisted UI preferences. */
 export interface UiSettings {
@@ -31,18 +31,18 @@ export interface UiSettings {
 
 export const DEFAULT_UI_SETTINGS: UiSettings = {
   confirmExit: false,
-  mermaidMode: "streaming",
+  mermaidMode: 'streaming',
 };
 
 /** `$XDG_CONFIG_HOME/lazydsh/settings.json` (default `~/.config/lazydsh/settings.json`). */
 export function uiSettingsPath(configDir?: string): string {
-  return join(configDir ?? lazydshConfigDir(), "settings.json");
+  return join(configDir ?? lazydshConfigDir(), 'settings.json');
 }
 
 /** Read the persisted preferences, falling back per-field on anything unreadable. */
 export function readUiSettings(configDir?: string): UiSettings {
   try {
-    const doc = JSON.parse(readFileSync(uiSettingsPath(configDir), "utf-8")) as {
+    const doc = JSON.parse(readFileSync(uiSettingsPath(configDir), 'utf-8')) as {
       confirmExit?: unknown;
       mermaidMode?: unknown;
       showImages?: unknown;
@@ -53,16 +53,16 @@ export function readUiSettings(configDir?: string): UiSettings {
     const mode = doc.mermaidMode;
     const result: UiSettings = {
       confirmExit:
-        typeof doc.confirmExit === "boolean" ? doc.confirmExit : DEFAULT_UI_SETTINGS.confirmExit,
+        typeof doc.confirmExit === 'boolean' ? doc.confirmExit : DEFAULT_UI_SETTINGS.confirmExit,
       mermaidMode:
-        mode === "off" || mode === "final" || mode === "streaming"
+        mode === 'off' || mode === 'final' || mode === 'streaming'
           ? mode
           : DEFAULT_UI_SETTINGS.mermaidMode,
     };
-    if (typeof doc.showImages === "boolean") result.showImages = doc.showImages;
-    if (typeof doc.autoResizeImages === "boolean") result.autoResizeImages = doc.autoResizeImages;
-    if (typeof doc.blockImages === "boolean") result.blockImages = doc.blockImages;
-    if (typeof doc.imageWidthCells === "number") result.imageWidthCells = doc.imageWidthCells;
+    if (typeof doc.showImages === 'boolean') result.showImages = doc.showImages;
+    if (typeof doc.autoResizeImages === 'boolean') result.autoResizeImages = doc.autoResizeImages;
+    if (typeof doc.blockImages === 'boolean') result.blockImages = doc.blockImages;
+    if (typeof doc.imageWidthCells === 'number') result.imageWidthCells = doc.imageWidthCells;
     return result;
   } catch {
     return { ...DEFAULT_UI_SETTINGS };
@@ -73,7 +73,7 @@ export function readUiSettings(configDir?: string): UiSettings {
 export function writeUiSettings(settings: UiSettings, configDir?: string): void {
   try {
     const path = uiSettingsPath(configDir);
-    mkdirSync(join(path, ".."), { recursive: true });
+    mkdirSync(join(path, '..'), { recursive: true });
     writeFileSync(path, `${JSON.stringify(settings, null, 2)}\n`);
   } catch {}
 }

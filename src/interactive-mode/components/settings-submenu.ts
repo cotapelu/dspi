@@ -14,8 +14,8 @@ import {
   SelectList,
   Spacer,
   Text,
-} from "@earendil-works/pi-tui";
-import { getSelectListTheme, theme } from "../theme/theme.ts";
+} from '@earendil-works/pi-tui';
+import { getSelectListTheme, theme } from '../theme/theme.ts';
 
 const SUBMENU_SELECT_LIST_LAYOUT = {
   minPrimaryColumnWidth: 12,
@@ -65,18 +65,18 @@ export class SelectSubmenu extends Container {
     this.onSelectionChangeCb = onSelectionChange;
 
     // Title
-    this.addChild(new Text(theme.bold(theme.fg("accent", title)), 0, 0));
+    this.addChild(new Text(theme.bold(theme.fg('accent', title)), 0, 0));
     // Description
     if (description) {
       this.addChild(new Spacer(1));
-      this.addChild(new Text(theme.fg("muted", description), 0, 0));
+      this.addChild(new Text(theme.fg('muted', description), 0, 0));
     }
     // Search input
     if (submenuOptions?.searchable) {
       this.addChild(new Spacer(1));
       this.searchInput = new Input();
       this.searchInput.onSubmit = () => {
-        this.selectList.handleInput("\r");
+        this.selectList.handleInput('\r');
       };
       this.addChild(this.searchInput);
     }
@@ -89,9 +89,9 @@ export class SelectSubmenu extends Container {
     // Hint
     this.addChild(new Spacer(1));
     const hint = submenuOptions?.searchable
-      ? "  Type to filter · Enter to select · Esc to go back"
-      : "  Enter to select · Esc to go back";
-    this.addChild(new Text(theme.fg("dim", hint), 0, 0));
+      ? '  Type to filter · Enter to select · Esc to go back'
+      : '  Enter to select · Esc to go back';
+    this.addChild(new Text(theme.fg('dim', hint), 0, 0));
   }
 
   private buildSelectList(options: SubmenuOption[], preselect: string): SelectList {
@@ -114,9 +114,9 @@ export class SelectSubmenu extends Container {
 
   private applyFilter(query: string): void {
     const filtered = query
-      ? fuzzyFilter(this.allOptions, query, (item) => `${item.label} ${item.description ?? ""}`)
+      ? fuzzyFilter(this.allOptions, query, (item) => `${item.label} ${item.description ?? ''}`)
       : this.allOptions;
-    const newList = this.buildSelectList(filtered, "");
+    const newList = this.buildSelectList(filtered, '');
     this.children[this.listChildIndex] = newList;
     this.selectList = newList;
   }
@@ -125,12 +125,12 @@ export class SelectSubmenu extends Container {
     if (this.searchInput) {
       const kb = getKeybindings();
       const isNav =
-        kb.matches(data, "tui.select.up") ||
-        kb.matches(data, "tui.select.down") ||
-        kb.matches(data, "tui.select.pageUp") ||
-        kb.matches(data, "tui.select.pageDown") ||
-        kb.matches(data, "tui.select.confirm") ||
-        kb.matches(data, "tui.select.cancel");
+        kb.matches(data, 'tui.select.up') ||
+        kb.matches(data, 'tui.select.down') ||
+        kb.matches(data, 'tui.select.pageUp') ||
+        kb.matches(data, 'tui.select.pageDown') ||
+        kb.matches(data, 'tui.select.confirm') ||
+        kb.matches(data, 'tui.select.cancel');
       if (isNav) {
         this.selectList.handleInput(data);
       } else {
@@ -193,14 +193,14 @@ export class SteppedSubmenu extends Container {
     const step = this.steps[stepIndex];
     if (!step) throw new Error(`SteppedSubmenu: missing step ${stepIndex}`);
     const total = this.steps.length;
-    const stepLabel = total > 1 ? `Step ${stepIndex + 1}/${total} · ` : "";
-    const title = typeof step.title === "function" ? step.title(this.context) : step.title;
+    const stepLabel = total > 1 ? `Step ${stepIndex + 1}/${total} · ` : '';
+    const title = typeof step.title === 'function' ? step.title(this.context) : step.title;
     const desc =
-      typeof step.description === "function"
+      typeof step.description === 'function'
         ? step.description(this.context)
-        : (step.description ?? "");
+        : (step.description ?? '');
     const items = step.options(this.context);
-    const preselect = step.preselect?.(this.context) ?? "";
+    const preselect = step.preselect?.(this.context) ?? '';
     return new SelectSubmenu(
       title,
       `${stepLabel}${desc}`,

@@ -7,7 +7,7 @@
  * failing `./x.js` import as `./x.ts`, which Node natively type-strips.
  */
 export async function resolve(specifier, context, nextResolve) {
-  if (specifier.startsWith(".") && specifier.endsWith(".js")) {
+  if (specifier.startsWith('.') && specifier.endsWith('.js')) {
     try {
       return await nextResolve(specifier, context);
     } catch {

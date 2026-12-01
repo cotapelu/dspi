@@ -14,20 +14,20 @@
  *
  * @module pi-extension/bun-fetch.js
  */
-import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync, mkdtempSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
 import {
   gatewayHeaders as o2aGatewayHeaders,
   shapeToolSurface,
   injectOfficialPrompt,
   ensureChatUsage,
   ensureV2CompletionLimit,
-} from "./opencode-o2a.js";
+} from './opencode-o2a.js';
 
 /** Host whose `/inference` traffic must ride the Bun TLS. */
-const BUN_TUNNEL_HOST = "opencode.ai";
+const BUN_TUNNEL_HOST = 'opencode.ai';
 
 /**
  * Rebuild the request the way a genuine OpenCode client does, so the free-tier
@@ -43,12 +43,12 @@ function o2aShape(bodyText: string | null): { headers: [string, string][]; body:
   } catch {
     payload = null;
   }
-  if (payload && typeof payload === "object" && Array.isArray(payload.messages)) {
+  if (payload && typeof payload === 'object' && Array.isArray(payload.messages)) {
     // The free gateway only serves the CLI's minimal shape (official prompt,
     // the verbatim read/shell tools, max_completion_tokens, streaming). DSH's
     // rich 43-tool surface and max_tokens are refused with a bare 400, so the
     // request is reduced to that shape; extra keys are dropped.
-    const model = String(payload.model ?? "");
+    const model = String(payload.model ?? '');
     const minimal: any = {
       model: payload.model,
       stream: true,
@@ -57,16 +57,16 @@ function o2aShape(bodyText: string | null): { headers: [string, string][]; body:
     // Collapse to the clean [system, user] shape the gateway accepts (it refuses
     // DSH's long, non-alternating multi-user/multi-system transcript).
     const userText = payload.messages
-      .filter((m: any) => m.role === "user")
+      .filter((m: any) => m.role === 'user')
       .map((m: any) =>
-        typeof m.content === "string" ? m.content : JSON.stringify(m.content ?? ""),
+        typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? ''),
       )
-      .join("\n\n");
-    minimal.messages = [{ role: "user", content: userText }];
-    shapeToolSurface(minimal, "chat");
-    injectOfficialPrompt(minimal, "chat", { model, toolNames: ["read", "shell"] });
-    ensureV2CompletionLimit(minimal, "chat");
-    ensureChatUsage(minimal, "chat");
+      .join('\n\n');
+    minimal.messages = [{ role: 'user', content: userText }];
+    shapeToolSurface(minimal, 'chat');
+    injectOfficialPrompt(minimal, 'chat', { model, toolNames: ['read', 'shell'] });
+    ensureV2CompletionLimit(minimal, 'chat');
+    ensureChatUsage(minimal, 'chat');
     payload = minimal;
   }
   const headers = (o2aGatewayHeaders as any)({ stream: true });
@@ -97,13 +97,13 @@ let workerPath: string | undefined;
 function workerFile(): string {
   if (workerPath !== undefined && existsSync(workerPath)) return workerPath;
   try {
-    const dir = join(tmpdir(), "lazydsh-ofm");
+    const dir = join(tmpdir(), 'lazydsh-ofm');
     mkdirSync(dir, { recursive: true });
-    workerPath = join(dir, "ofm-bun-worker.mjs");
+    workerPath = join(dir, 'ofm-bun-worker.mjs');
     writeFileSync(workerPath, WORKER_SOURCE, { mode: 0o600 });
   } catch {
-    const dir = mkdtempSync(join(tmpdir(), "lazydsh-ofm-"));
-    workerPath = join(dir, "ofm-bun-worker.mjs");
+    const dir = mkdtempSync(join(tmpdir(), 'lazydsh-ofm-'));
+    workerPath = join(dir, 'ofm-bun-worker.mjs');
     writeFileSync(workerPath, WORKER_SOURCE);
   }
   return workerPath;
@@ -111,16 +111,16 @@ function workerFile(): string {
 
 /** Locate the Bun executable; none means the lane stays on Node (and 429s). */
 function findBun(): string | undefined {
-  const name = process.platform === "win32" ? "bun.exe" : "bun";
+  const name = process.platform === 'win32' ? 'bun.exe' : 'bun';
   const candidates = [
     process.env.OFM_OPENCODE_BUN,
-    process.env.BUN_INSTALL ? join(process.env.BUN_INSTALL, "bin", name) : undefined,
-    join(homedir(), ".bun", "bin", name),
-    ...(process.env.PATH ?? "")
+    process.env.BUN_INSTALL ? join(process.env.BUN_INSTALL, 'bin', name) : undefined,
+    join(homedir(), '.bun', 'bin', name),
+    ...(process.env.PATH ?? '')
       .split(delimiter)
       .filter(Boolean)
       .map((p) => join(p, name)),
-  ].filter((c): c is string => typeof c === "string" && c.length > 0);
+  ].filter((c): c is string => typeof c === 'string' && c.length > 0);
   for (const candidate of candidates) {
     try {
       if (existsSync(candidate)) return candidate;
@@ -136,7 +136,7 @@ async function readTunneledResponse(proc: ReturnType<typeof spawn>): Promise<Res
   const stdout = proc.stdout!;
   const iterator = stdout[Symbol.asyncIterator]();
   const decoder = new TextDecoder();
-  let buffered = "";
+  let buffered = '';
   let metaLine: string | undefined;
   let rawTail = new Uint8Array(0);
   const readMore = async (): Promise<boolean> => {
@@ -147,16 +147,16 @@ async function readTunneledResponse(proc: ReturnType<typeof spawn>): Promise<Res
     combined.set(value, rawTail.length);
     rawTail = combined;
     buffered += decoder.decode(value, { stream: true });
-    const nl = buffered.indexOf("\n");
+    const nl = buffered.indexOf('\n');
     if (nl !== -1 && metaLine === undefined) metaLine = buffered.slice(0, nl);
     return false;
   };
   while (metaLine === undefined) {
     const done = await readMore();
-    if (done) throw new Error("bun worker closed before emitting metadata");
+    if (done) throw new Error('bun worker closed before emitting metadata');
   }
   // Body = whatever bytes follow the metadata line's terminating newline.
-  const metaBytes = new TextEncoder().encode(metaLine + "\n");
+  const metaBytes = new TextEncoder().encode(metaLine + '\n');
   const parsed = JSON.parse(metaLine) as {
     status: number;
     statusText: string;
@@ -195,12 +195,12 @@ async function readTunneledResponse(proc: ReturnType<typeof spawn>): Promise<Res
 export async function bunFetch(input: any, init?: any): Promise<Response> {
   const bun = findBun();
   if (bun === undefined) return fetch(input, init); // graceful degradation (Node TLS → 429)
-  const url = typeof input === "string" ? input : input?.url;
-  const method = init?.method ?? (typeof input === "object" ? input.method : undefined) ?? "POST";
+  const url = typeof input === 'string' ? input : input?.url;
+  const method = init?.method ?? (typeof input === 'object' ? input.method : undefined) ?? 'POST';
   let rawText: string | null = null;
   const raw = init?.body;
   if (raw !== undefined && raw !== null)
-    rawText = typeof raw === "string" ? raw : Buffer.from(raw).toString("utf8");
+    rawText = typeof raw === 'string' ? raw : Buffer.from(raw).toString('utf8');
   const shaped = o2aShape(rawText);
   // The worker decodes the body from base64; send it that way (JSON → base64),
   // otherwise the raw JSON is base64-decoded into garbage and the gateway 400s.
@@ -208,26 +208,26 @@ export async function bunFetch(input: any, init?: any): Promise<Response> {
     method,
     url,
     headers: shaped.headers,
-    redirect: init?.redirect ?? "error",
-    body: shaped.body === null ? null : Buffer.from(shaped.body, "utf8").toString("base64"),
+    redirect: init?.redirect ?? 'error',
+    body: shaped.body === null ? null : Buffer.from(shaped.body, 'utf8').toString('base64'),
   };
-  if (process.env.OFM_DEBUG_SHAPE === "1") {
+  if (process.env.OFM_DEBUG_SHAPE === '1') {
     process.stderr.write(`[ofm-http] -> ${url} ${method}\n`);
   }
-  const proc = spawn(bun, [workerFile()], { stdio: ["pipe", "pipe", "pipe"] });
+  const proc = spawn(bun, [workerFile()], { stdio: ['pipe', 'pipe', 'pipe'] });
   let workerErr: string | undefined;
-  proc.stderr?.on("data", (chunk: Buffer) => {
+  proc.stderr?.on('data', (chunk: Buffer) => {
     workerErr ??= chunk.toString();
   });
-  proc.stdin?.end(Buffer.from(JSON.stringify(request), "utf8"));
+  proc.stdin?.end(Buffer.from(JSON.stringify(request), 'utf8'));
   let response: Response;
   try {
     response = await readTunneledResponse(proc);
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : String(error);
-    throw new Error(`bun worker failed: ${msg}${workerErr ? ` — ${workerErr}` : ""}`);
+    throw new Error(`bun worker failed: ${msg}${workerErr ? ` — ${workerErr}` : ''}`);
   }
-  if (response.status >= 400 && process.env.OFM_DEBUG_SHAPE === "1") {
+  if (response.status >= 400 && process.env.OFM_DEBUG_SHAPE === '1') {
     const cloned = response.clone();
     cloned
       .text()
@@ -250,8 +250,8 @@ export function shouldTunnel(url: string): boolean {
     const parsed = new URL(url);
     return (
       parsed.host === BUN_TUNNEL_HOST &&
-      parsed.pathname.startsWith("/inference/") &&
-      !parsed.pathname.startsWith("/inference/go/")
+      parsed.pathname.startsWith('/inference/') &&
+      !parsed.pathname.startsWith('/inference/go/')
     );
   } catch {
     return false;
@@ -265,8 +265,8 @@ export function shouldTunnel(url: string): boolean {
 export function withBunTunnel(base: typeof fetch): typeof fetch {
   const prior = base;
   const wrapper = ((input: any, init?: any) => {
-    const url = typeof input === "string" ? input : input?.url;
-    if (typeof url === "string" && shouldTunnel(url)) return bunFetch(input, init);
+    const url = typeof input === 'string' ? input : input?.url;
+    if (typeof url === 'string' && shouldTunnel(url)) return bunFetch(input, init);
     // Passthrough prefers the CURRENT global fetch, so a later monkeypatch (a
     // test stub) is honoured rather than this wrapper shadowing it.
     const current = (globalThis as any).fetch;

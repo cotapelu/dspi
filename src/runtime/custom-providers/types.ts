@@ -1,1 +1,1 @@
-export type { PiAiProviderProfile } from "@deepseek-ai/dsh-llm-pi-ai";
+export type { PiAiProviderProfile } from '@deepseek-ai/dsh-llm-pi-ai';

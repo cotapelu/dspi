@@ -11,22 +11,22 @@
  * @module @lazydsh/plugin-auto-save
  */
 
-import type { Context } from "@deepseek-ai/cordis";
-import type { SessionEvent } from "@deepseek-ai/dsh-session";
+import type { Context } from '@deepseek-ai/cordis';
+import type { SessionEvent } from '@deepseek-ai/dsh-session';
 
 export interface AutoSaveConfig {
   enabled?: boolean;
   intervalMs?: number;
 }
 
-export const name = "auto-save";
+export const name = 'auto-save';
 
 export function apply(ctx: Context, config: AutoSaveConfig = {}): void {
   const { enabled = true, intervalMs = 300_000 } = config;
   if (!enabled) return;
 
-  ctx.on("session/event", (_session, event: SessionEvent) => {
-    if (event.type !== "turn/end") return;
+  ctx.on('session/event', (_session, event: SessionEvent) => {
+    if (event.type !== 'turn/end') return;
     // Replace with the real checkpoint call for your deployment.
     ctx.logger.info(`turn %d ended — checkpoint would run here`, event.data.turn);
   });
@@ -35,8 +35,8 @@ export function apply(ctx: Context, config: AutoSaveConfig = {}): void {
   // the plugin unloads.
   ctx.effect(() => {
     const timer = setInterval(() => {
-      ctx.logger.info("periodic checkpoint tick");
+      ctx.logger.info('periodic checkpoint tick');
     }, intervalMs);
     return () => clearInterval(timer);
-  }, "plugin-auto-save");
+  }, 'plugin-auto-save');
 }

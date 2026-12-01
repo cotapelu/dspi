@@ -158,11 +158,11 @@ lazydsh upgrade             # 自我更新
 
 ```typescript
 widgetRegistry.register({
-  id: "my-widget",
-  position: "above",
+  id: 'my-widget',
+  position: 'above',
   priority: 10,
   component,
-  status: () => "ready", // 可选的页脚状态
+  status: () => 'ready', // 可选的页脚状态
   handleShortcut: (data) => false, // 可选的按键钩子
 });
 ```

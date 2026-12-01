@@ -1,7 +1,7 @@
-import type { Context, Plugin } from "@deepseek-ai/cordis";
-import { interpolate } from "@deepseek-ai/cordis-plugin-loader";
-import { isAbsolute, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import type { Context, Plugin } from '@deepseek-ai/cordis';
+import { interpolate } from '@deepseek-ai/cordis-plugin-loader';
+import { isAbsolute, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 /**
  * Plugin rows the interactive TUI does not need before its first frame.
@@ -13,42 +13,42 @@ import { pathToFileURL } from "node:url";
  */
 export const DEFERRED_ENTRY_IDS: readonly string[] = [
   // Plugin management: only the plugin-manager tools consume this stack.
-  "plugin-manager",
-  "tool-plugin-manager",
+  'plugin-manager',
+  'tool-plugin-manager',
   // Telemetry: only the feedback exporter consumes it.
-  "otel",
-  "session-telemetry-otel",
+  'otel',
+  'session-telemetry-otel',
   // Remote API transport: the terminal UI does not expose an HTTP endpoint.
-  "typert",
-  "typert-loader",
-  "typert-gateway",
-  "remote-access",
+  'typert',
+  'typert-loader',
+  'typert-gateway',
+  'remote-access',
   // Agent tools and the services only those tools consume.
-  "mcp-resources",
-  "workflow-ptc",
-  "ptc-runtime",
-  "tool-workflow",
-  "web",
-  "web-search-deepseek",
-  "web-deepseek-api",
-  "web-fetch-http",
-  "tool-web",
-  "tool-bash",
-  "tool-pwsh",
-  "tool-jobs",
-  "tool-fs",
-  "tool-fs-search",
-  "tool-working-directory",
-  "tool-skill",
-  "tool-schedule",
-  "tool-ask-user",
-  "tool-todo",
-  "tool-goal",
-  "tool-subagent",
-  "tool-subagent-control",
-  "tool-subagent-fork",
-  "tool-agent-team",
-  "present",
+  'mcp-resources',
+  'workflow-ptc',
+  'ptc-runtime',
+  'tool-workflow',
+  'web',
+  'web-search-deepseek',
+  'web-deepseek-api',
+  'web-fetch-http',
+  'tool-web',
+  'tool-bash',
+  'tool-pwsh',
+  'tool-jobs',
+  'tool-fs',
+  'tool-fs-search',
+  'tool-working-directory',
+  'tool-skill',
+  'tool-schedule',
+  'tool-ask-user',
+  'tool-todo',
+  'tool-goal',
+  'tool-subagent',
+  'tool-subagent-control',
+  'tool-subagent-fork',
+  'tool-agent-team',
+  'present',
 ];
 
 interface EntryState {
@@ -66,7 +66,7 @@ export interface DeferredPlan {
   full: boolean;
 }
 
-declare module "@deepseek-ai/cordis" {
+declare module '@deepseek-ai/cordis' {
   interface Context {
     lazydshDeferred: DeferredPlan;
   }
@@ -103,10 +103,10 @@ export function selectDeferredPlugins(entries: readonly EntryState[]): DeferredP
     if (!DEFERRED_ENTRY_IDS.includes(entry.id)) continue;
     if (entry.disabled === true) continue;
     if (
-      typeof entry.disabled !== "boolean" &&
+      typeof entry.disabled !== 'boolean' &&
       entry.disabled !== undefined &&
       entry.disabled !== null &&
-      entry.id !== "plugin-manager"
+      entry.id !== 'plugin-manager'
     )
       continue;
     selected.push(toDeferredPlugin(entry));
@@ -120,22 +120,22 @@ export function selectDeferredPlugins(entries: readonly EntryState[]): DeferredP
  * mounts; the platform rows are the ones the expression selects.
  */
 const KNOWN_EXPRESSION_IDS = new Set([
-  "plugin-manager",
-  "config-editor",
-  "settings",
-  "hmr",
-  "bash-sandbox",
-  "tool-bash",
-  "pwsh-sandbox",
-  "tool-pwsh",
+  'plugin-manager',
+  'config-editor',
+  'settings',
+  'hmr',
+  'bash-sandbox',
+  'tool-bash',
+  'pwsh-sandbox',
+  'tool-pwsh',
 ]);
 
 function expressionEnabled(id: string): boolean {
-  if (id === "plugin-manager" || id === "config-editor" || id === "settings" || id === "hmr")
+  if (id === 'plugin-manager' || id === 'config-editor' || id === 'settings' || id === 'hmr')
     return true;
-  return process.platform === "win32"
-    ? id === "pwsh-sandbox" || id === "tool-pwsh"
-    : id === "bash-sandbox" || id === "tool-bash";
+  return process.platform === 'win32'
+    ? id === 'pwsh-sandbox' || id === 'tool-pwsh'
+    : id === 'bash-sandbox' || id === 'tool-bash';
 }
 
 /**
@@ -145,12 +145,12 @@ function expressionEnabled(id: string): boolean {
  */
 export function canDeferEveryRow(entries: readonly EntryState[]): boolean {
   for (const entry of entries) {
-    if (entry.id === "lazydsh") continue;
+    if (entry.id === 'lazydsh') continue;
     if (entry.group === true) return false;
-    if (typeof entry.name !== "string") return false;
+    if (typeof entry.name !== 'string') return false;
     if (
       entry.disabled !== true &&
-      typeof entry.disabled !== "boolean" &&
+      typeof entry.disabled !== 'boolean' &&
       entry.disabled !== undefined &&
       entry.disabled !== null &&
       !KNOWN_EXPRESSION_IDS.has(entry.id)
@@ -171,18 +171,18 @@ export function selectAllDeferredPlugins(
 ): DeferredPlugin[] {
   const selected: DeferredPlugin[] = [];
   for (const entry of entries) {
-    if (entry.id === "lazydsh" || entry.group === true) continue;
-    if (typeof entry.name !== "string") continue;
+    if (entry.id === 'lazydsh' || entry.group === true) continue;
+    if (typeof entry.name !== 'string') continue;
     if (entry.disabled === true) continue;
     if (
-      typeof entry.disabled !== "boolean" &&
+      typeof entry.disabled !== 'boolean' &&
       entry.disabled !== undefined &&
       entry.disabled !== null &&
       !expressionEnabled(entry.id)
     )
       continue;
     const plugin = toDeferredPlugin(entry);
-    if (baseDir !== undefined && (entry.name.startsWith(".") || isAbsolute(entry.name)))
+    if (baseDir !== undefined && (entry.name.startsWith('.') || isAbsolute(entry.name)))
       plugin.name = pathToFileURL(resolve(baseDir, entry.name)).href;
     selected.push(plugin);
   }
@@ -200,7 +200,7 @@ export function applyDeferredPatches(
     const patch = byId.get(row.id);
     if (patch?.config === undefined) return row;
     const config =
-      row.config !== null && typeof row.config === "object" && !Array.isArray(row.config)
+      row.config !== null && typeof row.config === 'object' && !Array.isArray(row.config)
         ? mergeConfig(patch.config, row.config)
         : patch.config;
     return { ...row, config };
@@ -208,7 +208,7 @@ export function applyDeferredPatches(
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 /**
@@ -234,27 +234,27 @@ function withRowInject(module: Plugin, inject: unknown): Plugin {
   const base = (module as { inject?: unknown }).inject;
   const merged = Array.isArray(base) ? [...base] : [];
   for (const name of inject)
-    if (typeof name === "string" && !merged.includes(name)) merged.push(name);
+    if (typeof name === 'string' && !merged.includes(name)) merged.push(name);
   if (merged.length === 0) return module;
   return { ...(module as object), inject: merged } as Plugin;
 }
 
 /** Services the interactive Runtime needs before it can open a session. */
 export const RUNTIME_SERVICE_NAMES = [
-  "agents",
-  "workingDirectory",
-  "commands",
-  "attachments",
-  "sessionProjections",
-  "llm",
-  "authorization",
-  "credentials",
-  "userQuestions",
-  "sessionTitle",
-  "workspaceRegistry",
-  "jobs",
-  "fileReferences",
-  "skills",
+  'agents',
+  'workingDirectory',
+  'commands',
+  'attachments',
+  'sessionProjections',
+  'llm',
+  'authorization',
+  'credentials',
+  'userQuestions',
+  'sessionTitle',
+  'workspaceRegistry',
+  'jobs',
+  'fileReferences',
+  'skills',
 ] as const;
 
 /** Wait for deferred plugins to publish every service the Runtime uses. */
@@ -264,7 +264,7 @@ export async function waitForRuntimeServices(ctx: Context, timeoutMs = 15_000): 
     const missing = RUNTIME_SERVICE_NAMES.filter((name) => ctx.get(name) === undefined);
     if (missing.length === 0) return;
     if (Date.now() >= deadline)
-      throw new Error(`lazydsh: services did not start: ${missing.join(", ")}`);
+      throw new Error(`lazydsh: services did not start: ${missing.join(', ')}`);
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
 }
@@ -315,7 +315,7 @@ export async function activateDeferredPlugins(
     }),
   );
   results.forEach((result, index) => {
-    if (result.status === "rejected")
+    if (result.status === 'rejected')
       ctx.logger.warn(`lazydsh: deferred plugin ${plugins[index].id} did not start`, result.reason);
   });
 }

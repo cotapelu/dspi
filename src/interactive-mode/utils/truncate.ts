@@ -14,10 +14,10 @@ export function truncateTail(
   text: string,
   options: { maxLines: number; maxBytes: number },
 ): { content: string; truncated: boolean } {
-  const lines = text.split("\n");
+  const lines = text.split('\n');
   if (lines.length <= options.maxLines) {
     // Check byte limit
-    const bytes = Buffer.byteLength(text, "utf-8");
+    const bytes = Buffer.byteLength(text, 'utf-8');
     if (bytes <= options.maxBytes) {
       return { content: text, truncated: false };
     }
@@ -25,17 +25,17 @@ export function truncateTail(
 
   // Truncate by lines first
   let truncatedLines = lines.slice(-options.maxLines);
-  let content = truncatedLines.join("\n");
+  let content = truncatedLines.join('\n');
 
   // Then truncate by bytes if needed
-  const contentBytes = Buffer.byteLength(content, "utf-8");
+  const contentBytes = Buffer.byteLength(content, 'utf-8');
   if (contentBytes > options.maxBytes) {
     // Find the cutoff point
     const encoder = new TextEncoder();
     const encoded = encoder.encode(content);
     const truncated = encoded.subarray(0, options.maxBytes);
     // Decode back, handling incomplete UTF-8 sequences
-    content = new TextDecoder("utf-8", { fatal: false }).decode(truncated);
+    content = new TextDecoder('utf-8', { fatal: false }).decode(truncated);
   }
 
   return { content, truncated: true };

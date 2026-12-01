@@ -1,7 +1,7 @@
-import { getAppKeybindings } from "./keybindings.ts";
-import { ctrlCAction } from "./interrupt.ts";
-import { extensionWidgets } from "./extensions.ts";
-import type { UIContext } from "./ui-types.ts";
+import { getAppKeybindings } from './keybindings.ts';
+import { ctrlCAction } from './interrupt.ts';
+import { extensionWidgets } from './extensions.ts';
+import type { UIContext } from './ui-types.ts';
 
 /**
  * Setup keybinding handler for the TUI.
@@ -22,96 +22,96 @@ export function setupKeybindings(ctx: UIContext): void {
 
     // While an overlay owns the screen its keys win over the app-level ones
     if (ctx.selecting) {
-      const cancel = kb.matches(data, "app.clear");
-      if (data === "\x1b" || cancel) {
-        if (ctx.delegateToTopPanel("\x1b")) return { consume: true };
+      const cancel = kb.matches(data, 'app.clear');
+      if (data === '\x1b' || cancel) {
+        if (ctx.delegateToTopPanel('\x1b')) return { consume: true };
         ctx.dismissPanel(true);
         return { consume: true };
       }
       return undefined;
     }
 
-    if (kb.matches(data, "app.model.select")) {
+    if (kb.matches(data, 'app.model.select')) {
       void ctx.pickModel();
       return { consume: true };
     }
-    if (kb.matches(data, "app.model.cycleForward")) {
+    if (kb.matches(data, 'app.model.cycleForward')) {
       void ctx.cycleModel(1);
       return { consume: true };
     }
-    if (kb.matches(data, "app.model.cycleBackward")) {
+    if (kb.matches(data, 'app.model.cycleBackward')) {
       void ctx.cycleModel(-1);
       return { consume: true };
     }
-    if (kb.matches(data, "app.message.followUp")) {
+    if (kb.matches(data, 'app.message.followUp')) {
       const text = ctx.editor.getText();
       if (text.trim()) ctx.enqueue(text);
       return { consume: true };
     }
-    if (kb.matches(data, "app.message.dequeue")) {
+    if (kb.matches(data, 'app.message.dequeue')) {
       ctx.dequeueToEditor();
       return { consume: true };
     }
-    if (kb.matches(data, "app.session.resume")) {
+    if (kb.matches(data, 'app.session.resume')) {
       ctx.openSessionPicker();
       return { consume: true };
     }
-    if (kb.matches(data, "app.session.new")) {
+    if (kb.matches(data, 'app.session.new')) {
       void ctx.startNewConversation(false);
       return { consume: true };
     }
-    if (kb.matches(data, "app.suspend")) {
+    if (kb.matches(data, 'app.suspend')) {
       ctx.suspendToBackground();
       return { consume: true };
     }
-    if (kb.matches(data, "app.session.deleteNoninvasive") && ctx.editor.getText().length === 0) {
-      ctx.openSessionActionPicker("archive");
+    if (kb.matches(data, 'app.session.deleteNoninvasive') && ctx.editor.getText().length === 0) {
+      ctx.openSessionActionPicker('archive');
       return { consume: true };
     }
-    if (kb.matches(data, "app.exit") && ctx.editor.getText().length === 0) {
+    if (kb.matches(data, 'app.exit') && ctx.editor.getText().length === 0) {
       void ctx.requestExit();
       return { consume: true };
     }
-    if (kb.matches(data, "app.clear")) {
+    if (kb.matches(data, 'app.clear')) {
       const action = ctrlCAction({
         draft: ctx.editor.getText().length > 0 || ctx.pendingFiles.length > 0,
         active: ctx.running || ctx.busy,
       });
-      if (action === "clear") {
-        ctx.editor.setText("");
+      if (action === 'clear') {
+        ctx.editor.setText('');
         ctx.pendingFiles = [];
         ctx.update();
-      } else if (action === "interrupt") ctx.cancelTurn();
+      } else if (action === 'interrupt') ctx.cancelTurn();
       else void ctx.requestExit();
       return { consume: true };
     }
-    if (ctx.selecting && data === "\x1b") {
+    if (ctx.selecting && data === '\x1b') {
       ctx.dismissPanel(true);
       return { consume: true };
     }
-    if (kb.matches(data, "app.interrupt") && !ctx.selecting) {
+    if (kb.matches(data, 'app.interrupt') && !ctx.selecting) {
       if (ctx.decision) ctx.decision(null);
       else if (ctx.busy || ctx.running) ctx.cancelTurn();
       return { consume: true };
     }
-    if (kb.matches(data, "app.editor.external")) {
+    if (kb.matches(data, 'app.editor.external')) {
       void ctx.openExternalEditor();
       return { consume: true };
     }
-    if (kb.matches(data, "app.message.copy")) {
+    if (kb.matches(data, 'app.message.copy')) {
       void ctx.copyLastMessage();
       return { consume: true };
     }
-    if (kb.matches(data, "app.thinking.toggle")) {
+    if (kb.matches(data, 'app.thinking.toggle')) {
       ctx.toggleThinkingBlockVisibility();
       return { consume: true };
     }
-    if (kb.matches(data, "app.thinking.cycle")) {
+    if (kb.matches(data, 'app.thinking.cycle')) {
       void ctx.cycleThinking();
       return { consume: true };
     }
     // The visual picker for reasoning effort (/effort panel).
-    if (kb.matches(data, "app.thinking.select")) {
+    if (kb.matches(data, 'app.thinking.select')) {
       void ctx.openThinkingSelector();
       return { consume: true };
     }

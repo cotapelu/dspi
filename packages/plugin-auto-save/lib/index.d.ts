@@ -10,10 +10,10 @@
  *
  * @module @lazydsh/plugin-auto-save
  */
-import type { Context } from "@deepseek-ai/cordis";
+import type { Context } from '@deepseek-ai/cordis';
 export interface AutoSaveConfig {
   enabled?: boolean;
   intervalMs?: number;
 }
-export declare const name = "auto-save";
+export declare const name = 'auto-save';
 export declare function apply(ctx: Context, config?: AutoSaveConfig): void;

@@ -6,11 +6,11 @@
  * Ported from pi-coding-agent's ThinkingSelectorComponent.
  */
 
-import { Container, fuzzyFilter, Input, SelectList, Spacer, Text } from "@earendil-works/pi-tui";
-import { getSelectListTheme, theme } from "../theme/theme.ts";
-import { getAppKeybindings } from "../keybindings.ts";
-import { DynamicBorder } from "./dynamic-border.ts";
-import { keyDisplayText } from "../keybinding-hints.ts";
+import { Container, fuzzyFilter, Input, SelectList, Spacer, Text } from '@earendil-works/pi-tui';
+import { getSelectListTheme, theme } from '../theme/theme.ts';
+import { getAppKeybindings } from '../keybindings.ts';
+import { DynamicBorder } from './dynamic-border.ts';
+import { keyDisplayText } from '../keybinding-hints.ts';
 
 const THINKING_SELECT_LIST_LAYOUT = {
   minPrimaryColumnWidth: 12,
@@ -18,13 +18,13 @@ const THINKING_SELECT_LIST_LAYOUT = {
 };
 
 const LEVEL_DESCRIPTIONS: Record<string, string> = {
-  off: "No reasoning",
-  minimal: "Very brief reasoning (~1k tokens)",
-  low: "Light reasoning (~2k tokens)",
-  medium: "Moderate reasoning (~8k tokens)",
-  high: "Deep reasoning (~16k tokens)",
-  xhigh: "Extra-high reasoning (~32k tokens)",
-  max: "Maximum reasoning",
+  off: 'No reasoning',
+  minimal: 'Very brief reasoning (~1k tokens)',
+  low: 'Light reasoning (~2k tokens)',
+  medium: 'Moderate reasoning (~8k tokens)',
+  high: 'Deep reasoning (~16k tokens)',
+  xhigh: 'Extra-high reasoning (~32k tokens)',
+  max: 'Maximum reasoning',
 };
 
 interface ThinkingLevelItem {
@@ -77,7 +77,7 @@ export class ThinkingSelectorComponent extends Container {
 
     this.allItems = options.availableLevels.map((level) => ({
       value: level,
-      label: `${level === options.currentLevel ? "✓ " : "  "}${level}`,
+      label: `${level === options.currentLevel ? '✓ ' : '  '}${level}`,
       description:
         level === options.defaultThinkingLevel
           ? `${LEVEL_DESCRIPTIONS[level]} · default`
@@ -87,15 +87,15 @@ export class ThinkingSelectorComponent extends Container {
     // Add top border
     this.addChild(new DynamicBorder());
     this.addChild(new Spacer(1));
-    this.addChild(new Text("Thinking Level", 0, 0));
+    this.addChild(new Text('Thinking Level', 0, 0));
     this.addChild(new Spacer(1));
     this.addChild(
-      new Text(`${keyDisplayText("app.thinking.cycle")} cycles thinking levels in-session`, 0, 0),
+      new Text(`${keyDisplayText('app.thinking.cycle')} cycles thinking levels in-session`, 0, 0),
     );
     this.addChild(new Spacer(1));
 
     this.searchInput = new Input();
-    this.searchInput.onSubmit = () => this.selectList.handleInput("\r");
+    this.searchInput.onSubmit = () => this.selectList.handleInput('\r');
     this.addChild(this.searchInput);
     this.addChild(new Spacer(1));
 
@@ -107,8 +107,8 @@ export class ThinkingSelectorComponent extends Container {
     this.addChild(
       new Text(
         theme.fg(
-          "dim",
-          `  ${keyDisplayText("tui.select.confirm")} to select · ${keyDisplayText("app.thinking.save")} to set as default · ${keyDisplayText("tui.select.cancel")} to cancel`,
+          'dim',
+          `  ${keyDisplayText('tui.select.confirm')} to select · ${keyDisplayText('app.thinking.save')} to set as default · ${keyDisplayText('tui.select.cancel')} to cancel`,
         ),
         0,
         0,
@@ -136,9 +136,9 @@ export class ThinkingSelectorComponent extends Container {
 
   applyFilter(query: string): void {
     const filtered = query
-      ? fuzzyFilter(this.allItems, query, (item) => `${item.value} ${item.description ?? ""}`)
+      ? fuzzyFilter(this.allItems, query, (item) => `${item.value} ${item.description ?? ''}`)
       : this.allItems;
-    const selectedValue = this.selectList.getSelectedItem()?.value ?? "";
+    const selectedValue = this.selectList.getSelectedItem()?.value ?? '';
     const newList = this.buildSelectList(filtered, selectedValue);
     this.children[this.selectListChildIndex] = newList;
     this.selectList = newList;
@@ -146,16 +146,16 @@ export class ThinkingSelectorComponent extends Container {
 
   handleInput(keyData: string): void {
     const kb = getAppKeybindings();
-    if (kb.matches(keyData, "app.thinking.save") && this.onSelectAsDefaultCallback) {
+    if (kb.matches(keyData, 'app.thinking.save') && this.onSelectAsDefaultCallback) {
       const item = this.selectList.getSelectedItem();
       if (item) this.onSelectAsDefaultCallback(item.value);
       return;
     }
     const isNav =
-      kb.matches(keyData, "tui.select.up") ||
-      kb.matches(keyData, "tui.select.down") ||
-      kb.matches(keyData, "tui.select.confirm") ||
-      kb.matches(keyData, "tui.select.cancel");
+      kb.matches(keyData, 'tui.select.up') ||
+      kb.matches(keyData, 'tui.select.down') ||
+      kb.matches(keyData, 'tui.select.confirm') ||
+      kb.matches(keyData, 'tui.select.cancel');
     if (isNav) {
       this.selectList.handleInput(keyData);
       return;

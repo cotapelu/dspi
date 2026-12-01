@@ -1,6 +1,6 @@
-import type { Runtime } from "../runtime/runtime.ts";
-import type { RuntimeOptions } from "../interfaces.ts";
-import { packageVersion } from "./utils/version.ts";
+import type { Runtime } from '../runtime/runtime.ts';
+import type { RuntimeOptions } from '../interfaces.ts';
+import { packageVersion } from './utils/version.ts';
 
 /** Generate a shareable link for the current session. */
 export async function generateShareLink(
@@ -10,7 +10,7 @@ export async function generateShareLink(
 ): Promise<string> {
   const targetSessionId = sessionId ?? runtime.session?.id;
   if (!targetSessionId) {
-    throw new Error("No session to share. Run /resume or start a conversation first.");
+    throw new Error('No session to share. Run /resume or start a conversation first.');
   }
 
   // For now, return a placeholder share URL

@@ -1,9 +1,9 @@
-import { realpath } from "node:fs/promises";
-import { resolve } from "node:path";
-import type { SelectItem } from "@earendil-works/pi-tui";
+import { realpath } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import type { SelectItem } from '@earendil-works/pi-tui';
 
-export const SESSION_DIRECTORY = "session";
-export const CURRENT_DIRECTORY = "current";
+export const SESSION_DIRECTORY = 'session';
+export const CURRENT_DIRECTORY = 'current';
 
 /** Choices offered when a resumed session was saved in another directory. */
 export function resumeDirectoryOptions(
@@ -11,8 +11,8 @@ export function resumeDirectoryOptions(
   currentDirectory: string,
 ): SelectItem[] {
   return [
-    { value: SESSION_DIRECTORY, label: "Session directory", description: sessionDirectory },
-    { value: CURRENT_DIRECTORY, label: "Current directory", description: currentDirectory },
+    { value: SESSION_DIRECTORY, label: 'Session directory', description: sessionDirectory },
+    { value: CURRENT_DIRECTORY, label: 'Current directory', description: currentDirectory },
   ];
 }
 

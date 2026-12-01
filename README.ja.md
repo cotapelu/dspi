@@ -158,11 +158,11 @@ lazydsh upgrade             # 最新版に自己更新
 
 ```typescript
 widgetRegistry.register({
-  id: "my-widget",
-  position: "above",
+  id: 'my-widget',
+  position: 'above',
   priority: 10,
   component,
-  status: () => "ready", // オプションのフッターステータス
+  status: () => 'ready', // オプションのフッターステータス
   handleShortcut: (data) => false, // オプションのキーフック
 });
 ```

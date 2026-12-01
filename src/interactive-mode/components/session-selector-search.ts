@@ -7,8 +7,8 @@
  * Ported from pi-coding-agent's session-selector-search.js
  */
 
-import { fuzzyMatch } from "@earendil-works/pi-tui";
-import { realpathSync } from "node:fs";
+import { fuzzyMatch } from '@earendil-works/pi-tui';
+import { realpathSync } from 'node:fs';
 
 /** Session record from DSH runtime. */
 export interface SessionRecord {
@@ -24,13 +24,13 @@ export interface SessionRecord {
   parentSessionId?: string;
 }
 
-export type SessionScope = "all" | "current";
-export type SessionSortMode = "threaded" | "recent" | "relevance";
-export type SessionNameFilter = "all" | "named";
+export type SessionScope = 'all' | 'current';
+export type SessionSortMode = 'threaded' | 'recent' | 'relevance';
+export type SessionNameFilter = 'all' | 'named';
 
 /** Check if a session has a name set. */
 export function hasSessionName(session: SessionRecord): boolean {
-  return !!session.title && session.title.trim() !== "";
+  return !!session.title && session.title.trim() !== '';
 }
 
 /** Format session date relative to now. */
@@ -40,7 +40,7 @@ export function formatSessionDate(modified: number): string {
   const diffMins = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
-  if (diffMins < 1) return "now";
+  if (diffMins < 1) return 'now';
   if (diffMins < 60) return `${diffMins}m`;
   if (diffHours < 24) return `${diffHours}h`;
   if (diffDays < 7) return `${diffDays}d`;
@@ -54,7 +54,7 @@ export function formatSessionDate(modified: number): string {
 /* ------------------------------------------------------------------ */
 
 function normalizeWhitespaceLower(text: string): string {
-  return text.toLowerCase().replace(/\s+/g, " ").trim();
+  return text.toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
 /** Match tiers, best first */
@@ -69,7 +69,7 @@ function tierScore(tier: number, score = 0): number {
 
 /** Exact (case-insensitive) text match. */
 function matchLiteralToken(session: SessionRecord, value: string): number | undefined {
-  const name = session.title?.toLowerCase() ?? "";
+  const name = session.title?.toLowerCase() ?? '';
   if (name.includes(value)) return tierScore(TIER_NAME, fuzzyMatch(value, name).score);
   if (session.id.toLowerCase().includes(value)) return tierScore(TIER_TEXT);
   if (session.directory.toLowerCase().includes(value)) return tierScore(TIER_TEXT);
@@ -80,7 +80,7 @@ function matchFuzzyToken(session: SessionRecord, value: string): number | undefi
   const literal = matchLiteralToken(session, value.toLowerCase());
   if (literal !== undefined) return literal;
   let best: number | undefined;
-  for (const field of [session.title ?? "", session.directory]) {
+  for (const field of [session.title ?? '', session.directory]) {
     const m = fuzzyMatch(value, field);
     if (m.matches && (best === undefined || m.score < best)) best = m.score;
   }
@@ -88,7 +88,7 @@ function matchFuzzyToken(session: SessionRecord, value: string): number | undefi
 }
 
 function matchPhraseToken(session: SessionRecord, phrase: string): number | undefined {
-  const name = normalizeWhitespaceLower(session.title ?? "");
+  const name = normalizeWhitespaceLower(session.title ?? '');
   if (name.includes(phrase)) return tierScore(TIER_NAME, fuzzyMatch(phrase, name).score);
   if (session.id.toLowerCase().includes(phrase)) return tierScore(TIER_TEXT);
   if (normalizeWhitespaceLower(session.directory).includes(phrase)) return tierScore(TIER_TEXT);
@@ -102,8 +102,8 @@ function matchRegex(session: SessionRecord, regex: RegExp): number | undefined {
 }
 
 export interface ParsedSearchQuery {
-  mode: "tokens" | "regex";
-  tokens: Array<{ kind: "fuzzy" | "phrase"; value: string }>;
+  mode: 'tokens' | 'regex';
+  tokens: Array<{ kind: 'fuzzy' | 'phrase'; value: string }>;
   regex: RegExp | null;
   error?: string;
 }
@@ -112,32 +112,32 @@ export interface ParsedSearchQuery {
 export function parseSearchQuery(query: string): ParsedSearchQuery {
   const trimmed = query.trim();
   if (!trimmed) {
-    return { mode: "tokens", tokens: [], regex: null };
+    return { mode: 'tokens', tokens: [], regex: null };
   }
 
   // Regex mode: re:<pattern>
-  if (trimmed.startsWith("re:")) {
+  if (trimmed.startsWith('re:')) {
     const pattern = trimmed.slice(3).trim();
     if (!pattern) {
-      return { mode: "regex", tokens: [], regex: null, error: "Empty regex" };
+      return { mode: 'regex', tokens: [], regex: null, error: 'Empty regex' };
     }
     try {
-      return { mode: "regex", tokens: [], regex: new RegExp(pattern, "i") };
+      return { mode: 'regex', tokens: [], regex: new RegExp(pattern, 'i') };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      return { mode: "regex", tokens: [], regex: null, error: msg };
+      return { mode: 'regex', tokens: [], regex: null, error: msg };
     }
   }
 
   // Token mode with quote support
-  const tokens: Array<{ kind: "fuzzy" | "phrase"; value: string }> = [];
-  let buf = "";
+  const tokens: Array<{ kind: 'fuzzy' | 'phrase'; value: string }> = [];
+  let buf = '';
   let inQuote = false;
   let hadUnclosedQuote = false;
 
-  const flush = (kind: "fuzzy" | "phrase") => {
+  const flush = (kind: 'fuzzy' | 'phrase') => {
     const v = buf.trim();
-    buf = "";
+    buf = '';
     if (!v) return;
     tokens.push({ kind, value: v });
   };
@@ -146,16 +146,16 @@ export function parseSearchQuery(query: string): ParsedSearchQuery {
     const ch = trimmed[i];
     if (ch === '"') {
       if (inQuote) {
-        flush("phrase");
+        flush('phrase');
         inQuote = false;
       } else {
-        flush("fuzzy");
+        flush('fuzzy');
         inQuote = true;
       }
       continue;
     }
     if (!inQuote && /\s/.test(ch)) {
-      flush("fuzzy");
+      flush('fuzzy');
       continue;
     }
     buf += ch;
@@ -167,17 +167,17 @@ export function parseSearchQuery(query: string): ParsedSearchQuery {
   // If quotes were unbalanced, fall back to plain whitespace tokenization
   if (hadUnclosedQuote) {
     return {
-      mode: "tokens",
+      mode: 'tokens',
       tokens: trimmed
         .split(/\s+/)
         .map((t) => t.trim())
         .filter((t) => t.length > 0)
-        .map((t) => ({ kind: "fuzzy", value: t })),
+        .map((t) => ({ kind: 'fuzzy', value: t })),
       regex: null,
     };
   }
-  flush(inQuote ? "phrase" : "fuzzy");
-  return { mode: "tokens", tokens, regex: null };
+  flush(inQuote ? 'phrase' : 'fuzzy');
+  return { mode: 'tokens', tokens, regex: null };
 }
 
 /** Match a session against a parsed query */
@@ -185,7 +185,7 @@ export function matchSession(
   session: SessionRecord,
   parsed: ParsedSearchQuery,
 ): { matches: boolean; score: number } {
-  if (parsed.mode === "regex") {
+  if (parsed.mode === 'regex') {
     if (!parsed.regex) return { matches: false, score: 0 };
     const score = matchRegex(session, parsed.regex);
     return score === undefined ? { matches: false, score: 0 } : { matches: true, score };
@@ -194,7 +194,7 @@ export function matchSession(
   let totalScore = 0;
   for (const token of parsed.tokens) {
     let score: number | undefined;
-    if (token.kind === "phrase") {
+    if (token.kind === 'phrase') {
       const phrase = normalizeWhitespaceLower(token.value);
       if (!phrase) continue;
       score = matchPhraseToken(session, phrase);
@@ -219,7 +219,7 @@ export function getSessionPathKey(path: string): string {
   } catch {
     // Path doesn't exist or can't be resolved — use as-is.
   }
-  if (process.platform === "win32") {
+  if (process.platform === 'win32') {
     return canonical.toLowerCase();
   }
   return canonical;
@@ -229,10 +229,10 @@ export function getSessionPathKey(path: string): string {
 export function filterAndSortSessions(
   sessions: SessionRecord[],
   query: string,
-  sortMode: "threaded" | "recent" | "relevance",
-  nameFilter: "all" | "named" = "all",
+  sortMode: 'threaded' | 'recent' | 'relevance',
+  nameFilter: 'all' | 'named' = 'all',
 ): SessionRecord[] {
-  const nameFiltered = nameFilter === "all" ? sessions : sessions.filter(hasSessionName);
+  const nameFiltered = nameFilter === 'all' ? sessions : sessions.filter(hasSessionName);
   const trimmed = query.trim();
 
   if (!trimmed) return nameFiltered;
@@ -241,7 +241,7 @@ export function filterAndSortSessions(
   if (parsed.error) return [];
 
   // Recent mode: filter only, keep incoming order.
-  if (sortMode === "recent") {
+  if (sortMode === 'recent') {
     const filtered: SessionRecord[] = [];
     for (const s of nameFiltered) {
       const res = matchSession(s, parsed);

@@ -20,13 +20,13 @@
  * @module @lazydsh/plugin-goal-hook
  */
 
-import type { Context } from "@deepseek-ai/cordis";
-import type {} from "@deepseek-ai/dsh-agent";
-import type { SessionEvent } from "@deepseek-ai/dsh-session";
-import { boundContextSummary, createUserMessage } from "@deepseek-ai/dsh-llm/message";
+import type { Context } from '@deepseek-ai/cordis';
+import type {} from '@deepseek-ai/dsh-agent';
+import type { SessionEvent } from '@deepseek-ai/dsh-session';
+import { boundContextSummary, createUserMessage } from '@deepseek-ai/dsh-llm/message';
 
 /** Stable loader identity. */
-export const name = "goal-hook";
+export const name = 'goal-hook';
 
 export interface GoalHookConfig {
   enabled?: boolean;
@@ -49,14 +49,14 @@ export interface GoalHookConfig {
  * payloads the model reads, not transcript notices.
  */
 export interface GoalHookMessageSource {
-  kind: "goal-hook";
-  form: "notice";
+  kind: 'goal-hook';
+  form: 'notice';
   summary: string;
 }
 
-declare module "@deepseek-ai/dsh-llm/message" {
+declare module '@deepseek-ai/dsh-llm/message' {
   interface MessageSourceMap {
-    "goal-hook": GoalHookMessageSource;
+    'goal-hook': GoalHookMessageSource;
   }
 }
 
@@ -65,16 +65,16 @@ export function apply(ctx: Context, config: GoalHookConfig = {}): void {
   const logTurnEnd = config.logTurnEnd ?? true;
   if (!enabled) return;
 
-  ctx.on("session/event", (session, event: SessionEvent) => {
-    if (event.type !== "turn/end") return;
+  ctx.on('session/event', (session, event: SessionEvent) => {
+    if (event.type !== 'turn/end') return;
     if (!logTurnEnd) return;
 
     const turn = event.data.turn;
     const reason = JSON.stringify(event.data.reason);
     const summary = `Turn ${turn} ended: ${reason}`;
     const source: GoalHookMessageSource = {
-      kind: "goal-hook",
-      form: "notice",
+      kind: 'goal-hook',
+      form: 'notice',
       summary: boundContextSummary(summary),
     };
 
@@ -89,12 +89,12 @@ export function apply(ctx: Context, config: GoalHookConfig = {}): void {
     void Promise.resolve().then(() => {
       try {
         session.append(
-          "user/message",
+          'user/message',
           createUserMessage({
-            content: [{ type: "text", text: summary }],
+            content: [{ type: 'text', text: summary }],
             source,
           }),
-          { surfaceOp: "append" },
+          { surfaceOp: 'append' },
         );
       } catch (error) {
         ctx.logger.warn(`goal-hook: turn/end append failed: ${String(error)}`);

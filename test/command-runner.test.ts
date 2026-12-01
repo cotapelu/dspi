@@ -1,14 +1,14 @@
-import { test, vi } from "vite-plus/test";
-import assert from "node:assert/strict";
-import { runCommand } from "../src/interactive-mode/command-runner.ts";
-import type { Callbacks, Runtime } from "../src/runtime/runtime.ts";
+import { test, vi } from 'vite-plus/test';
+import assert from 'node:assert/strict';
+import { runCommand } from '../src/interactive-mode/command-runner.ts';
+import type { Callbacks, Runtime } from '../src/runtime/runtime.ts';
 
-test("ask cancels and fails rather than waiting for human approval or questions", async () => {
+test('ask cancels and fails rather than waiting for human approval or questions', async () => {
   for (const question of [false, true]) {
     let callbacks: Callbacks = {};
     let cancelled = 0,
       closed = 0;
-    const output = vi.spyOn(process.stdout, "write");
+    const output = vi.spyOn(process.stdout, 'write');
     const runtime = {
       open: async (_route: unknown, next: Callbacks) => {
         callbacks = next;
@@ -19,8 +19,8 @@ test("ask cancels and fails rather than waiting for human approval or questions"
             { questions: [] },
             { signal: new AbortController().signal },
           );
-        else await callbacks.onApproval!({ toolName: "test" });
-        return { finishReason: "aborted", finalResponse: "" };
+        else await callbacks.onApproval!({ toolName: 'test' });
+        return { finishReason: 'aborted', finalResponse: '' };
       },
       cancel: async () => {
         cancelled++;
@@ -33,7 +33,7 @@ test("ask cancels and fails rather than waiting for human approval or questions"
       await assert.rejects(
         runCommand(
           runtime,
-          { command: "ask", provider: "test", model: "test", prompt: "hello" },
+          { command: 'ask', provider: 'test', model: 'test', prompt: 'hello' },
           new AbortController().signal,
         ),
         question ? /Interactive questions/ : /Approval is required/,

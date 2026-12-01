@@ -1,53 +1,53 @@
-import { test } from "vite-plus/test";
-import assert from "node:assert/strict";
-import { highlightCode } from "../src/interactive-mode/highlight.ts";
+import { test } from 'vite-plus/test';
+import assert from 'node:assert/strict';
+import { highlightCode } from '../src/interactive-mode/highlight.ts';
 import {
   IncrementalHighlighter,
   type HighlightFn,
-} from "../src/interactive-mode/stream-highlight.ts";
+} from '../src/interactive-mode/stream-highlight.ts';
 
 const TYPESCRIPT = [
-  "/**",
-  " * A block comment that spans",
-  " * several lines.",
-  " */",
-  "export class Counter {",
+  '/**',
+  ' * A block comment that spans',
+  ' * several lines.',
+  ' */',
+  'export class Counter {',
   '  private readonly label = "counter";',
-  "  private total = 0;",
-  "",
-  "  increment(by = 1): number {",
-  "    this.total += by;",
-  "    return this.total;",
-  "  }",
-  "}",
-  "",
-  "const banner = `",
-  "  total: ${counter.increment(2)}",
-  "`;",
-].join("\n");
+  '  private total = 0;',
+  '',
+  '  increment(by = 1): number {',
+  '    this.total += by;',
+  '    return this.total;',
+  '  }',
+  '}',
+  '',
+  'const banner = `',
+  '  total: ${counter.increment(2)}',
+  '`;',
+].join('\n');
 
 const PYTHON = [
   '"""',
-  "A docstring that",
-  "spans lines.",
+  'A docstring that',
+  'spans lines.',
   '"""',
-  "def total(values):",
+  'def total(values):',
   '    return sum(values)  # "quoted" comment',
-].join("\n");
+].join('\n');
 
 const GO = [
-  "func main() {",
-  "\traw := `line one",
-  "line two`",
+  'func main() {',
+  '\traw := `line one',
+  'line two`',
   '\tfmt.Println(raw, "done")',
-  "}",
-].join("\n");
+  '}',
+].join('\n');
 
-test("incremental highlighting matches one-shot output for every prefix", () => {
+test('incremental highlighting matches one-shot output for every prefix', () => {
   for (const [language, source] of [
-    ["ts", TYPESCRIPT],
-    ["py", PYTHON],
-    ["go", GO],
+    ['ts', TYPESCRIPT],
+    ['py', PYTHON],
+    ['go', GO],
   ] as const) {
     const incremental = new IncrementalHighlighter(highlightCode);
     for (let end = 0; end <= source.length; end += 1) {
@@ -61,22 +61,22 @@ test("incremental highlighting matches one-shot output for every prefix", () => 
   }
 });
 
-test("an open block comment is highlighted while it is still streaming", () => {
+test('an open block comment is highlighted while it is still streaming', () => {
   const incremental = new IncrementalHighlighter(highlightCode);
-  const lines = incremental.highlight("/* still open\n * second line", "ts");
+  const lines = incremental.highlight('/* still open\n * second line', 'ts');
   assert.equal(lines.length, 2);
-  for (const line of lines) assert.ok(line.includes("\x1b["), "expected ANSI styling");
+  for (const line of lines) assert.ok(line.includes('\x1b['), 'expected ANSI styling');
 });
 
-test("a multi-line string keeps its highlighting across calls", () => {
+test('a multi-line string keeps its highlighting across calls', () => {
   const incremental = new IncrementalHighlighter(highlightCode);
-  incremental.highlight("const banner = `\n  total: 1", "ts");
-  const lines = incremental.highlight("const banner = `\n  total: 1\n  more`;\n", "ts");
-  const expected = highlightCode("const banner = `\n  total: 1\n  more`;\n", "ts");
+  incremental.highlight('const banner = `\n  total: 1', 'ts');
+  const lines = incremental.highlight('const banner = `\n  total: 1\n  more`;\n', 'ts');
+  const expected = highlightCode('const banner = `\n  total: 1\n  more`;\n', 'ts');
   assert.deepEqual(lines, expected);
 });
 
-test("highlighting cost stays proportional to the appended text", () => {
+test('highlighting cost stays proportional to the appended text', () => {
   const source = Array.from(
     { length: 400 },
     (_, index) => `const value${index} = client.get("key-${index}", { retry: ${index % 5} });`,
@@ -88,50 +88,50 @@ test("highlighting cost stays proportional to the appended text", () => {
   };
 
   const incremental = new IncrementalHighlighter(counting);
-  let text = "";
+  let text = '';
   for (const line of source) {
     text += `${line}\n`;
-    incremental.highlight(text, "ts");
+    incremental.highlight(text, 'ts');
   }
 
-  const full = source.join("\n");
+  const full = source.join('\n');
   assert.ok(
     characters < full.length * 4,
     `re-highlighted ${characters} chars for a ${full.length} char block`,
   );
   assert.equal(incremental.unstableOffset, text.length);
-  assert.deepEqual(incremental.highlight(text, "ts"), highlightCode(text, "ts"));
+  assert.deepEqual(incremental.highlight(text, 'ts'), highlightCode(text, 'ts'));
 });
 
-test("a rewritten block resets the carried state", () => {
+test('a rewritten block resets the carried state', () => {
   const incremental = new IncrementalHighlighter(highlightCode);
-  incremental.highlight("const a = 1;\nconst b = 2;\n", "ts");
+  incremental.highlight('const a = 1;\nconst b = 2;\n', 'ts');
   assert.deepEqual(
-    incremental.highlight("let c = 3;\n", "ts"),
-    highlightCode("let c = 3;\n", "ts"),
+    incremental.highlight('let c = 3;\n', 'ts'),
+    highlightCode('let c = 3;\n', 'ts'),
   );
   assert.deepEqual(
-    incremental.highlight("def f():\n    return 1\n", "py"),
-    highlightCode("def f():\n    return 1\n", "py"),
+    incremental.highlight('def f():\n    return 1\n', 'py'),
+    highlightCode('def f():\n    return 1\n', 'py'),
   );
 });
 
-test("an untagged long block still forwards every line while refreshing lazily", () => {
+test('an untagged long block still forwards every line while refreshing lazily', () => {
   const incremental = new IncrementalHighlighter(highlightCode);
-  let text = "";
+  let text = '';
   for (let index = 0; index < 200; index += 1) {
     text += `const value${index} = ${index};\n`;
     const output = incremental.highlight(text);
-    assert.equal(output.length, text.split("\n").length);
+    assert.equal(output.length, text.split('\n').length);
   }
 });
 
-test("unknown languages fall back to whole-snippet highlighting", () => {
+test('unknown languages fall back to whole-snippet highlighting', () => {
   const incremental = new IncrementalHighlighter(highlightCode);
-  const code = "const a = 1;\nconst b = 2;";
+  const code = 'const a = 1;\nconst b = 2;';
   assert.deepEqual(
-    incremental.highlight(code, "not-a-language"),
-    highlightCode(code, "not-a-language"),
+    incremental.highlight(code, 'not-a-language'),
+    highlightCode(code, 'not-a-language'),
   );
   assert.deepEqual(incremental.highlight(code), highlightCode(code));
 });

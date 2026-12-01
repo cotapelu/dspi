@@ -15,5 +15,5 @@ export {
   KILO_MODEL_PROFILES,
   KILO_PROVIDER_PROFILE,
   kiloRoutes,
-} from "./kilo-config.js";
-export { KILO_MODELS, type KiloModelConfig } from "./kilo-models.js";
+} from './kilo-config.js';
+export { KILO_MODELS, type KiloModelConfig } from './kilo-models.js';

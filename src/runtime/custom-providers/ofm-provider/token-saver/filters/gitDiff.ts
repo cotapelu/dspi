@@ -12,8 +12,8 @@
  * @module pi-extension/token-saver/filters/gitDiff.js
  */
 
-import { GIT_DIFF_HUNK_MAX_LINES } from "../constants.js";
-import type { RtkFilter } from "../applyFilter.js";
+import { GIT_DIFF_HUNK_MAX_LINES } from '../constants.js';
+import type { RtkFilter } from '../applyFilter.js';
 
 /**
  * @param diff - raw `git diff` output
@@ -23,7 +23,7 @@ import type { RtkFilter } from "../applyFilter.js";
  */
 export function gitDiff(diff: string, maxLines = 500): string {
   const result: string[] = [];
-  let currentFile = "";
+  let currentFile = '';
   let added = 0;
   let removed = 0;
   let inHunk = false;
@@ -32,12 +32,12 @@ export function gitDiff(diff: string, maxLines = 500): string {
   let wasTruncated = false;
   const maxHunkLines = GIT_DIFF_HUNK_MAX_LINES;
 
-  const lines = diff.split("\n");
+  const lines = diff.split('\n');
 
   // The labeled break is what lets the cap stop mid-diff; the per-hunk flush
   // below still runs, so the last partial hunk reports its skipped lines.
   outer: for (const line of lines) {
-    if (line.startsWith("diff --git")) {
+    if (line.startsWith('diff --git')) {
       if (hunkSkipped > 0) {
         result.push(`  ... (${hunkSkipped} lines truncated)`);
         wasTruncated = true;
@@ -49,14 +49,14 @@ export function gitDiff(diff: string, maxLines = 500): string {
       }
       // "diff --git a/x b/y" — take everything after the first " b/" so a path
       // that itself contains " b/" is not cut short.
-      const parts = line.split(" b/");
-      currentFile = parts.length > 1 ? parts.slice(1).join(" b/") : "unknown";
+      const parts = line.split(' b/');
+      currentFile = parts.length > 1 ? parts.slice(1).join(' b/') : 'unknown';
       result.push(`\n${currentFile}`);
       added = 0;
       removed = 0;
       inHunk = false;
       hunkShown = 0;
-    } else if (line.startsWith("@@")) {
+    } else if (line.startsWith('@@')) {
       if (hunkSkipped > 0) {
         result.push(`  ... (${hunkSkipped} lines truncated)`);
         wasTruncated = true;
@@ -68,7 +68,7 @@ export function gitDiff(diff: string, maxLines = 500): string {
     } else if (inHunk) {
       // `+++`/`---` are file headers, not content: counting them as changes
       // would inflate every file's +N -M and mislead the model about scale.
-      if (line.startsWith("+") && !line.startsWith("+++")) {
+      if (line.startsWith('+') && !line.startsWith('+++')) {
         added += 1;
         if (hunkShown < maxHunkLines) {
           result.push(`  ${line}`);
@@ -76,7 +76,7 @@ export function gitDiff(diff: string, maxLines = 500): string {
         } else {
           hunkSkipped += 1;
         }
-      } else if (line.startsWith("-") && !line.startsWith("---")) {
+      } else if (line.startsWith('-') && !line.startsWith('---')) {
         removed += 1;
         if (hunkShown < maxHunkLines) {
           result.push(`  ${line}`);
@@ -84,7 +84,7 @@ export function gitDiff(diff: string, maxLines = 500): string {
         } else {
           hunkSkipped += 1;
         }
-      } else if (hunkShown < maxHunkLines && !line.startsWith("\\")) {
+      } else if (hunkShown < maxHunkLines && !line.startsWith('\\')) {
         // Context lines only make sense next to a shown change: a hunk whose
         // first 100 lines were all context would otherwise arrive as noise.
         if (hunkShown > 0) {
@@ -95,7 +95,7 @@ export function gitDiff(diff: string, maxLines = 500): string {
     }
 
     if (result.length >= maxLines) {
-      result.push("\n... (more changes truncated)");
+      result.push('\n... (more changes truncated)');
       wasTruncated = true;
       break outer;
     }
@@ -113,10 +113,10 @@ export function gitDiff(diff: string, maxLines = 500): string {
   // Tell the model how to get the whole thing rather than letting it assume
   // the compacted diff is complete.
   if (wasTruncated) {
-    result.push("[full diff: rtk git diff --no-compact]");
+    result.push('[full diff: rtk git diff --no-compact]');
   }
 
-  return result.join("\n");
+  return result.join('\n');
 }
 
-(gitDiff as RtkFilter).filterName = "git-diff";
+(gitDiff as RtkFilter).filterName = 'git-diff';

@@ -12,23 +12,23 @@
  * @module pi-extension/token-saver/filters/searchList.js
  */
 
-import { SEARCH_LIST_PER_DIR_MAX, SEARCH_LIST_TOTAL_DIR_MAX } from "../constants.js";
-import type { RtkFilter } from "../applyFilter.js";
+import { SEARCH_LIST_PER_DIR_MAX, SEARCH_LIST_TOTAL_DIR_MAX } from '../constants.js';
+import type { RtkFilter } from '../applyFilter.js';
 
 const HEADER_RE = /^Result of search in '[^']*' \(total (\d+) files?\):/;
 
 export function searchList(input: string): string {
-  const lines = input.split("\n");
+  const lines = input.split('\n');
   if (lines.length === 0) return input;
 
   // First line must be the header (validated by autodetect too)
-  const header = lines[0] || "";
+  const header = lines[0] || '';
   const rest = lines.slice(1);
 
   const paths: string[] = [];
   for (const raw of rest) {
     const t = raw.trim();
-    if (!t.startsWith("- ")) continue;
+    if (!t.startsWith('- ')) continue;
     paths.push(t.slice(2));
   }
   // A header with no list is not this shape; rewriting it would only mangle it.
@@ -36,8 +36,8 @@ export function searchList(input: string): string {
 
   const byDir = new Map<string, string[]>();
   for (const p of paths) {
-    const slash = p.lastIndexOf("/");
-    const dir = slash === -1 ? "." : p.slice(0, slash) || "/";
+    const slash = p.lastIndexOf('/');
+    const dir = slash === -1 ? '.' : p.slice(0, slash) || '/';
     const name = slash === -1 ? p : p.slice(slash + 1);
     if (!byDir.has(dir)) byDir.set(dir, []);
     byDir.get(dir)!.push(name);
@@ -53,16 +53,16 @@ export function searchList(input: string): string {
     if (names.length > SEARCH_LIST_PER_DIR_MAX) {
       out += `  +${names.length - SEARCH_LIST_PER_DIR_MAX}\n`;
     }
-    out += "\n";
+    out += '\n';
   }
   if (dirs.length > SEARCH_LIST_TOTAL_DIR_MAX) {
     out += `+${dirs.length - SEARCH_LIST_TOTAL_DIR_MAX} more dirs\n`;
   }
 
-  return out.replace(/\n+$/, "");
+  return out.replace(/\n+$/, '');
 }
 
-(searchList as RtkFilter).filterName = "search-list";
+(searchList as RtkFilter).filterName = 'search-list';
 
 /** Exposed for autodetect. */
 export const SEARCH_LIST_HEADER_RE = HEADER_RE;

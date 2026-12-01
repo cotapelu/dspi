@@ -15,12 +15,12 @@
  * ]
  */
 
-import type { Context, Plugin } from "@deepseek-ai/cordis";
-import { interpolate } from "@deepseek-ai/cordis-plugin-loader";
-import { readFile } from "node:fs/promises";
-import { homedir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import type { Context, Plugin } from '@deepseek-ai/cordis';
+import { interpolate } from '@deepseek-ai/cordis-plugin-loader';
+import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /** Project root, resolved from this module's location (src/runtime/ → root). */
 const PROJECT_ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
@@ -37,12 +37,12 @@ export interface CustomPluginEntry {
 async function resolveConfigPath(): Promise<string | undefined> {
   const candidates = [
     process.env.LAZYDSH_CUSTOM_PLUGINS,
-    join(homedir(), ".config", "lazydsh", "custom-plugins.json"),
-    join(PROJECT_ROOT, "config", "custom-plugins.json"),
-    join(process.cwd(), "config", "custom-plugins.json"),
+    join(homedir(), '.config', 'lazydsh', 'custom-plugins.json'),
+    join(PROJECT_ROOT, 'config', 'custom-plugins.json'),
+    join(process.cwd(), 'config', 'custom-plugins.json'),
   ];
   for (const candidate of candidates) {
-    if (candidate === undefined || candidate === "") continue;
+    if (candidate === undefined || candidate === '') continue;
     if (await fileExists(candidate)) return candidate;
   }
   return undefined;
@@ -50,7 +50,7 @@ async function resolveConfigPath(): Promise<string | undefined> {
 
 async function fileExists(path: string): Promise<boolean> {
   try {
-    await readFile(path, "utf8");
+    await readFile(path, 'utf8');
     return true;
   } catch {
     return false;
@@ -66,7 +66,7 @@ export async function loadCustomPlugins(configPath?: string): Promise<CustomPlug
   if (path === undefined) return [];
 
   try {
-    const raw = await readFile(path, "utf8");
+    const raw = await readFile(path, 'utf8');
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
 
@@ -147,7 +147,7 @@ export async function activateCustomPlugins(
   );
 
   results.forEach((result, index) => {
-    if (result.status === "rejected") {
+    if (result.status === 'rejected') {
       ctx.logger.warn(`lazydsh: custom plugin ${plugins[index].id} failed`, result.reason);
     }
   });

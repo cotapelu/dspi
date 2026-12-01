@@ -44,22 +44,24 @@
     "access": "public"
   },
   "scripts": {
-    "prepublishOnly": "vp check && vp test run",
     "start": "node dist/cli.mjs",
-    "demo": "node scripts/demo.ts",
     "build": "vp pack",
+    "dev": "vp dev",
+    "preview": "vp preview",
     "check": "vp check",
+    "check:fix": "vp check --fix",
     "test": "vp test run",
+    "test:run": "vp test --run",
+    "test:ui": "vp test --ui",
+    "test:cov": "vp test --coverage",
+    "lint": "vp lint",
+    "lint:fix": "vp lint --fix",
+    "fmt": "vp fmt",
+    "staged": "vp staged",
+    "ci": "vp check && vp test --run && vp build",
     "pretest": "vp pack",
-    "prepack": "vp pack",
     "gen-custom-kilo-models": "node scripts/generate-kilo-models.mjs",
-    "prepare": "husky",
-    "version": "standard-version",
-    "version:minor": "standard-version --release-as minor",
-    "version:major": "standard-version --release-as major",
-    "push-tags": "git push --follow-tags",
-    "release": "npm run version && npm run push-tags && gh release create v$(node -p 'require(\"./package.json\").version') --generate-notes",
-    "publish": "npm publish"
+    "prepare": "husky"
   },
   "dependencies": {
     "@code-yeongyu/senpi": "^2026.11.21-2",
@@ -157,8 +159,6 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.2",
-    "standard-version": "^9.5.0",
     "typescript": "^7.0.2",
     "vite-plus": "^1.6.0"
   },
@@ -166,11 +166,6 @@
     "@modelcontextprotocol/client": "2.3.0",
     "fflate": "0.8.3",
     "undici": "8.12.2"
-  },
-  "lint-staged": {
-    "*.{ts,tsx}": [
-      "vp check --fix"
-    ]
   },
   "engines": {
     "node": ">=24.9.0"

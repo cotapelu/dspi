@@ -16,7 +16,7 @@ export interface ModelInfo {
  */
 export function getModelSelectorSearchText(item: ModelInfo): string {
   const { id, provider } = item;
-  const name = item.name ? ` ${item.name}` : "";
+  const name = item.name ? ` ${item.name}` : '';
   return `${provider} ${provider}/${id} ${provider} ${id}${name}`;
 }
 
@@ -40,7 +40,7 @@ export function getDistinctModelName(item: ModelInfo): string | undefined {
   if (!name) return undefined;
   const idWords = splitModelLabel(item.id);
   const idTokens = new Set(idWords);
-  const compactId = idWords.join("");
+  const compactId = idWords.join('');
   // Single-character words must match a whole ID token: "4" is not covered by "mistral-small-2603".
   const isCovered = (word: string) =>
     idTokens.has(word) || (word.length > 1 && compactId.includes(word));

@@ -5,10 +5,10 @@
  * Ported from pi-coding-agent's bordered-loader.js.
  */
 
-import { Container, Loader, Spacer, type TUI } from "@earendil-works/pi-tui";
-import { theme } from "../theme/theme.ts";
-import { DynamicBorder } from "./dynamic-border.ts";
-import { narrowedUi } from "../tui-renderer.ts";
+import { Container, Loader, Spacer, type TUI } from '@earendil-works/pi-tui';
+import { theme } from '../theme/theme.ts';
+import { DynamicBorder } from './dynamic-border.ts';
+import { narrowedUi } from '../tui-renderer.ts';
 
 export interface BorderedLoaderOptions {
   message?: string;
@@ -22,8 +22,8 @@ export class BorderedLoader extends Container {
 
   constructor(options: BorderedLoaderOptions) {
     super();
-    const message = options.message ?? "Loading...";
-    const colorFn = options.colorFn ?? ((text: string) => theme.fg("accent", text));
+    const message = options.message ?? 'Loading...';
+    const colorFn = options.colorFn ?? ((text: string) => theme.fg('accent', text));
 
     this.addChild(new DynamicBorder(colorFn));
     this.addChild(new Spacer(1));
@@ -31,7 +31,7 @@ export class BorderedLoader extends Container {
     this.loader = new Loader(
       narrowedUi(options.tui),
       colorFn,
-      (text: string) => theme.fg("muted", text),
+      (text: string) => theme.fg('muted', text),
       message,
     );
     this.addChild(this.loader);

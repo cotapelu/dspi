@@ -32,23 +32,23 @@ import {
   parseChainAdd,
   parseChainSetLinks,
   parseLinkList,
-} from "./chains.js";
-import { readChains, writeChains } from "./chain-store.js";
-import { readSaver, writeSaver } from "./saver-store.js";
-import { allSavings } from "./saver-stats.js";
-import { describeSavings } from "./token-saver/index.js";
-import { activePrompts, CAVEMAN_LEVELS, PONYTAIL_LEVELS, OFF } from "./token-saver/prompts.js";
-import { noticeText, shouldNotice, writeAck } from "./disclaimer.js";
-import { kiloModels, kiloProvider, PROVIDER_ID as KILO_ID } from "./kilo.js";
+} from './chains.js';
+import { readChains, writeChains } from './chain-store.js';
+import { readSaver, writeSaver } from './saver-store.js';
+import { allSavings } from './saver-stats.js';
+import { describeSavings } from './token-saver/index.js';
+import { activePrompts, CAVEMAN_LEVELS, PONYTAIL_LEVELS, OFF } from './token-saver/prompts.js';
+import { noticeText, shouldNotice, writeAck } from './disclaimer.js';
+import { kiloModels, kiloProvider, PROVIDER_ID as KILO_ID } from './kilo.js';
 import {
   opencodeSdkProvider,
   PROVIDER_ID as OPENCODE_ID,
   opencodeSdkModels,
-} from "./opencode-sdk.js";
+} from './opencode-sdk.js';
 
 /** Resolve one `provider/model` address against the live registry. */
 function resolveLink(ctx: any, address: string) {
-  const slash = address.indexOf("/");
+  const slash = address.indexOf('/');
   if (slash <= 0 || slash === address.length - 1) return undefined;
   return ctx.modelRegistry.find(address.slice(0, slash), address.slice(slash + 1));
 }
@@ -66,7 +66,7 @@ function registerChain(pi: any, chain: any, ctx?: any) {
     provider: CHAIN_PROVIDER,
     id: chain.id.slice(CHAIN_PREFIX.length),
     name: chain.name,
-    thinkingLevels: limits.thinkingLevels ?? ["off"],
+    thinkingLevels: limits.thinkingLevels ?? ['off'],
     ...(limits.contextWindow === undefined ? {} : { contextWindow: limits.contextWindow }),
     ...(limits.maxTokens === undefined ? {} : { maxTokens: limits.maxTokens }),
     ...(limits.input === undefined ? {} : { input: limits.input }),
@@ -76,7 +76,7 @@ function registerChain(pi: any, chain: any, ctx?: any) {
         .filter(Boolean);
       if (links.length === 0) {
         throw new Error(
-          `the chain "${chain.name}" has no link that exists right now: ${chain.models.join(", ")}`,
+          `the chain "${chain.name}" has no link that exists right now: ${chain.models.join(', ')}`,
         );
       }
       const { index, state } = decideLink({ chain, members: links, request });
@@ -89,9 +89,9 @@ function registerChain(pi: any, chain: any, ctx?: any) {
 /** The highest level the picked model actually accepts; `off` always is. */
 function clampLevel(level: any, model: any) {
   const map = model.thinkingLevelMap;
-  if (map === undefined) return "off";
+  if (map === undefined) return 'off';
   if (map[level] !== undefined && map[level] !== null) return level;
-  const order = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
+  const order = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
   const wanted = order.indexOf(level);
   for (let step = wanted + 1; step < order.length; step += 1) {
     if (map[order[step]] !== undefined && map[order[step]] !== null) return order[step];
@@ -99,7 +99,7 @@ function clampLevel(level: any, model: any) {
   for (let step = wanted - 1; step >= 0; step -= 1) {
     if (map[order[step]] !== undefined && map[order[step]] !== null) return order[step];
   }
-  return "off";
+  return 'off';
 }
 
 /** Register every enabled chain, after the lanes exist to resolve links against. */
@@ -112,19 +112,19 @@ function registerChains(pi: any, chains: any[], ctx?: any) {
 
 /** Describe the chains for the command's status output. */
 function describeChains(ctx: any, chains: any[]) {
-  if (chains.length === 0) return "no chains yet — add one with /ofm chain add";
+  if (chains.length === 0) return 'no chains yet — add one with /ofm chain add';
   return chains
     .map((chain) => {
       const live = chain.models.filter(
         (address: string) => resolveLink(ctx, address) !== undefined,
       );
       const links = chain.models
-        .map((address: string) => `${resolveLink(ctx, address) ? "" : "⚠ "}${address}`)
-        .join(" → ");
-      const strategy = chain.strategy + (chain.stickyLimit > 1 ? `:${chain.stickyLimit}` : "");
-      return `${chain.enabled === false ? "⏸ " : "▶ "}${chain.id}  ${chain.name}  [${strategy}]  ${live.length}/${chain.models.length} live  ${links}`;
+        .map((address: string) => `${resolveLink(ctx, address) ? '' : '⚠ '}${address}`)
+        .join(' → ');
+      const strategy = chain.strategy + (chain.stickyLimit > 1 ? `:${chain.stickyLimit}` : '');
+      return `${chain.enabled === false ? '⏸ ' : '▶ '}${chain.id}  ${chain.name}  [${strategy}]  ${live.length}/${chain.models.length} live  ${links}`;
     })
-    .join("\n");
+    .join('\n');
 }
 
 /**
@@ -147,40 +147,40 @@ export default async function (pi: any) {
   // session_start handler rather than the factory: the factory cannot show UI,
   // and marking the notice seen without showing it would swallow it in print
   // mode — the next interactive session would stay silent about it.
-  pi.on("session_start", (_event: any, ctx: any) => {
+  pi.on('session_start', (_event: any, ctx: any) => {
     if (ctx?.hasUI !== true || !shouldNotice()) return;
     writeAck();
-    ctx.ui.notify(noticeText(), "warning");
+    ctx.ui.notify(noticeText(), 'warning');
   });
 
   // The prompt families shape how the model *writes*, so they ride the system
   // prompt itself — the one place every lane and every turn observes. Appending
   // rather than replacing is what keeps the user's own instructions intact.
-  pi.on("before_agent_start", (event: any) => {
+  pi.on('before_agent_start', (event: any) => {
     const saver = readSaver();
     const prompts = activePrompts(saver);
     if (prompts.length === 0) return;
     return {
-      systemPrompt: `${event.systemPrompt}\n\n${prompts.map((entry) => entry.text).join("\n\n")}`,
+      systemPrompt: `${event.systemPrompt}\n\n${prompts.map((entry) => entry.text).join('\n\n')}`,
     };
   });
 
-  pi.registerCommand("ofm", {
+  pi.registerCommand('ofm', {
     description:
-      "Our Free Model: status | refresh | saver [on|off|stats] | chain [add|set|remove|enable|disable]",
+      'Our Free Model: status | refresh | saver [on|off|stats] | chain [add|set|remove|enable|disable]',
     handler: async (arg: string, ctx: any) => {
-      const words = String(arg ?? "")
+      const words = String(arg ?? '')
         .trim()
         .split(/\s+/)
         .filter(Boolean);
-      const head = (words[0] ?? "status").toLowerCase();
-      const rest = words.slice(1).join(" ");
+      const head = (words[0] ?? 'status').toLowerCase();
+      const rest = words.slice(1).join(' ');
       const notify = (message: string) => {
-        if (ctx.hasUI) ctx.ui.notify(message, "info");
+        if (ctx.hasUI) ctx.ui.notify(message, 'info');
       };
 
-      if (head === "chain" && (words[1] ?? "").toLowerCase() === "add") {
-        const parsed = parseChainAdd(rest.replace(/^add\s+/i, ""));
+      if (head === 'chain' && (words[1] ?? '').toLowerCase() === 'add') {
+        const parsed = parseChainAdd(rest.replace(/^add\s+/i, ''));
         if (parsed.error !== undefined) {
           notify(
             `${parsed.error}\ne.g. /ofm chain add My Chain | ofm-kilo/reflection-beam-free | ofm-opencode/beam-free | round-robin:2`,
@@ -194,7 +194,7 @@ export default async function (pi: any) {
           (address: string) => resolveLink(ctx, address) !== undefined,
         );
         if (!check.ok) {
-          notify(check.error ?? "");
+          notify(check.error ?? '');
           return;
         }
         const stored = writeChains([
@@ -211,38 +211,38 @@ export default async function (pi: any) {
         chains.push(...stored);
         registerChains(pi, stored, ctx);
         const dead =
-          check.dead.length > 0 ? ` — not resolving right now: ${check.dead.join(", ")}` : "";
+          check.dead.length > 0 ? ` — not resolving right now: ${check.dead.join(', ')}` : '';
         notify(
-          `chain ${chainId(parsed.name)} added with ${check.live.length}/${parsed.models.length} links live (${parsed.strategy}${parsed.stickyLimit > 1 ? `:${parsed.stickyLimit}` : ""})${dead}`,
+          `chain ${chainId(parsed.name)} added with ${check.live.length}/${parsed.models.length} links live (${parsed.strategy}${parsed.stickyLimit > 1 ? `:${parsed.stickyLimit}` : ''})${dead}`,
         );
         return;
       }
 
-      if (head === "chain" && (words[1] ?? "").toLowerCase() === "edit") {
+      if (head === 'chain' && (words[1] ?? '').toLowerCase() === 'edit') {
         // A wizard over one chain: name, links, strategy, sticky. Pure headless
         // callers get the same edits through the `set` forms or the file.
-        const target = chainByName(chains, words.slice(2).join(" "));
+        const target = chainByName(chains, words.slice(2).join(' '));
         if (target === undefined) {
-          notify(`no chain named "${words.slice(2).join(" ")}"`);
+          notify(`no chain named "${words.slice(2).join(' ')}"`);
           return;
         }
         if (!ctx.hasUI) {
           notify(
-            "the chain editor needs an interactive session; use /ofm chain set <id> links|strategy|sticky, or edit ~/.our-free-model/chains.json",
+            'the chain editor needs an interactive session; use /ofm chain set <id> links|strategy|sticky, or edit ~/.our-free-model/chains.json',
           );
           return;
         }
-        const name = await ctx.ui.input("Chain name", target.name);
+        const name = await ctx.ui.input('Chain name', target.name);
         if (name === undefined) {
-          notify("edit cancelled — nothing changed");
+          notify('edit cancelled — nothing changed');
           return;
         }
         const linksText = await ctx.ui.editor(
-          "One link per line (provider/model)",
-          target.models.join("\n"),
+          'One link per line (provider/model)',
+          target.models.join('\n'),
         );
         if (linksText === undefined) {
-          notify("edit cancelled — nothing changed");
+          notify('edit cancelled — nothing changed');
           return;
         }
         const parsedLinks = parseLinkList(linksText);
@@ -250,19 +250,19 @@ export default async function (pi: any) {
           notify(`"${parsedLinks.bad}" is not a provider/model link — nothing changed`);
           return;
         }
-        const strategy = await ctx.ui.select("Strategy for this chain", [
-          "fallback",
-          "round-robin",
+        const strategy = await ctx.ui.select('Strategy for this chain', [
+          'fallback',
+          'round-robin',
         ]);
         if (strategy === undefined) {
-          notify("edit cancelled — nothing changed");
+          notify('edit cancelled — nothing changed');
           return;
         }
         let sticky = target.stickyLimit;
-        if (strategy === "round-robin") {
-          const answer = await ctx.ui.input("Sticky turns per link (1-16)", String(sticky));
+        if (strategy === 'round-robin') {
+          const answer = await ctx.ui.input('Sticky turns per link (1-16)', String(sticky));
           if (answer === undefined) {
-            notify("edit cancelled — nothing changed");
+            notify('edit cancelled — nothing changed');
             return;
           }
           sticky = Number(answer.trim());
@@ -283,7 +283,7 @@ export default async function (pi: any) {
           (address: string) => resolveLink(ctx, address) !== undefined,
         );
         if (!check.ok) {
-          notify(check.error ?? "");
+          notify(check.error ?? '');
           return;
         }
         const stored = writeChains(
@@ -294,15 +294,15 @@ export default async function (pi: any) {
         const updated = stored.find((chain) => chain.id === target.id);
         if (updated?.enabled !== false) registerChain(pi, updated, ctx);
         const dead =
-          check.dead.length > 0 ? ` — not resolving right now: ${check.dead.join(", ")}` : "";
+          check.dead.length > 0 ? ` — not resolving right now: ${check.dead.join(', ')}` : '';
         notify(
-          `chain ${target.id} updated: ${check.live.length}/${built.chain.models.length} links live (${built.chain.strategy}${built.chain.stickyLimit > 1 ? `:${built.chain.stickyLimit}` : ""})${dead}`,
+          `chain ${target.id} updated: ${check.live.length}/${built.chain.models.length} links live (${built.chain.strategy}${built.chain.stickyLimit > 1 ? `:${built.chain.stickyLimit}` : ''})${dead}`,
         );
         return;
       }
 
-      if (head === "chain" && (words[1] ?? "").toLowerCase() === "set") {
-        const setInput = rest.replace(/^set\s+/i, "").trim();
+      if (head === 'chain' && (words[1] ?? '').toLowerCase() === 'set') {
+        const setInput = rest.replace(/^set\s+/i, '').trim();
         // `/ofm chain set <id|name> links <a> | <b>` replaces the chain's links.
         if (/^\S+\s+links\s+/i.test(setInput)) {
           const parsed = parseChainSetLinks(setInput);
@@ -325,14 +325,14 @@ export default async function (pi: any) {
                 if (updated?.enabled !== false) registerChain(pi, updated, ctx);
                 const dead =
                   check.dead.length > 0
-                    ? ` — not resolving right now: ${check.dead.join(", ")}`
-                    : "";
+                    ? ` — not resolving right now: ${check.dead.join(', ')}`
+                    : '';
                 notify(
                   `chain ${named.id} now links ${check.live.length}/${parsed.models.length} live${dead}`,
                 );
                 return;
               }
-              notify(check.error ?? "");
+              notify(check.error ?? '');
               return;
             }
           }
@@ -344,15 +344,15 @@ export default async function (pi: any) {
         const named = match !== null ? chainByName(chains, match[1]) : undefined;
         if (match === null || named === undefined) {
           notify(
-            "usage: /ofm chain set <id|name> links <a> | <b>\n       /ofm chain set <id|name> strategy fallback|round-robin[:sticky]\n       /ofm chain set <id|name> sticky <n>",
+            'usage: /ofm chain set <id|name> links <a> | <b>\n       /ofm chain set <id|name> strategy fallback|round-robin[:sticky]\n       /ofm chain set <id|name> sticky <n>',
           );
           return;
         }
         let patch;
-        if (match[2].toLowerCase() === "strategy") {
+        if (match[2].toLowerCase() === 'strategy') {
           const parsed = /^(fallback|round-robin)(?::([1-9][0-9]{0,3}))?$/i.exec(match[3].trim());
           if (parsed === null) {
-            notify("strategy must be fallback or round-robin, optionally round-robin:<sticky>");
+            notify('strategy must be fallback or round-robin, optionally round-robin:<sticky>');
             return;
           }
           patch = {
@@ -363,7 +363,7 @@ export default async function (pi: any) {
         } else {
           const sticky = Number(match[3].trim());
           if (!Number.isInteger(sticky) || sticky < 1 || sticky > 16) {
-            notify("sticky must be 1..16");
+            notify('sticky must be 1..16');
             return;
           }
           patch = { stickyLimit: sticky };
@@ -377,14 +377,14 @@ export default async function (pi: any) {
         if (updated?.enabled !== false) registerChain(pi, updated, ctx);
         const shown = patch.strategy ?? updated?.strategy ?? named.strategy;
         const sticky = patch.stickyLimit ?? updated?.stickyLimit ?? named.stickyLimit;
-        notify(`chain ${named.id} updated (${shown}${sticky > 1 ? `:${sticky}` : ""})`);
+        notify(`chain ${named.id} updated (${shown}${sticky > 1 ? `:${sticky}` : ''})`);
         return;
       }
 
-      if (head === "chain" && (words[1] ?? "").toLowerCase() === "remove") {
-        const target = chainByName(chains, words.slice(2).join(" "));
+      if (head === 'chain' && (words[1] ?? '').toLowerCase() === 'remove') {
+        const target = chainByName(chains, words.slice(2).join(' '));
         if (target === undefined) {
-          notify(`no chain named "${words.slice(2).join(" ")}"`);
+          notify(`no chain named "${words.slice(2).join(' ')}"`);
           return;
         }
         const stored = writeChains(chains.filter((chain) => chain.id !== target.id));
@@ -395,11 +395,11 @@ export default async function (pi: any) {
         return;
       }
 
-      if (head === "chain" && ["enable", "disable"].includes((words[1] ?? "").toLowerCase())) {
-        const enable = words[1].toLowerCase() === "enable";
-        const target = chainByName(chains, words.slice(2).join(" "));
+      if (head === 'chain' && ['enable', 'disable'].includes((words[1] ?? '').toLowerCase())) {
+        const enable = words[1].toLowerCase() === 'enable';
+        const target = chainByName(chains, words.slice(2).join(' '));
         if (target === undefined) {
-          notify(`no chain named "${words.slice(2).join(" ")}"`);
+          notify(`no chain named "${words.slice(2).join(' ')}"`);
           return;
         }
         const stored = writeChains(
@@ -414,16 +414,16 @@ export default async function (pi: any) {
             ctx,
           );
         else pi.unregisterVirtualModel(CHAIN_PROVIDER, target.id.slice(CHAIN_PREFIX.length));
-        notify(`chain ${target.id} ${enable ? "enabled" : "disabled"}`);
+        notify(`chain ${target.id} ${enable ? 'enabled' : 'disabled'}`);
         return;
       }
 
-      if (head === "chain") {
+      if (head === 'chain') {
         notify(describeChains(ctx, chains));
         return;
       }
 
-      if (head === "refresh") {
+      if (head === 'refresh') {
         const [nextKilo, nextOpencode] = await Promise.all([
           kiloModels(),
           Promise.resolve(opencodeSdkModels()),
@@ -438,44 +438,44 @@ export default async function (pi: any) {
         return;
       }
 
-      if (head === "saver") {
+      if (head === 'saver') {
         // `saver` with no verb reports every switch and the last reading, so the
         // answer to "is it doing anything" does not need a second command.
-        const verb = (words[1] ?? "").toLowerCase();
-        if (verb === "") {
+        const verb = (words[1] ?? '').toLowerCase();
+        if (verb === '') {
           const saver = readSaver();
           const readings = allSavings();
           const measured =
             readings.length === 0
-              ? "no request measured yet"
+              ? 'no request measured yet'
               : readings
                   .map(
                     ({ provider, reading }) =>
-                      `${provider}: ${describeSavings(reading.stats) ?? "switched off"}`,
+                      `${provider}: ${describeSavings(reading.stats) ?? 'switched off'}`,
                   )
-                  .join("\n");
+                  .join('\n');
           notify(
-            `token saver: ${saver.rtk ? "ON" : "OFF"} · caveman: ${saver.caveman} · ponytail: ${saver.ponytail}\n${measured}`,
+            `token saver: ${saver.rtk ? 'ON' : 'OFF'} · caveman: ${saver.caveman} · ponytail: ${saver.ponytail}\n${measured}`,
           );
           return;
         }
-        if (verb === "on" || verb === "off") {
-          const stored = writeSaver({ rtk: verb === "on" });
+        if (verb === 'on' || verb === 'off') {
+          const stored = writeSaver({ rtk: verb === 'on' });
           notify(
             stored.rtk
-              ? "token saver on — tool output (ls / grep / git diff / logs / find / tree) is compacted before it leaves this machine. The transcript keeps the full result; only the request changes."
-              : "token saver off — every request ships the tool output as it was returned",
+              ? 'token saver on — tool output (ls / grep / git diff / logs / find / tree) is compacted before it leaves this machine. The transcript keeps the full result; only the request changes.'
+              : 'token saver off — every request ships the tool output as it was returned',
           );
           return;
         }
         // The two prompt families take a level, not a switch: `off` disables
         // one, and an unrecognised level is refused rather than coerced, so a
         // typo never silently becomes "no prompt".
-        if (verb === "caveman" || verb === "ponytail") {
-          const levels = verb === "caveman" ? CAVEMAN_LEVELS : PONYTAIL_LEVELS;
-          const level = (words[2] ?? "").toLowerCase();
+        if (verb === 'caveman' || verb === 'ponytail') {
+          const levels = verb === 'caveman' ? CAVEMAN_LEVELS : PONYTAIL_LEVELS;
+          const level = (words[2] ?? '').toLowerCase();
           if (!levels.includes(level as any)) {
-            notify(`usage: /ofm saver ${verb} ${levels.join("|")}`);
+            notify(`usage: /ofm saver ${verb} ${levels.join('|')}`);
             return;
           }
           writeSaver({ [verb]: level });
@@ -486,31 +486,31 @@ export default async function (pi: any) {
           );
           return;
         }
-        if (verb === "stats") {
+        if (verb === 'stats') {
           // The savings for the lanes that have answered a turn since load.
           const readings = allSavings();
           if (readings.length === 0) {
-            notify("no request measured yet — run a turn with the saver on");
+            notify('no request measured yet — run a turn with the saver on');
             return;
           }
           notify(
             readings
               .map(
                 ({ provider, reading }) =>
-                  `${provider}: ${describeSavings(reading.stats) ?? "nothing compacted"}`,
+                  `${provider}: ${describeSavings(reading.stats) ?? 'nothing compacted'}`,
               )
-              .join("\n"),
+              .join('\n'),
           );
           return;
         }
         notify(
-          "usage: /ofm saver on|off\n       /ofm saver caveman off|lite|full|ultra|wenyan-lite|wenyan|wenyan-ultra\n       /ofm saver ponytail off|lite|full|ultra\n       /ofm saver stats",
+          'usage: /ofm saver on|off\n       /ofm saver caveman off|lite|full|ultra|wenyan-lite|wenyan|wenyan-ultra\n       /ofm saver ponytail off|lite|full|ultra\n       /ofm saver stats',
         );
         return;
       }
 
       notify(
-        `ofm-kilo: ${ctx.modelRegistry.getModelsOfType("chat", KILO_ID).length} free models · ofm-opencode: ${ctx.modelRegistry.getModelsOfType("chat", OPENCODE_ID).length} free models · chains: ${chains.length}`,
+        `ofm-kilo: ${ctx.modelRegistry.getModelsOfType('chat', KILO_ID).length} free models · ofm-opencode: ${ctx.modelRegistry.getModelsOfType('chat', OPENCODE_ID).length} free models · chains: ${chains.length}`,
       );
     },
   });

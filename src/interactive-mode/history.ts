@@ -1,13 +1,13 @@
-import { formatDuration, formatTokens } from "../utils/format.ts";
-import { accent, dim } from "./theme.ts";
-import type { SessionEvent } from "@deepseek-ai/dsh-session";
-import { eventText, reasoningText } from "../runtime-events.ts";
-import { latestRequestStats } from "../utils/stats.ts";
-import { ToolLog, ToolRow } from "./tools.ts";
+import { formatDuration, formatTokens } from '../utils/format.ts';
+import { accent, dim } from './theme.ts';
+import type { SessionEvent } from '@deepseek-ai/dsh-session';
+import { eventText, reasoningText } from '../runtime-events.ts';
+import { latestRequestStats } from '../utils/stats.ts';
+import { ToolLog, ToolRow } from './tools.ts';
 
 type HistoryRow =
   | {
-      kind: "user" | "assistant" | "metrics" | "notice";
+      kind: 'user' | 'assistant' | 'metrics' | 'notice';
       text: string;
       label?: string;
       /** Reasoning folded into the assistant row, rendered like pi's chat. */
@@ -27,38 +27,38 @@ export function historyRows(events: readonly SessionEvent[], sessionId: string):
   let known = false;
   let turnStartRow = 0;
   for (const event of events) {
-    if (event.type === "turn/start") {
+    if (event.type === 'turn/start') {
       started = undefined;
       input = output = 0;
       known = false;
       pendingReasoning = undefined;
       turnStartRow = rows.length;
     }
-    if (event.type === "step/start") started ??= event.time;
-    if (event.type === "user/message" && event.data.source?.kind === "user") {
+    if (event.type === 'step/start') started ??= event.time;
+    if (event.type === 'user/message' && event.data.source?.kind === 'user') {
       const text = event.data.content
         .map((block) =>
-          block.type === "text"
+          block.type === 'text'
             ? block.text
-            : block.type === "image"
-              ? "[image]"
-              : block.type === "file"
-                ? "[file]"
-                : "",
+            : block.type === 'image'
+              ? '[image]'
+              : block.type === 'file'
+                ? '[file]'
+                : '',
         )
         .filter(Boolean)
-        .join("\n");
-      if (text) rows.push({ kind: "user", text });
+        .join('\n');
+      if (text) rows.push({ kind: 'user', text });
     }
-    if (event.type === "command/run")
-      rows.push({ kind: "user", text: "/" + event.data.name + (event.data.args ?? "") });
-    if (event.type === "command/done" && event.data.text)
+    if (event.type === 'command/run')
+      rows.push({ kind: 'user', text: '/' + event.data.name + (event.data.args ?? '') });
+    if (event.type === 'command/done' && event.data.text)
       rows.push({
-        kind: "notice",
-        label: event.data.kind === "error" ? "Error" : "dsh",
+        kind: 'notice',
+        label: event.data.kind === 'error' ? 'Error' : 'dsh',
         text: event.data.text,
       });
-    if (event.type === "assistant/message" || event.type === "assistant/attempt") {
+    if (event.type === 'assistant/message' || event.type === 'assistant/attempt') {
       const usage = latestRequestStats([event]).latest;
       if (usage) {
         known = true;
@@ -66,17 +66,17 @@ export function historyRows(events: readonly SessionEvent[], sessionId: string):
         output += usage.outputTokens;
       }
     }
-    if (event.type === "assistant/message") {
+    if (event.type === 'assistant/message') {
       // Reasoning rides along with the answer as one assistant row, the way
       // pi's transcript folds thinking blocks into the message.
       const reasoning = reasoningText(event.data.message.content);
       if (reasoning.trim()) pendingReasoning = reasoning;
     }
-    const item = eventText({ method: "session.event", params: { sessionId, event } });
-    if (item?.kind === "assistant") {
+    const item = eventText({ method: 'session.event', params: { sessionId, event } });
+    if (item?.kind === 'assistant') {
       if (item.text)
         rows.push({
-          kind: "assistant",
+          kind: 'assistant',
           text: item.text,
           ...(pendingReasoning === undefined ? {} : { reasoning: pendingReasoning }),
         });
@@ -87,10 +87,10 @@ export function historyRows(events: readonly SessionEvent[], sessionId: string):
       const row = tools.record(item);
       if (row instanceof ToolRow) rows.push(row);
     }
-    if (event.type === "turn/end" && started !== undefined && rows.length > turnStartRow)
+    if (event.type === 'turn/end' && started !== undefined && rows.length > turnStartRow)
       rows.push({
-        kind: "metrics",
-        text: `${formatDuration((event.time - started) / 1000)}${known ? ` (↑${formatTokens(input)} ↓${formatTokens(output)})` : ""}`,
+        kind: 'metrics',
+        text: `${formatDuration((event.time - started) / 1000)}${known ? ` (↑${formatTokens(input)} ↓${formatTokens(output)})` : ''}`,
       });
   }
   return rows;
@@ -105,24 +105,24 @@ export function historyRows(events: readonly SessionEvent[], sessionId: string):
  */
 /** Text for a `TreeEntry` field: primitives as-is, objects as JSON, everything else empty. */
 function fieldText(value: unknown): string {
-  if (typeof value === "string") return value;
-  if (value === undefined || value === null) return "";
-  if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint")
+  if (typeof value === 'string') return value;
+  if (value === undefined || value === null) return '';
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint')
     return String(value);
   try {
     return JSON.stringify(value);
   } catch {
-    return "";
+    return '';
   }
 }
 
 export function treeEntries(
   events: readonly SessionEvent[],
-  prefix = "evt",
+  prefix = 'evt',
 ): {
   id: string;
-  type: TreeEntryShape["type"];
-  message?: TreeEntryShape["message"];
+  type: TreeEntryShape['type'];
+  message?: TreeEntryShape['message'];
   summary?: string;
   name?: string;
   modelId?: string;
@@ -137,35 +137,35 @@ export function treeEntries(
     // `SessionEventMap`, and comparing them after a narrowing branch reports
     // "no overlap" even though the value is a plain runtime string.
     const type: string = event.type;
-    if (type === "user/message") {
+    if (type === 'user/message') {
       const sourceKind = (data.source as { kind?: string } | undefined)?.kind;
-      if (sourceKind !== undefined && sourceKind !== "user") continue;
+      if (sourceKind !== undefined && sourceKind !== 'user') continue;
       rows.push({
         id,
-        type: "message",
-        message: { role: "user", content: data.content },
+        type: 'message',
+        message: { role: 'user', content: data.content },
       });
       continue;
     }
-    if (type === "assistant/message") {
+    if (type === 'assistant/message') {
       const message = data.message as { content?: unknown; errorMessage?: string } | undefined;
       rows.push({
         id,
-        type: "message",
+        type: 'message',
         message: {
-          role: "assistant",
+          role: 'assistant',
           content: message?.content,
           errorMessage: message?.errorMessage,
         },
       });
       continue;
     }
-    if (type === "tool/call") {
+    if (type === 'tool/call') {
       rows.push({
         id,
-        type: "message",
+        type: 'message',
         message: {
-          role: "toolResult",
+          role: 'toolResult',
           toolCallId: fieldText(data.callId),
           toolName: fieldText(data.name),
           content: data.arguments,
@@ -173,55 +173,55 @@ export function treeEntries(
       });
       continue;
     }
-    if (type === "tool/result") {
+    if (type === 'tool/result') {
       const message = data.message as { toolCallId?: unknown } | undefined;
       rows.push({
         id,
-        type: "message",
-        message: { role: "toolResult", toolCallId: fieldText(message?.toolCallId) },
+        type: 'message',
+        message: { role: 'toolResult', toolCallId: fieldText(message?.toolCallId) },
       });
       continue;
     }
-    if (type === "compaction/summary") {
+    if (type === 'compaction/summary') {
       rows.push({
         id,
-        type: "compaction",
+        type: 'compaction',
         summary: fieldText(data.summary),
       });
       continue;
     }
-    if (type === "model/selection") {
-      rows.push({ id, type: "model_change", modelId: fieldText(data.modelId ?? data.model) });
+    if (type === 'model/selection') {
+      rows.push({ id, type: 'model_change', modelId: fieldText(data.modelId ?? data.model) });
       continue;
     }
-    if (type === "goal/change") {
+    if (type === 'goal/change') {
       rows.push({
         id,
-        type: "session_info",
-        name: "goal: " + fieldText(data.objective ?? data.goal) || "changed",
+        type: 'session_info',
+        name: 'goal: ' + fieldText(data.objective ?? data.goal) || 'changed',
       });
       continue;
     }
-    if (type === "session/title") {
-      rows.push({ id, type: "session_info", name: "title: " + fieldText(data.title) });
+    if (type === 'session/title') {
+      rows.push({ id, type: 'session_info', name: 'title: ' + fieldText(data.title) });
       continue;
     }
-    if (type === "todo/write") {
-      rows.push({ id, type: "session_info", name: "todos updated" });
+    if (type === 'todo/write') {
+      rows.push({ id, type: 'session_info', name: 'todos updated' });
       continue;
     }
-    if (type === "command/run") {
+    if (type === 'command/run') {
       rows.push({
         id,
-        type: "session_info",
-        name: "/" + fieldText(data.name),
+        type: 'session_info',
+        name: '/' + fieldText(data.name),
       });
       continue;
     }
     // Every other event kind (turn boundaries, retries, usage) is session
     // bookkeeping rather than transcript content, so it is folded into the
     // row count rather than dropped into the tree.
-    rows.push({ id, type: "session_info", name: type });
+    rows.push({ id, type: 'session_info', name: type });
   }
   return rows;
 }
@@ -230,19 +230,19 @@ export function treeEntries(
  * free of pi-tui component imports (layering: history.ts is UI-layer data). */
 type TreeEntryShape = {
   type:
-    | "message"
-    | "custom_message"
-    | "compaction"
-    | "branch_summary"
-    | "session_info"
-    | "model_change"
-    | "thinking_level_change"
-    | "custom"
-    | "context_edit"
-    | "label"
-    | "usage";
+    | 'message'
+    | 'custom_message'
+    | 'compaction'
+    | 'branch_summary'
+    | 'session_info'
+    | 'model_change'
+    | 'thinking_level_change'
+    | 'custom'
+    | 'context_edit'
+    | 'label'
+    | 'usage';
   message?: {
-    role: "user" | "assistant" | "toolResult" | "bashExecution";
+    role: 'user' | 'assistant' | 'toolResult' | 'bashExecution';
     content?: unknown;
     stopReason?: string;
     errorMessage?: string;
@@ -255,6 +255,6 @@ type TreeEntryShape = {
 export function continuationCommand(sessionId: string, args: string[] = []) {
   const quote = (value: string) =>
     /^[a-zA-Z0-9_./:=+-]+$/.test(value) ? value : "'" + value.replaceAll("'", "'\\''") + "'";
-  const command = ["lazydsh", "resume", accent(quote(sessionId)), ...args.map(quote)].join(" ");
-  return `${dim("Continue session with:")}\n  ${command}`;
+  const command = ['lazydsh', 'resume', accent(quote(sessionId)), ...args.map(quote)].join(' ');
+  return `${dim('Continue session with:')}\n  ${command}`;
 }

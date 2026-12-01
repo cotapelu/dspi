@@ -6,9 +6,9 @@
  * Ported from pi-coding-agent's `show-images-selector.js`.
  */
 
-import { Container, SelectList } from "@earendil-works/pi-tui";
-import { getSelectListTheme } from "../theme/theme.ts";
-import { DynamicBorder } from "./dynamic-border.ts";
+import { Container, SelectList } from '@earendil-works/pi-tui';
+import { getSelectListTheme } from '../theme/theme.ts';
+import { DynamicBorder } from './dynamic-border.ts';
 
 const SHOW_IMAGES_SELECT_LIST_LAYOUT = {
   minPrimaryColumnWidth: 12,
@@ -24,8 +24,8 @@ export class ShowImagesSelectorComponent extends Container {
   constructor(currentValue: boolean, onSelect: (show: boolean) => void, onCancel: () => void) {
     super();
     const items = [
-      { value: "yes", label: "Yes", description: "Show images inline in terminal" },
-      { value: "no", label: "No", description: "Show text placeholder instead" },
+      { value: 'yes', label: 'Yes', description: 'Show images inline in terminal' },
+      { value: 'no', label: 'No', description: 'Show text placeholder instead' },
     ];
     // Add top border
     this.addChild(new DynamicBorder());
@@ -39,7 +39,7 @@ export class ShowImagesSelectorComponent extends Container {
     // Preselect current value
     this.selectList.setSelectedIndex(currentValue ? 0 : 1);
     this.selectList.onSelect = (item) => {
-      onSelect(item.value === "yes");
+      onSelect(item.value === 'yes');
     };
     this.selectList.onCancel = () => {
       onCancel();

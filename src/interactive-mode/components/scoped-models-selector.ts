@@ -14,11 +14,11 @@ import {
   Input,
   Spacer,
   Text,
-} from "@earendil-works/pi-tui";
-import { theme } from "../theme/theme.ts";
-import { DynamicBorder } from "./dynamic-border.ts";
-import { keyDisplayText } from "../keybinding-hints.ts";
-import { getDistinctModelName, getModelSelectorSearchText } from "../model-search.ts";
+} from '@earendil-works/pi-tui';
+import { theme } from '../theme/theme.ts';
+import { DynamicBorder } from './dynamic-border.ts';
+import { keyDisplayText } from '../keybinding-hints.ts';
+import { getDistinctModelName, getModelSelectorSearchText } from '../model-search.ts';
 
 const MAX_VISIBLE = 12;
 
@@ -135,12 +135,12 @@ export class ScopedModelsSelectorComponent extends Container {
     // Header
     this.addChild(new DynamicBorder());
     this.addChild(new Spacer(1));
-    this.addChild(new Text(theme.fg("accent", theme.bold("Model Configuration")), 0, 0));
+    this.addChild(new Text(theme.fg('accent', theme.bold('Model Configuration')), 0, 0));
     this.addChild(
       new Text(
         theme.fg(
-          "muted",
-          `Session-only. ${keyDisplayText("app.models.save")} to save to settings.`,
+          'muted',
+          `Session-only. ${keyDisplayText('app.models.save')} to save to settings.`,
         ),
         0,
         0,
@@ -157,7 +157,7 @@ export class ScopedModelsSelectorComponent extends Container {
     // Footer hint
     this.addChild(new Spacer(1));
     if (config.refreshStatus) {
-      this.refreshStatusText = new Text(theme.fg("muted", `  ${config.refreshStatus}`), 0, 0);
+      this.refreshStatusText = new Text(theme.fg('muted', `  ${config.refreshStatus}`), 0, 0);
       this.addChild(this.refreshStatusText);
     }
     this.footerText = new Text(this.getFooterText(), 0, 0);
@@ -189,7 +189,7 @@ export class ScopedModelsSelectorComponent extends Container {
 
   setRefreshStatus(
     message: string,
-    kind: "success" | "warning" | "error" | "muted" = "muted",
+    kind: 'success' | 'warning' | 'error' | 'muted' = 'muted',
   ): void {
     this.refreshStatusText?.setText(theme.fg(kind, `  ${message}`));
   }
@@ -208,20 +208,20 @@ export class ScopedModelsSelectorComponent extends Container {
     const unavailableCount = this.enabledIds?.filter((id) => !this.modelsById.has(id)).length ?? 0;
     const allEnabled = this.enabledIds === null;
     const countText = allEnabled
-      ? "all enabled"
-      : `${enabledCount}/${this.allIds.length} enabled${unavailableCount ? ` · ${unavailableCount} unavailable` : ""}`;
+      ? 'all enabled'
+      : `${enabledCount}/${this.allIds.length} enabled${unavailableCount ? ` · ${unavailableCount} unavailable` : ''}`;
     const parts = [
-      `${keyDisplayText("tui.select.confirm")} toggle`,
-      `${keyDisplayText("app.models.enableAll")} all`,
-      `${keyDisplayText("app.models.clearAll")} clear`,
-      `${keyDisplayText("app.models.toggleProvider")} provider`,
-      `${keyDisplayText("app.models.reorderUp")}/${keyDisplayText("app.models.reorderDown")} reorder`,
-      `${keyDisplayText("app.models.save")} save`,
+      `${keyDisplayText('tui.select.confirm')} toggle`,
+      `${keyDisplayText('app.models.enableAll')} all`,
+      `${keyDisplayText('app.models.clearAll')} clear`,
+      `${keyDisplayText('app.models.toggleProvider')} provider`,
+      `${keyDisplayText('app.models.reorderUp')}/${keyDisplayText('app.models.reorderDown')} reorder`,
+      `${keyDisplayText('app.models.save')} save`,
       countText,
     ];
     return this.isDirty
-      ? theme.fg("dim", `  ${parts.join(" · ")} `) + theme.fg("warning", "(unsaved)")
-      : theme.fg("dim", `  ${parts.join(" · ")}`);
+      ? theme.fg('dim', `  ${parts.join(' · ')} `) + theme.fg('warning', '(unsaved)')
+      : theme.fg('dim', `  ${parts.join(' · ')}`);
   }
 
   refresh(): void {
@@ -250,7 +250,7 @@ export class ScopedModelsSelectorComponent extends Container {
   updateList(): void {
     this.listContainer.clear();
     if (this.filteredItems.length === 0) {
-      this.listContainer.addChild(new Text(theme.fg("muted", "  No matching models"), 0, 0));
+      this.listContainer.addChild(new Text(theme.fg('muted', '  No matching models'), 0, 0));
       return;
     }
     const startIndex = Math.max(
@@ -264,17 +264,17 @@ export class ScopedModelsSelectorComponent extends Container {
     for (let i = startIndex; i < endIndex; i++) {
       const item = this.filteredItems[i];
       const isSelected = i === this.selectedIndex;
-      const prefix = isSelected ? theme.fg("accent", "→ ") : "  ";
+      const prefix = isSelected ? theme.fg('accent', '→ ') : '  ';
       const id = item.model?.id ?? item.fullId;
       const styledId = item.model ? id : theme.strikethrough(id);
-      const modelText = isSelected ? theme.fg("accent", styledId) : styledId;
+      const modelText = isSelected ? theme.fg('accent', styledId) : styledId;
       const name = item.model ? getDistinctModelName(item.model) : undefined;
-      const nameText = name ? theme.fg("muted", ` (${name})`) : "";
+      const nameText = name ? theme.fg('muted', ` (${name})`) : '';
       const providerBadge = theme.fg(
-        "muted",
-        item.model ? ` [${item.model.provider}]` : " [unavailable]",
+        'muted',
+        item.model ? ` [${item.model.provider}]` : ' [unavailable]',
       );
-      const status = item.model && item.enabled ? theme.fg("accent", "✓ ") : "  ";
+      const status = item.model && item.enabled ? theme.fg('accent', '✓ ') : '  ';
       this.listContainer.addChild(
         new Text(`${prefix}${status}${modelText}${nameText}${providerBadge}`, 0, 0),
       );
@@ -283,7 +283,7 @@ export class ScopedModelsSelectorComponent extends Container {
     if (startIndex > 0 || endIndex < this.filteredItems.length) {
       this.listContainer.addChild(
         new Text(
-          theme.fg("muted", `  (${this.selectedIndex + 1}/${this.filteredItems.length})`),
+          theme.fg('muted', `  (${this.selectedIndex + 1}/${this.filteredItems.length})`),
           0,
           0,
         ),
@@ -295,8 +295,8 @@ export class ScopedModelsSelectorComponent extends Container {
       this.listContainer.addChild(
         new Text(
           theme.fg(
-            "muted",
-            `  ${selected.model ? `Model Name: ${selected.model.name}` : "Model unavailable"}`,
+            'muted',
+            `  ${selected.model ? `Model Name: ${selected.model.name}` : 'Model unavailable'}`,
           ),
           0,
           0,
@@ -308,14 +308,14 @@ export class ScopedModelsSelectorComponent extends Container {
   handleInput(data: string): void {
     const kb = getKeybindings();
     // Navigation
-    if (kb.matches(data, "tui.select.up")) {
+    if (kb.matches(data, 'tui.select.up')) {
       if (this.filteredItems.length === 0) return;
       this.selectedIndex =
         this.selectedIndex === 0 ? this.filteredItems.length - 1 : this.selectedIndex - 1;
       this.updateList();
       return;
     }
-    if (kb.matches(data, "tui.select.down")) {
+    if (kb.matches(data, 'tui.select.down')) {
       if (this.filteredItems.length === 0) return;
       this.selectedIndex =
         this.selectedIndex === this.filteredItems.length - 1 ? 0 : this.selectedIndex + 1;
@@ -336,8 +336,8 @@ export class ScopedModelsSelectorComponent extends Container {
       return;
     }
     // Reorder enabled models
-    const reorderUp = kb.matches(data, "app.models.reorderUp");
-    const reorderDown = kb.matches(data, "app.models.reorderDown");
+    const reorderUp = kb.matches(data, 'app.models.reorderUp');
+    const reorderDown = kb.matches(data, 'app.models.reorderDown');
     if (reorderUp || reorderDown) {
       if (this.enabledIds === null) return;
       const item = this.filteredItems[this.selectedIndex];
@@ -357,7 +357,7 @@ export class ScopedModelsSelectorComponent extends Container {
       return;
     }
     // Toggle on Enter
-    if (kb.matches(data, "tui.select.confirm")) {
+    if (kb.matches(data, 'tui.select.confirm')) {
       const item = this.filteredItems[this.selectedIndex];
       if (item) {
         this.enabledIds = toggle(this.enabledIds, this.allIds, item.fullId);
@@ -368,7 +368,7 @@ export class ScopedModelsSelectorComponent extends Container {
       return;
     }
     // Enable all (filtered if search active, otherwise all)
-    if (kb.matches(data, "app.models.enableAll")) {
+    if (kb.matches(data, 'app.models.enableAll')) {
       const targetIds = this.searchInput.getValue()
         ? this.filteredItems.map((i) => i.fullId)
         : undefined;
@@ -379,7 +379,7 @@ export class ScopedModelsSelectorComponent extends Container {
       return;
     }
     // Clear all (filtered if search active, otherwise all)
-    if (kb.matches(data, "app.models.clearAll")) {
+    if (kb.matches(data, 'app.models.clearAll')) {
       const targetIds = this.searchInput.getValue()
         ? this.filteredItems.map((i) => i.fullId)
         : undefined;
@@ -390,7 +390,7 @@ export class ScopedModelsSelectorComponent extends Container {
       return;
     }
     // Toggle provider of current item
-    if (kb.matches(data, "app.models.toggleProvider")) {
+    if (kb.matches(data, 'app.models.toggleProvider')) {
       const item = this.filteredItems[this.selectedIndex];
       if (item?.model) {
         const provider = item.model.provider;
@@ -408,16 +408,16 @@ export class ScopedModelsSelectorComponent extends Container {
       return;
     }
     // Save/persist to settings
-    if (kb.matches(data, "app.models.save")) {
+    if (kb.matches(data, 'app.models.save')) {
       this.callbacks.onPersist(this.enabledIds === null ? null : [...this.enabledIds]);
       this.isDirty = false;
       this.footerText.setText(this.getFooterText());
       return;
     }
     // Ctrl+C - clear search or cancel if empty
-    if (kb.matches(data, "app.interrupt")) {
+    if (kb.matches(data, 'app.interrupt')) {
       if (this.searchInput.getValue()) {
-        this.searchInput.setValue("");
+        this.searchInput.setValue('');
         this.refresh();
       } else {
         this.callbacks.onCancel();
@@ -425,7 +425,7 @@ export class ScopedModelsSelectorComponent extends Container {
       return;
     }
     // Escape - cancel
-    if (kb.matches(data, "tui.select.cancel")) {
+    if (kb.matches(data, 'tui.select.cancel')) {
       this.callbacks.onCancel();
       return;
     }

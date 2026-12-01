@@ -3,16 +3,16 @@ import {
   type Component,
   type TuiMouseEvent,
   type TuiMouseEventResult,
-} from "@earendil-works/pi-tui";
-import { safeText, dim, success, error, fg } from "./theme.ts";
-import { toolDetails } from "./detail.ts";
-import { keyHint } from "./keybinding-hints.ts";
-import type { ToolOutput } from "../runtime-events.ts";
-import { BashExecutionComponent } from "./bash-execution.ts";
-import type { TuiHost } from "../interfaces.ts";
+} from '@earendil-works/pi-tui';
+import { safeText, dim, success, error, fg } from './theme.ts';
+import { toolDetails } from './detail.ts';
+import { keyHint } from './keybinding-hints.ts';
+import type { ToolOutput } from '../runtime-events.ts';
+import { BashExecutionComponent } from './bash-execution.ts';
+import type { TuiHost } from '../interfaces.ts';
 
 /** Tool lifecycle state */
-type ToolState = "calling" | "running" | "success" | "error" | "truncated";
+type ToolState = 'calling' | 'running' | 'success' | 'error' | 'truncated';
 
 /** Union type for tool entry rows - either a generic ToolRow or a BashExecutionComponent for bash tools */
 interface ToolEntry {
@@ -34,22 +34,22 @@ export interface ImageDisplaySettings {
 function target(argumentsText: string): string {
   try {
     const args: unknown = JSON.parse(argumentsText);
-    if (args && typeof args === "object") {
-      for (const key of ["path", "file_path", "filePath", "command", "pattern", "query", "url"]) {
+    if (args && typeof args === 'object') {
+      for (const key of ['path', 'file_path', 'filePath', 'command', 'pattern', 'query', 'url']) {
         const value: unknown = Reflect.get(args, key);
-        if (typeof value === "string") return safeText(value).split("\n")[0].trim();
+        if (typeof value === 'string') return safeText(value).split('\n')[0].trim();
       }
     }
   } catch {
     /* Partial or non-JSON tool arguments have no target preview. */
   }
-  return "";
+  return '';
 }
 
 function baseLabel(summary: string) {
   const match = /^([·✓✗⚠⟳])\s+([\s\S]*)$/.exec(summary);
   const body = match?.[2] ?? summary;
-  const suffixAt = body.indexOf(" — ");
+  const suffixAt = body.indexOf(' — ');
   return suffixAt >= 0 ? body.slice(0, suffixAt) : body;
 }
 
@@ -71,9 +71,9 @@ interface ToolArgs {
 
 /** Safely extract string value from ToolArgs */
 function getStringArg(args: ToolArgs | undefined, key: string): string {
-  if (!args) return "";
+  if (!args) return '';
   const val = args[key];
-  return typeof val === "string" ? val : "";
+  return typeof val === 'string' ? val : '';
 }
 
 interface ReadMeta {
@@ -84,7 +84,7 @@ interface ReadMeta {
 }
 
 interface WriteMeta {
-  operation?: "create" | "update";
+  operation?: 'create' | 'update';
   path?: string;
   before?: string | null;
   after?: string;
@@ -150,7 +150,7 @@ export class ToolRow implements Component {
   private cachedLines?: string[];
 
   /** Tool lifecycle state */
-  private state: ToolState = "calling";
+  private state: ToolState = 'calling';
   /** Start time for running duration */
   private startTime = Date.now();
 
@@ -184,8 +184,8 @@ export class ToolRow implements Component {
   }
   /** Mark tool as running (for long-running tools) */
   markRunning(): void {
-    if (this.state === "calling") {
-      this.state = "running";
+    if (this.state === 'calling') {
+      this.state = 'running';
       this.touch();
     }
   }
@@ -233,7 +233,7 @@ export class ToolRow implements Component {
   }
   private durationMs?: number;
   finish(
-    status: "ok" | "error",
+    status: 'ok' | 'error',
     text: string,
     reason?: string,
     meta?: unknown,
@@ -242,19 +242,19 @@ export class ToolRow implements Component {
     this.resultText = text;
     this.resultMeta = meta;
     this.durationMs = durationMs;
-    this.state = status === "error" ? "error" : "success";
+    this.state = status === 'error' ? 'error' : 'success';
 
     // Detect truncation for read/grep tools
     const metaObj = meta as Record<string, unknown> | undefined;
     const truncated =
       metaObj?.truncated === true ||
       (metaObj &&
-        typeof metaObj.totalLines === "number" &&
+        typeof metaObj.totalLines === 'number' &&
         metaObj.lines &&
         Array.isArray(metaObj.lines) &&
         metaObj.lines.length < metaObj.totalLines);
-    if (truncated && this.state !== "error") {
-      this.state = "truncated";
+    if (truncated && this.state !== 'error') {
+      this.state = 'truncated';
     }
 
     this.setSummary(this.buildSummary(status, text, reason, meta));
@@ -263,7 +263,7 @@ export class ToolRow implements Component {
 
   /** Build the summary line with rich suffix based on tool type and result */
   private buildSummary(
-    status: "ok" | "error",
+    status: 'ok' | 'error',
     text: string,
     reason?: string,
     meta?: unknown,
@@ -273,7 +273,7 @@ export class ToolRow implements Component {
     const target = this.getTarget();
     const suffix = this.buildSuffix(status, text, reason, meta);
     const timing =
-      this.durationMs !== undefined ? ` · ${this.durationMs.toLocaleString("en-US")}ms` : "";
+      this.durationMs !== undefined ? ` · ${this.durationMs.toLocaleString('en-US')}ms` : '';
 
     return `${statusIcon} ${toolName} ${target}${suffix}${timing}`;
   }
@@ -281,29 +281,29 @@ export class ToolRow implements Component {
   /** Get status icon with color */
   private getStatusIcon(): string {
     switch (this.state) {
-      case "calling":
-        return "⟳";
-      case "running":
-        return "⟳";
-      case "success":
-        return "✓";
-      case "truncated":
-        return "⚠";
-      case "error":
-        return "✗";
+      case 'calling':
+        return '⟳';
+      case 'running':
+        return '⟳';
+      case 'success':
+        return '✓';
+      case 'truncated':
+        return '⚠';
+      case 'error':
+        return '✗';
     }
   }
 
   /** Extract tool name from label (cached) */
   private getToolName(): string {
     if (this.cachedToolName) return this.cachedToolName;
-    this.cachedToolName = this.label.split(" ")[0];
+    this.cachedToolName = this.label.split(' ')[0];
     return this.cachedToolName;
   }
 
   /** Extract target from label or arguments (cached) */
   private getTarget(): string {
-    const argsKey = this.argumentsText || "";
+    const argsKey = this.argumentsText || '';
     if (this.cachedArgsKey === argsKey && this.cachedTarget !== undefined) {
       return this.cachedTarget;
     }
@@ -316,52 +316,52 @@ export class ToolRow implements Component {
     }
 
     const toolName = this.getToolName();
-    let target = "";
+    let target = '';
     switch (toolName) {
-      case "read": {
+      case 'read': {
         const path =
-          getStringArg(args, "file_path") ||
-          getStringArg(args, "filePath") ||
-          getStringArg(args, "path");
-        const offset = getStringArg(args, "offset") ? Number(getStringArg(args, "offset")) : 1;
-        const limit = getStringArg(args, "limit") ? Number(getStringArg(args, "limit")) : 0;
+          getStringArg(args, 'file_path') ||
+          getStringArg(args, 'filePath') ||
+          getStringArg(args, 'path');
+        const offset = getStringArg(args, 'offset') ? Number(getStringArg(args, 'offset')) : 1;
+        const limit = getStringArg(args, 'limit') ? Number(getStringArg(args, 'limit')) : 0;
         if (path && limit > 0) target = `${path}:${offset}-${offset + limit - 1}`;
         else if (path) target = `${path}:${offset}-`;
-        else target = path || "";
+        else target = path || '';
         break;
       }
-      case "write":
+      case 'write':
         target =
-          getStringArg(args, "file_path") ||
-          getStringArg(args, "filePath") ||
-          getStringArg(args, "path") ||
-          "";
+          getStringArg(args, 'file_path') ||
+          getStringArg(args, 'filePath') ||
+          getStringArg(args, 'path') ||
+          '';
         break;
-      case "edit":
+      case 'edit':
         target =
-          getStringArg(args, "file_path") ||
-          getStringArg(args, "filePath") ||
-          getStringArg(args, "path") ||
-          "";
+          getStringArg(args, 'file_path') ||
+          getStringArg(args, 'filePath') ||
+          getStringArg(args, 'path') ||
+          '';
         break;
-      case "grep":
-        target = getStringArg(args, "path")
-          ? `"${getStringArg(args, "pattern")}" ${getStringArg(args, "path")}`
-          : `"${getStringArg(args, "pattern")}"`;
+      case 'grep':
+        target = getStringArg(args, 'path')
+          ? `"${getStringArg(args, 'pattern')}" ${getStringArg(args, 'path')}`
+          : `"${getStringArg(args, 'pattern')}"`;
         break;
-      case "glob":
-        target = getStringArg(args, "pattern") || "";
+      case 'glob':
+        target = getStringArg(args, 'pattern') || '';
         break;
-      case "find":
-        target = getStringArg(args, "path")
-          ? `${getStringArg(args, "path")} ${getStringArg(args, "pattern")}`
-          : getStringArg(args, "pattern") || "";
+      case 'find':
+        target = getStringArg(args, 'path')
+          ? `${getStringArg(args, 'path')} ${getStringArg(args, 'pattern')}`
+          : getStringArg(args, 'pattern') || '';
         break;
-      case "ls":
-        target = getStringArg(args, "path") || "";
+      case 'ls':
+        target = getStringArg(args, 'path') || '';
         break;
-      case "bash":
-        target = getStringArg(args, "command") || "";
+      case 'bash':
+        target = getStringArg(args, 'command') || '';
         break;
       default:
         target = this.label;
@@ -383,27 +383,27 @@ export class ToolRow implements Component {
   }
 
   private buildSuffix(
-    status: "ok" | "error",
+    status: 'ok' | 'error',
     text: string,
     reason?: string,
     meta?: unknown,
   ): string {
-    if (status === "error") {
-      const detail = reason || text || "Tool failed";
-      return ` [${this.getErrorCode(reason)}] "${safeText(detail).split("\n")[0]}"`;
+    if (status === 'error') {
+      const detail = reason || text || 'Tool failed';
+      return ` [${this.getErrorCode(reason)}] "${safeText(detail).split('\n')[0]}"`;
     }
 
     const metaObj = meta as ToolMeta | undefined;
     const toolName = this.getToolName();
-    let suffix = "";
+    let suffix = '';
 
     try {
       switch (toolName) {
-        case "read": {
+        case 'read': {
           const m = metaObj as ReadMeta | undefined;
           if (
             m &&
-            typeof m.totalLines === "number" &&
+            typeof m.totalLines === 'number' &&
             m.offset !== undefined &&
             m.lines &&
             Array.isArray(m.lines)
@@ -414,54 +414,54 @@ export class ToolRow implements Component {
           const truncated =
             m?.truncated === true ||
             (m &&
-              typeof m.totalLines === "number" &&
+              typeof m.totalLines === 'number' &&
               m.lines &&
               Array.isArray(m.lines) &&
               m.lines.length < m.totalLines);
           if (truncated) {
-            suffix += ` ${fg.warning("[trunc]")}`;
+            suffix += ` ${fg.warning('[trunc]')}`;
           }
-          if (typeof text === "string" && text.length > 0) {
+          if (typeof text === 'string' && text.length > 0) {
             suffix += ` ${formatBytes(text.length)}`;
           }
           break;
         }
-        case "write": {
+        case 'write': {
           const m = metaObj as WriteMeta | undefined;
-          const op = m?.operation === "create" ? "CREATE" : "UPDATE";
+          const op = m?.operation === 'create' ? 'CREATE' : 'UPDATE';
           suffix += ` [${op}]`;
-          if (typeof text === "string") {
+          if (typeof text === 'string') {
             suffix += ` ${formatBytes(text.length)}`;
           }
           break;
         }
-        case "edit": {
+        case 'edit': {
           const args = this.getParsedArgs();
           const m = metaObj as EditMeta | undefined;
           const count = m?.diffs && Array.isArray(m.diffs) ? m.diffs.length : 1;
-          const mode = args?.replace_all === true ? "all" : `1/${count}`;
+          const mode = args?.replace_all === true ? 'all' : `1/${count}`;
           const added =
             m?.diffs?.reduce(
               (sum: number, d: any) =>
-                sum + (d.newText?.split("\n").length || 0) - (d.oldText?.split("\n").length || 0),
+                sum + (d.newText?.split('\n').length || 0) - (d.oldText?.split('\n').length || 0),
               0,
             ) || 0;
           const removed =
             m?.diffs?.reduce(
               (sum: number, d: any) =>
-                sum + (d.oldText?.split("\n").length || 0) - (d.newText?.split("\n").length || 0),
+                sum + (d.oldText?.split('\n').length || 0) - (d.newText?.split('\n').length || 0),
               0,
             ) || 0;
           suffix += ` ${mode}`;
           if (added || removed) suffix += ` +${added}/-${removed}`;
           break;
         }
-        case "grep": {
+        case 'grep': {
           const m = metaObj as GrepMeta | undefined;
           const matches = m?.items
             ? m.items.reduce(
                 (sum: number, f: any) =>
-                  sum + (typeof f.lines === "string" ? 1 : f.lines?.length || 0),
+                  sum + (typeof f.lines === 'string' ? 1 : f.lines?.length || 0),
                 0,
               )
             : 0;
@@ -470,34 +470,34 @@ export class ToolRow implements Component {
           // First match preview
           if (m?.items?.[0]) {
             const first = m.items[0];
-            const lineText = typeof first.lines === "string" ? first.lines : first.lines?.[0];
+            const lineText = typeof first.lines === 'string' ? first.lines : first.lines?.[0];
             if (lineText) {
               suffix += ` L${first.lineNumber}:${lineText.slice(0, 40)}`;
             }
           }
-          if (m?.truncated) suffix += ` ${fg.warning("[trunc]")}`;
+          if (m?.truncated) suffix += ` ${fg.warning('[trunc]')}`;
           break;
         }
-        case "glob":
-        case "find": {
+        case 'glob':
+        case 'find': {
           const m = metaObj as GlobFindMeta | undefined;
           const count = m?.matches?.length || 0;
           suffix += ` ${count}`;
           break;
         }
-        case "ls": {
+        case 'ls': {
           const m = metaObj as LsMeta | undefined;
           const dirs = m?.dirs?.length || 0;
           const files = m?.files?.length || 0;
           suffix += ` ${dirs}D/${files}F`;
           break;
         }
-        case "bash": {
+        case 'bash': {
           const m = metaObj as BashMeta | undefined;
           const exitCode = m?.exitCode ?? 0;
           suffix += ` [${exitCode}]`;
-          if (typeof text === "string" && text.length > 0) {
-            const firstLine = text.trim().split("\n")[0].slice(0, 50);
+          if (typeof text === 'string' && text.length > 0) {
+            const firstLine = text.trim().split('\n')[0].slice(0, 50);
             suffix += ` L1:"${firstLine}"`;
           }
           break;
@@ -506,7 +506,7 @@ export class ToolRow implements Component {
     } catch {
       // Fallback: show first line of result
       if (text) {
-        const firstLine = text.trim().split("\n")[0].slice(0, 50);
+        const firstLine = text.trim().split('\n')[0].slice(0, 50);
         suffix += ` "${firstLine}"`;
       }
     }
@@ -515,15 +515,15 @@ export class ToolRow implements Component {
   }
 
   private getErrorCode(reason?: string): string {
-    if (!reason) return "ERROR";
+    if (!reason) return 'ERROR';
     const r = reason.toLowerCase();
-    if (r.includes("enoent") || r.includes("not found")) return "ENOENT";
-    if (r.includes("permission")) return "EACCES";
-    if (r.includes("stale") || r.includes("version")) return "STALE";
-    if (r.includes("not_found") || r.includes("old_string")) return "NOT_FOUND";
-    if (r.includes("timeout")) return "TIMEOUT";
-    if (r.includes("permission") || r.includes("denied")) return "DENIED";
-    return "ERROR";
+    if (r.includes('enoent') || r.includes('not found')) return 'ENOENT';
+    if (r.includes('permission')) return 'EACCES';
+    if (r.includes('stale') || r.includes('version')) return 'STALE';
+    if (r.includes('not_found') || r.includes('old_string')) return 'NOT_FOUND';
+    if (r.includes('timeout')) return 'TIMEOUT';
+    if (r.includes('permission') || r.includes('denied')) return 'DENIED';
+    return 'ERROR';
   }
 
   /** Apply a partial/streaming result update without finalizing the row. */
@@ -534,8 +534,8 @@ export class ToolRow implements Component {
 
   /** Mark tool as running (for long-running tools like bash) */
   setRunning(): void {
-    if (this.state === "calling") {
-      this.state = "running";
+    if (this.state === 'calling') {
+      this.state = 'running';
       this.touch();
     }
   }
@@ -549,17 +549,17 @@ export class ToolRow implements Component {
 
   /** Collapsed rows hint that details are one click away. */
   private hint() {
-    return this.hasDetails ? ` ${keyHint("app.tools.expand", "details")}` : "";
+    return this.hasDetails ? ` ${keyHint('app.tools.expand', 'details')}` : '';
   }
 
   handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
-    if (event.button !== "left" || event.y !== 0 || !this.hasDetails) return undefined;
-    if (event.type === "press") return { handled: true, capture: true };
-    if (event.type === "click") {
+    if (event.button !== 'left' || event.y !== 0 || !this.hasDetails) return undefined;
+    if (event.type === 'press') return { handled: true, capture: true };
+    if (event.type === 'click') {
       this.toggle();
       return { handled: true, render: true };
     }
-    if (event.type === "release") return { handled: true };
+    if (event.type === 'release') return { handled: true };
     return undefined;
   }
 
@@ -577,11 +577,11 @@ export class ToolRow implements Component {
     const target = this.getTarget();
     const suffix = this.buildCurrentSuffix();
     const elapsed =
-      this.state === "running" ? ` · ${((Date.now() - this.startTime) / 1000).toFixed(1)}s` : "";
+      this.state === 'running' ? ` · ${((Date.now() - this.startTime) / 1000).toFixed(1)}s` : '';
 
     const rest = ` ${toolName} ${target}`;
-    const suffixPart = suffix ? ` ${suffix}` : "";
-    const elapsedPart = elapsed ? ` ${elapsed}` : "";
+    const suffixPart = suffix ? ` ${suffix}` : '';
+    const elapsedPart = elapsed ? ` ${elapsed}` : '';
     const line = `  ${this.getColoredIcon()}${dim(`${rest}${suffixPart}${elapsedPart}`)}`;
 
     const lines = [truncateToWidth(line, Math.max(1, width))];
@@ -599,12 +599,12 @@ export class ToolRow implements Component {
   }
 
   private buildCurrentSuffix(): string {
-    if (this.state === "calling") return "";
-    if (this.state === "running") return "";
-    if (!this.resultText && !this.resultMeta) return "";
+    if (this.state === 'calling') return '';
+    if (this.state === 'running') return '';
+    if (!this.resultText && !this.resultMeta) return '';
 
     // Reuse the finish logic but without status icon
-    const fakeStatus = this.state === "error" ? "error" : "ok";
+    const fakeStatus = this.state === 'error' ? 'error' : 'ok';
     const suffixKey = `${this.state}:${this.resultText}:${JSON.stringify(this.resultMeta)}`;
     if (this.cachedSuffixKey === suffixKey && this.cachedSuffix !== undefined) {
       return this.cachedSuffix;
@@ -612,7 +612,7 @@ export class ToolRow implements Component {
     this.cachedSuffixKey = suffixKey;
     this.cachedSuffix = this.buildSuffix(
       fakeStatus,
-      this.resultText || "",
+      this.resultText || '',
       undefined,
       this.resultMeta,
     );
@@ -625,20 +625,20 @@ export class ToolRow implements Component {
     }
     this.cachedIconState = this.state;
     switch (this.state) {
-      case "success":
-        this.cachedColoredIcon = success("✓");
+      case 'success':
+        this.cachedColoredIcon = success('✓');
         break;
-      case "error":
-        this.cachedColoredIcon = error("✗");
+      case 'error':
+        this.cachedColoredIcon = error('✗');
         break;
-      case "truncated":
-        this.cachedColoredIcon = fg.warning("⚠");
+      case 'truncated':
+        this.cachedColoredIcon = fg.warning('⚠');
         break;
-      case "running":
-        this.cachedColoredIcon = fg.warning("⟳");
+      case 'running':
+        this.cachedColoredIcon = fg.warning('⟳');
         break;
-      case "calling":
-        this.cachedColoredIcon = fg.warning("⟳");
+      case 'calling':
+        this.cachedColoredIcon = fg.warning('⟳');
         break;
     }
     return this.cachedColoredIcon;
@@ -718,11 +718,11 @@ export class ToolLog {
     const key = JSON.stringify([output.sessionId, output.callId]);
     let entry = this.entries.get(key);
     const created = !entry;
-    const isBash = output.kind === "tool" && output.name === "bash";
+    const isBash = output.kind === 'tool' && output.name === 'bash';
     if (!entry) {
-      const preview = output.kind === "tool" ? target(output.text) : "";
+      const preview = output.kind === 'tool' ? target(output.text) : '';
       const label =
-        output.kind === "tool" ? `${safeText(output.name)}${preview ? ` ${preview}` : ""}` : "tool";
+        output.kind === 'tool' ? `${safeText(output.name)}${preview ? ` ${preview}` : ''}` : 'tool';
       if (isBash && tui) {
         // Create BashExecutionComponent for bash tool calls
         const excludeFromContext = false; // Could be detected from arguments if needed
@@ -746,45 +746,45 @@ export class ToolLog {
       this.entries.set(key, entry);
       this.remember(key, entry);
     }
-    if (output.kind === "tool") {
+    if (output.kind === 'tool') {
       if (entry.row instanceof ToolRow) {
         entry.row.setCall(output.text);
       }
     } else {
       if (entry.row instanceof BashExecutionComponent) {
-        const isError = output.kind === "error";
+        const isError = output.kind === 'error';
         // The bash tool's captured output arrives with the result; feed it to
         // the card before settling so the transcript shows what ran, not just
         // the exit code. Guard against empty output (no-op, like runBash).
-        if (typeof output.text === "string" && output.text.trim() !== "") {
+        if (typeof output.text === 'string' && output.text.trim() !== '') {
           entry.row.appendOutput(output.text);
         }
         // Prefer the real exit code from tool metadata; fall back to a binary
         // ok/error when the tool did not report one.
         const meta = output.meta as { exitCode?: number } | undefined;
-        const exitCode = typeof meta?.exitCode === "number" ? meta.exitCode : isError ? 1 : 0;
+        const exitCode = typeof meta?.exitCode === 'number' ? meta.exitCode : isError ? 1 : 0;
         entry.row.setComplete(exitCode, false, undefined, undefined);
         this.entries.delete(key);
         this.forget(entry);
       } else if (entry.row instanceof ToolRow) {
         // For read_image results, append image info based on display settings.
         let resultText = output.text;
-        const isReadImage = entry.label.startsWith("read_image");
-        if (isReadImage && output.kind !== "error") {
+        const isReadImage = entry.label.startsWith('read_image');
+        if (isReadImage && output.kind !== 'error') {
           const meta = output.meta as
             | { width?: number; height?: number; bytes?: number; mediaType?: string }
             | undefined;
           if (this.imageSettings.blockImages) {
-            resultText = "[Image blocked]";
+            resultText = '[Image blocked]';
           } else if (!this.imageSettings.showImages) {
-            resultText = "[Image hidden]";
+            resultText = '[Image hidden]';
           } else if (meta?.width && meta?.height) {
-            const bytes = meta.bytes ? ` · ${formatBytes(meta.bytes)}` : "";
+            const bytes = meta.bytes ? ` · ${formatBytes(meta.bytes)}` : '';
             resultText = `Image ${meta.width}×${meta.height}${bytes}`;
           }
         }
         entry.row.finish(
-          output.kind === "error" ? "error" : "ok",
+          output.kind === 'error' ? 'error' : 'ok',
           resultText,
           output.reason,
           output.meta,

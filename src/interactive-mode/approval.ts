@@ -5,12 +5,12 @@ import {
   truncateToWidth,
   visibleWidth,
   type Component,
-} from "@earendil-works/pi-tui";
-import { selectionTheme } from "./picker.ts";
-import { keyHint } from "./keybinding-hints.ts";
-import { detailDiff, detailLabel, detailText, prettyArguments } from "./detail.ts";
-import { dim, gray, safeText } from "./theme.ts";
-import type { ApprovalOutcome } from "../interfaces.ts";
+} from '@earendil-works/pi-tui';
+import { selectionTheme } from './picker.ts';
+import { keyHint } from './keybinding-hints.ts';
+import { detailDiff, detailLabel, detailText, prettyArguments } from './detail.ts';
+import { dim, gray, safeText } from './theme.ts';
+import type { ApprovalOutcome } from '../interfaces.ts';
 
 export type ApprovalChoice = ApprovalOutcome;
 
@@ -23,30 +23,30 @@ export type ApprovalDetails = {
 
 const options: { value: ApprovalChoice; label: string; description: string }[] = [
   {
-    value: "allowed-once",
-    label: "Yes, allow once",
-    description: "Run this tool call only",
+    value: 'allowed-once',
+    label: 'Yes, allow once',
+    description: 'Run this tool call only',
   },
   {
-    value: "rejected",
-    label: "No, reject",
-    description: "Do not run this tool call",
+    value: 'rejected',
+    label: 'No, reject',
+    description: 'Do not run this tool call',
   },
   {
-    value: "allowed-always",
-    label: "Always allow this session",
-    description: "Run every future call of this tool without asking",
+    value: 'allowed-always',
+    label: 'Always allow this session',
+    description: 'Run every future call of this tool without asking',
   },
 ];
 
 const TOOL_TITLES: Record<string, string> = {
-  bash: "Bash command",
-  bash_persistent: "Bash command",
-  write: "Write file",
-  edit: "Edit file",
-  apply_patch: "Apply patch",
-  read: "Read file",
-  read_image: "Read image",
+  bash: 'Bash command',
+  bash_persistent: 'Bash command',
+  write: 'Write file',
+  edit: 'Edit file',
+  apply_patch: 'Apply patch',
+  read: 'Read file',
+  read_image: 'Read image',
 };
 
 /** Short action headline for the approval card (Claude/Codex-style). */
@@ -56,19 +56,19 @@ function toolTitle(toolName: string) {
 
 /** The most useful single field of a tool call, shown before the choices. */
 const OPERATION_FIELDS = [
-  "command",
-  "file_path",
-  "filePath",
-  "path",
-  "url",
-  "pattern",
-  "query",
-  "prompt",
-  "input",
+  'command',
+  'file_path',
+  'filePath',
+  'path',
+  'url',
+  'pattern',
+  'query',
+  'prompt',
+  'input',
 ] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function parseArguments(raw: string | undefined): Record<string, unknown> | undefined {
@@ -91,7 +91,7 @@ function operationOf(
   if (!args) return prettyArguments(text);
   for (const key of OPERATION_FIELDS) {
     const value = args[key];
-    if (typeof value === "string" && value.trim()) return safeText(value).trim();
+    if (typeof value === 'string' && value.trim()) return safeText(value).trim();
   }
   return undefined;
 }
@@ -122,11 +122,11 @@ export class ApprovalPanel implements Component {
   private cachedDetails?: { name: string; body: string[] };
 
   constructor(details: ApprovalDetails, height?: number | (() => number)) {
-    this.toolName = safeText(details.toolName).trim() || "unknown tool";
+    this.toolName = safeText(details.toolName).trim() || 'unknown tool';
     this.title = toolTitle(this.toolName);
-    const reason = details.reason === undefined ? "" : safeText(details.reason).trim();
+    const reason = details.reason === undefined ? '' : safeText(details.reason).trim();
     this.reason = reason || undefined;
-    const args = details.arguments === undefined ? "" : details.arguments.trim();
+    const args = details.arguments === undefined ? '' : details.arguments.trim();
     this.argumentsText = args || undefined;
     this.args = parseArguments(this.argumentsText);
     this.operation = operationOf(this.argumentsText, this.args);
@@ -145,7 +145,7 @@ export class ApprovalPanel implements Component {
     if (option) this.onSelect?.(option.value);
   }
   private budget() {
-    const value = typeof this.height === "function" ? this.height() : this.height;
+    const value = typeof this.height === 'function' ? this.height() : this.height;
     if (value === undefined || !Number.isFinite(value)) return Number.POSITIVE_INFINITY;
     return Math.max(1, Math.floor(value));
   }
@@ -153,7 +153,7 @@ export class ApprovalPanel implements Component {
   private field(...keys: string[]): string | undefined {
     for (const key of keys) {
       const value = this.args?.[key];
-      if (typeof value === "string") return safeText(value);
+      if (typeof value === 'string') return safeText(value);
     }
     return undefined;
   }
@@ -163,31 +163,31 @@ export class ApprovalPanel implements Component {
    */
   private detailsFor(width: number): { name: string; body: string[] } {
     if (this.cachedDetails && this.cachedWidth === width) return this.cachedDetails;
-    const raw = () => detailText(prettyArguments(this.argumentsText ?? ""), width, gray);
-    const command = this.field("command");
-    const content = this.field("content");
-    const path = this.field("file_path", "filePath", "path");
-    const before = this.field("old_string");
-    const after = this.field("new_string");
-    const patch = this.field("input");
-    let name = this.operation === undefined ? "Arguments" : "Full arguments";
+    const raw = () => detailText(prettyArguments(this.argumentsText ?? ''), width, gray);
+    const command = this.field('command');
+    const content = this.field('content');
+    const path = this.field('file_path', 'filePath', 'path');
+    const before = this.field('old_string');
+    const after = this.field('new_string');
+    const patch = this.field('input');
+    let name = this.operation === undefined ? 'Arguments' : 'Full arguments';
     let body: string[];
-    if ((this.toolName === "bash" || this.toolName === "bash_persistent") && command?.trim()) {
-      name = "Full command";
+    if ((this.toolName === 'bash' || this.toolName === 'bash_persistent') && command?.trim()) {
+      name = 'Full command';
       body = detailText(command, width);
-    } else if (this.toolName === "write" && content !== undefined) {
-      name = "Content";
-      body = content === "" ? detailText("(empty file)", width, gray) : detailText(content, width);
+    } else if (this.toolName === 'write' && content !== undefined) {
+      name = 'Content';
+      body = content === '' ? detailText('(empty file)', width, gray) : detailText(content, width);
     } else if (
-      this.toolName === "edit" &&
+      this.toolName === 'edit' &&
       path !== undefined &&
       before !== undefined &&
       after !== undefined
     ) {
-      name = "Changes";
+      name = 'Changes';
       body = detailDiff([{ path, oldText: before, newText: after }], width, false);
-    } else if (this.toolName === "apply_patch" && patch?.trim()) {
-      name = "Full patch";
+    } else if (this.toolName === 'apply_patch' && patch?.trim()) {
+      name = 'Full patch';
       body = detailText(patch, width);
     } else {
       body = raw();
@@ -203,20 +203,20 @@ export class ApprovalPanel implements Component {
     if (!this.operation) return text(this.title, 2);
     let value = text(this.operation, 4);
     if (value.length > MAX_OPERATION_LINES)
-      value = [...value.slice(0, MAX_OPERATION_LINES), ...text(dim("…"), 4)];
+      value = [...value.slice(0, MAX_OPERATION_LINES), ...text(dim('…'), 4)];
     return [...text(this.title, 2), ...value];
   }
   handleInput(data: string) {
-    if (matchesKey(data, "up") || matchesKey(data, "down")) {
+    if (matchesKey(data, 'up') || matchesKey(data, 'down')) {
       this.index =
-        (this.index + (matchesKey(data, "up") ? -1 : 1) + options.length) % options.length;
+        (this.index + (matchesKey(data, 'up') ? -1 : 1) + options.length) % options.length;
       return;
     }
-    if (matchesKey(data, "enter")) {
+    if (matchesKey(data, 'enter')) {
       this.choose();
       return;
     }
-    if (matchesKey(data, "escape")) {
+    if (matchesKey(data, 'escape')) {
       this.onCancel?.();
       return;
     }
@@ -227,9 +227,9 @@ export class ApprovalPanel implements Component {
       }
       return;
     }
-    if (matchesKey(data, "pageUp") || matchesKey(data, "pageDown")) {
+    if (matchesKey(data, 'pageUp') || matchesKey(data, 'pageDown')) {
       if (this.expanded && this.argumentsText !== undefined) {
-        const direction = matchesKey(data, "pageUp") ? -1 : 1;
+        const direction = matchesKey(data, 'pageUp') ? -1 : 1;
         this.detailOffset = Math.max(0, this.detailOffset + direction * this.detailPage);
       }
       return;
@@ -249,10 +249,10 @@ export class ApprovalPanel implements Component {
 
     const operation = this.operationLines(innerWidth);
     const reason = this.reason
-      ? [...(operation.length ? [""] : []), ...text(gray(`Why: ${this.reason}`))]
+      ? [...(operation.length ? [''] : []), ...text(gray(`Why: ${this.reason}`))]
       : [];
-    const head = [...text(dim("Approval required")), "", ...operation, ...reason];
-    const question = text("Do you want to allow this?");
+    const head = [...text(dim('Approval required')), '', ...operation, ...reason];
+    const question = text('Do you want to allow this?');
     // Descriptions only when they fit beside the labels; narrow terminals get
     // the full Yes/No text instead of a truncated label. The primary column is
     // sized to the longest label so descriptions start right after it.
@@ -271,14 +271,14 @@ export class ApprovalPanel implements Component {
     list.setSelectedIndex(this.index);
     const listLines = list
       .render(Math.max(1, innerWidth - 2))
-      .map((line) => truncateToWidth("  " + line, innerWidth));
+      .map((line) => truncateToWidth('  ' + line, innerWidth));
     // Measure the widest possible footer first, so a long hint cannot push the
     // panel past the terminal budget.
     const maxFoot = [
-      "",
+      '',
       ...listLines,
-      "",
-      ...text(dim("↑↓ move · Enter confirm · Esc cancel · PgUp/PgDn scroll · d hide")),
+      '',
+      ...text(dim('↑↓ move · Enter confirm · Esc cancel · PgUp/PgDn scroll · d hide')),
     ];
     const content = this.expanded ? this.detailsFor(innerWidth) : undefined;
     const detailRows = content?.body.length ?? 0;
@@ -299,7 +299,7 @@ export class ApprovalPanel implements Component {
       const label = clipped
         ? `${content.name} ${this.detailOffset + 1}–${this.detailOffset + visible.length} of ${detailRows}`
         : content.name;
-      details = ["", ...detailLabel(label, innerWidth), ...visible];
+      details = ['', ...detailLabel(label, innerWidth), ...visible];
     } else {
       this.detailOffset = 0;
       this.detailPage = 1;
@@ -307,19 +307,19 @@ export class ApprovalPanel implements Component {
 
     const shownDetails = details.length > 0;
     const hint = [
-      keyHint("tui.select.down", "move"),
-      keyHint("tui.select.confirm", "confirm"),
-      keyHint("tui.select.cancel", "cancel"),
-      ...(shownDetails && clipped ? ["PgUp/PgDn scroll"] : []),
-      ...(this.argumentsText === undefined ? [] : [shownDetails ? "d hide" : "d details"]),
-    ].join(" · ");
-    const foot = ["", ...listLines, "", ...text(dim(hint))];
+      keyHint('tui.select.down', 'move'),
+      keyHint('tui.select.confirm', 'confirm'),
+      keyHint('tui.select.cancel', 'cancel'),
+      ...(shownDetails && clipped ? ['PgUp/PgDn scroll'] : []),
+      ...(this.argumentsText === undefined ? [] : [shownDetails ? 'd hide' : 'd details']),
+    ].join(' · ');
+    const foot = ['', ...listLines, '', ...text(dim(hint))];
 
-    let lines = [...head, ...details, "", ...question, ...foot];
+    let lines = [...head, ...details, '', ...question, ...foot];
     if (budget !== Number.POSITIVE_INFINITY && lines.length > budget) {
       // Short terminal: drop the heading, details, reason, and hint in turn so
       // the question and both choices always stay visible.
-      lines = [...operation, ...reason, "", ...question, "", ...listLines];
+      lines = [...operation, ...reason, '', ...question, '', ...listLines];
       if (lines.length > budget) lines = [...question, ...listLines];
       if (lines.length > budget) lines = lines.slice(-budget);
     }

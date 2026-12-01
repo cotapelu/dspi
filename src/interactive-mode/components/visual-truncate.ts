@@ -4,7 +4,7 @@
  * Ported from pi-coding-agent's visual-truncate.js.
  */
 
-import { Text, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+import { Text, truncateToWidth, visibleWidth } from '@earendil-works/pi-tui';
 
 /**
  * Truncate text to a maximum number of visual lines.
@@ -24,7 +24,7 @@ export function truncateToVisualLines(
   maxVisualLines: number,
   width: number,
   paddingX = 0,
-  keep: "start" | "end" = "end",
+  keep: 'start' | 'end' = 'end',
 ): { visualLines: string[]; skippedCount: number } {
   if (!text) {
     return { visualLines: [], skippedCount: 0 };
@@ -36,7 +36,7 @@ export function truncateToVisualLines(
     return { visualLines: allVisualLines, skippedCount: 0 };
   }
   const truncatedLines =
-    keep === "start"
+    keep === 'start'
       ? allVisualLines.slice(0, maxVisualLines)
       : allVisualLines.slice(-maxVisualLines);
   const skippedCount = allVisualLines.length - maxVisualLines;
@@ -54,7 +54,7 @@ export class VisualLinePreview {
   private options: {
     text: string;
     maxVisualLines: number;
-    keep: "start" | "end";
+    keep: 'start' | 'end';
     formatHint: (skipped: number) => string;
   };
   private cachedWidth: number | undefined;
@@ -63,10 +63,10 @@ export class VisualLinePreview {
   constructor(options: {
     text: string;
     maxVisualLines: number;
-    keep?: "start" | "end";
+    keep?: 'start' | 'end';
     formatHint: (skipped: number) => string;
   }) {
-    this.options = { ...options, keep: options.keep ?? "end" };
+    this.options = { ...options, keep: options.keep ?? 'end' };
   }
 
   render(width: number): string[] {
@@ -75,8 +75,8 @@ export class VisualLinePreview {
       const preview = truncateToVisualLines(text, maxVisualLines, width, 0, keep);
       const lines = preview.visualLines;
       if (preview.skippedCount > 0) {
-        const hint = truncateToWidth(formatHint(preview.skippedCount), width, "...");
-        this.cachedLines = keep === "start" ? [...lines, hint] : [hint, ...lines];
+        const hint = truncateToWidth(formatHint(preview.skippedCount), width, '...');
+        this.cachedLines = keep === 'start' ? [...lines, hint] : [hint, ...lines];
       } else {
         this.cachedLines = lines;
       }
@@ -92,7 +92,7 @@ export class VisualLinePreview {
 }
 
 export function lineCount(text: string): number {
-  return text.split("\n").length;
+  return text.split('\n').length;
 }
 
 export function displayWidth(text: string): number {

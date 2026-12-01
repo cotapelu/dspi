@@ -7,11 +7,11 @@
  * credential logic lives (and reads) on its own.
  */
 
-import type { Component } from "@earendil-works/pi-tui";
-import { AuthorizationDeclinedError } from "@deepseek-ai/dsh-authorization";
-import { OAuthSelectorComponent, type ProviderOption } from "./components/oauth-selector.ts";
-import type { Runtime } from "../runtime/runtime.ts";
-import type { Callbacks, CredentialSource } from "../interfaces.ts";
+import type { Component } from '@earendil-works/pi-tui';
+import { AuthorizationDeclinedError } from '@deepseek-ai/dsh-authorization';
+import { OAuthSelectorComponent, type ProviderOption } from './components/oauth-selector.ts';
+import type { Runtime } from '../runtime/runtime.ts';
+import type { Callbacks, CredentialSource } from '../interfaces.ts';
 
 /** Orchestrator services the login/logout flows need. */
 export interface AuthHost {
@@ -52,9 +52,9 @@ export async function buildLoginProviderOptions(host: AuthHost): Promise<Provide
     const providerId = provider.value;
     const authStatus: CredentialSource = await host.runtime.credentialSource(providerId);
     const status =
-      authStatus.kind !== "none"
+      authStatus.kind !== 'none'
         ? {
-            type: (authStatus.kind === "keyless" ? "oauth" : "api_key") as "oauth" | "api_key",
+            type: (authStatus.kind === 'keyless' ? 'oauth' : 'api_key') as 'oauth' | 'api_key',
             source: authStatus.label,
           }
         : undefined;
@@ -66,14 +66,14 @@ export async function buildLoginProviderOptions(host: AuthHost): Promise<Provide
       options.push({
         id: providerId,
         name: provider.label,
-        authType: "api_key",
+        authType: 'api_key',
         status,
         subscription: false,
       });
       continue;
     }
     for (const method of methods) {
-      const authType = method.id === "oauth" ? "oauth" : "api_key";
+      const authType = method.id === 'oauth' ? 'oauth' : 'api_key';
       options.push({
         id: providerId,
         name: provider.label,
@@ -99,20 +99,20 @@ export async function authenticateProvider(host: AuthHost, providerId: string): 
       onAuth: host.callbacks.onAuth,
     });
     if (notice !== undefined) {
-      host.add("Login", notice);
+      host.add('Login', notice);
       return;
     }
   } catch (error) {
     if (host.isClosing()) return;
     if (error instanceof AuthorizationDeclinedError) {
-      host.add("Login", "Cancelled.");
+      host.add('Login', 'Cancelled.');
       return;
     }
     throw error;
   }
   if (host.isClosing()) return;
   host.forgetAnnounced(providerId);
-  host.add("Logged in", providerId);
+  host.add('Logged in', providerId);
   // A login that unblocked a queued prompt puts the draft back in the editor.
   const blocked = host.takeBlockedPrompt();
   if (blocked !== undefined) {
@@ -126,7 +126,7 @@ export async function signIn(host: AuthHost, provider?: string): Promise<void> {
   await host.runBusy(async () => {
     if (provider === undefined) {
       const selector = new OAuthSelectorComponent(
-        "login",
+        'login',
         await buildLoginProviderOptions(host),
         async (providerId, _authType) => {
           host.dismissPanel();
@@ -140,7 +140,7 @@ export async function signIn(host: AuthHost, provider?: string): Promise<void> {
       return;
     }
     await authenticateProvider(host, provider);
-  }, "Error");
+  }, 'Error');
 }
 
 /** Providers with a stored credential the `/logout` selector can remove. */
@@ -149,12 +149,12 @@ export async function buildLogoutProviderOptions(host: AuthHost): Promise<Provid
   for (const provider of host.runtime.authProviders()) {
     const providerId = provider.value;
     if (!(await host.runtime.hasCredentials(providerId))) continue;
-    const isOAuth = provider.description.includes("OAuth");
+    const isOAuth = provider.description.includes('OAuth');
     options.push({
       id: providerId,
       name: providerId,
-      authType: isOAuth ? "oauth" : "api_key",
-      status: { type: isOAuth ? "oauth" : "api_key", source: "stored credential" },
+      authType: isOAuth ? 'oauth' : 'api_key',
+      status: { type: isOAuth ? 'oauth' : 'api_key', source: 'stored credential' },
       subscription: false,
     });
   }
@@ -170,10 +170,10 @@ export async function performLogout(
   try {
     await host.runtime.logout(providerId);
     await onLoggedOut();
-    host.add("Logged out", providerId);
+    host.add('Logged out', providerId);
   } catch (error) {
     if (host.isClosing()) return;
-    host.add("Logout failed", error instanceof Error ? error.message : String(error));
+    host.add('Logout failed', error instanceof Error ? error.message : String(error));
   }
 }
 
@@ -184,13 +184,13 @@ export async function signOut(host: AuthHost, provider?: string): Promise<void> 
       const logoutOptions = await buildLogoutProviderOptions(host);
       if (logoutOptions.length === 0) {
         host.add(
-          "Logout",
-          "No stored credentials to remove. /logout only removes credentials saved by /login; environment variables and models.json config are unchanged.",
+          'Logout',
+          'No stored credentials to remove. /logout only removes credentials saved by /login; environment variables and models.json config are unchanged.',
         );
         return;
       }
       const selector = new OAuthSelectorComponent(
-        "logout",
+        'logout',
         logoutOptions,
         async (providerId, _authType) => {
           host.dismissPanel();
@@ -204,5 +204,5 @@ export async function signOut(host: AuthHost, provider?: string): Promise<void> 
       return;
     }
     await performLogout(host, provider, () => host.refreshStats());
-  }, "Error");
+  }, 'Error');
 }

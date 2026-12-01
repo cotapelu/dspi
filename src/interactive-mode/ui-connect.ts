@@ -8,15 +8,15 @@
  * path that keeps the live transcript when only the route changes.
  */
 
-import type { Route } from "../interfaces.ts";
-import type { Runtime } from "../runtime/runtime.ts";
-import { commandMenu } from "./commands.ts";
-import { historyRows } from "./history.ts";
-import { ToolRow } from "./tools.ts";
-import { isAuthFailure } from "../runtime-events.ts";
-import { Text } from "@earendil-works/pi-tui";
-import { dim } from "./theme.ts";
-import type { UIContext } from "./ui-types.ts";
+import type { Route } from '../interfaces.ts';
+import type { Runtime } from '../runtime/runtime.ts';
+import { commandMenu } from './commands.ts';
+import { historyRows } from './history.ts';
+import { ToolRow } from './tools.ts';
+import { isAuthFailure } from '../runtime-events.ts';
+import { Text } from '@earendil-works/pi-tui';
+import { dim } from './theme.ts';
+import type { UIContext } from './ui-types.ts';
 
 /** Options for {@link connect} — keeps the signature to a single route argument. */
 export interface ConnectOptions {
@@ -57,7 +57,7 @@ export async function connect(
     keepTranscript = false,
   } = connection;
   ctx.pendingStartupConnection = undefined;
-  ctx.bashContext = "";
+  ctx.bashContext = '';
   ctx.busy = true;
   ctx.update();
   try {
@@ -100,12 +100,12 @@ export async function connect(
     if (!keepTranscript) ctx.transcript.clear();
     if (sessionId) await replayHistory(ctx, runtime, id);
     ctx.route = nextRoute;
-    if (notifyModel) ctx.add("Model", `${nextRoute.provider} / ${nextRoute.model}`);
+    if (notifyModel) ctx.add('Model', `${nextRoute.provider} / ${nextRoute.model}`);
     ctx.stats = undefined;
     await ctx.refreshStats();
     ctx.resume = undefined;
-    if (sessionId) ctx.add("Resumed", id);
-    if (requestedDirectory !== undefined) ctx.add("Directory", requestedDirectory);
+    if (sessionId) ctx.add('Resumed', id);
+    if (requestedDirectory !== undefined) ctx.add('Directory', requestedDirectory);
     void ctx.probeCredentialSource(nextRoute.provider);
   } catch (error) {
     ctx.decision?.(null);
@@ -113,7 +113,7 @@ export async function connect(
       await runtime.close();
     } catch (closeError) {
       ctx.add(
-        "Error",
+        'Error',
         `Failed to close runtime: ${closeError instanceof Error ? closeError.message : String(closeError)}`,
       );
     }
@@ -129,11 +129,11 @@ export async function connect(
       );
     } else if (!ctx.closing)
       ctx.add(
-        "Error",
+        'Error',
         `${error instanceof Error ? error.message : String(error)}\n${
           isAuthFailure(error)
             ? `Run /login ${nextRoute.provider}, then resend.`
-            : "Run /model to choose another model."
+            : 'Run /model to choose another model.'
         }`,
       );
   } finally {
@@ -150,23 +150,23 @@ export async function connect(
  * marker names the omitted older rows.
  */
 async function replayHistory(ctx: UIContext, runtime: Runtime, id: string): Promise<void> {
-  let events: Awaited<ReturnType<Runtime["history"]>> = [];
+  let events: Awaited<ReturnType<Runtime['history']>> = [];
   try {
     events = await runtime.history();
   } catch (error) {
     ctx.add(
-      "Error",
+      'Error',
       `Could not read session history: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
   const rows = historyRows(events, id);
   const omitted = Math.max(0, rows.length - MAX_HISTORY_ROWS);
-  if (omitted > 0) ctx.add("History", `${omitted} older rows omitted (history virtualized).`);
+  if (omitted > 0) ctx.add('History', `${omitted} older rows omitted (history virtualized).`);
   for (const row of rows.slice(-MAX_HISTORY_ROWS)) {
     if (row instanceof ToolRow) ctx.transcript.addChild(row);
-    else if (row.kind === "metrics") ctx.transcript.addChild(new Text(dim(row.text), 2, 1));
-    else if (row.kind === "assistant") ctx.add("assistant", row.text, undefined, row.reasoning);
-    else ctx.add(row.kind === "user" ? "You" : (row.label ?? "dsh"), row.text);
+    else if (row.kind === 'metrics') ctx.transcript.addChild(new Text(dim(row.text), 2, 1));
+    else if (row.kind === 'assistant') ctx.add('assistant', row.text, undefined, row.reasoning);
+    else ctx.add(row.kind === 'user' ? 'You' : (row.label ?? 'dsh'), row.text);
   }
   ctx.scroll.scrollToEnd();
 }
@@ -207,11 +207,11 @@ export async function switchModel(
       // cosmetic only
     }
     ctx.route = nextRoute;
-    if (notifyModel) ctx.add("Model", `${nextRoute.provider} / ${nextRoute.model}`);
+    if (notifyModel) ctx.add('Model', `${nextRoute.provider} / ${nextRoute.model}`);
     ctx.stats = undefined;
     await ctx.refreshStats();
   } catch (error) {
-    if (!ctx.closing) ctx.add("Error", error instanceof Error ? error.message : String(error));
+    if (!ctx.closing) ctx.add('Error', error instanceof Error ? error.message : String(error));
   } finally {
     ctx.busy = false;
     if (!ctx.closing) ctx.update();

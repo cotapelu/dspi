@@ -6,17 +6,17 @@
  * ownership of the state while the panel code lives on its own.
  */
 
-import { SessionSelector } from "./session-selector.ts";
-import { writeUiSettings } from "./settings-store.ts";
-import { currentThemeName_, writeThemeSetting } from "./theme.ts";
-import { toSessionRecords } from "./ui-helpers.ts";
-import { SearchPicker } from "./picker.ts";
+import { SessionSelector } from './session-selector.ts';
+import { writeUiSettings } from './settings-store.ts';
+import { currentThemeName_, writeThemeSetting } from './theme.ts';
+import { toSessionRecords } from './ui-helpers.ts';
+import { SearchPicker } from './picker.ts';
 import {
   resumeDirectoryOptions,
   resumeDirectoryTarget,
   sameDirectory,
-} from "./resume-directory.ts";
-import type { UIContext } from "./ui-types.ts";
+} from './resume-directory.ts';
+import type { UIContext } from './ui-types.ts';
 
 // ── Overlay stack ────────────────────────────────────────────────────────────
 
@@ -54,7 +54,7 @@ export function dismissPanel(ctx: UIContext, clearAll = false): void {
  */
 export function delegateToTopPanel(ctx: UIContext, data: string): boolean {
   const panel = ctx.overlayPanels[ctx.overlayPanels.length - 1];
-  if (panel === undefined || typeof (panel as any).handleInput !== "function") return false;
+  if (panel === undefined || typeof (panel as any).handleInput !== 'function') return false;
   (panel as any).handleInput(data);
   return true;
 }
@@ -62,9 +62,9 @@ export function delegateToTopPanel(ctx: UIContext, data: string): boolean {
 /** Show a panel (picker, dialog) as an overlay above the editor. */
 export function showPanel(ctx: UIContext, panel: any): void {
   ctx.selecting = true;
-  ctx.programStatus.blocked("question", "Waiting for input");
+  ctx.programStatus.blocked('question', 'Waiting for input');
   const handle = ctx.tui.showOverlay(panel, {
-    anchor: "center",
+    anchor: 'center',
     margin: 2,
     minWidth: 50,
     maxHeight: ctx.tui.terminal.rows - 8,
@@ -132,9 +132,9 @@ export async function chooseResumeDirectory(
     const picker = select(
       ctx,
       resumeDirectoryOptions(sessionDirectory, ctx.options.cwd),
-      "Resume in directory",
+      'Resume in directory',
       resolve,
-      "session",
+      'session',
       false,
     );
     picker.onCancel = () => {
@@ -147,16 +147,16 @@ export async function chooseResumeDirectory(
 
 /** Thinking level selector — opens the visual picker for reasoning effort. */
 export async function openThinkingSelector(ctx: UIContext): Promise<void> {
-  const { ThinkingSelectorComponent } = await import("./components/thinking-selector.ts");
+  const { ThinkingSelectorComponent } = await import('./components/thinking-selector.ts');
   let info;
   try {
     info = await ctx.runtime.efforts();
   } catch (error) {
-    ctx.add("Error", error instanceof Error ? error.message : String(error));
+    ctx.add('Error', error instanceof Error ? error.message : String(error));
     return;
   }
   const currentLevel = info.current;
-  const availableLevels = ["default", ...info.options];
+  const availableLevels = ['default', ...info.options];
   const picker = new ThinkingSelectorComponent({
     currentLevel,
     availableLevels,
@@ -164,8 +164,8 @@ export async function openThinkingSelector(ctx: UIContext): Promise<void> {
     onSelect: (level: string) => {
       ctx.dismissPanel();
       void ctx.runBusy(async () => {
-        await ctx.runtime.run("/effort " + (level === "default" ? "default" : level));
-        ctx.add("Thinking", `Reasoning effort: ${level}`);
+        await ctx.runtime.run('/effort ' + (level === 'default' ? 'default' : level));
+        ctx.add('Thinking', `Reasoning effort: ${level}`);
         await ctx.refreshStats();
       });
     },
@@ -173,8 +173,8 @@ export async function openThinkingSelector(ctx: UIContext): Promise<void> {
     onSelectAsDefault: (level: string) => {
       ctx.dismissPanel();
       void ctx.runBusy(async () => {
-        await ctx.runtime.run("/effort " + (level === "default" ? "default" : level));
-        ctx.add("Thinking", `Reasoning effort set as default: ${level}`);
+        await ctx.runtime.run('/effort ' + (level === 'default' ? 'default' : level));
+        ctx.add('Thinking', `Reasoning effort set as default: ${level}`);
         await ctx.refreshStats();
       });
     },
@@ -184,30 +184,30 @@ export async function openThinkingSelector(ctx: UIContext): Promise<void> {
 
 /** Select a theme (built-in or user themes) with live preview. */
 export function openThemePicker(ctx: UIContext): void {
-  void import("./components/theme-selector.ts").then(({ ThemeSelectorComponent }) => {
+  void import('./components/theme-selector.ts').then(({ ThemeSelectorComponent }) => {
     const setting = ctx.themeController.getThemeSetting();
     // The setting is a "<light>/<dark>" pair exactly when auto-sync is on.
     const activePair =
-      setting !== undefined && setting.indexOf("/") !== -1 ? setting.split("/") : undefined;
-    const [light = "light", dark = "dark"] = activePair ?? [];
+      setting !== undefined && setting.indexOf('/') !== -1 ? setting.split('/') : undefined;
+    const [light = 'light', dark = 'dark'] = activePair ?? [];
     const picker = new ThemeSelectorComponent(
       currentThemeName_(),
       (selection) => {
         ctx.dismissPanel();
-        if (selection.includes("/")) {
+        if (selection.includes('/')) {
           // Auto: persist the pair; the controller re-applies on every
           // terminal light/dark change from here on.
           ctx.persistThemeSetting(selection);
-          ctx.add("Theme", `auto: ${selection.split("/").join(" / ")} (follows terminal)`);
+          ctx.add('Theme', `auto: ${selection.split('/').join(' / ')} (follows terminal)`);
           return;
         }
         const applied = ctx.themeController.setThemeSetting(selection);
         if (!applied.success) {
-          ctx.add("Theme", `Cannot apply ${selection}: ${applied.error ?? "unknown error"}`);
+          ctx.add('Theme', `Cannot apply ${selection}: ${applied.error ?? 'unknown error'}`);
           return;
         }
         ctx.persistThemeSetting(selection);
-        ctx.add("Theme", selection);
+        ctx.add('Theme', selection);
       },
       () => {
         ctx.dismissPanel();
@@ -223,12 +223,12 @@ export function openThemePicker(ctx: UIContext): void {
 
 /** Scoped-models picker: enable/disable models for Ctrl+P cycling. */
 export async function openScopedModelsPicker(ctx: UIContext): Promise<void> {
-  const { ScopedModelsSelectorComponent } = await import("./components/scoped-models-selector.ts");
-  const { catalogModels } = await import("./model-catalog-runtime.ts");
+  const { ScopedModelsSelectorComponent } = await import('./components/scoped-models-selector.ts');
+  const { catalogModels } = await import('./model-catalog-runtime.ts');
   const authenticated = new Set<string>(
     ctx.runtime
       .authProviders()
-      .map((provider: import("../interfaces.ts").AuthProvider) => provider.value),
+      .map((provider: import('../interfaces.ts').AuthProvider) => provider.value),
   );
   const models = catalogModels([...authenticated]);
   const picker = new ScopedModelsSelectorComponent(
@@ -237,8 +237,8 @@ export async function openScopedModelsPicker(ctx: UIContext): Promise<void> {
       onChange: () => {},
       onPersist: (enabledIds: string[] | null) =>
         ctx.add(
-          "Scoped Models",
-          enabledIds === null ? "All models enabled" : `Enabled: ${enabledIds?.length ?? 0} models`,
+          'Scoped Models',
+          enabledIds === null ? 'All models enabled' : `Enabled: ${enabledIds?.length ?? 0} models`,
         ),
       onCancel: ctx.dismissPanel,
     },
@@ -248,14 +248,14 @@ export async function openScopedModelsPicker(ctx: UIContext): Promise<void> {
 
 /** Project trust selector: read and persist the directory trust decision. */
 export async function openTrustSelector(ctx: UIContext): Promise<void> {
-  const { TrustSelectorComponent } = await import("./components/trust-selector.ts");
+  const { TrustSelectorComponent } = await import('./components/trust-selector.ts');
   const cwd = ctx.options.cwd;
 
   let savedDecision: { decision: boolean; path: string } | null = null;
   let projectTrusted = false;
 
   try {
-    const workspaceRegistry = ctx.runtime.ctx.get("workspaceRegistry") as
+    const workspaceRegistry = ctx.runtime.ctx.get('workspaceRegistry') as
       | { get: (cwd: string) => { trusted?: boolean } | undefined }
       | undefined;
     const workspace = workspaceRegistry?.get(cwd);
@@ -267,12 +267,12 @@ export async function openTrustSelector(ctx: UIContext): Promise<void> {
 
   const trustOptions = [
     {
-      label: "Trust this project (allow local resources)",
+      label: 'Trust this project (allow local resources)',
       trusted: true,
       updates: true,
       savedPath: cwd,
     },
-    { label: "Do not trust this project", trusted: false, updates: true, savedPath: cwd },
+    { label: 'Do not trust this project', trusted: false, updates: true, savedPath: cwd },
   ];
 
   const picker = new TrustSelectorComponent({
@@ -283,16 +283,16 @@ export async function openTrustSelector(ctx: UIContext): Promise<void> {
     onSelect: (result) => {
       ctx.dismissPanel();
       try {
-        const workspaceRegistry = ctx.runtime.ctx.get("workspaceRegistry") as
+        const workspaceRegistry = ctx.runtime.ctx.get('workspaceRegistry') as
           | { set: (cwd: string, val: { trusted: boolean }) => void }
           | undefined;
         workspaceRegistry?.set(cwd, { trusted: result.trusted });
         ctx.add(
-          "Trust",
-          `Project ${result.trusted ? "trusted" : "untrusted"} (${result.updates ? "persisted" : "session-only"})`,
+          'Trust',
+          `Project ${result.trusted ? 'trusted' : 'untrusted'} (${result.updates ? 'persisted' : 'session-only'})`,
         );
       } catch (error) {
-        ctx.add("Error", error instanceof Error ? error.message : String(error));
+        ctx.add('Error', error instanceof Error ? error.message : String(error));
       }
     },
     onCancel: ctx.dismissPanel,
@@ -302,7 +302,7 @@ export async function openTrustSelector(ctx: UIContext): Promise<void> {
 
 /** Show/hide inline images selector. */
 export async function openShowImagesSelector(ctx: UIContext): Promise<void> {
-  const { ShowImagesSelectorComponent } = await import("./components/show-images-selector.ts");
+  const { ShowImagesSelectorComponent } = await import('./components/show-images-selector.ts');
   const picker = new ShowImagesSelectorComponent(
     ctx.uiSettings.showImages ?? true,
     (show) => {
@@ -310,7 +310,7 @@ export async function openShowImagesSelector(ctx: UIContext): Promise<void> {
       ctx.uiSettings.showImages = show;
       ctx.toolLog.imageSettings.showImages = show;
       writeUiSettings(ctx.uiSettings);
-      ctx.add("Settings", `Show images: ${show ? "on" : "off"}`);
+      ctx.add('Settings', `Show images: ${show ? 'on' : 'off'}`);
     },
     ctx.dismissPanel,
   );
@@ -319,84 +319,84 @@ export async function openShowImagesSelector(ctx: UIContext): Promise<void> {
 
 /** Stepped settings submenu (additional settings groups). */
 export async function openSettingsSubmenu(ctx: UIContext): Promise<void> {
-  const { SteppedSubmenu } = await import("./components/settings-submenu.ts");
+  const { SteppedSubmenu } = await import('./components/settings-submenu.ts');
   const steps = [
     {
-      key: "editor",
-      title: "Editor Settings",
-      description: "Configure editor behavior",
+      key: 'editor',
+      title: 'Editor Settings',
+      description: 'Configure editor behavior',
       options: () => [
         {
-          value: "editorPadding",
-          label: "Editor padding",
-          description: "Padding around editor text",
+          value: 'editorPadding',
+          label: 'Editor padding',
+          description: 'Padding around editor text',
         },
         {
-          value: "outputPadding",
-          label: "Output padding",
-          description: "Padding around output blocks",
+          value: 'outputPadding',
+          label: 'Output padding',
+          description: 'Padding around output blocks',
         },
         {
-          value: "autocompleteMaxVisible",
-          label: "Autocomplete max visible",
-          description: "Maximum items in autocomplete list",
+          value: 'autocompleteMaxVisible',
+          label: 'Autocomplete max visible',
+          description: 'Maximum items in autocomplete list',
         },
       ],
     },
     {
-      key: "session",
-      title: "Session Settings",
-      description: "Configure session behavior",
+      key: 'session',
+      title: 'Session Settings',
+      description: 'Configure session behavior',
       options: () => [
         {
-          value: "doubleEscapeAction",
-          label: "Double Escape action",
-          description: "Action on double Escape press",
+          value: 'doubleEscapeAction',
+          label: 'Double Escape action',
+          description: 'Action on double Escape press',
         },
         {
-          value: "treeFilterMode",
-          label: "Tree filter mode",
-          description: "Default filter mode for session tree",
+          value: 'treeFilterMode',
+          label: 'Tree filter mode',
+          description: 'Default filter mode for session tree',
         },
       ],
     },
     {
-      key: "display",
-      title: "Display Settings",
-      description: "Configure display behavior",
+      key: 'display',
+      title: 'Display Settings',
+      description: 'Configure display behavior',
       options: () => [
         {
-          value: "cacheMissNotices",
-          label: "Cache miss notices",
-          description: "Show notices when cache misses occur",
+          value: 'cacheMissNotices',
+          label: 'Cache miss notices',
+          description: 'Show notices when cache misses occur',
         },
         {
-          value: "collapseChangelog",
-          label: "Collapse changelog",
-          description: "Collapse changelog entries by default",
+          value: 'collapseChangelog',
+          label: 'Collapse changelog',
+          description: 'Collapse changelog entries by default',
         },
-        { value: "quietStartup", label: "Quiet startup", description: "Suppress startup messages" },
+        { value: 'quietStartup', label: 'Quiet startup', description: 'Suppress startup messages' },
       ],
     },
     {
-      key: "advanced",
-      title: "Advanced Settings",
-      description: "Configure advanced options",
+      key: 'advanced',
+      title: 'Advanced Settings',
+      description: 'Configure advanced options',
       options: () => [
         {
-          value: "installTelemetry",
-          label: "Install telemetry",
-          description: "Enable installation telemetry",
+          value: 'installTelemetry',
+          label: 'Install telemetry',
+          description: 'Enable installation telemetry',
         },
         {
-          value: "defaultProjectTrust",
-          label: "Default project trust",
-          description: "Default trust level for projects",
+          value: 'defaultProjectTrust',
+          label: 'Default project trust',
+          description: 'Default trust level for projects',
         },
         {
-          value: "terminalProgress",
-          label: "Terminal progress (OSC 9;4)",
-          description: "Show terminal progress indicator",
+          value: 'terminalProgress',
+          label: 'Terminal progress (OSC 9;4)',
+          description: 'Show terminal progress indicator',
         },
       ],
     },
@@ -404,7 +404,7 @@ export async function openSettingsSubmenu(ctx: UIContext): Promise<void> {
   const submenu = new SteppedSubmenu(
     steps,
     (context) => {
-      ctx.add("Settings Submenu", `Completed: ${JSON.stringify(context)}`);
+      ctx.add('Settings Submenu', `Completed: ${JSON.stringify(context)}`);
     },
     ctx.dismissPanel,
     { initialContext: {} },
@@ -420,11 +420,11 @@ export async function openSettingsSubmenu(ctx: UIContext): Promise<void> {
  * attached) degrades to the notice above instead of throwing.
  */
 export async function openConfigSelector(ctx: UIContext): Promise<void> {
-  const settings = ctx.runtime.ctx.get("settings") as
+  const settings = ctx.runtime.ctx.get('settings') as
     | { describe(options?: { redactSecrets?: boolean }): { ns: string; revision: number }[] }
     | undefined;
   if (settings === undefined) {
-    ctx.add("Config", "Config selector unavailable — the settings service is not loaded yet.");
+    ctx.add('Config', 'Config selector unavailable — the settings service is not loaded yet.');
     return;
   }
   let descriptors: { ns: string; revision: number }[] = [];
@@ -432,13 +432,13 @@ export async function openConfigSelector(ctx: UIContext): Promise<void> {
     descriptors = settings.describe({ redactSecrets: true });
   } catch (error) {
     ctx.add(
-      "Config",
+      'Config',
       `Could not read settings: ${error instanceof Error ? error.message : String(error)}`,
     );
     return;
   }
   if (descriptors.length === 0) {
-    ctx.add("Config", "No configurable plugin rows in this profile.");
+    ctx.add('Config', 'No configurable plugin rows in this profile.');
     return;
   }
   const items = descriptors
@@ -449,9 +449,9 @@ export async function openConfigSelector(ctx: UIContext): Promise<void> {
       label: descriptor.ns,
       description: `config form · revision ${descriptor.revision}`,
     }));
-  const picker = ctx.select(items, "Configuration", (value: string) => {
+  const picker = ctx.select(items, 'Configuration', (value: string) => {
     void ctx.runBusy(async () => {
-      ctx.add("Config", `${value} — edit it in your profile's patch file (cordis.patch.yml).`);
+      ctx.add('Config', `${value} — edit it in your profile's patch file (cordis.patch.yml).`);
     });
   });
   void Promise.resolve().then(() => picker);
@@ -464,14 +464,14 @@ export async function openConfigSelector(ctx: UIContext): Promise<void> {
  */
 export async function openTreeSelector(ctx: UIContext): Promise<void> {
   if (!ctx.runtime.session) {
-    ctx.add("Error", "No active session. Run /resume or start a new conversation.");
+    ctx.add('Error', 'No active session. Run /resume or start a new conversation.');
     return;
   }
-  const { TreeSelectorComponent } = await import("./components/tree-selector.ts");
-  const { treeEntries } = await import("./history.ts");
+  const { TreeSelectorComponent } = await import('./components/tree-selector.ts');
+  const { treeEntries } = await import('./history.ts');
   const rows = treeEntries(await ctx.runtime.history());
   if (rows.length === 0) {
-    ctx.add("Tree", "This session has no entries yet.");
+    ctx.add('Tree', 'This session has no entries yet.');
     return;
   }
   const selector = new TreeSelectorComponent(
@@ -492,7 +492,7 @@ export async function openTreeSelector(ctx: UIContext): Promise<void> {
     {
       onSelect: (entryId: string) => {
         ctx.dismissPanel();
-        ctx.add("Tree", `Entry ${entryId}`);
+        ctx.add('Tree', `Entry ${entryId}`);
       },
       onCancel: () => ctx.dismissPanel(),
     },
@@ -506,7 +506,7 @@ export async function openTreeSelector(ctx: UIContext): Promise<void> {
  * and append the parsed events so it shows up in `/resume`.
  */
 export async function openImportSession(ctx: UIContext): Promise<void> {
-  const persistence = ctx.runtime.ctx.get("sessionPersistence") as
+  const persistence = ctx.runtime.ctx.get('sessionPersistence') as
     | {
         create(header: Record<string, unknown>): Promise<{
           append(events: readonly unknown[]): Promise<void>;
@@ -516,19 +516,19 @@ export async function openImportSession(ctx: UIContext): Promise<void> {
       }
     | undefined;
   if (persistence === undefined) {
-    ctx.add("Import", "Session import unavailable — the persistence service is not loaded yet.");
+    ctx.add('Import', 'Session import unavailable — the persistence service is not loaded yet.');
     return;
   }
-  const path = await ctx.ask("Path to the session JSONL file (Esc to cancel)");
-  if (path === null || path.trim() === "") return;
+  const path = await ctx.ask('Path to the session JSONL file (Esc to cancel)');
+  if (path === null || path.trim() === '') return;
   await ctx.runBusy(async () => {
-    const { readFile } = await import("node:fs/promises");
-    const { SessionId } = await import("@deepseek-ai/dsh-session");
-    const raw = await readFile(path.trim(), "utf8");
+    const { readFile } = await import('node:fs/promises');
+    const { SessionId } = await import('@deepseek-ai/dsh-session');
+    const raw = await readFile(path.trim(), 'utf8');
     const events = raw
-      .split("\n")
+      .split('\n')
       .map((line: string) => line.trim())
-      .filter((line: string) => line !== "")
+      .filter((line: string) => line !== '')
       .flatMap((line: string) => {
         try {
           return [JSON.parse(line) as unknown];
@@ -537,14 +537,14 @@ export async function openImportSession(ctx: UIContext): Promise<void> {
         }
       });
     if (events.length === 0) {
-      ctx.add("Import", "No events could be parsed from that file.");
+      ctx.add('Import', 'No events could be parsed from that file.');
       return;
     }
     const now = Date.now();
-    const { SESSION_FORMAT_VERSION } = await import("@deepseek-ai/dsh-session");
+    const { SESSION_FORMAT_VERSION } = await import('@deepseek-ai/dsh-session');
     const handle = await persistence.create({
       version: SESSION_FORMAT_VERSION,
-      id: SessionId("session-" + now.toString(36) + Math.random().toString(36).slice(2, 8)),
+      id: SessionId('session-' + now.toString(36) + Math.random().toString(36).slice(2, 8)),
       createdAt: now,
       cwd: ctx.options.cwd,
     });
@@ -554,7 +554,7 @@ export async function openImportSession(ctx: UIContext): Promise<void> {
     } finally {
       await handle.close();
     }
-    ctx.add("Import", `Imported ${events.length} events from ${path.trim()}`);
+    ctx.add('Import', `Imported ${events.length} events from ${path.trim()}`);
   });
 }
 
@@ -564,22 +564,22 @@ export async function openImportSession(ctx: UIContext): Promise<void> {
  * surfaced as a row rather than a silent no-op.
  */
 export async function reloadResources(ctx: UIContext): Promise<void> {
-  const packages = ctx.runtime.ctx.get("pluginPackages") as
+  const packages = ctx.runtime.ctx.get('pluginPackages') as
     | { refresh(): Promise<void> }
     | undefined;
   if (packages === undefined) {
-    ctx.add("Reload", "Resource reload unavailable — package resolution is not loaded yet.");
+    ctx.add('Reload', 'Resource reload unavailable — package resolution is not loaded yet.');
     return;
   }
   await ctx.runBusy(async () => {
     await packages.refresh();
-    ctx.add("Reload", "Plugin packages refreshed.");
+    ctx.add('Reload', 'Plugin packages refreshed.');
   });
 }
 
 /** Model selector (Ctrl+L / /model). */
 export async function pickModel(ctx: UIContext): Promise<void> {
-  const { pickModel } = await import("./model-picker.ts");
+  const { pickModel } = await import('./model-picker.ts');
   return pickModel(ctx.modelPickerHost);
 }
 
@@ -589,19 +589,19 @@ export async function pickProviderModel(
   provider: string,
   sessionId?: string,
 ): Promise<void> {
-  const { pickProviderModel } = await import("./model-picker.ts");
+  const { pickProviderModel } = await import('./model-picker.ts');
   return pickProviderModel(ctx.modelPickerHost, provider, sessionId);
 }
 
 /** Login flow (/login). */
 export async function signIn(ctx: UIContext, provider?: string): Promise<void> {
-  const { signIn } = await import("./auth-flow.ts");
+  const { signIn } = await import('./auth-flow.ts');
   return signIn(ctx.authHost, provider);
 }
 
 /** Logout flow (/logout). */
 export async function signOut(ctx: UIContext, provider?: string): Promise<void> {
-  const { signOut } = await import("./auth-flow.ts");
+  const { signOut } = await import('./auth-flow.ts');
   return signOut(ctx.authHost, provider);
 }
 
@@ -620,9 +620,9 @@ export function openSessionPicker(ctx: UIContext): void {
     },
     onCancel: () => ctx.dismissPanel(),
     onDeleteMultiple: async (ids: string[]) => {
-      for (const id of ids) await ctx.runtime.manageSession(id, "archive");
-      ctx.add("Sessions", `Archived ${ids.length} session${ids.length > 1 ? "s" : ""}`);
-      void ctx.runtime.sessions().then((records: import("../interfaces.ts").SessionSummary[]) => {
+      for (const id of ids) await ctx.runtime.manageSession(id, 'archive');
+      ctx.add('Sessions', `Archived ${ids.length} session${ids.length > 1 ? 's' : ''}`);
+      void ctx.runtime.sessions().then((records: import('../interfaces.ts').SessionSummary[]) => {
         selector.setSessions(toSessionRecords(records, ctx.options.cwd));
         ctx.tui.requestRender();
       });
@@ -633,13 +633,13 @@ export function openSessionPicker(ctx: UIContext): void {
   selector.setLoading();
   void ctx.runtime
     .sessions()
-    .then((records: import("../interfaces.ts").SessionSummary[]) => {
+    .then((records: import('../interfaces.ts').SessionSummary[]) => {
       selector.setSessions(toSessionRecords(records, ctx.options.cwd));
       ctx.tui.requestRender();
     })
     .catch((error: unknown) => {
       selector.setStatus(
-        { type: "error", message: error instanceof Error ? error.message : String(error) },
+        { type: 'error', message: error instanceof Error ? error.message : String(error) },
         4000,
       );
     });
@@ -648,26 +648,26 @@ export function openSessionPicker(ctx: UIContext): void {
 /** Session management picker (archive/restore/pin/unpin). */
 export function openSessionActionPicker(ctx: UIContext, sessionAction: string): void {
   const title = {
-    archive: "Archive conversation",
-    restore: "Restore conversation",
-    pin: "Pin conversation",
-    unpin: "Unpin conversation",
+    archive: 'Archive conversation',
+    restore: 'Restore conversation',
+    pin: 'Pin conversation',
+    unpin: 'Unpin conversation',
   }[sessionAction] as string;
-  let records: import("../interfaces.ts").SessionSummary[] = [];
+  let records: import('../interfaces.ts').SessionSummary[] = [];
   const picker = ctx.select([], title, (id: string) => {
     void ctx.runBusy(async () => {
-      await ctx.runtime.manageSession(id, sessionAction as "archive" | "restore" | "pin" | "unpin");
-      if (sessionAction === "archive" && ctx.runtime.session?.id === id)
-        await ctx.connect(ctx.route as import("../interfaces.ts").Route);
+      await ctx.runtime.manageSession(id, sessionAction as 'archive' | 'restore' | 'pin' | 'unpin');
+      if (sessionAction === 'archive' && ctx.runtime.session?.id === id)
+        await ctx.connect(ctx.route as import('../interfaces.ts').Route);
       const label = {
-        archive: "Archived",
-        restore: "Restored",
-        pin: "Pinned",
-        unpin: "Unpinned",
+        archive: 'Archived',
+        restore: 'Restored',
+        pin: 'Pinned',
+        unpin: 'Unpinned',
       }[sessionAction] as string;
       ctx.add(
         label,
-        records.find((record: import("../interfaces.ts").SessionSummary) => record.id === id)
+        records.find((record: import('../interfaces.ts').SessionSummary) => record.id === id)
           ?.title ?? id,
       );
     });
@@ -675,14 +675,14 @@ export function openSessionActionPicker(ctx: UIContext, sessionAction: string): 
   picker.setLoading();
   void ctx.runtime
     .sessions()
-    .then((next: import("../interfaces.ts").SessionSummary[]) => {
-      records = next.filter((record: import("../interfaces.ts").SessionSummary) =>
-        sessionAction === "restore"
+    .then((next: import('../interfaces.ts').SessionSummary[]) => {
+      records = next.filter((record: import('../interfaces.ts').SessionSummary) =>
+        sessionAction === 'restore'
           ? record.archived
           : !record.archived &&
-            (sessionAction === "pin"
+            (sessionAction === 'pin'
               ? !record.pinned
-              : sessionAction === "unpin"
+              : sessionAction === 'unpin'
                 ? record.pinned
                 : true),
       );
@@ -690,18 +690,18 @@ export function openSessionActionPicker(ctx: UIContext, sessionAction: string): 
       // filled in only then; a dismissed picker is left untouched.
       if (!ctx.selecting) return;
       picker.setItems(
-        records.map((record: import("../interfaces.ts").SessionSummary) => ({
+        records.map((record: import('../interfaces.ts').SessionSummary) => ({
           value: record.id,
           label: record.title,
-          description: [record.id === ctx.runtime.session?.id ? "Current" : "", record.directory]
+          description: [record.id === ctx.runtime.session?.id ? 'Current' : '', record.directory]
             .filter(Boolean)
-            .join(" · "),
+            .join(' · '),
         })),
       );
       ctx.tui.requestRender();
     })
     .catch((error: unknown) => {
       if (ctx.selecting) ctx.dismissPanel();
-      ctx.add("Error", error instanceof Error ? error.message : String(error));
+      ctx.add('Error', error instanceof Error ? error.message : String(error));
     });
 }

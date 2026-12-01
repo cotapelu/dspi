@@ -1,8 +1,8 @@
-import { appendFileSync, mkdirSync } from "node:fs";
-import { dirname } from "node:path";
-import { format } from "node:util";
+import { appendFileSync, mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { format } from 'node:util';
 
-type ConsoleMethod = "debug" | "log" | "info" | "warn" | "error";
+type ConsoleMethod = 'debug' | 'log' | 'info' | 'warn' | 'error';
 
 /**
  * Keep plugin console output out of the alternate screen.
@@ -46,7 +46,7 @@ export function captureConsole(logFile: string) {
       // Never print over the TUI when the log itself is unavailable.
     }
   };
-  for (const method of ["debug", "log", "info", "warn", "error"] as const)
+  for (const method of ['debug', 'log', 'info', 'warn', 'error'] as const)
     console[method] = (...args: unknown[]) => write(method, args);
   return () => {
     console.debug = original.debug;

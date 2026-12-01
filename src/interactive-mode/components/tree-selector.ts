@@ -16,10 +16,10 @@ import {
   visibleWidth,
   wrapTextWithAnsi,
   type Keybindings,
-} from "@earendil-works/pi-tui";
-import { theme } from "../theme/theme.ts";
-import { DynamicBorder as DynamicBorderComponent } from "./dynamic-border.ts";
-import { formatKeyText, keyHint } from "../keybinding-hints.ts";
+} from '@earendil-works/pi-tui';
+import { theme } from '../theme/theme.ts';
+import { DynamicBorder as DynamicBorderComponent } from './dynamic-border.ts';
+import { formatKeyText, keyHint } from '../keybinding-hints.ts';
 
 const TREE_GUTTER_WIDTH = 2;
 const MIN_VISIBLE_ANCHOR_CONTENT_WIDTH = 4;
@@ -38,19 +38,19 @@ interface TreeEntry {
   id: string;
   parentId?: string;
   type:
-    | "message"
-    | "custom_message"
-    | "compaction"
-    | "branch_summary"
-    | "session_info"
-    | "model_change"
-    | "thinking_level_change"
-    | "custom"
-    | "context_edit"
-    | "label"
-    | "usage";
+    | 'message'
+    | 'custom_message'
+    | 'compaction'
+    | 'branch_summary'
+    | 'session_info'
+    | 'model_change'
+    | 'thinking_level_change'
+    | 'custom'
+    | 'context_edit'
+    | 'label'
+    | 'usage';
   message?: {
-    role: "user" | "assistant" | "toolResult" | "bashExecution";
+    role: 'user' | 'assistant' | 'toolResult' | 'bashExecution';
     content?: unknown;
     stopReason?: string;
     errorMessage?: string;
@@ -110,7 +110,7 @@ function renderHorizontalViewport(rows: TreeRow[], width: number): string[] {
       horizontalScroll > 0
         ? `${row.gutter}${sliceByColumn(row.body, horizontalScroll, viewportWidth, true)}\x1b[0m`
         : row.gutter + row.body;
-    return truncateToWidth(line, width, "");
+    return truncateToWidth(line, width, '');
   });
 }
 
@@ -134,8 +134,8 @@ class TreeList {
   selectedIndex = 0;
   currentLeafId: string | null;
   maxVisibleLines: number;
-  filterMode = "default";
-  searchQuery = "";
+  filterMode = 'default';
+  searchQuery = '';
   toolCallMap = new Map<string, { name: string; arguments: unknown }>();
   multipleRoots = false;
   showLabelTimestamps = false;
@@ -158,7 +158,7 @@ class TreeList {
   ) {
     this.currentLeafId = currentLeafId;
     this.maxVisibleLines = maxVisibleLines;
-    this.filterMode = initialFilterMode ?? "default";
+    this.filterMode = initialFilterMode ?? 'default';
     this.multipleRoots = tree.length > 1;
     this.flatNodes = this.flattenTree(tree);
     this.buildActivePath();
@@ -277,15 +277,15 @@ class TreeList {
         stack.pop()!;
       // Extract tool calls from assistant messages for later lookup
       const entry = node.entry;
-      if (entry.type === "message" && entry.message?.role === "assistant") {
+      if (entry.type === 'message' && entry.message?.role === 'assistant') {
         const content = entry.message.content;
         if (Array.isArray(content)) {
           for (const block of content) {
             if (
-              typeof block === "object" &&
+              typeof block === 'object' &&
               block !== null &&
-              "type" in block &&
-              block.type === "toolCall"
+              'type' in block &&
+              block.type === 'toolCall'
             ) {
               const tc = block as { id: string; name: string; arguments: unknown };
               this.toolCallMap.set(tc.id, { name: tc.name, arguments: tc.arguments });
@@ -359,15 +359,15 @@ class TreeList {
     const searchTokens = this.searchQuery.toLowerCase().split(/\s+/).filter(Boolean);
     this.filteredNodes = this.flatNodes.filter((flatNode) => {
       const entry = flatNode.node.entry;
-      if (entry.type === "usage") return false;
+      if (entry.type === 'usage') return false;
       const isCurrentLeaf = entry.id === this.currentLeafId;
       // Skip assistant messages with only tool calls (no text) unless error/aborted
       // Always show current leaf so active position is visible
-      if (entry.type === "message" && entry.message?.role === "assistant" && !isCurrentLeaf) {
+      if (entry.type === 'message' && entry.message?.role === 'assistant' && !isCurrentLeaf) {
         const msg = entry.message;
         const hasText = this.hasTextContent(msg.content);
         const isErrorOrAborted =
-          msg.stopReason && msg.stopReason !== "stop" && msg.stopReason !== "toolUse";
+          msg.stopReason && msg.stopReason !== 'stop' && msg.stopReason !== 'toolUse';
         // Only hide if no text AND not an error/aborted message
         if (!hasText && !isErrorOrAborted) {
           return false;
@@ -377,27 +377,27 @@ class TreeList {
       let passesFilter = true;
       // Entry types hidden in default view (settings/bookkeeping)
       const isSettingsEntry =
-        entry.type === "label" ||
-        entry.type === "context_edit" ||
-        entry.type === "custom" ||
-        entry.type === "model_change" ||
-        entry.type === "thinking_level_change" ||
-        entry.type === "session_info";
+        entry.type === 'label' ||
+        entry.type === 'context_edit' ||
+        entry.type === 'custom' ||
+        entry.type === 'model_change' ||
+        entry.type === 'thinking_level_change' ||
+        entry.type === 'session_info';
       switch (this.filterMode) {
-        case "user-only":
+        case 'user-only':
           // Just user messages
-          passesFilter = entry.type === "message" && entry.message?.role === "user";
+          passesFilter = entry.type === 'message' && entry.message?.role === 'user';
           break;
-        case "no-tools":
+        case 'no-tools':
           // Default minus tool results
           passesFilter =
-            !isSettingsEntry && !(entry.type === "message" && entry.message?.role === "toolResult");
+            !isSettingsEntry && !(entry.type === 'message' && entry.message?.role === 'toolResult');
           break;
-        case "labeled-only":
+        case 'labeled-only':
           // Just labeled entries
           passesFilter = flatNode.node.label !== undefined;
           break;
-        case "all":
+        case 'all':
           // Show everything
           passesFilter = true;
           break;
@@ -570,57 +570,57 @@ class TreeList {
       parts.push(node.label);
     }
     switch (entry.type) {
-      case "message": {
+      case 'message': {
         const msg = entry.message!;
         parts.push(msg.role);
-        if ("content" in msg && msg.content) {
+        if ('content' in msg && msg.content) {
           parts.push(this.extractContent(msg.content));
         }
-        if (msg.role === "bashExecution") {
+        if (msg.role === 'bashExecution') {
           if (msg.command) parts.push(msg.command);
         }
         break;
       }
-      case "custom_message": {
+      case 'custom_message': {
         parts.push(entry.customType!);
-        if (typeof entry.content === "string") {
+        if (typeof entry.content === 'string') {
           parts.push(entry.content);
         } else {
           parts.push(this.extractContent(entry.content!));
         }
         break;
       }
-      case "compaction":
-        parts.push("compaction");
+      case 'compaction':
+        parts.push('compaction');
         break;
-      case "branch_summary":
-        parts.push("branch summary", entry.summary!);
+      case 'branch_summary':
+        parts.push('branch summary', entry.summary!);
         break;
-      case "model_change":
-        parts.push("model", entry.modelId!);
+      case 'model_change':
+        parts.push('model', entry.modelId!);
         break;
-      case "thinking_level_change":
-        parts.push("thinking", entry.thinkingLevel!);
+      case 'thinking_level_change':
+        parts.push('thinking', entry.thinkingLevel!);
         break;
-      case "custom":
-        parts.push("custom", entry.customType!);
+      case 'custom':
+        parts.push('custom', entry.customType!);
         break;
-      case "context_edit":
+      case 'context_edit':
         parts.push(
-          "context edit",
-          entry.replacement === null ? "omit" : "replace",
+          'context edit',
+          entry.replacement === null ? 'omit' : 'replace',
           entry.targetId!,
         );
         break;
-      case "label":
-        parts.push("label", entry.label ?? "");
+      case 'label':
+        parts.push('label', entry.label ?? '');
         break;
-      case "session_info":
-        parts.push("title");
+      case 'session_info':
+        parts.push('title');
         if (entry.name) parts.push(entry.name);
         break;
     }
-    return parts.join(" ");
+    return parts.join(' ');
   }
 
   invalidate(): void {}
@@ -651,23 +651,23 @@ class TreeList {
   }
 
   getStatusLabels(): string {
-    let labels = "";
+    let labels = '';
     switch (this.filterMode) {
-      case "no-tools":
-        labels += " [no-tools]";
+      case 'no-tools':
+        labels += ' [no-tools]';
         break;
-      case "user-only":
-        labels += " [user]";
+      case 'user-only':
+        labels += ' [user]';
         break;
-      case "labeled-only":
-        labels += " [labeled]";
+      case 'labeled-only':
+        labels += ' [labeled]';
         break;
-      case "all":
-        labels += " [all]";
+      case 'all':
+        labels += ' [all]';
         break;
     }
     if (this.showLabelTimestamps) {
-      labels += " [+label time]";
+      labels += ' [+label time]';
     }
     return labels;
   }
@@ -675,8 +675,8 @@ class TreeList {
   render(width: number): string[] {
     const lines: string[] = [];
     if (this.filteredNodes.length === 0) {
-      lines.push(truncateToWidth(theme.fg("muted", "  No entries found"), width));
-      lines.push(truncateToWidth(theme.fg("muted", `  (0/0)${this.getStatusLabels()}`), width));
+      lines.push(truncateToWidth(theme.fg('muted', '  No entries found'), width));
+      lines.push(truncateToWidth(theme.fg('muted', `  (0/0)${this.getStatusLabels()}`), width));
       return lines;
     }
     const startIndex = Math.max(
@@ -693,7 +693,7 @@ class TreeList {
       const entry = flatNode.node.entry;
       const isSelected = i === this.selectedIndex;
       // Build line: cursor + prefix + path marker + label + content
-      const cursor = isSelected ? theme.fg("accent", "› ") : "  ";
+      const cursor = isSelected ? theme.fg('accent', '› ') : '  ';
       // If multiple roots, shift display (roots at 0, not 1)
       const displayIndent = this.multipleRoots ? Math.max(0, flatNode.indent - 1) : flatNode.indent;
       // Build prefix with gutters at their correct positions
@@ -701,9 +701,9 @@ class TreeList {
       const connector =
         flatNode.showConnector && !flatNode.isVirtualRootChild
           ? flatNode.isLast
-            ? "└─ "
-            : "├─ "
-          : "";
+            ? '└─ '
+            : '├─ '
+          : '';
       const connectorPosition = connector ? displayIndent - 1 : -1;
       // Build prefix char by char, placing gutters and connector at their positions
       const totalChars = displayIndent * 3;
@@ -716,44 +716,44 @@ class TreeList {
         const gutter = flatNode.gutters.find((g) => g.position === level);
         if (gutter) {
           if (posInLevel === 0) {
-            prefixChars.push(gutter.show ? "│" : " ");
+            prefixChars.push(gutter.show ? '│' : ' ');
           } else {
-            prefixChars.push(" ");
+            prefixChars.push(' ');
           }
         } else if (connector && level === connectorPosition) {
           // Connector at this level, with fold indicator
           if (posInLevel === 0) {
-            prefixChars.push(flatNode.isLast ? "└" : "├");
+            prefixChars.push(flatNode.isLast ? '└' : '├');
           } else if (posInLevel === 1) {
             const foldable = this.isFoldable(entry.id);
-            prefixChars.push(isFolded ? "⊞" : foldable ? "⊟" : "─");
+            prefixChars.push(isFolded ? '⊞' : foldable ? '⊟' : '─');
           } else {
-            prefixChars.push(" ");
+            prefixChars.push(' ');
           }
         } else {
-          prefixChars.push(" ");
+          prefixChars.push(' ');
         }
       }
-      const prefix = prefixChars.join("");
+      const prefix = prefixChars.join('');
       // Fold marker for nodes without connectors (roots)
       const showsFoldInConnector = flatNode.showConnector && !flatNode.isVirtualRootChild;
-      const foldMarker = isFolded && !showsFoldInConnector ? theme.fg("accent", "⊞ ") : "";
+      const foldMarker = isFolded && !showsFoldInConnector ? theme.fg('accent', '⊞ ') : '';
       // Active path marker - shown right before the entry text
       const isOnActivePath = this.activePathIds.has(entry.id);
-      const pathMarker = isOnActivePath ? theme.fg("accent", "• ") : "";
-      const label = flatNode.node.label ? theme.fg("warning", `[${flatNode.node.label}] `) : "";
+      const pathMarker = isOnActivePath ? theme.fg('accent', '• ') : '';
+      const label = flatNode.node.label ? theme.fg('warning', `[${flatNode.node.label}] `) : '';
       const labelTimestamp =
         this.showLabelTimestamps && flatNode.node.label && flatNode.node.labelTimestamp
-          ? theme.fg("muted", `${this.formatLabelTimestamp(flatNode.node.labelTimestamp)} `)
-          : "";
+          ? theme.fg('muted', `${this.formatLabelTimestamp(flatNode.node.labelTimestamp)} `)
+          : '';
       const content = this.getEntryDisplayText(flatNode.node, isSelected);
-      const prefixPart = theme.fg("dim", prefix) + foldMarker + pathMarker;
+      const prefixPart = theme.fg('dim', prefix) + foldMarker + pathMarker;
       const anchorCol = visibleWidth(prefixPart);
       let gutter = cursor;
       let body = prefixPart + label + labelTimestamp + content;
       if (isSelected) {
-        gutter = theme.bg("selectedBg", gutter);
-        body = theme.bg("selectedBg", body);
+        gutter = theme.bg('selectedBg', gutter);
+        body = theme.bg('selectedBg', body);
       }
       renderedRows.push({ gutter, body, anchorCol, bodyWidth: visibleWidth(body), isSelected });
     }
@@ -761,7 +761,7 @@ class TreeList {
     lines.push(
       truncateToWidth(
         theme.fg(
-          "muted",
+          'muted',
           `  (${this.selectedIndex + 1}/${this.filteredNodes.length})${this.getStatusLabels()}`,
         ),
         width,
@@ -772,92 +772,92 @@ class TreeList {
 
   getEntryDisplayText(node: { entry: TreeEntry; label?: string }, isSelected: boolean): string {
     const entry = node.entry;
-    let result = "";
-    const normalize = (s: string) => s.replace(/[\n\t]/g, " ").trim();
+    let result = '';
+    const normalize = (s: string) => s.replace(/[\n\t]/g, ' ').trim();
     switch (entry.type) {
-      case "message": {
+      case 'message': {
         const msg = entry.message!;
         const role = msg.role;
-        if (role === "user") {
+        if (role === 'user') {
           const content = normalize(this.extractContent(msg.content!));
-          result = theme.fg("accent", "user: ") + content;
-        } else if (role === "assistant") {
+          result = theme.fg('accent', 'user: ') + content;
+        } else if (role === 'assistant') {
           const textContent = normalize(this.extractContent(msg.content!));
           if (textContent) {
-            result = theme.fg("success", "assistant: ") + textContent;
-          } else if (msg.stopReason === "aborted") {
-            result = theme.fg("success", "assistant: ") + theme.fg("muted", "(aborted)");
+            result = theme.fg('success', 'assistant: ') + textContent;
+          } else if (msg.stopReason === 'aborted') {
+            result = theme.fg('success', 'assistant: ') + theme.fg('muted', '(aborted)');
           } else if (msg.errorMessage) {
             const errMsg = normalize(msg.errorMessage).slice(0, 80);
-            result = theme.fg("success", "assistant: ") + theme.fg("error", errMsg);
+            result = theme.fg('success', 'assistant: ') + theme.fg('error', errMsg);
           } else {
-            result = theme.fg("success", "assistant: ") + theme.fg("muted", "(no content)");
+            result = theme.fg('success', 'assistant: ') + theme.fg('muted', '(no content)');
           }
-        } else if (role === "toolResult") {
+        } else if (role === 'toolResult') {
           const toolCall = msg.toolCallId ? this.toolCallMap.get(msg.toolCallId) : undefined;
           if (toolCall) {
-            result = theme.fg("muted", this.formatToolCall(toolCall.name, toolCall.arguments));
+            result = theme.fg('muted', this.formatToolCall(toolCall.name, toolCall.arguments));
           } else {
-            result = theme.fg("muted", `[${msg.toolName ?? "tool"}]`);
+            result = theme.fg('muted', `[${msg.toolName ?? 'tool'}]`);
           }
-        } else if (role === "bashExecution") {
-          result = theme.fg("dim", `[bash]: ${normalize(msg.command ?? "")}`);
+        } else if (role === 'bashExecution') {
+          result = theme.fg('dim', `[bash]: ${normalize(msg.command ?? '')}`);
         } else {
-          result = theme.fg("dim", `[${String(role)}]`);
+          result = theme.fg('dim', `[${String(role)}]`);
         }
         break;
       }
-      case "custom_message": {
+      case 'custom_message': {
         const content = entry.content
-          ? typeof entry.content === "string"
+          ? typeof entry.content === 'string'
             ? entry.content
             : entry.content
-                .filter((c) => c.type === "text")
+                .filter((c) => c.type === 'text')
                 .map((c) => c.text)
-                .join("")
-          : "";
-        result = theme.fg("customMessageLabel", `[${entry.customType}]: `) + normalize(content);
+                .join('')
+          : '';
+        result = theme.fg('customMessageLabel', `[${entry.customType}]: `) + normalize(content);
         break;
       }
-      case "compaction": {
+      case 'compaction': {
         const tokens = Math.round((entry as any).tokensBefore / 1000);
-        result = theme.fg("borderAccent", `[compaction: ${tokens}k tokens]`);
+        result = theme.fg('borderAccent', `[compaction: ${tokens}k tokens]`);
         break;
       }
-      case "branch_summary":
-        result = theme.fg("warning", `[branch summary]: `) + normalize(entry.summary!);
+      case 'branch_summary':
+        result = theme.fg('warning', `[branch summary]: `) + normalize(entry.summary!);
         break;
-      case "model_change":
-        result = theme.fg("dim", `[model: ${entry.modelId}]`);
+      case 'model_change':
+        result = theme.fg('dim', `[model: ${entry.modelId}]`);
         break;
-      case "thinking_level_change":
-        result = theme.fg("dim", `[thinking: ${entry.thinkingLevel}]`);
+      case 'thinking_level_change':
+        result = theme.fg('dim', `[thinking: ${entry.thinkingLevel}]`);
         break;
-      case "custom":
-        result = theme.fg("dim", `[custom: ${entry.customType}]`);
+      case 'custom':
+        result = theme.fg('dim', `[custom: ${entry.customType}]`);
         break;
-      case "context_edit":
+      case 'context_edit':
         result = theme.fg(
-          "dim",
-          `[context ${entry.replacement === null ? "omit" : "replace"}: ${entry.targetId}]`,
+          'dim',
+          `[context ${entry.replacement === null ? 'omit' : 'replace'}: ${entry.targetId}]`,
         );
         break;
-      case "label":
-        result = theme.fg("dim", `[label: ${entry.label ?? "(cleared)"}]`);
+      case 'label':
+        result = theme.fg('dim', `[label: ${entry.label ?? '(cleared)'}]`);
         break;
-      case "session_info":
+      case 'session_info':
         result = entry.name
-          ? [theme.fg("dim", "[title: "), theme.fg("dim", entry.name), theme.fg("dim", "]")].join(
-              "",
+          ? [theme.fg('dim', '[title: '), theme.fg('dim', entry.name), theme.fg('dim', ']')].join(
+              '',
             )
           : [
-              theme.fg("dim", "[title: "),
-              theme.italic(theme.fg("dim", "empty")),
-              theme.fg("dim", "]"),
-            ].join("");
+              theme.fg('dim', '[title: '),
+              theme.italic(theme.fg('dim', 'empty')),
+              theme.fg('dim', ']'),
+            ].join('');
         break;
       default:
-        result = "";
+        result = '';
     }
     return isSelected ? theme.bold(result) : result;
   }
@@ -865,8 +865,8 @@ class TreeList {
   formatLabelTimestamp(timestamp: string): string {
     const date = new Date(timestamp);
     const now = new Date();
-    const hours = date.getHours().toString().padStart(2, "0");
-    const minutes = date.getMinutes().toString().padStart(2, "0");
+    const hours = date.getHours().toString().padStart(2, '0');
+    const minutes = date.getMinutes().toString().padStart(2, '0');
     const time = `${hours}:${minutes}`;
     if (
       date.getFullYear() === now.getFullYear() &&
@@ -889,11 +889,11 @@ class TreeList {
   }
 
   extractFullContent(content: unknown): string {
-    if (typeof content === "string") return content;
-    if (!Array.isArray(content)) return "";
-    let result = "";
+    if (typeof content === 'string') return content;
+    if (!Array.isArray(content)) return '';
+    let result = '';
     for (const block of content) {
-      if (typeof block === "object" && block !== null && "type" in block && block.type === "text") {
+      if (typeof block === 'object' && block !== null && 'type' in block && block.type === 'text') {
         result += (block as { text: string }).text;
       }
     }
@@ -904,23 +904,23 @@ class TreeList {
     const entry = node.entry;
     let text: string | undefined;
     switch (entry.type) {
-      case "message":
-        if (entry.message?.role === "bashExecution") {
+      case 'message':
+        if (entry.message?.role === 'bashExecution') {
           text = entry.message.command;
-        } else if ("content" in entry.message!) {
+        } else if ('content' in entry.message!) {
           text = this.extractFullContent(entry.message!.content!);
-          if (!text && entry.message!.role === "assistant") {
+          if (!text && entry.message!.role === 'assistant') {
             text = entry.message!.errorMessage;
           }
         }
         break;
-      case "custom_message":
+      case 'custom_message':
         text = this.extractFullContent(entry.content!);
         break;
-      case "compaction":
+      case 'compaction':
         text = (entry as any).summary;
         break;
-      case "branch_summary":
+      case 'branch_summary':
         text = entry.summary;
         break;
     }
@@ -928,10 +928,10 @@ class TreeList {
   }
 
   hasTextContent(content: unknown): boolean {
-    if (typeof content === "string") return content.trim().length > 0;
+    if (typeof content === 'string') return content.trim().length > 0;
     if (Array.isArray(content)) {
       for (const c of content) {
-        if (typeof c === "object" && c !== null && "type" in c && c.type === "text") {
+        if (typeof c === 'object' && c !== null && 'type' in c && c.type === 'text') {
           const text = (c as { text: string }).text;
           if (text && text.trim().length > 0) return true;
         }
@@ -943,152 +943,152 @@ class TreeList {
   formatToolCall(name: string, args: unknown): string {
     const shortenPath = (p: string) => p; // Simplified - could add home path shortening
     switch (name) {
-      case "read": {
-        const path = shortenPath(String((args as any).path || (args as any).file_path || ""));
+      case 'read': {
+        const path = shortenPath(String((args as any).path || (args as any).file_path || ''));
         return `[read: ${path}]`;
       }
-      case "write": {
-        const path = shortenPath(String((args as any).path || (args as any).file_path || ""));
+      case 'write': {
+        const path = shortenPath(String((args as any).path || (args as any).file_path || ''));
         return `[write: ${path}]`;
       }
-      case "edit": {
-        const path = shortenPath(String((args as any).path || (args as any).file_path || ""));
+      case 'edit': {
+        const path = shortenPath(String((args as any).path || (args as any).file_path || ''));
         return `[edit: ${path}]`;
       }
-      case "bash": {
-        const rawCmd = String((args as any).command || "");
+      case 'bash': {
+        const rawCmd = String((args as any).command || '');
         const cmd = rawCmd
-          .replace(/[\n\t]/g, " ")
+          .replace(/[\n\t]/g, ' ')
           .trim()
           .slice(0, 50);
-        return `[bash: ${cmd}${rawCmd.length > 50 ? "..." : ""}]`;
+        return `[bash: ${cmd}${rawCmd.length > 50 ? '...' : ''}]`;
       }
-      case "grep": {
-        const pattern = String((args as any).pattern || "");
-        const path = shortenPath(String((args as any).path || "."));
+      case 'grep': {
+        const pattern = String((args as any).pattern || '');
+        const path = shortenPath(String((args as any).path || '.'));
         return `[grep: /${pattern}/ in ${path}]`;
       }
-      case "find": {
-        const pattern = String((args as any).pattern || "");
-        const path = shortenPath(String((args as any).path || "."));
+      case 'find': {
+        const pattern = String((args as any).pattern || '');
+        const path = shortenPath(String((args as any).path || '.'));
         return `[find: ${pattern} in ${path}]`;
       }
-      case "ls": {
-        const path = shortenPath(String((args as any).path || "."));
+      case 'ls': {
+        const path = shortenPath(String((args as any).path || '.'));
         return `[ls: ${path}]`;
       }
       default: {
         const argsStr = JSON.stringify(args).slice(0, 40);
-        return `[${name}: ${argsStr}${JSON.stringify(args).length > 40 ? "..." : ""}]`;
+        return `[${name}: ${argsStr}${JSON.stringify(args).length > 40 ? '...' : ''}]`;
       }
     }
   }
 
   handleInput(keyData: string): void {
     const kb = getKeybindings();
-    if (kb.matches(keyData, "tui.select.up")) {
+    if (kb.matches(keyData, 'tui.select.up')) {
       this.selectedIndex =
         this.selectedIndex === 0 ? this.filteredNodes.length - 1 : this.selectedIndex - 1;
-    } else if (kb.matches(keyData, "tui.select.down")) {
+    } else if (kb.matches(keyData, 'tui.select.down')) {
       this.selectedIndex =
         this.selectedIndex === this.filteredNodes.length - 1 ? 0 : this.selectedIndex + 1;
-    } else if (kb.matches(keyData, "app.tree.foldOrUp")) {
+    } else if (kb.matches(keyData, 'app.tree.foldOrUp')) {
       const currentId = this.filteredNodes[this.selectedIndex]?.node.entry.id;
       if (currentId && this.isFoldable(currentId) && !this.foldedNodes.has(currentId)) {
         this.foldedNodes.add(currentId);
         this.applyFilter();
       } else {
-        this.selectedIndex = this.findBranchSegmentStart("up");
+        this.selectedIndex = this.findBranchSegmentStart('up');
       }
-    } else if (kb.matches(keyData, "app.tree.unfoldOrDown")) {
+    } else if (kb.matches(keyData, 'app.tree.unfoldOrDown')) {
       const currentId = this.filteredNodes[this.selectedIndex]?.node.entry.id;
       if (currentId && this.foldedNodes.has(currentId)) {
         this.foldedNodes.delete(currentId);
         this.applyFilter();
       } else {
-        this.selectedIndex = this.findBranchSegmentStart("down");
+        this.selectedIndex = this.findBranchSegmentStart('down');
       }
     } else if (
-      kb.matches(keyData, "tui.editor.cursorLeft") ||
-      kb.matches(keyData, "tui.select.pageUp")
+      kb.matches(keyData, 'tui.editor.cursorLeft') ||
+      kb.matches(keyData, 'tui.select.pageUp')
     ) {
       // Page up
       this.selectedIndex = Math.max(0, this.selectedIndex - this.maxVisibleLines);
     } else if (
-      kb.matches(keyData, "tui.editor.cursorRight") ||
-      kb.matches(keyData, "tui.select.pageDown")
+      kb.matches(keyData, 'tui.editor.cursorRight') ||
+      kb.matches(keyData, 'tui.select.pageDown')
     ) {
       // Page down
       this.selectedIndex = Math.min(
         this.filteredNodes.length - 1,
         this.selectedIndex + this.maxVisibleLines,
       );
-    } else if (kb.matches(keyData, "tui.select.confirm")) {
+    } else if (kb.matches(keyData, 'tui.select.confirm')) {
       const selected = this.filteredNodes[this.selectedIndex];
       if (selected && this.onSelect) {
         this.onSelect(selected.node.entry.id);
       }
-    } else if (kb.matches(keyData, "app.message.copy")) {
+    } else if (kb.matches(keyData, 'app.message.copy')) {
       this.copySelected();
-    } else if (kb.matches(keyData, "tui.select.cancel")) {
+    } else if (kb.matches(keyData, 'tui.select.cancel')) {
       if (this.searchQuery) {
-        this.searchQuery = "";
+        this.searchQuery = '';
         this.foldedNodes.clear();
         this.applyFilter();
       } else {
         this.onCancel?.();
       }
-    } else if (kb.matches(keyData, "app.tree.filter.default")) {
+    } else if (kb.matches(keyData, 'app.tree.filter.default')) {
       // Direct filter: default
-      this.filterMode = "default";
+      this.filterMode = 'default';
       this.foldedNodes.clear();
       this.applyFilter();
-    } else if (kb.matches(keyData, "app.tree.filter.noTools")) {
+    } else if (kb.matches(keyData, 'app.tree.filter.noTools')) {
       // Toggle filter: no-tools ↔ default
-      this.filterMode = this.filterMode === "no-tools" ? "default" : "no-tools";
+      this.filterMode = this.filterMode === 'no-tools' ? 'default' : 'no-tools';
       this.foldedNodes.clear();
       this.applyFilter();
-    } else if (kb.matches(keyData, "app.tree.filter.userOnly")) {
+    } else if (kb.matches(keyData, 'app.tree.filter.userOnly')) {
       // Toggle filter: user-only ↔ default
-      this.filterMode = this.filterMode === "user-only" ? "default" : "user-only";
+      this.filterMode = this.filterMode === 'user-only' ? 'default' : 'user-only';
       this.foldedNodes.clear();
       this.applyFilter();
-    } else if (kb.matches(keyData, "app.tree.filter.labeledOnly")) {
+    } else if (kb.matches(keyData, 'app.tree.filter.labeledOnly')) {
       // Toggle filter: labeled-only ↔ default
-      this.filterMode = this.filterMode === "labeled-only" ? "default" : "labeled-only";
+      this.filterMode = this.filterMode === 'labeled-only' ? 'default' : 'labeled-only';
       this.foldedNodes.clear();
       this.applyFilter();
-    } else if (kb.matches(keyData, "app.tree.filter.all")) {
+    } else if (kb.matches(keyData, 'app.tree.filter.all')) {
       // Toggle filter: all ↔ default
-      this.filterMode = this.filterMode === "all" ? "default" : "all";
+      this.filterMode = this.filterMode === 'all' ? 'default' : 'all';
       this.foldedNodes.clear();
       this.applyFilter();
-    } else if (kb.matches(keyData, "app.tree.filter.cycleBackward")) {
+    } else if (kb.matches(keyData, 'app.tree.filter.cycleBackward')) {
       // Cycle filter backwards
-      const modes = ["default", "no-tools", "user-only", "labeled-only", "all"];
+      const modes = ['default', 'no-tools', 'user-only', 'labeled-only', 'all'];
       const currentIndex = modes.indexOf(this.filterMode);
       this.filterMode = modes[(currentIndex - 1 + modes.length) % modes.length];
       this.foldedNodes.clear();
       this.applyFilter();
-    } else if (kb.matches(keyData, "app.tree.filter.cycleForward")) {
+    } else if (kb.matches(keyData, 'app.tree.filter.cycleForward')) {
       // Cycle filter forwards: default → no-tools → user-only → labeled-only → all → default
-      const modes = ["default", "no-tools", "user-only", "labeled-only", "all"];
+      const modes = ['default', 'no-tools', 'user-only', 'labeled-only', 'all'];
       const currentIndex = modes.indexOf(this.filterMode);
       this.filterMode = modes[(currentIndex + 1) % modes.length];
       this.foldedNodes.clear();
       this.applyFilter();
-    } else if (kb.matches(keyData, "tui.editor.deleteCharBackward")) {
+    } else if (kb.matches(keyData, 'tui.editor.deleteCharBackward')) {
       if (this.searchQuery.length > 0) {
         this.searchQuery = this.searchQuery.slice(0, -1);
         this.foldedNodes.clear();
         this.applyFilter();
       }
-    } else if (kb.matches(keyData, "app.tree.editLabel")) {
+    } else if (kb.matches(keyData, 'app.tree.editLabel')) {
       const selected = this.filteredNodes[this.selectedIndex];
       if (selected && this.onLabelEdit) {
         this.onLabelEdit(selected.node.entry.id, selected.node.label);
       }
-    } else if (kb.matches(keyData, "app.tree.toggleLabelTimestamp")) {
+    } else if (kb.matches(keyData, 'app.tree.toggleLabelTimestamp')) {
       this.showLabelTimestamps = !this.showLabelTimestamps;
     } else {
       let hasControlChars = false;
@@ -1128,12 +1128,12 @@ class TreeList {
    * "up" walks the visible parent chain; "down" walks visible children
    * (always following the first child).
    */
-  findBranchSegmentStart(direction: "up" | "down"): number {
+  findBranchSegmentStart(direction: 'up' | 'down'): number {
     const selectedId = this.filteredNodes[this.selectedIndex]?.node.entry.id;
     if (!selectedId) return this.selectedIndex;
     const indexByEntryId = new Map(this.filteredNodes.map((node, i) => [node.node.entry.id, i]));
     let currentId = selectedId;
-    if (direction === "down") {
+    if (direction === 'down') {
       while (true) {
         const children = this.visibleChildrenMap.get(currentId) ?? [];
         if (children.length === 0) return indexByEntryId.get(currentId) ?? this.selectedIndex;
@@ -1169,12 +1169,12 @@ class SearchLine {
     if (query) {
       return [
         truncateToWidth(
-          `  ${theme.fg("muted", "Type to search:")} ${theme.fg("accent", query)}`,
+          `  ${theme.fg('muted', 'Type to search:')} ${theme.fg('accent', query)}`,
           width,
         ),
       ];
     }
-    return [truncateToWidth(`  ${theme.fg("muted", "Type to search:")}`, width)];
+    return [truncateToWidth(`  ${theme.fg('muted', 'Type to search:')}`, width)];
   }
   handleInput(_keyData: string): void {}
 }
@@ -1189,10 +1189,10 @@ class TreeHelp {
       return labelFirst ? `${label} ${text}` : `${text} ${label}`;
     });
     const availableWidth = Math.max(1, width);
-    const indent = "  ";
-    const separator = " · ";
+    const indent = '  ';
+    const separator = ' · ';
     const lines: string[] = [];
-    let currentLine = "";
+    let currentLine = '';
     for (const item of items) {
       const candidate = currentLine
         ? `${currentLine}${separator}${item}`
@@ -1209,31 +1209,31 @@ class TreeHelp {
     if (currentLine) {
       lines.push(...wrapTextWithAnsi(currentLine.trimEnd(), availableWidth));
     }
-    return lines.map((line) => theme.fg("muted", line));
+    return lines.map((line) => theme.fg('muted', line));
   }
 }
 
 const TREE_HELP_ITEMS = [
-  { keys: ["tui.select.up", "tui.select.down"], label: "move" },
-  { keys: ["tui.editor.cursorLeft", "tui.editor.cursorRight"], label: "page" },
-  { keys: ["app.tree.foldOrUp", "app.tree.unfoldOrDown"], label: "branch" },
-  { keys: ["app.message.copy"], label: "copy" },
-  { keys: ["app.tree.editLabel"], label: "label" },
-  { keys: ["app.tree.toggleLabelTimestamp"], label: "label time" },
+  { keys: ['tui.select.up', 'tui.select.down'], label: 'move' },
+  { keys: ['tui.editor.cursorLeft', 'tui.editor.cursorRight'], label: 'page' },
+  { keys: ['app.tree.foldOrUp', 'app.tree.unfoldOrDown'], label: 'branch' },
+  { keys: ['app.message.copy'], label: 'copy' },
+  { keys: ['app.tree.editLabel'], label: 'label' },
+  { keys: ['app.tree.toggleLabelTimestamp'], label: 'label time' },
   {
     keys: [
-      "app.tree.filter.default",
-      "app.tree.filter.noTools",
-      "app.tree.filter.userOnly",
-      "app.tree.filter.labeledOnly",
-      "app.tree.filter.all",
+      'app.tree.filter.default',
+      'app.tree.filter.noTools',
+      'app.tree.filter.userOnly',
+      'app.tree.filter.labeledOnly',
+      'app.tree.filter.all',
     ],
-    label: "filters",
+    label: 'filters',
     labelFirst: true,
   },
   {
-    keys: ["app.tree.filter.cycleForward", "app.tree.filter.cycleBackward"],
-    label: "cycle",
+    keys: ['app.tree.filter.cycleForward', 'app.tree.filter.cycleBackward'],
+    label: 'cycle',
     labelFirst: true,
   },
 ];
@@ -1245,28 +1245,28 @@ function formatHelpKeys(keybindings: string[]): string {
     const key = kb.getKeys(keybinding as keyof Keybindings)[0];
     if (key !== undefined) keys.push(key);
   }
-  if (keys.length === 0) return "";
+  if (keys.length === 0) return '';
   return formatKeyText(compactRawKeys(keys))
-    .replace(/\bpageUp\b/g, "pgup")
-    .replace(/\bpageDown\b/g, "pgdn")
-    .replace(/\bup\b/g, "↑")
-    .replace(/\bdown\b/g, "↓")
-    .replace(/\bleft\b/g, "←")
-    .replace(/\bright\b/g, "→");
+    .replace(/\bpageUp\b/g, 'pgup')
+    .replace(/\bpageDown\b/g, 'pgdn')
+    .replace(/\bup\b/g, '↑')
+    .replace(/\bdown\b/g, '↓')
+    .replace(/\bleft\b/g, '←')
+    .replace(/\bright\b/g, '→');
 }
 
 function compactRawKeys(keys: string[]): string {
   if (keys.length === 1) return keys[0];
   const parts = keys.map((key) => {
-    const separatorIndex = key.lastIndexOf("+");
+    const separatorIndex = key.lastIndexOf('+');
     return separatorIndex === -1
-      ? { prefix: "", suffix: key }
+      ? { prefix: '', suffix: key }
       : { prefix: key.slice(0, separatorIndex + 1), suffix: key.slice(separatorIndex + 1) };
   });
   const prefix = parts[0].prefix;
   return prefix && parts.every((part) => part.prefix === prefix)
-    ? `${prefix}${parts.map((part) => part.suffix).join("/")}`
-    : keys.join("/");
+    ? `${prefix}${parts.map((part) => part.suffix).join('/')}`
+    : keys.join('/');
 }
 
 /** Label input component shown when editing a label */
@@ -1297,9 +1297,9 @@ class LabelInput {
 
   render(width: number): string[] {
     const lines: string[] = [];
-    const indent = "  ";
+    const indent = '  ';
     const availableWidth = width - indent.length;
-    lines.push(truncateToWidth(`${indent}${theme.fg("muted", "Label (empty to remove):")}`, width));
+    lines.push(truncateToWidth(`${indent}${theme.fg('muted', 'Label (empty to remove):')}`, width));
     lines.push(
       ...this.input
         .render(availableWidth)
@@ -1307,7 +1307,7 @@ class LabelInput {
     );
     lines.push(
       truncateToWidth(
-        `${indent}${keyHint("tui.select.confirm", "save")}  ${keyHint("tui.select.cancel", "cancel")}`,
+        `${indent}${keyHint('tui.select.confirm', 'save')}  ${keyHint('tui.select.cancel', 'cancel')}`,
         width,
       ),
     );
@@ -1316,10 +1316,10 @@ class LabelInput {
 
   handleInput(keyData: string): void {
     const kb = getKeybindings();
-    if (kb.matches(keyData, "tui.select.confirm")) {
+    if (kb.matches(keyData, 'tui.select.confirm')) {
       const value = this.input.getValue().trim();
       this.onSubmit?.(this.entryId, value || undefined);
-    } else if (kb.matches(keyData, "tui.select.cancel")) {
+    } else if (kb.matches(keyData, 'tui.select.cancel')) {
       this.onCancel?.();
     } else {
       this.input.handleInput(keyData);
@@ -1383,7 +1383,7 @@ export class TreeSelectorComponent extends Container {
     this.labelInputContainer = new Container();
     this.addChild(new Spacer(1));
     this.addChild(new DynamicBorderComponent());
-    this.addChild(new Text(theme.bold("  Session Tree"), 1, 0));
+    this.addChild(new Text(theme.bold('  Session Tree'), 1, 0));
     this.addChild(new TreeHelp());
     this.addChild(new SearchLine(this.treeList));
     this.addChild(new DynamicBorderComponent());

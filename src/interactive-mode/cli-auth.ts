@@ -8,12 +8,12 @@
  * points share one auth path instead of duplicating it.
  */
 
-import { createInterface } from "node:readline";
-import { formatNotification, safeText, terminalColor } from "./theme.ts";
-import { openAuthUrl } from "./open-url.ts";
-import { authenticateProvider, type AuthHost } from "./auth-flow.ts";
-import type { Callbacks } from "../interfaces.ts";
-import type { Runtime } from "../runtime/runtime.ts";
+import { createInterface } from 'node:readline';
+import { formatNotification, safeText, terminalColor } from './theme.ts';
+import { openAuthUrl } from './open-url.ts';
+import { authenticateProvider, type AuthHost } from './auth-flow.ts';
+import type { Callbacks } from '../interfaces.ts';
+import type { Runtime } from '../runtime/runtime.ts';
 
 /** One option row a terminal picker can offer. */
 export interface CliOption {
@@ -32,7 +32,7 @@ export function askLine(prompt: string): Promise<string | null> {
       settled = true;
       resolve(value);
     };
-    rl.on("close", () => settle(null));
+    rl.on('close', () => settle(null));
     rl.question(prompt, (answer) => {
       settle(answer);
       rl.close();
@@ -49,23 +49,23 @@ export function askSecret(prompt: string): Promise<string | null> {
     input.setRawMode(true);
     input.resume();
     output(prompt);
-    let value = "";
+    let value = '';
     let settled = false;
     const finish = (result: string | null) => {
       if (settled) return;
       settled = true;
-      input.removeListener("data", onData);
+      input.removeListener('data', onData);
       input.setRawMode(false);
       input.pause();
-      output("\n");
+      output('\n');
       resolve(result);
     };
     const onData = (chunk: Buffer) => {
-      for (const char of chunk.toString("utf8")) {
-        if (char === "\r" || char === "\n") return finish(value.trim() || null);
+      for (const char of chunk.toString('utf8')) {
+        if (char === '\r' || char === '\n') return finish(value.trim() || null);
         // Ctrl+C and Ctrl+D abandon the prompt without submitting.
-        if (char === "\u0003" || char === "\u0004") return finish(null);
-        if (char === "\u007f" || char === "\b") {
+        if (char === '\u0003' || char === '\u0004') return finish(null);
+        if (char === '\u007f' || char === '\b') {
           value = value.slice(0, -1);
           continue;
         }
@@ -76,7 +76,7 @@ export function askSecret(prompt: string): Promise<string | null> {
         value += char;
       }
     };
-    input.on("data", onData);
+    input.on('data', onData);
   });
 }
 
@@ -90,7 +90,7 @@ export function resolveChoice<T extends CliOption>(
   options: readonly T[],
 ): T | undefined {
   const trimmed = answer.trim();
-  if (trimmed === "") return undefined;
+  if (trimmed === '') return undefined;
   return options[Number(trimmed) - 1] ?? options.find((option) => option.value === trimmed);
 }
 
@@ -99,14 +99,14 @@ export async function pickCliProvider(
   options: readonly CliOption[],
   title: string,
 ): Promise<string> {
-  if (options.length === 0) throw new Error("No providers available.");
+  if (options.length === 0) throw new Error('No providers available.');
   output(`${safeText(title)}\n`);
   for (const [index, option] of options.entries()) {
-    const description = option.description?.trim() ? ` — ${safeText(option.description)}` : "";
+    const description = option.description?.trim() ? ` — ${safeText(option.description)}` : '';
     output(`  ${index + 1}) ${safeText(option.label)}${description}\n`);
   }
   const answer = await askLine(`Choose (1-${options.length}, or a provider id): `);
-  if (answer === null) throw new Error("Provider selection cancelled.");
+  if (answer === null) throw new Error('Provider selection cancelled.');
   const chosen = resolveChoice(answer, options);
   if (chosen === undefined) throw new Error(`Unknown provider: ${answer.trim()}`);
   return chosen.value;
@@ -122,17 +122,17 @@ async function cliOnAuth(
   signal?: AbortSignal,
 ): Promise<string | null> {
   if (signal?.aborted) return null;
-  const message = typeof params.message === "string" ? params.message : "Login";
+  const message = typeof params.message === 'string' ? params.message : 'Login';
   // OAuth notices carry a URL and an optional device code: show them, open the
   // browser, and let the flow continue (the answer is not read here).
-  if (method === "lazydsh/auth-notice") {
-    const url = typeof params.url === "string" ? params.url : undefined;
-    const code = typeof params.code === "string" ? params.code : undefined;
-    output(`${safeText([message, url, code].filter(Boolean).join("\n"))}\n`);
+  if (method === 'lazydsh/auth-notice') {
+    const url = typeof params.url === 'string' ? params.url : undefined;
+    const code = typeof params.code === 'string' ? params.code : undefined;
+    output(`${safeText([message, url, code].filter(Boolean).join('\n'))}\n`);
     void openAuthUrl(url);
     return null;
   }
-  if (params.kind === "select") {
+  if (params.kind === 'select') {
     const options = Array.isArray(params.options)
       ? (params.options as { id: string; label: string; description?: string }[]).map((item) => ({
           value: item.id,
@@ -143,14 +143,14 @@ async function cliOnAuth(
     if (options.length === 0) return null;
     output(`${safeText(message)}\n`);
     for (const [index, option] of options.entries()) {
-      const description = option.description?.trim() ? ` — ${safeText(option.description)}` : "";
+      const description = option.description?.trim() ? ` — ${safeText(option.description)}` : '';
       output(`  ${index + 1}) ${safeText(option.label)}${description}\n`);
     }
     const answer = await askLine(`Choose (1-${options.length}): `);
     if (answer === null) return null;
     return resolveChoice(answer, options)?.value ?? null;
   }
-  if (params.kind === "secret") {
+  if (params.kind === 'secret') {
     const answer = await askSecret(`${safeText(message)}: `);
     return answer === null ? null : answer;
   }
@@ -163,8 +163,8 @@ export function createCliAuthHost(runtime: Runtime, signal: AbortSignal): AuthHo
   const add = (label: string, text?: unknown) => {
     let formatted: string;
     if (text === undefined) {
-      formatted = "";
-    } else if (typeof text === "object" && text !== null) {
+      formatted = '';
+    } else if (typeof text === 'object' && text !== null) {
       formatted = JSON.stringify(text);
     } else {
       // text is now a primitive (string, number, boolean, symbol, bigint) or null
@@ -179,7 +179,7 @@ export function createCliAuthHost(runtime: Runtime, signal: AbortSignal): AuthHo
     signal,
     tui: { requestRender: () => {}, setTerminalColorSchemeNotifications: () => {} },
     add,
-    runBusy: async (action, errorLabel = "Error") => {
+    runBusy: async (action, errorLabel = 'Error') => {
       try {
         await action();
       } catch (error) {
@@ -189,7 +189,7 @@ export function createCliAuthHost(runtime: Runtime, signal: AbortSignal): AuthHo
     showPanel: () => {},
     dismissPanel: () => {},
     isClosing: () => false,
-    editor: { getText: () => "", setText: () => {} },
+    editor: { getText: () => '', setText: () => {} },
     forgetAnnounced: () => {},
     takeBlockedPrompt: () => undefined,
     requestRender: () => {},
@@ -217,7 +217,7 @@ export async function cliLogin(
   signal: AbortSignal,
 ): Promise<void> {
   if (!process.stdin.isTTY || !process.stdout.isTTY)
-    throw new Error("Provider selection and login require an interactive terminal.");
+    throw new Error('Provider selection and login require an interactive terminal.');
   const host = createCliAuthHost(runtime, signal);
   const target =
     provider ??
@@ -227,7 +227,7 @@ export async function cliLogin(
         label: item.label,
         description: item.description,
       })),
-      "Choose a provider to log in to:",
+      'Choose a provider to log in to:',
     ));
   await authenticateProvider(host, target);
 }
@@ -237,20 +237,20 @@ export async function cliLogout(runtime: Runtime, provider: string | undefined):
   let target = provider;
   if (target === undefined) {
     if (!process.stdin.isTTY || !process.stdout.isTTY)
-      throw new Error("Provider selection and login require an interactive terminal.");
+      throw new Error('Provider selection and login require an interactive terminal.');
     const stored = await storedCredentialOptions(runtime);
     if (stored.length === 0) {
       // Same notice the TUI /logout flow shows: env vars and config stay put.
       console.log(
         formatNotification(
-          "Logout",
-          "No stored credentials to remove. /logout only removes credentials saved by /login; environment variables and models.json config are unchanged.",
+          'Logout',
+          'No stored credentials to remove. /logout only removes credentials saved by /login; environment variables and models.json config are unchanged.',
           terminalColor(process.stdout),
         ),
       );
       return;
     }
-    target = await pickCliProvider(stored, "Choose a provider to log out of:");
+    target = await pickCliProvider(stored, 'Choose a provider to log out of:');
   }
   const remaining = await runtime.logout(target);
   if (remaining === undefined) {
@@ -260,6 +260,6 @@ export async function cliLogout(runtime: Runtime, provider: string | undefined):
   console.log(`logged out: ${target}`);
   if (remaining.length)
     console.error(
-      `Credentials are still available from ${remaining.join(", ")}. Unset them to disconnect.`,
+      `Credentials are still available from ${remaining.join(', ')}. Unset them to disconnect.`,
     );
 }

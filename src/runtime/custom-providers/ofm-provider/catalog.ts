@@ -13,31 +13,31 @@
  *
  * @module pi-extension/catalog.js
  */
-import { gatewayHeaders, sessionFor } from "./fingerprint.js";
+import { gatewayHeaders, sessionFor } from './fingerprint.js';
 
-export const OPENECODE_BASE = (process.env.OFM_OPENECODE_BASE ?? "https://opencode.ai").replace(
+export const OPENECODE_BASE = (process.env.OFM_OPENECODE_BASE ?? 'https://opencode.ai').replace(
   /\/+$/,
-  "",
+  '',
 );
 export const OPENECODE_LISTING = `${OPENECODE_BASE}/inference/v1/models`;
 /** The chat base the free lane's rows declare in their own `api` block. */
 export const OPENECODE_CHAT_BASE = (
-  process.env.OFM_OPENECODE_CHAT_BASE ?? "https://opencode.ai/inference/openai/v1"
-).replace(/\/+$/, "");
+  process.env.OFM_OPENECODE_CHAT_BASE ?? 'https://opencode.ai/inference/openai/v1'
+).replace(/\/+$/, '');
 
-export const KILO_BASE = (process.env.OFM_KILO_BASE ?? "https://api.kilo.ai/api/gateway").replace(
+export const KILO_BASE = (process.env.OFM_KILO_BASE ?? 'https://api.kilo.ai/api/gateway').replace(
   /\/+$/,
-  "",
+  '',
 );
 export const KILO_LISTING = `${KILO_BASE}/models`;
 
 const LISTING_TIMEOUT_MS = 20000;
 
 /** pi's thinking levels, in the order pi clamps to. */
-const PI_LEVELS = ["minimal", "low", "medium", "high", "xhigh", "max"];
+const PI_LEVELS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
 /** Wire value of the off rung on the OpenCode lane: the gateway's own `none`. */
-const OPENECODE_OFF = "none";
+const OPENECODE_OFF = 'none';
 
 /**
  * Per-id overrides for the free ids this lane serves today, where the listing
@@ -46,42 +46,42 @@ const OPENECODE_OFF = "none";
  * menu, and only that menu is offered — the gateway validates the field.
  */
 const FREE_ID_OVERRIDES = {
-  "pulse-alpha-free": {
+  'pulse-alpha-free': {
     vision: true,
     contextWindow: 1048576,
     maxOutput: 131072,
-    efforts: ["low", "high", "max"],
+    efforts: ['low', 'high', 'max'],
   },
-  "deepseek-v4.1-flash-free": {
+  'deepseek-v4.1-flash-free': {
     vision: true,
     contextWindow: 1048576,
     maxOutput: 384000,
-    efforts: ["disabled", "low", "high", "max"],
+    efforts: ['disabled', 'low', 'high', 'max'],
   },
-  "glm-5.3-flash-free": {
+  'glm-5.3-flash-free': {
     vision: true,
     contextWindow: 1048576,
     maxOutput: 131072,
-    efforts: ["low", "high", "max"],
+    efforts: ['low', 'high', 'max'],
   },
-  "nemotron-3.5-super-vl-free": {
+  'nemotron-3.5-super-vl-free': {
     vision: true,
     contextWindow: 1048576,
     maxOutput: 131072,
-    efforts: ["disabled", "minimal", "low", "medium", "high", "xhigh"],
+    efforts: ['disabled', 'minimal', 'low', 'medium', 'high', 'xhigh'],
   },
-  "space-bunny-free": {
+  'space-bunny-free': {
     vision: true,
     contextWindow: 1048576,
     maxOutput: 524288,
-    efforts: ["low", "medium", "high", "xhigh", "max"],
+    efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
   },
-  "longcat-2.5-preview-free": {
+  'longcat-2.5-preview-free': {
     vision: false,
     contextWindow: 1048576,
     maxOutput: 131072,
   },
-  "big-pickle": {
+  'big-pickle': {
     vision: true,
     contextWindow: 262144,
     maxOutput: 131072,
@@ -103,12 +103,12 @@ const FREE_CAPABILITIES = [
 ];
 
 /** Ids the free lane serves without a `-free` suffix in their id. */
-const ALWAYS_FREE = new Set(["union-alpha", "space-bunny-free", "big-pickle"]);
+const ALWAYS_FREE = new Set(['union-alpha', 'space-bunny-free', 'big-pickle']);
 
 /** The Kilo families that answer HTTP 400 to an off request. */
 const KILO_REASONING_MANDATORY = [/^stepfun\//, /^liquid\//, /^thinkingmachines\//];
 /** The two auto-routers accept the parameter and think anyway. */
-const KILO_NO_DISABLE_IDS = new Set(["kilo-auto/free", "openrouter/free"]);
+const KILO_NO_DISABLE_IDS = new Set(['kilo-auto/free', 'openrouter/free']);
 
 /**
  * Map one declared effort menu onto pi's thinking levels.
@@ -122,12 +122,12 @@ export function effortMap(declared: string[]) {
   const set = new Set(declared ?? []);
   const map: Record<string, string | null> = {};
   for (const level of PI_LEVELS) {
-    if (level === "xhigh") map[level] = set.has("xhigh") ? "xhigh" : set.has("max") ? "max" : null;
-    else if (level === "max")
-      map[level] = set.has("max") ? "max" : set.has("xhigh") ? "xhigh" : null;
+    if (level === 'xhigh') map[level] = set.has('xhigh') ? 'xhigh' : set.has('max') ? 'max' : null;
+    else if (level === 'max')
+      map[level] = set.has('max') ? 'max' : set.has('xhigh') ? 'xhigh' : null;
     else map[level] = set.has(level) ? level : null;
   }
-  map.off = set.has("none") || set.has("disabled") ? OPENECODE_OFF : null;
+  map.off = set.has('none') || set.has('disabled') ? OPENECODE_OFF : null;
   return map;
 }
 
@@ -139,16 +139,16 @@ export function effortMap(declared: string[]) {
  */
 export function kiloEffortMap(row: any) {
   const params = new Set(Array.isArray(row?.supported_parameters) ? row.supported_parameters : []);
-  const id = String(row?.id ?? "");
-  if (!params.has("reasoning")) return undefined;
+  const id = String(row?.id ?? '');
+  if (!params.has('reasoning')) return undefined;
   const canDisable =
     !KILO_REASONING_MANDATORY.some((pattern) => pattern.test(id)) && !KILO_NO_DISABLE_IDS.has(id);
   return {
-    off: canDisable ? "off" : null,
+    off: canDisable ? 'off' : null,
     minimal: null,
-    low: "low",
-    medium: "medium",
-    high: "high",
+    low: 'low',
+    medium: 'medium',
+    high: 'high',
     xhigh: null,
     max: null,
   };
@@ -156,7 +156,7 @@ export function kiloEffortMap(row: any) {
 
 /** `/` and `:` are pi's provider separator and nothing else; ids stay wire-safe. */
 export function safeId(id: string) {
-  return String(id).replace(/[:/]/g, "-");
+  return String(id).replace(/[:/]/g, '-');
 }
 
 async function getJson(
@@ -165,7 +165,7 @@ async function getJson(
 ) {
   const response = await fetch(url, {
     headers,
-    redirect: "error",
+    redirect: 'error',
     signal: signal ?? AbortSignal.timeout(LISTING_TIMEOUT_MS),
   });
   const text = await response.text();
@@ -183,14 +183,14 @@ async function getJson(
 /** Fetch the OpenCode free lane's listing, wearing the client fingerprint. */
 export function fetchOpencodeListing(signal?: AbortSignal) {
   return getJson(OPENECODE_LISTING, {
-    headers: gatewayHeaders({ session: sessionFor("listing"), accept: "application/json" }),
+    headers: gatewayHeaders({ session: sessionFor('listing'), accept: 'application/json' }),
     signal,
   });
 }
 
 /** Fetch Kilo's public listing. No credential at all: the free pool is anonymous. */
 export function fetchKiloListing(signal?: AbortSignal) {
-  return getJson(KILO_LISTING, { headers: { accept: "application/json" }, signal });
+  return getJson(KILO_LISTING, { headers: { accept: 'application/json' }, signal });
 }
 
 /** Is this id on the keyless pool? The listing mixes paid and free ids. */
@@ -223,9 +223,9 @@ function freeCapabilitiesFor(base: string) {
  * this extension speaks one wire, and an id on the wrong one fails every turn.
  */
 export function opencodeModel(row: any) {
-  if (!row || typeof row.id !== "string" || !isOpencodeFreeId(row.id)) return null;
+  if (!row || typeof row.id !== 'string' || !isOpencodeFreeId(row.id)) return null;
   const api = row.api ?? {};
-  const chat = api["chat-completions"];
+  const chat = api['chat-completions'];
   if (chat === undefined || chat === null) return null;
   const caps = freeCapabilitiesFor(row.id);
   const declared = Array.isArray(caps.efforts) ? caps.efforts : row.capabilities?.reasoning?.effort;
@@ -233,39 +233,39 @@ export function opencodeModel(row: any) {
   const limit = row.limit ?? {};
   const vision =
     caps.vision === true ||
-    (row.modalities?.input ?? []).some((m: string) => String(m).startsWith("image/"));
+    (row.modalities?.input ?? []).some((m: string) => String(m).startsWith('image/'));
   const model: any = {
     id: safeId(row.id),
-    name: typeof row.name === "string" && row.name ? row.name : row.id,
+    name: typeof row.name === 'string' && row.name ? row.name : row.id,
     reasoning,
-    input: vision ? ["text", "image"] : ["text"],
+    input: vision ? ['text', 'image'] : ['text'],
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     contextWindow: caps.contextWindow ?? limit.context ?? 200000,
     maxTokens: caps.maxOutput ?? limit.output ?? 32000,
   };
   if (reasoning) model.thinkingLevelMap = effortMap(declared);
-  if (typeof chat.base_url === "string" && chat.base_url) model.baseUrl = chat.base_url;
+  if (typeof chat.base_url === 'string' && chat.base_url) model.baseUrl = chat.base_url;
   return model;
 }
 
 /** One Kilo listing row -> pi chat model config, `null` when the row is not free. */
 export function kiloModel(row: any) {
-  if (!row || row.isFree !== true || typeof row.id !== "string" || row.id.trim() === "")
+  if (!row || row.isFree !== true || typeof row.id !== 'string' || row.id.trim() === '')
     return null;
   const map = kiloEffortMap(row);
-  const vision = (row.architecture?.input_modalities ?? []).includes("image");
+  const vision = (row.architecture?.input_modalities ?? []).includes('image');
   const model: any = {
     id: safeId(row.id),
-    name: typeof row.name === "string" && row.name ? row.name : row.id,
+    name: typeof row.name === 'string' && row.name ? row.name : row.id,
     reasoning: map !== undefined,
-    input: vision ? ["text", "image"] : ["text"],
+    input: vision ? ['text', 'image'] : ['text'],
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     contextWindow: row.context_length ?? 200000,
     maxTokens: row.top_provider?.max_completion_tokens ?? 32000,
     // The gateway is OpenAI-shaped but rejects the fields a strict OpenAI
     // endpoint accepts: `store` is in no listing row's parameters, and most free
     // rows only take `max_tokens`.
-    compat: { supportsStore: false, maxTokensField: "max_tokens" },
+    compat: { supportsStore: false, maxTokensField: 'max_tokens' },
   };
   if (map !== undefined) model.thinkingLevelMap = map;
   return model;
@@ -276,65 +276,65 @@ export const STATIC_OPENECODE_MODELS = [
   // The lane's own long-standing anonymous id: no `-free` suffix, no declared
   // thinking menu, and it is on the live listing today — the snapshot has to
   // carry it or a machine with no route upstream loses a model the lane serves.
-  { id: "big-pickle", name: "Big Pickle", contextWindow: 262144, maxOutput: 131072, vision: true },
+  { id: 'big-pickle', name: 'Big Pickle', contextWindow: 262144, maxOutput: 131072, vision: true },
   {
-    id: "beam-free",
-    name: "Beam Free",
+    id: 'beam-free',
+    name: 'Beam Free',
     contextWindow: 1048576,
     maxOutput: 131072,
-    efforts: ["low", "medium", "high", "xhigh", "max"],
+    efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
   },
   {
-    id: "flint-40b-free",
-    name: "Flint 40B Free",
+    id: 'flint-40b-free',
+    name: 'Flint 40B Free',
     contextWindow: 262144,
     maxOutput: 65536,
-    efforts: ["low", "medium", "high", "xhigh", "max"],
+    efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
   },
   {
-    id: "mimo-v2.6-flash-free",
-    name: "MiMo-V2.6-Flash Free",
+    id: 'mimo-v2.6-flash-free',
+    name: 'MiMo-V2.6-Flash Free',
     contextWindow: 1048576,
     maxOutput: 131072,
     vision: true,
   },
   {
-    id: "nemotron-3.5-super-vl-free",
-    name: "Nemotron 3.5 Super VL Free",
+    id: 'nemotron-3.5-super-vl-free',
+    name: 'Nemotron 3.5 Super VL Free',
     contextWindow: 1048576,
     maxOutput: 131072,
     vision: true,
-    efforts: ["disabled", "minimal", "low", "medium", "high", "xhigh"],
+    efforts: ['disabled', 'minimal', 'low', 'medium', 'high', 'xhigh'],
   },
   {
-    id: "nemotron-3.5-lightning-free",
-    name: "Nemotron 3.5 Lightning Free",
+    id: 'nemotron-3.5-lightning-free',
+    name: 'Nemotron 3.5 Lightning Free',
     contextWindow: 128000,
     maxOutput: 32768,
   },
   {
-    id: "deepseek-v4.1-flash-free",
-    name: "DeepSeek V4.1 Flash Free",
+    id: 'deepseek-v4.1-flash-free',
+    name: 'DeepSeek V4.1 Flash Free',
     contextWindow: 1048576,
     maxOutput: 384000,
     vision: true,
-    efforts: ["disabled", "low", "high", "max"],
+    efforts: ['disabled', 'low', 'high', 'max'],
   },
   {
-    id: "glm-5.3-flash-free",
-    name: "GLM-5.3-Flash Free",
+    id: 'glm-5.3-flash-free',
+    name: 'GLM-5.3-Flash Free',
     contextWindow: 1048576,
     maxOutput: 131072,
     vision: true,
-    efforts: ["low", "high", "max"],
+    efforts: ['low', 'high', 'max'],
   },
   {
-    id: "pulse-alpha-free",
-    name: "Pulse Alpha Free",
+    id: 'pulse-alpha-free',
+    name: 'Pulse Alpha Free',
     contextWindow: 1048576,
     maxOutput: 131072,
     vision: true,
-    efforts: ["low", "high", "max"],
+    efforts: ['low', 'high', 'max'],
   },
 ];
 
@@ -344,115 +344,115 @@ export const STATIC_KILO_MODELS = [
   // (a listing that fails while chat still works) can rebuild the same map the
   // live listing builds, instead of sending an id Kilo will not route.
   {
-    id: "kilo-auto-free",
-    wire: "kilo-auto/free",
-    name: "Kilo Auto Free (router)",
+    id: 'kilo-auto-free',
+    wire: 'kilo-auto/free',
+    name: 'Kilo Auto Free (router)',
     contextWindow: 256000,
     maxTokens: 32768,
     canDisable: false,
   },
   {
-    id: "nvidia-nemotron-3.5-super-vl-free",
-    wire: "nvidia/nemotron-3.5-super-vl:free",
-    name: "Nemotron 3.5 Super VL",
+    id: 'nvidia-nemotron-3.5-super-vl-free',
+    wire: 'nvidia/nemotron-3.5-super-vl:free',
+    name: 'Nemotron 3.5 Super VL',
     contextWindow: 1000000,
     maxTokens: 131072,
     vision: true,
   },
   {
-    id: "reflection-beam-free",
-    wire: "reflection/beam-free",
-    name: "Beam Free",
+    id: 'reflection-beam-free',
+    wire: 'reflection/beam-free',
+    name: 'Beam Free',
     contextWindow: 1048576,
     maxTokens: 131072,
   },
   {
-    id: "stealth-glyph-cluster",
-    wire: "stealth/glyph-cluster",
-    name: "Glyph Cluster",
+    id: 'stealth-glyph-cluster',
+    wire: 'stealth/glyph-cluster',
+    name: 'Glyph Cluster',
     contextWindow: 256000,
     maxTokens: 256000,
   },
   {
-    id: "recursive-flint-v1.0-free",
-    wire: "recursive/flint-v1.0:free",
-    name: "Flint v1.0",
+    id: 'recursive-flint-v1.0-free',
+    wire: 'recursive/flint-v1.0:free',
+    name: 'Flint v1.0',
     contextWindow: 262144,
     maxTokens: 235929,
   },
   {
-    id: "xingchen-agi-xing4.0-29b-a4b-free",
-    wire: "xingchen-agi/xing4.0-29b-a4b:free",
-    name: "Xing 4.0 29B A4B",
+    id: 'xingchen-agi-xing4.0-29b-a4b-free',
+    wire: 'xingchen-agi/xing4.0-29b-a4b:free',
+    name: 'Xing 4.0 29B A4B',
     contextWindow: 262144,
     maxTokens: 235929,
   },
   {
-    id: "dots-studio-dots-3-note-preview-free",
-    wire: "dots-studio/dots-3-note-preview:free",
-    name: "Dots 3 Note Preview",
+    id: 'dots-studio-dots-3-note-preview-free',
+    wire: 'dots-studio/dots-3-note-preview:free',
+    name: 'Dots 3 Note Preview',
     contextWindow: 512000,
     maxTokens: 460800,
     vision: true,
   },
   {
-    id: "liquid-lfm-2.5-2.6b-free",
-    wire: "liquid/lfm-2.5-2.6b:free",
-    name: "LFM 2.5 2.6B",
+    id: 'liquid-lfm-2.5-2.6b-free',
+    wire: 'liquid/lfm-2.5-2.6b:free',
+    name: 'LFM 2.5 2.6B',
     contextWindow: 65536,
     maxTokens: 8192,
     canDisable: false,
   },
   {
-    id: "nvidia-nemotron-3.5-lightning-free",
-    wire: "nvidia/nemotron-3.5-lightning:free",
-    name: "Nemotron 3.5 Lightning",
+    id: 'nvidia-nemotron-3.5-lightning-free',
+    wire: 'nvidia/nemotron-3.5-lightning:free',
+    name: 'Nemotron 3.5 Lightning',
     contextWindow: 1000000,
     maxTokens: 65536,
   },
   {
-    id: "cohere-north-mini-code-free",
-    wire: "cohere/north-mini-code:free",
-    name: "North Mini Code",
+    id: 'cohere-north-mini-code-free',
+    wire: 'cohere/north-mini-code:free',
+    name: 'North Mini Code',
     contextWindow: 256000,
     maxTokens: 64000,
   },
   {
-    id: "nvidia-nemotron-3.5-content-safety-free",
-    wire: "nvidia/nemotron-3.5-content-safety:free",
-    name: "Nemotron 3.5 Content Safety",
+    id: 'nvidia-nemotron-3.5-content-safety-free',
+    wire: 'nvidia/nemotron-3.5-content-safety:free',
+    name: 'Nemotron 3.5 Content Safety',
     contextWindow: 128000,
     maxTokens: 8192,
     vision: true,
   },
   {
-    id: "nvidia-nemotron-3-ultra-550b-a55b-free",
-    wire: "nvidia/nemotron-3-ultra-550b-a55b:free",
-    name: "Nemotron 3 Ultra 550B",
+    id: 'nvidia-nemotron-3-ultra-550b-a55b-free',
+    wire: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    name: 'Nemotron 3 Ultra 550B',
     contextWindow: 1000000,
     maxTokens: 65536,
   },
   {
-    id: "nvidia-nemotron-3-nano-omni-30b-a3b-reasoning-free",
-    wire: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-    name: "Nemotron 3 Nano Omni",
+    id: 'nvidia-nemotron-3-nano-omni-30b-a3b-reasoning-free',
+    wire: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+    name: 'Nemotron 3 Nano Omni',
     contextWindow: 256000,
     maxTokens: 65536,
     vision: true,
   },
   {
-    id: "openrouter-free",
-    wire: "openrouter/free",
-    name: "OpenRouter Free (router)",
+    id: 'openrouter-free',
+    wire: 'openrouter/free',
+    name: 'OpenRouter Free (router)',
     contextWindow: 200000,
     maxTokens: 32000,
     vision: true,
     canDisable: false,
   },
   {
-    id: "inclusionai-ling-3.1-flash-1019-free",
-    wire: "inclusionai/ling-3.1-flash-1019-free",
-    name: "Ling 3.1 Flash 1019",
+    id: 'inclusionai-ling-3.1-flash-1019-free',
+    wire: 'inclusionai/ling-3.1-flash-1019-free',
+    name: 'Ling 3.1 Flash 1019',
     contextWindow: 1000000,
     maxTokens: 262144,
   },
@@ -461,27 +461,27 @@ export const STATIC_KILO_MODELS = [
   // KILO_REASONING_MANDATORY), so the snapshot marks them canDisable:false and
   // the live path assigns them no off rung either.
   {
-    id: "thinkingmachines-inkling-free",
-    wire: "thinkingmachines/inkling:free",
-    name: "Inkling",
+    id: 'thinkingmachines-inkling-free',
+    wire: 'thinkingmachines/inkling:free',
+    name: 'Inkling',
     contextWindow: 1048576,
     maxTokens: 262144,
     vision: true,
     canDisable: false,
   },
   {
-    id: "thinkingmachines-inkling-small-free",
-    wire: "thinkingmachines/inkling-small:free",
-    name: "Inkling Small",
+    id: 'thinkingmachines-inkling-small-free',
+    wire: 'thinkingmachines/inkling-small:free',
+    name: 'Inkling Small',
     contextWindow: 1048576,
     maxTokens: 262144,
     vision: true,
     canDisable: false,
   },
   {
-    id: "google-gemma-4-31b-it-free",
-    wire: "google/gemma-4-31b-it:free",
-    name: "Gemma 4 31B IT",
+    id: 'google-gemma-4-31b-it-free',
+    wire: 'google/gemma-4-31b-it:free',
+    name: 'Gemma 4 31B IT',
     contextWindow: 262144,
     maxTokens: 32768,
     vision: true,
@@ -510,7 +510,7 @@ export function staticOpencodeModels() {
       id: row.id,
       name: row.name,
       reasoning: Array.isArray(row.efforts) && row.efforts.length > 0,
-      input: row.vision ? ["text", "image"] : ["text"],
+      input: row.vision ? ['text', 'image'] : ['text'],
       cost: baseCost(),
       contextWindow: row.contextWindow,
       maxTokens: row.maxOutput,
@@ -523,11 +523,11 @@ export function staticOpencodeModels() {
 
 /** Kilo's menu with the off rung the auto-routers and mandatory-thinking families lack. */
 const KILO_DEFAULT_MAP = {
-  off: "off",
+  off: 'off',
   minimal: null,
-  low: "low",
-  medium: "medium",
-  high: "high",
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
   xhigh: null,
   max: null,
 };
@@ -538,11 +538,11 @@ export function staticKiloModels() {
       id: row.id,
       name: row.name,
       reasoning: true,
-      input: row.vision ? ["text", "image"] : ["text"],
+      input: row.vision ? ['text', 'image'] : ['text'],
       cost: baseCost(),
       contextWindow: row.contextWindow,
       maxTokens: row.maxTokens,
-      compat: { supportsStore: false, maxTokensField: "max_tokens" },
+      compat: { supportsStore: false, maxTokensField: 'max_tokens' },
     };
     if (row.canDisable !== false) model.thinkingLevelMap = { ...KILO_DEFAULT_MAP };
     else model.thinkingLevelMap = { ...KILO_DEFAULT_MAP, off: null };

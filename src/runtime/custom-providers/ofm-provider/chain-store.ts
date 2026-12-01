@@ -8,17 +8,17 @@
  *
  * @module pi-extension/chain-store.js
  */
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { normalizeChains } from "./chains.js";
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { normalizeChains } from './chains.js';
 
-const FILE_NAME = "chains.json";
+const FILE_NAME = 'chains.json';
 
 /** `~/.our-free-model/chains.json`, overridable for tests. */
 export function chainsPath() {
   return path.join(
-    process.env.OFM_DATA_DIR ?? path.join(os.homedir(), ".our-free-model"),
+    process.env.OFM_DATA_DIR ?? path.join(os.homedir(), '.our-free-model'),
     FILE_NAME,
   );
 }
@@ -26,7 +26,7 @@ export function chainsPath() {
 /** Read the stored chains, or an empty list on a first run or a damaged file. */
 export function readChains() {
   try {
-    const parsed = JSON.parse(fs.readFileSync(chainsPath(), "utf8"));
+    const parsed = JSON.parse(fs.readFileSync(chainsPath(), 'utf8'));
     return normalizeChains(Array.isArray(parsed?.chains) ? parsed.chains : parsed);
   } catch {
     return [];

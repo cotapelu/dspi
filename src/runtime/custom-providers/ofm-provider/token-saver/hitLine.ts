@@ -44,9 +44,9 @@ export interface GrepHit {
  */
 export function splitGrepHit(line: string): GrepHit | null {
   const start = RE_DRIVE_PREFIX.test(line) ? 2 : 0;
-  const first = line.indexOf(":", start);
+  const first = line.indexOf(':', start);
   if (first === -1) return null;
-  const second = line.indexOf(":", first + 1);
+  const second = line.indexOf(':', first + 1);
   if (second === -1) return null;
   return {
     file: line.slice(0, first),
@@ -68,7 +68,7 @@ export function isGrepHit(line: string): boolean {
   const hit = splitGrepHit(line);
   if (hit === null) return false;
   if (!/^\d+$/.test(hit.line)) return false;
-  if (hit.file === "" || RE_PATH_REJECT.test(hit.file)) return false;
+  if (hit.file === '' || RE_PATH_REJECT.test(hit.file)) return false;
   return RE_PATH_SHAPE.test(hit.file);
 }
 
@@ -81,10 +81,10 @@ export function isGrepHit(line: string): boolean {
  */
 export function parseGrepOutput(text: string): GrepHit[] | null {
   const hits: GrepHit[] = [];
-  for (const row of text.split("\n")) {
-    if (row.trim() === "") continue;
+  for (const row of text.split('\n')) {
+    if (row.trim() === '') continue;
     const hit = splitGrepHit(row);
-    if (hit === null || hit.file.trim() === "" || !/^\d+$/.test(hit.line)) return null;
+    if (hit === null || hit.file.trim() === '' || !/^\d+$/.test(hit.line)) return null;
     hits.push(hit);
   }
   return hits.length > 0 ? hits : null;

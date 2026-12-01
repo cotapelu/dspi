@@ -21,7 +21,7 @@ export function parseBashMode(text: string): BashIntent | undefined {
   if (match === null) return undefined;
   const prefix = match[1]!;
   const command = match[2]!.trim();
-  return { command, prefix, excludeFromContext: prefix === "!!" };
+  return { command, prefix, excludeFromContext: prefix === '!!' };
 }
 
 /**
@@ -32,10 +32,10 @@ export function bashContextBlock(
   intent: BashIntent,
   result: { exitCode?: number | null; stdout?: string; stderr?: string },
 ): string {
-  if (intent.excludeFromContext) return "";
-  const exit = result.exitCode === undefined ? "?" : String(result.exitCode);
+  if (intent.excludeFromContext) return '';
+  const exit = result.exitCode === undefined ? '?' : String(result.exitCode);
   const body = [result.stdout?.trimEnd(), result.stderr?.trimEnd()]
-    .filter((part) => part !== undefined && part !== "")
-    .join("\n");
+    .filter((part) => part !== undefined && part !== '')
+    .join('\n');
   return `[${intent.prefix} ${intent.command} — exit ${exit}]\n${body}`;
 }

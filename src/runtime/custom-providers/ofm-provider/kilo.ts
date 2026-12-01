@@ -21,15 +21,15 @@ import {
   type Model,
   type SimpleStreamOptions,
   type TranscriptContext,
-} from "@earendil-works/pi-ai/compat";
-import { KILO_BASE, createKiloRoster, fetchKiloListing } from "./catalog.js";
-import { composeFetches, fetchWithoutHeader, restoreAliases, sseGuard } from "./lane.js";
-import { compressRequest } from "./token-saver/index.js";
-import { readSaver } from "./saver-store.js";
-import { recordSavings } from "./saver-stats.js";
+} from '@earendil-works/pi-ai/compat';
+import { KILO_BASE, createKiloRoster, fetchKiloListing } from './catalog.js';
+import { composeFetches, fetchWithoutHeader, restoreAliases, sseGuard } from './lane.js';
+import { compressRequest } from './token-saver/index.js';
+import { readSaver } from './saver-store.js';
+import { recordSavings } from './saver-stats.js';
 
 /** Provider id, also the pi model prefix: `ofm-kilo/<model>`. */
-export const PROVIDER_ID = "ofm-kilo";
+export const PROVIDER_ID = 'ofm-kilo';
 
 /**
  * The gateway's roster and its wire-id map.
@@ -55,11 +55,11 @@ function normalizeKiloPayload(params: any, model: Model<Api>) {
   const effort = params.reasoning_effort;
   delete params.reasoning_effort;
   const supported = model.reasoning === true;
-  if (effort === "off" && supported) {
+  if (effort === 'off' && supported) {
     params.reasoning = { enabled: false };
     return params;
   }
-  if (supported && typeof effort === "string" && effort !== "") {
+  if (supported && typeof effort === 'string' && effort !== '') {
     params.reasoning = { effort };
     params.include_reasoning = true;
   }
@@ -88,14 +88,14 @@ export function streamKilo(
   // the upstream's `vendor/name:free` spelling rides only the request payload.
   const wireId = roster.wireId(model.id);
   const inner = openAICompletionsApi().streamSimple(
-    { ...model, baseUrl: KILO_BASE, api: "openai-completions" },
+    { ...model, baseUrl: KILO_BASE, api: 'openai-completions' },
     context,
     {
       ...options,
       // Satisfies pi's key check; the fetch wrapper below removes it from the wire,
       // because Kilo's free pool answers only a genuinely credential-less request.
-      headers: { authorization: "Bearer public" },
-      fetch: composeFetches(options?.fetch ?? fetch, fetchWithoutHeader("authorization"), sseGuard),
+      headers: { authorization: 'Bearer public' },
+      fetch: composeFetches(options?.fetch ?? fetch, fetchWithoutHeader('authorization'), sseGuard),
       onPayload: async (params, current) => {
         const replaced = await options?.onPayload?.(params, current);
         // `onPayload` returns whatever the caller replaced the body with; treat it
@@ -103,7 +103,7 @@ export function streamKilo(
         const payload: any = replaced ?? params;
         payload.model = wireId;
         if (readSaver().rtk)
-          recordSavings(PROVIDER_ID, compressRequest(payload, "chat", { enabled: true }).stats);
+          recordSavings(PROVIDER_ID, compressRequest(payload, 'chat', { enabled: true }).stats);
         return normalizeKiloPayload(payload, model);
       },
     },
@@ -133,10 +133,10 @@ export async function kiloModels({ signal }: { signal?: AbortSignal } = {}) {
 /** Registration payload for `pi.registerProvider`. */
 export function kiloProvider({ models }: { models: Model<Api>[] }) {
   return {
-    name: "Our Free Model · Kilo",
+    name: 'Our Free Model · Kilo',
     baseUrl: KILO_BASE,
-    api: "ofm-free-api",
-    apiKey: "public",
+    api: 'ofm-free-api',
+    apiKey: 'public',
     models,
     refreshModels: async (context: { signal?: AbortSignal }) =>
       kiloModels({ signal: context?.signal }),

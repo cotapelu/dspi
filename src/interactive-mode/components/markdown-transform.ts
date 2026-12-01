@@ -13,7 +13,7 @@ export type MarkdownTransformers = Array<
 
 /** Context passed to Markdown transformers. */
 export interface MarkdownTransformContext {
-  messageType: "assistant" | "assistant-thinking" | "user" | "skill" | "summary" | "custom";
+  messageType: 'assistant' | 'assistant-thinking' | 'user' | 'skill' | 'summary' | 'custom';
   isStreaming: boolean;
   availableWidth: number;
   messageId: string | undefined;
@@ -22,7 +22,7 @@ export interface MarkdownTransformContext {
 
 /** Applies extension Markdown transformers. */
 export function createMarkdownTransform(
-  messageType: MarkdownTransformContext["messageType"],
+  messageType: MarkdownTransformContext['messageType'],
   isStreaming: () => boolean,
   transformers: MarkdownTransformers,
   messageId: string | undefined,
@@ -51,7 +51,7 @@ function applyMarkdownTransformers(
   for (const transformer of transformers) {
     try {
       const transformed = transformer(transformedMarkdown, context);
-      if (typeof transformed === "string") {
+      if (typeof transformed === 'string') {
         transformedMarkdown = transformed;
       }
     } catch {

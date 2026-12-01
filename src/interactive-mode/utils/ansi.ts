@@ -6,7 +6,7 @@
  * the CSI subset our old regex caught). Bash output in particular carries OSC
  * 8 hyperlinks and OSC 133 semantic zones that the regex silently mangled.
  */
-import { stripTerminalSequences } from "@earendil-works/pi-tui";
+import { stripTerminalSequences } from '@earendil-works/pi-tui';
 
 export function stripAnsi(text: string): string {
   return stripTerminalSequences(text);
@@ -19,5 +19,5 @@ export function stripAnsi(text: string): string {
 export function stripAnsiExceptSgr(text: string): string {
   // Match all ANSI sequences except SGR (which end with 'm')
   // eslint-disable-next-line no-control-regex
-  return text.replace(/[\u001b\u009b][[\]()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[^m]/g, "");
+  return text.replace(/[\u001b\u009b][[\]()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[^m]/g, '');
 }

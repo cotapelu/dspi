@@ -6,12 +6,12 @@
  * Ported from pi-coding-agent's FooterComponent.
  */
 
-import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { homedir } from "node:os";
-import { theme } from "./theme.ts";
-import { formatTokens, formatCwdForFooter, FooterDataProvider } from "./footer-data-provider.ts";
-import { sanitizeStatusText } from "./shared-utils.ts";
-import type { AccountLimits } from "../utils/limits.ts";
+import { truncateToWidth, visibleWidth } from '@earendil-works/pi-tui';
+import { homedir } from 'node:os';
+import { theme } from './theme.ts';
+import { formatTokens, formatCwdForFooter, FooterDataProvider } from './footer-data-provider.ts';
+import { sanitizeStatusText } from './shared-utils.ts';
+import type { AccountLimits } from '../utils/limits.ts';
 
 interface FooterOptions {
   session: {
@@ -39,15 +39,15 @@ interface FooterOptions {
  * Line 2: tokens ↑↓ R/W CH% $cost context% model thinking
  */
 export class FooterComponent {
-  private session: FooterOptions["session"];
+  private session: FooterOptions['session'];
   private footerData: FooterDataProvider;
   private autoCompactEnabled = true;
   private sessionStats: {
-    session: FooterOptions["session"];
+    session: FooterOptions['session'];
     sessionId: string;
     leafId: string;
     entryCount: number;
-    limitsModel: FooterOptions["session"]["model"];
+    limitsModel: FooterOptions['session']['model'];
     usageTotals: {
       input: number;
       output: number;
@@ -65,7 +65,7 @@ export class FooterComponent {
     this.footerData = options.footerData;
   }
 
-  setSession(session: FooterOptions["session"]): void {
+  setSession(session: FooterOptions['session']): void {
     this.session = session;
   }
 
@@ -106,7 +106,7 @@ export class FooterComponent {
     let latestCacheHitRate: number | undefined;
 
     for (const entry of sessionManager.getEntries()) {
-      if (entry.type === "usage") {
+      if (entry.type === 'usage') {
         usageTotals.input += entry.usage.input ?? 0;
         usageTotals.output += entry.usage.output ?? 0;
         usageTotals.cacheRead += entry.usage.cacheRead ?? 0;
@@ -118,7 +118,7 @@ export class FooterComponent {
         if (latestPromptTokens > 0) {
           latestCacheHitRate = ((entry.usage.cacheRead ?? 0) / latestPromptTokens) * 100;
         }
-      } else if (entry.type === "message" && entry.message.role === "assistant") {
+      } else if (entry.type === 'message' && entry.message.role === 'assistant') {
         usageTotals.input += entry.message.usage?.input ?? 0;
         usageTotals.output += entry.message.usage?.output ?? 0;
         usageTotals.cacheRead += entry.message.usage?.cacheRead ?? 0;
@@ -133,8 +133,8 @@ export class FooterComponent {
           latestCacheHitRate = ((entry.message.usage?.cacheRead ?? 0) / latestPromptTokens) * 100;
         }
       } else if (
-        entry.type === "message" &&
-        entry.message.role === "toolResult" &&
+        entry.type === 'message' &&
+        entry.message.role === 'toolResult' &&
         entry.message.usage
       ) {
         usageTotals.input += entry.message.usage.input ?? 0;
@@ -143,7 +143,7 @@ export class FooterComponent {
         usageTotals.cacheWrite += entry.message.usage.cacheWrite ?? 0;
         usageTotals.cost += entry.message.usage.cost ?? 0;
         usageTotals.reasoning += entry.message.usage.reasoningTokens ?? 0;
-      } else if ((entry.type === "branch_summary" || entry.type === "compaction") && entry.usage) {
+      } else if ((entry.type === 'branch_summary' || entry.type === 'compaction') && entry.usage) {
         usageTotals.input += entry.usage.input ?? 0;
         usageTotals.output += entry.usage.output ?? 0;
         usageTotals.cacheRead += entry.usage.cacheRead ?? 0;
@@ -174,7 +174,7 @@ export class FooterComponent {
     const { usageTotals, latestCacheHitRate, contextUsage } = this.getSessionStats();
     const contextWindow = contextUsage?.contextWindow ?? state.model?.contextWindow ?? 0;
     const contextPercentValue = contextUsage?.percent ?? 0;
-    const contextPercent = contextUsage?.percent !== null ? contextPercentValue.toFixed(1) : "?";
+    const contextPercent = contextUsage?.percent !== null ? contextPercentValue.toFixed(1) : '?';
 
     // Line 1: pwd + git branch + session name
     let pwd = formatCwdForFooter(this.footerData.getCwd(), homedir());
@@ -184,9 +184,9 @@ export class FooterComponent {
     }
     const sessionName = this.session.sessionManager.getSessionName();
     if (sessionName) {
-      pwd = `${pwd} ${theme.fg("dim", "•")} ${sessionName}`;
+      pwd = `${pwd} ${theme.fg('dim', '•')} ${sessionName}`;
     }
-    const pwdLine = truncateToWidth(theme.fg("dim", pwd), width, theme.fg("dim", "..."));
+    const pwdLine = truncateToWidth(theme.fg('dim', pwd), width, theme.fg('dim', '...'));
 
     // Line 2: tokens + context % + model
     const statsParts: string[] = [];
@@ -206,22 +206,22 @@ export class FooterComponent {
     // Cost (subscription-aware)
     const usingSubscription = state.limits?.plan !== undefined;
     if (usageTotals.cost > 0 || usingSubscription) {
-      const costStr = `$${usageTotals.cost.toFixed(3)}${usingSubscription ? " (sub)" : ""}`;
+      const costStr = `$${usageTotals.cost.toFixed(3)}${usingSubscription ? ' (sub)' : ''}`;
       statsParts.push(costStr);
     }
 
     // Context percentage with color coding
-    const autoIndicator = this.autoCompactEnabled ? " (auto)" : "";
+    const autoIndicator = this.autoCompactEnabled ? ' (auto)' : '';
     const contextPercentDisplay =
-      contextPercent === "?"
+      contextPercent === '?'
         ? `?/${formatTokens(contextWindow)}${autoIndicator}`
         : `${contextPercent}%/${formatTokens(contextWindow)}${autoIndicator}`;
 
     let contextPercentStr: string;
     if (contextPercentValue > 90) {
-      contextPercentStr = theme.fg("error", contextPercentDisplay);
+      contextPercentStr = theme.fg('error', contextPercentDisplay);
     } else if (contextPercentValue > 70) {
-      contextPercentStr = theme.fg("warning", contextPercentDisplay);
+      contextPercentStr = theme.fg('warning', contextPercentDisplay);
     } else {
       contextPercentStr = contextPercentDisplay;
     }
@@ -232,15 +232,15 @@ export class FooterComponent {
     //   statsParts.push(`${theme.fg("dim", "•")} ${theme.bold(theme.fg("warning", "xp"))}`);
     // }
 
-    let statsLeft = statsParts.join(" ");
+    let statsLeft = statsParts.join(' ');
 
     // Right side: model name + thinking level + routed model
-    const modelName = state.model?.id || "no-model";
+    const modelName = state.model?.id || 'no-model';
     let statsLeftWidth = visibleWidth(statsLeft);
 
     // Truncate left if too wide
     if (statsLeftWidth > width) {
-      statsLeft = truncateToWidth(statsLeft, width, "...");
+      statsLeft = truncateToWidth(statsLeft, width, '...');
       statsLeftWidth = visibleWidth(statsLeft);
     }
 
@@ -249,24 +249,24 @@ export class FooterComponent {
     // Build right side with thinking level
     let rightSideWithoutProvider = modelName;
     if (state.thinkingLevel !== undefined || state.model?.reasoning) {
-      const thinkingLevel = state.thinkingLevel || "off";
+      const thinkingLevel = state.thinkingLevel || 'off';
       rightSideWithoutProvider =
-        thinkingLevel === "off"
-          ? `${modelName} ${theme.fg("dim", "• thinking off")}`
-          : `${modelName} ${theme.fg("dim", "•")} ${thinkingLevel}`;
+        thinkingLevel === 'off'
+          ? `${modelName} ${theme.fg('dim', '• thinking off')}`
+          : `${modelName} ${theme.fg('dim', '•')} ${thinkingLevel}`;
     }
 
     // Routed model indicator
     const routed = state.routedModel;
     if (routed) {
-      const level = routed.thinkingLevel ? ` ${theme.fg("dim", "•")} ${routed.thinkingLevel}` : "";
-      rightSideWithoutProvider += ` ${theme.fg("dim", "→")} ${routed.model.id}${level}`;
+      const level = routed.thinkingLevel ? ` ${theme.fg('dim', '•')} ${routed.thinkingLevel}` : '';
+      rightSideWithoutProvider += ` ${theme.fg('dim', '→')} ${routed.model.id}${level}`;
     }
 
     // Prepend provider if multiple available and space permits
     let rightSide = rightSideWithoutProvider;
     if (this.footerData.getAvailableProviderCount() > 1 && state.model) {
-      rightSide = `${theme.fg("dim", "(")}${state.model.provider}${theme.fg("dim", ")")} ${rightSideWithoutProvider}`;
+      rightSide = `${theme.fg('dim', '(')}${state.model.provider}${theme.fg('dim', ')')} ${rightSideWithoutProvider}`;
       if (statsLeftWidth + minPadding + visibleWidth(rightSide) > width) {
         rightSide = rightSideWithoutProvider;
       }
@@ -277,14 +277,14 @@ export class FooterComponent {
 
     let statsLine: string;
     if (totalNeeded <= width) {
-      const padding = " ".repeat(width - statsLeftWidth - rightSideWidth);
+      const padding = ' '.repeat(width - statsLeftWidth - rightSideWidth);
       statsLine = statsLeft + padding + rightSide;
     } else {
       const availableForRight = width - statsLeftWidth - minPadding;
       if (availableForRight > 0) {
-        const truncatedRight = truncateToWidth(rightSide, availableForRight, "");
+        const truncatedRight = truncateToWidth(rightSide, availableForRight, '');
         const truncatedRightWidth = visibleWidth(truncatedRight);
-        const padding = " ".repeat(Math.max(0, width - statsLeftWidth - truncatedRightWidth));
+        const padding = ' '.repeat(Math.max(0, width - statsLeftWidth - truncatedRightWidth));
         statsLine = statsLeft + padding + truncatedRight;
       } else {
         statsLine = statsLeft;
@@ -292,9 +292,9 @@ export class FooterComponent {
     }
 
     // Apply dim to parts separately to preserve color codes
-    const dimStatsLeft = theme.fg("dim", statsLeft);
+    const dimStatsLeft = theme.fg('dim', statsLeft);
     const remainder = statsLine.slice(statsLeft.length); // padding + rightSide
-    const dimRemainder = theme.fg("dim", remainder);
+    const dimRemainder = theme.fg('dim', remainder);
 
     // Extension statuses line (if any)
     const extensionStatuses = this.footerData.getExtensionStatuses();
@@ -304,10 +304,10 @@ export class FooterComponent {
       const sortedStatuses = Array.from(extensionStatuses.entries())
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([, text]) => sanitizeStatusText(text))
-        .filter((text) => text !== "");
+        .filter((text) => text !== '');
       if (sortedStatuses.length > 0) {
-        const statusLine = sortedStatuses.join(" ");
-        lines.push(truncateToWidth(statusLine, width, theme.fg("dim", "...")));
+        const statusLine = sortedStatuses.join(' ');
+        lines.push(truncateToWidth(statusLine, width, theme.fg('dim', '...')));
       }
     }
 

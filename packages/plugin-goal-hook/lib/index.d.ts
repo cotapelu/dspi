@@ -19,9 +19,9 @@
  *
  * @module @lazydsh/plugin-goal-hook
  */
-import type { Context } from "@deepseek-ai/cordis";
+import type { Context } from '@deepseek-ai/cordis';
 /** Stable loader identity. */
-export declare const name = "goal-hook";
+export declare const name = 'goal-hook';
 export interface GoalHookConfig {
   enabled?: boolean;
   logTurnEnd?: boolean;
@@ -42,13 +42,13 @@ export interface GoalHookConfig {
  * payloads the model reads, not transcript notices.
  */
 export interface GoalHookMessageSource {
-  kind: "goal-hook";
-  form: "notice";
+  kind: 'goal-hook';
+  form: 'notice';
   summary: string;
 }
-declare module "@deepseek-ai/dsh-llm/message" {
+declare module '@deepseek-ai/dsh-llm/message' {
   interface MessageSourceMap {
-    "goal-hook": GoalHookMessageSource;
+    'goal-hook': GoalHookMessageSource;
   }
 }
 export declare function apply(ctx: Context, config?: GoalHookConfig): void;

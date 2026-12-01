@@ -6,10 +6,10 @@
  * contextual file diffs taken from the tool event metadata. Pure functions so
  * every consumer renders identically.
  */
-import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { dim, gray, safeText, success, error } from "./theme.ts";
+import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui';
+import { dim, gray, safeText, success, error } from './theme.ts';
 
-const RAIL = "  " + dim("│") + " ";
+const RAIL = '  ' + dim('│') + ' ';
 const RAIL_WIDTH = visibleWidth(RAIL);
 const MAX_LINES = 400;
 const MAX_CHARS = 32_000;
@@ -21,18 +21,18 @@ export interface FileDiff {
   newText: string;
 }
 
-type Change = { kind: "same" | "add" | "del"; text: string };
+type Change = { kind: 'same' | 'add' | 'del'; text: string };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isFileDiff(value: unknown): value is FileDiff {
   if (!isRecord(value)) return false;
   return (
-    typeof value.path === "string" &&
-    (value.oldText === null || typeof value.oldText === "string") &&
-    typeof value.newText === "string"
+    typeof value.path === 'string' &&
+    (value.oldText === null || typeof value.oldText === 'string') &&
+    typeof value.newText === 'string'
   );
 }
 
@@ -46,10 +46,10 @@ export function readFileDiffs(meta: unknown): FileDiff[] | undefined {
 /** Pretty-print tool arguments without throwing on partial or non-JSON input. */
 export function prettyArguments(raw: string): string {
   const text = safeText(raw).trim();
-  if (!text) return "(no arguments)";
+  if (!text) return '(no arguments)';
   try {
     const value: unknown = JSON.parse(text);
-    if (typeof value === "string") return value;
+    if (typeof value === 'string') return value;
     return JSON.stringify(value, null, 2) ?? text;
   } catch {
     return text;
@@ -60,13 +60,13 @@ function capText(value: string): string {
   let text = value;
   if (text.length > MAX_CHARS) {
     const omitted = text.length - MAX_CHARS;
-    text = text.slice(0, MAX_CHARS) + `\n… ${omitted.toLocaleString("en-US")} characters omitted`;
+    text = text.slice(0, MAX_CHARS) + `\n… ${omitted.toLocaleString('en-US')} characters omitted`;
   }
-  const lines = text.split("\n");
+  const lines = text.split('\n');
   if (lines.length <= MAX_LINES) return text;
   const omitted = lines.length - MAX_LINES;
   return (
-    lines.slice(0, MAX_LINES).join("\n") + `\n… ${omitted.toLocaleString("en-US")} lines omitted`
+    lines.slice(0, MAX_LINES).join('\n') + `\n… ${omitted.toLocaleString('en-US')} lines omitted`
   );
 }
 
@@ -76,7 +76,7 @@ function capLines(lines: string[], width: number): string[] {
   return [
     ...lines.slice(0, MAX_LINES),
     truncateToWidth(
-      RAIL + dim(`… ${omitted.toLocaleString("en-US")} lines omitted`),
+      RAIL + dim(`… ${omitted.toLocaleString('en-US')} lines omitted`),
       Math.max(1, width),
     ),
   ];
@@ -84,14 +84,14 @@ function capLines(lines: string[], width: number): string[] {
 
 function linesOf(value: string | null): string[] {
   if (value === null) return [];
-  return value.length ? value.split("\n") : [""];
+  return value.length ? value.split('\n') : [''];
 }
 
 function lineChanges(before: string[], after: string[]): Change[] {
   if (before.length * after.length > MAX_DIFF_CELLS)
     return [
-      ...before.map((text): Change => ({ kind: "del", text })),
-      ...after.map((text): Change => ({ kind: "add", text })),
+      ...before.map((text): Change => ({ kind: 'del', text })),
+      ...after.map((text): Change => ({ kind: 'add', text })),
     ];
   const stride = after.length + 1;
   const common = new Uint32Array((before.length + 1) * stride);
@@ -108,19 +108,19 @@ function lineChanges(before: string[], after: string[]): Change[] {
   let right = 0;
   while (left < before.length && right < after.length) {
     if (before[left] === after[right]) {
-      changes.push({ kind: "same", text: before[left] });
+      changes.push({ kind: 'same', text: before[left] });
       left++;
       right++;
     } else if (common[(left + 1) * stride + right] >= common[left * stride + right + 1]) {
-      changes.push({ kind: "del", text: before[left] });
+      changes.push({ kind: 'del', text: before[left] });
       left++;
     } else {
-      changes.push({ kind: "add", text: after[right] });
+      changes.push({ kind: 'add', text: after[right] });
       right++;
     }
   }
-  while (left < before.length) changes.push({ kind: "del", text: before[left++] });
-  while (right < after.length) changes.push({ kind: "add", text: after[right++] });
+  while (left < before.length) changes.push({ kind: 'del', text: before[left++] });
+  while (right < after.length) changes.push({ kind: 'add', text: after[right++] });
   return changes;
 }
 
@@ -133,7 +133,7 @@ function wrappedPrefix(
 ): string[] {
   const contentWidth = Math.max(1, width - RAIL_WIDTH - visibleWidth(firstPrefix));
   const wrapped = wrapTextWithAnsi(text, contentWidth);
-  const first = wrapped[0] ?? "";
+  const first = wrapped[0] ?? '';
   const lines = [truncateToWidth(RAIL + style(firstPrefix + first), Math.max(1, width))];
   for (const line of wrapped.slice(1))
     lines.push(truncateToWidth(RAIL + continuationPrefix + style(line), Math.max(1, width)));
@@ -168,12 +168,12 @@ export function detailDiff(diffs: readonly FileDiff[], width: number, showLabels
     }
     const changes =
       diff.oldText === null
-        ? linesOf(diff.newText).map((text): Change => ({ kind: "add", text }))
+        ? linesOf(diff.newText).map((text): Change => ({ kind: 'add', text }))
         : lineChanges(linesOf(diff.oldText), linesOf(diff.newText));
     for (const change of changes) {
-      const sign = change.kind === "add" ? "+" : change.kind === "del" ? "-" : " ";
-      const style = change.kind === "add" ? success : change.kind === "del" ? error : dim;
-      lines.push(...wrappedPrefix(`${sign} `, "  ", change.text, width, style));
+      const sign = change.kind === 'add' ? '+' : change.kind === 'del' ? '-' : ' ';
+      const style = change.kind === 'add' ? success : change.kind === 'del' ? error : dim;
+      lines.push(...wrappedPrefix(`${sign} `, '  ', change.text, width, style));
     }
   }
   return capLines(lines, width);
@@ -191,15 +191,15 @@ export function toolDetails(
 ): string[] {
   const lines: string[] = [];
   if (argumentsText !== undefined) {
-    lines.push(...detailLabel("Arguments", width));
+    lines.push(...detailLabel('Arguments', width));
     lines.push(...detailText(prettyArguments(argumentsText), width, gray));
   }
   const diffs = readFileDiffs(meta);
   if (resultText !== undefined) {
-    lines.push(...detailLabel("Result", width));
+    lines.push(...detailLabel('Result', width));
     lines.push(
       ...detailText(
-        resultText.trim() ? resultText : "(no output)",
+        resultText.trim() ? resultText : '(no output)',
         width,
         resultText.trim() ? (value) => value : gray,
       ),

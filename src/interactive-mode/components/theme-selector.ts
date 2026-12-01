@@ -5,9 +5,9 @@
  * Ported from pi-coding-agent's ThemeSelectorComponent.
  */
 
-import { Container, SelectList } from "@earendil-works/pi-tui";
-import { getAvailableThemes, getSelectListTheme } from "../theme/theme.ts";
-import { DynamicBorder } from "./dynamic-border.ts";
+import { Container, SelectList } from '@earendil-works/pi-tui';
+import { getAvailableThemes, getSelectListTheme } from '../theme/theme.ts';
+import { DynamicBorder } from './dynamic-border.ts';
 
 const THEME_SELECT_LIST_LAYOUT = {
   minPrimaryColumnWidth: 12,
@@ -53,7 +53,7 @@ export class ThemeSelectorComponent extends Container {
     const themeItems = themes.map((name: string) => ({
       value: name,
       label: name,
-      description: name === currentTheme ? "(current)" : undefined,
+      description: name === currentTheme ? '(current)' : undefined,
     }));
 
     // The auto row rides on top so it is reachable without scrolling.
@@ -62,9 +62,9 @@ export class ThemeSelectorComponent extends Container {
         ? undefined
         : {
             value: autoValue(autoOption),
-            label: "auto (follow terminal)",
+            label: 'auto (follow terminal)',
             description: autoOption.active
-              ? "(active)"
+              ? '(active)'
               : `light → ${autoOption.light} · dark → ${autoOption.dark}`,
           };
     const items = autoItem === undefined ? themeItems : [autoItem, ...themeItems];

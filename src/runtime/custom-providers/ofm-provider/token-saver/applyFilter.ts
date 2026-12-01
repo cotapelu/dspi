@@ -26,14 +26,14 @@ export type RtkFilter = ((input: string) => string) & { filterName?: string };
  * output it was supposed to summarise.
  */
 export function safeApply(fn: RtkFilter, text: string): string {
-  if (typeof fn !== "function") return text;
+  if (typeof fn !== 'function') return text;
   try {
     const out = fn(text);
-    if (typeof out !== "string") return text;
+    if (typeof out !== 'string') return text;
     return out;
   } catch (err) {
     // Rust: eprintln!("[rtk] warning: filter panicked — passing through raw output")
-    const name = fn.filterName || fn.name || "anonymous";
+    const name = fn.filterName || fn.name || 'anonymous';
     console.warn(
       `[rtk] warning: filter '${name}' panicked — passing through raw output: ${err instanceof Error ? err.message : String(err)}`,
     );

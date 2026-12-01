@@ -5,9 +5,9 @@
  * Ported from pi-coding-agent's CustomEditor.
  */
 
-import { Editor, visibleWidth, type EditorOptions } from "@earendil-works/pi-tui";
-import { getAppKeybindings } from "../keybindings.ts";
-import type { Keybindings } from "@earendil-works/pi-tui";
+import { Editor, visibleWidth, type EditorOptions } from '@earendil-works/pi-tui';
+import { getAppKeybindings } from '../keybindings.ts';
+import type { Keybindings } from '@earendil-works/pi-tui';
 
 /**
  * Custom editor that handles app-level keybindings for coding-agent.
@@ -64,27 +64,27 @@ export class CustomEditor extends Editor {
     if (canFitOverflow()) {
       const leftBlockWidth = 3 + statusWidth + 1;
       return (
-        this.borderColor("── ") +
+        this.borderColor('── ') +
         status +
         this.borderColor(
-          ` ${"─".repeat(overflowStart - leftBlockWidth)}${overflowLabel}${"─".repeat(width - overflowStart - overflowLabelWidth)}`,
+          ` ${'─'.repeat(overflowStart - leftBlockWidth)}${overflowLabel}${'─'.repeat(width - overflowStart - overflowLabelWidth)}`,
         )
       );
     }
     if (width >= statusWidth + 5) {
       return (
-        this.borderColor("── ") +
+        this.borderColor('── ') +
         status +
-        this.borderColor(` ${"─".repeat(width - statusWidth - 4)}`)
+        this.borderColor(` ${'─'.repeat(width - statusWidth - 4)}`)
       );
     }
     status = this.workingStatusIndicator.renderSpinnerInBorder(width);
     statusWidth = visibleWidth(status);
     const prefixWidth = Math.min(3, Math.max(0, width - statusWidth));
     return (
-      this.borderColor("─".repeat(prefixWidth)) +
+      this.borderColor('─'.repeat(prefixWidth)) +
       status +
-      this.borderColor("─".repeat(Math.max(0, width - prefixWidth - statusWidth)))
+      this.borderColor('─'.repeat(Math.max(0, width - prefixWidth - statusWidth)))
     );
   }
 
@@ -104,23 +104,23 @@ export class CustomEditor extends Editor {
     // This lets users bind Ctrl+V even though it pastes images by default.
     if (
       this.isShowingAutocomplete() &&
-      (this.keybindings.matches(data, "tui.select.pageUp") ||
-        this.keybindings.matches(data, "tui.select.pageDown"))
+      (this.keybindings.matches(data, 'tui.select.pageUp') ||
+        this.keybindings.matches(data, 'tui.select.pageDown'))
     ) {
       super.handleInput(data);
       return;
     }
     // Check for clipboard paste keybinding
-    if (this.keybindings.matches(data, "app.clipboard.pasteImage")) {
+    if (this.keybindings.matches(data, 'app.clipboard.pasteImage')) {
       this.onPasteImage?.();
       return;
     }
     // Check app keybindings first
     // Escape/interrupt - only if autocomplete is NOT active
-    if (this.keybindings.matches(data, "app.interrupt")) {
+    if (this.keybindings.matches(data, 'app.interrupt')) {
       if (!this.isShowingAutocomplete()) {
         // Use dynamic onEscape if set, otherwise registered handler
-        const handler = this.onEscape ?? this.actionHandlers.get("app.interrupt");
+        const handler = this.onEscape ?? this.actionHandlers.get('app.interrupt');
         if (handler) {
           handler();
           return;
@@ -131,9 +131,9 @@ export class CustomEditor extends Editor {
       return;
     }
     // Exit (Ctrl+D) - only when editor is empty
-    if (this.keybindings.matches(data, "app.exit")) {
+    if (this.keybindings.matches(data, 'app.exit')) {
       if (this.getText().length === 0) {
-        const handler = this.onCtrlD ?? this.actionHandlers.get("app.exit");
+        const handler = this.onCtrlD ?? this.actionHandlers.get('app.exit');
         if (handler) handler();
         return;
       }
@@ -142,8 +142,8 @@ export class CustomEditor extends Editor {
     // Explicit history bindings take precedence over app actions while the editor is focused.
     // This lets users bind Ctrl+P even though it cycles models by default.
     if (
-      this.keybindings.matches(data, "tui.editor.historyPrevious") ||
-      this.keybindings.matches(data, "tui.editor.historyNext")
+      this.keybindings.matches(data, 'tui.editor.historyPrevious') ||
+      this.keybindings.matches(data, 'tui.editor.historyNext')
     ) {
       super.handleInput(data);
       return;
@@ -151,8 +151,8 @@ export class CustomEditor extends Editor {
     // Check all other app actions
     for (const [action, handler] of this.actionHandlers) {
       if (
-        action !== "app.interrupt" &&
-        action !== "app.exit" &&
+        action !== 'app.interrupt' &&
+        action !== 'app.exit' &&
         this.keybindings.matches(data, action as keyof Keybindings)
       ) {
         handler();

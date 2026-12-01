@@ -15,12 +15,12 @@
  * @module pi-extension/saver-store.js
  */
 
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { CAVEMAN_LEVELS, PONYTAIL_LEVELS, OFF } from "./token-saver/prompts.js";
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { CAVEMAN_LEVELS, PONYTAIL_LEVELS, OFF } from './token-saver/prompts.js';
 
-const FILE_NAME = "saver.json";
+const FILE_NAME = 'saver.json';
 
 /** The switches this store holds. */
 export interface SaverSettings {
@@ -42,21 +42,21 @@ export const SAVER_DEFAULTS: Readonly<SaverSettings> = Object.freeze({
 /** `<dataDir or $OFM_DATA_DIR or ~/.our-free-model>/saver.json`. */
 export function saverPath() {
   return path.join(
-    process.env.OFM_DATA_DIR ?? path.join(os.homedir(), ".our-free-model"),
+    process.env.OFM_DATA_DIR ?? path.join(os.homedir(), '.our-free-model'),
     FILE_NAME,
   );
 }
 
 /** One family's level: the stored value when it is a real level, else `off`. */
 function levelOf(value: unknown, levels: readonly string[]): string {
-  return typeof value === "string" && levels.includes(value) ? value : OFF;
+  return typeof value === 'string' && levels.includes(value) ? value : OFF;
 }
 
 /** Coerce a stored value into the settings shape, field by field. */
 export function normalizeSaver(raw: any): SaverSettings {
-  const section = raw !== null && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const section = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   return {
-    rtk: typeof section.rtk === "boolean" ? section.rtk : SAVER_DEFAULTS.rtk,
+    rtk: typeof section.rtk === 'boolean' ? section.rtk : SAVER_DEFAULTS.rtk,
     caveman: levelOf(section.caveman, CAVEMAN_LEVELS),
     ponytail: levelOf(section.ponytail, PONYTAIL_LEVELS),
   };
@@ -70,7 +70,7 @@ export function normalizeSaver(raw: any): SaverSettings {
  */
 export function readSaver(): SaverSettings {
   try {
-    const parsed = JSON.parse(fs.readFileSync(saverPath(), "utf8"));
+    const parsed = JSON.parse(fs.readFileSync(saverPath(), 'utf8'));
     return normalizeSaver(parsed?.saver ?? parsed);
   } catch {
     return { ...SAVER_DEFAULTS };

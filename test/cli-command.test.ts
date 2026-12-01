@@ -1,26 +1,26 @@
 // Keep the notifications plain so the assertions below match their text.
-process.env.NO_COLOR = "1";
+process.env.NO_COLOR = '1';
 
-import { test, vi } from "vite-plus/test";
-import assert from "node:assert/strict";
-import { PassThrough } from "node:stream";
-import { AuthorizationDeclinedError } from "@deepseek-ai/dsh-authorization";
-import { cliLogin, cliLogout } from "../src/interactive-mode/cli-auth.ts";
-import type { Runtime } from "../src/runtime/runtime.ts";
+import { test, vi } from 'vite-plus/test';
+import assert from 'node:assert/strict';
+import { PassThrough } from 'node:stream';
+import { AuthorizationDeclinedError } from '@deepseek-ai/dsh-authorization';
+import { cliLogin, cliLogout } from '../src/interactive-mode/cli-auth.ts';
+import type { Runtime } from '../src/runtime/runtime.ts';
 
 /** Capture what the flow reported, and keep the test log clean. */
 function capture() {
-  const out = vi.spyOn(console, "log").mockImplementation(() => {});
-  const err = vi.spyOn(console, "error").mockImplementation(() => {});
+  const out = vi.spyOn(console, 'log').mockImplementation(() => {});
+  const err = vi.spyOn(console, 'error').mockImplementation(() => {});
   // The terminal pickers write their lists straight to stdout.
-  const write = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+  const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
   return {
     text: () =>
       [
-        ...out.mock.calls.map((call) => call.join(" ")),
+        ...out.mock.calls.map((call) => call.join(' ')),
         ...write.mock.calls.map((call) => String(call[0])),
-      ].join("\n"),
-    error: () => err.mock.calls.map((call) => call.join(" ")).join("\n"),
+      ].join('\n'),
+    error: () => err.mock.calls.map((call) => call.join(' ')).join('\n'),
     restore: () => {
       out.mockRestore();
       err.mockRestore();
@@ -33,29 +33,29 @@ function capture() {
 function answerStdin(...lines: string[]) {
   const stream = new PassThrough();
   // The flows gate on a terminal, so the stream has to look like one.
-  Object.defineProperty(stream, "isTTY", { value: true, configurable: true });
+  Object.defineProperty(stream, 'isTTY', { value: true, configurable: true });
   for (const line of lines) stream.write(`${line}\n`);
   return stream;
 }
 
 function useStdin(stream: unknown) {
   const original = process.stdin;
-  Object.defineProperty(process, "stdin", { value: stream, configurable: true });
-  return () => Object.defineProperty(process, "stdin", { value: original, configurable: true });
+  Object.defineProperty(process, 'stdin', { value: stream, configurable: true });
+  return () => Object.defineProperty(process, 'stdin', { value: original, configurable: true });
 }
 
 /** Stand in for a terminal so the prompts are allowed to run. */
 function pretendTty() {
-  Object.defineProperty(process.stdout, "isTTY", { value: true, configurable: true });
+  Object.defineProperty(process.stdout, 'isTTY', { value: true, configurable: true });
   return () =>
-    Object.defineProperty(process.stdout, "isTTY", { value: undefined, configurable: true });
+    Object.defineProperty(process.stdout, 'isTTY', { value: undefined, configurable: true });
 }
 
 function mockRuntime(overrides: Record<string, unknown> = {}): Runtime {
   return {
     authProviders: () => [
-      { value: "opencode-go", label: "OpenCode Go", description: "opencode-go · API key" },
-      { value: "openai-codex", label: "OpenAI Codex", description: "openai-codex · OAuth" },
+      { value: 'opencode-go', label: 'OpenCode Go', description: 'opencode-go · API key' },
+      { value: 'openai-codex', label: 'OpenAI Codex', description: 'openai-codex · OAuth' },
     ],
     hasCredentials: async () => false,
     authenticate: async () => undefined,
@@ -64,7 +64,7 @@ function mockRuntime(overrides: Record<string, unknown> = {}): Runtime {
   } as unknown as Runtime;
 }
 
-test("login authenticates the requested provider and reports success", async () => {
+test('login authenticates the requested provider and reports success', async () => {
   const restore = pretendTty();
   const log = capture();
   const restoreStdin = useStdin(answerStdin());
@@ -76,11 +76,11 @@ test("login authenticates the requested provider and reports success", async () 
           calls.push(options);
         },
       }),
-      "opencode-go",
+      'opencode-go',
       new AbortController().signal,
     );
     assert.equal(calls.length, 1);
-    assert.equal((calls[0] as { provider: string }).provider, "opencode-go");
+    assert.equal((calls[0] as { provider: string }).provider, 'opencode-go');
     assert.match(log.text(), /logged in: opencode-go/);
   } finally {
     restoreStdin();
@@ -89,7 +89,7 @@ test("login authenticates the requested provider and reports success", async () 
   }
 });
 
-test("login reports a declined flow as cancelled instead of throwing", async () => {
+test('login reports a declined flow as cancelled instead of throwing', async () => {
   const restore = pretendTty();
   const log = capture();
   const restoreStdin = useStdin(answerStdin());
@@ -97,10 +97,10 @@ test("login reports a declined flow as cancelled instead of throwing", async () 
     await cliLogin(
       mockRuntime({
         authenticate: async () => {
-          throw new AuthorizationDeclinedError("Login cancelled");
+          throw new AuthorizationDeclinedError('Login cancelled');
         },
       }),
-      "opencode-go",
+      'opencode-go',
       new AbortController().signal,
     );
     assert.match(log.text(), /login: Cancelled\./);
@@ -111,19 +111,19 @@ test("login reports a declined flow as cancelled instead of throwing", async () 
   }
 });
 
-test("login without a terminal fails before any prompt", async () => {
-  Object.defineProperty(process.stdin, "isTTY", { value: undefined, configurable: true });
-  Object.defineProperty(process.stdout, "isTTY", { value: undefined, configurable: true });
+test('login without a terminal fails before any prompt', async () => {
+  Object.defineProperty(process.stdin, 'isTTY', { value: undefined, configurable: true });
+  Object.defineProperty(process.stdout, 'isTTY', { value: undefined, configurable: true });
   await assert.rejects(
-    cliLogin(mockRuntime(), "opencode-go", new AbortController().signal),
+    cliLogin(mockRuntime(), 'opencode-go', new AbortController().signal),
     /interactive terminal/,
   );
 });
 
-test("login without a provider reads the choice from the terminal", async () => {
+test('login without a provider reads the choice from the terminal', async () => {
   const restore = pretendTty();
   const log = capture();
-  const restoreStdin = useStdin(answerStdin("2"));
+  const restoreStdin = useStdin(answerStdin('2'));
   try {
     const calls: unknown[] = [];
     await cliLogin(
@@ -135,7 +135,7 @@ test("login without a provider reads the choice from the terminal", async () => 
       undefined,
       new AbortController().signal,
     );
-    assert.equal((calls[0] as { provider: string }).provider, "openai-codex");
+    assert.equal((calls[0] as { provider: string }).provider, 'openai-codex');
   } finally {
     restoreStdin();
     log.restore();
@@ -143,28 +143,28 @@ test("login without a provider reads the choice from the terminal", async () => 
   }
 });
 
-test("logout reports providers that were never logged in", async () => {
+test('logout reports providers that were never logged in', async () => {
   const log = capture();
   try {
-    await cliLogout(mockRuntime({ logout: async () => undefined }), "opencode-go");
+    await cliLogout(mockRuntime({ logout: async () => undefined }), 'opencode-go');
     assert.match(log.text(), /logout: Not logged in to opencode-go\./);
-    assert.equal(log.error(), "");
+    assert.equal(log.error(), '');
   } finally {
     log.restore();
   }
 });
 
-test("logout removes the credential and names the environment refs that remain", async () => {
+test('logout removes the credential and names the environment refs that remain', async () => {
   const log = capture();
   try {
     const removed: string[] = [];
     await cliLogout(
       mockRuntime({
-        logout: async (provider: string) => (removed.push(provider), ["OPENCODE_API_KEY"]),
+        logout: async (provider: string) => (removed.push(provider), ['OPENCODE_API_KEY']),
       }),
-      "opencode-go",
+      'opencode-go',
     );
-    assert.deepEqual(removed, ["opencode-go"]);
+    assert.deepEqual(removed, ['opencode-go']);
     assert.match(log.text(), /logged out: opencode-go/);
     assert.match(log.error(), /Credentials are still available from OPENCODE_API_KEY/);
   } finally {
@@ -172,20 +172,20 @@ test("logout removes the credential and names the environment refs that remain",
   }
 });
 
-test("logout without a provider lists only stored credentials", async () => {
+test('logout without a provider lists only stored credentials', async () => {
   const restore = pretendTty();
   const log = capture();
-  const restoreStdin = useStdin(answerStdin("1"));
+  const restoreStdin = useStdin(answerStdin('1'));
   try {
     const removed: string[] = [];
     await cliLogout(
       mockRuntime({
-        hasCredentials: async (provider: string) => provider === "opencode-go",
+        hasCredentials: async (provider: string) => provider === 'opencode-go',
         logout: async (provider: string) => (removed.push(provider), undefined),
       }),
       undefined,
     );
-    assert.deepEqual(removed, ["opencode-go"]);
+    assert.deepEqual(removed, ['opencode-go']);
     assert.match(log.text(), /Choose a provider to log out of:/);
     assert.match(log.text(), /OpenCode Go/);
     // A provider without stored credentials never appears in the picker.
@@ -197,7 +197,7 @@ test("logout without a provider lists only stored credentials", async () => {
   }
 });
 
-test("logout explains that nothing is stored when no provider has credentials", async () => {
+test('logout explains that nothing is stored when no provider has credentials', async () => {
   const restore = pretendTty();
   const log = capture();
   const restoreStdin = useStdin(answerStdin());

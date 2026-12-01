@@ -5,15 +5,15 @@
  * Ported from pi-coding-agent's DynamicBorder.
  */
 
-import { type Component } from "@earendil-works/pi-tui";
-import { theme } from "../theme/theme.ts";
+import { type Component } from '@earendil-works/pi-tui';
+import { theme } from '../theme/theme.ts';
 
 export class DynamicBorder implements Component {
   private readonly colorFn: (text: string) => string;
   private cachedWidth = -1;
   private cachedLines?: string[];
 
-  constructor(colorFn: (text: string) => string = (text) => theme.fg("borderMuted", text)) {
+  constructor(colorFn: (text: string) => string = (text) => theme.fg('borderMuted', text)) {
     this.colorFn = colorFn;
   }
 
@@ -24,7 +24,7 @@ export class DynamicBorder implements Component {
 
   render(width: number): string[] {
     if (this.cachedLines !== undefined && this.cachedWidth === width) return this.cachedLines;
-    const line = "─".repeat(Math.max(1, width));
+    const line = '─'.repeat(Math.max(1, width));
     this.cachedWidth = width;
     this.cachedLines = [this.colorFn(line)];
     return this.cachedLines;

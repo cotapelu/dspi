@@ -6,9 +6,9 @@
  * reads `ctx.*`, so the state stays owned by the orchestrator.
  */
 
-import type { BashIntent } from "./bash-mode.ts";
-import { bashContextBlock } from "./bash-mode.ts";
-import type { UIContext } from "./ui-types.ts";
+import type { BashIntent } from './bash-mode.ts';
+import { bashContextBlock } from './bash-mode.ts';
+import type { UIContext } from './ui-types.ts';
 
 /**
  * Bash mode: `!cmd` runs locally through DSH's shell (the profile's sandbox
@@ -20,7 +20,7 @@ import type { UIContext } from "./ui-types.ts";
  * previous value keeps the editor's submit gate from reopening mid-turn.
  */
 export async function runBash(ctx: UIContext, intent: BashIntent): Promise<void> {
-  const { BashExecutionComponent } = await import("./bash-execution.ts");
+  const { BashExecutionComponent } = await import('./bash-execution.ts');
   const card = new BashExecutionComponent(intent.command, ctx.tui, intent.excludeFromContext);
   ctx.transcript.addChild(card);
   ctx.scroll.scrollToEnd();
@@ -31,10 +31,10 @@ export async function runBash(ctx: UIContext, intent: BashIntent): Promise<void>
     const result = await ctx.runtime.shell(intent.command, {
       signal: ctx.options.signal,
     });
-    const stdout = result.stdout?.text ?? "";
-    const stderr = result.stderr?.text ?? "";
-    const combined = [stdout, stderr].filter((part) => part !== "").join("\n");
-    if (combined !== "") card.appendOutput(combined);
+    const stdout = result.stdout?.text ?? '';
+    const stderr = result.stderr?.text ?? '';
+    const combined = [stdout, stderr].filter((part) => part !== '').join('\n');
+    if (combined !== '') card.appendOutput(combined);
     const truncated = result.stdout?.truncated === true || result.stderr?.truncated === true;
     const spillPath = result.stdout?.spillPath ?? result.stderr?.spillPath;
     card.setComplete(
@@ -49,14 +49,14 @@ export async function runBash(ctx: UIContext, intent: BashIntent): Promise<void>
       spillPath,
     );
     const block = bashContextBlock(intent, { exitCode: result.exitCode, stdout, stderr });
-    if (block !== "")
-      ctx.bashContext = ctx.bashContext === "" ? block : `${ctx.bashContext}\n\n${block}`;
-    if (intent.excludeFromContext) ctx.add("Bash", "Output excluded from context.");
+    if (block !== '')
+      ctx.bashContext = ctx.bashContext === '' ? block : `${ctx.bashContext}\n\n${block}`;
+    if (intent.excludeFromContext) ctx.add('Bash', 'Output excluded from context.');
   } catch (error) {
     // Report the run as failed rather than as a clean exit: a rejected
     // execution (no shell executor, aborted start) must not look completed.
     card.setComplete(1, false, undefined, undefined);
-    ctx.add("Bash", error instanceof Error ? error.message : String(error));
+    ctx.add('Bash', error instanceof Error ? error.message : String(error));
   } finally {
     ctx.busy = previousBusy;
     ctx.scroll.scrollToEnd();
@@ -79,28 +79,28 @@ export async function runAfterFirstPaint(
 ): Promise<void> {
   if (hooks.afterFirstPaint === undefined) return;
   ctx.starting = true;
-  ctx.statusContainer.show("working", { message: "Loading plugins…" });
+  ctx.statusContainer.show('working', { message: 'Loading plugins…' });
   ctx.update();
   const onBootProgress = (loaded: number, total: number, id: string) => {
-    ctx.statusContainer.show("working", {
+    ctx.statusContainer.show('working', {
       message: `Loading plugins ${loaded}/${total}: ${id}`,
     });
     ctx.tui.requestRender();
   };
-  process.on("lazydsh:boot-progress", onBootProgress);
+  process.on('lazydsh:boot-progress', onBootProgress);
   ctx.tui.renderNow();
   try {
     await hooks.afterFirstPaint();
     ctx.startupFailed = false;
   } catch (error) {
     ctx.startupFailed = true;
-    ctx.add("Error", error instanceof Error ? error.message : String(error));
-    ctx.add("Boot", "Press Enter to retry, or /quit to exit.");
+    ctx.add('Error', error instanceof Error ? error.message : String(error));
+    ctx.add('Boot', 'Press Enter to retry, or /quit to exit.');
   } finally {
-    process.off("lazydsh:boot-progress", onBootProgress);
+    process.off('lazydsh:boot-progress', onBootProgress);
     ctx.starting = false;
-    ctx.statusContainer.show("idle", {
-      message: ctx.startupFailed ? "Startup failed · Enter to retry" : "Ready",
+    ctx.statusContainer.show('idle', {
+      message: ctx.startupFailed ? 'Startup failed · Enter to retry' : 'Ready',
     });
     ctx.update();
   }
@@ -111,10 +111,10 @@ export async function openInitialSession(ctx: UIContext): Promise<void> {
   if (ctx.startupFailed) return;
 
   // First run: ask for a theme (with live preview) before anything else.
-  const isFirstRun = !ctx.themeSetting || ctx.themeSetting === "";
+  const isFirstRun = !ctx.themeSetting || ctx.themeSetting === '';
   if (isFirstRun) {
-    const { FirstTimeSetupComponent } = await import("./components/first-time-setup.ts");
-    const { writeThemeSetting } = await import("./theme/theme.ts");
+    const { FirstTimeSetupComponent } = await import('./components/first-time-setup.ts');
+    const { writeThemeSetting } = await import('./theme/theme.ts');
 
     await new Promise<void>((resolve) => {
       const setup = new FirstTimeSetupComponent({
@@ -125,17 +125,17 @@ export async function openInitialSession(ctx: UIContext): Promise<void> {
           ctx.dismissPanel();
           writeThemeSetting(result.theme);
           ctx.themeController.setThemeSetting(result.theme);
-          ctx.add("Theme", `Set to ${result.theme}`);
+          ctx.add('Theme', `Set to ${result.theme}`);
           if (result.shareAnalytics) {
             // Analytics opt-in would be stored here
-            ctx.add("Analytics", "Anonymous usage data sharing enabled");
+            ctx.add('Analytics', 'Anonymous usage data sharing enabled');
           }
           resolve();
         },
         onCancel: () => {
           ctx.dismissPanel();
-          writeThemeSetting("default");
-          ctx.themeController.setThemeSetting("default");
+          writeThemeSetting('default');
+          ctx.themeController.setThemeSetting('default');
           resolve();
         },
       });
@@ -149,7 +149,7 @@ export async function openInitialSession(ctx: UIContext): Promise<void> {
       { sessionId: ctx.resume, startup: true },
     );
   else {
-    const { providers } = await import("../runtime/catalog.ts");
+    const { providers } = await import('../runtime/catalog.ts');
     if (providers.includes(ctx.route.provider))
       await ctx.pickProviderModel(ctx.route.provider, ctx.resume);
     else await ctx.pickModel();
@@ -163,18 +163,18 @@ export async function openInitialSession(ctx: UIContext): Promise<void> {
  */
 export function suspendToBackground(ctx: UIContext): void {
   if (ctx.busy || ctx.running) {
-    ctx.add("Suspend", "Wait for the current turn to finish before suspending.");
+    ctx.add('Suspend', 'Wait for the current turn to finish before suspending.');
     return;
   }
   const resumed = () => {
-    process.off("SIGCONT", resumed);
+    process.off('SIGCONT', resumed);
     ctx.themeController.applyFromSettings();
     ctx.tui.start();
     ctx.update();
   };
-  process.on("SIGCONT", resumed);
+  process.on('SIGCONT', resumed);
   ctx.tui.stop({ preserveScreen: false });
-  process.kill(process.pid, "SIGTSTP");
+  process.kill(process.pid, 'SIGTSTP');
 }
 
 /**
@@ -184,32 +184,32 @@ export function suspendToBackground(ctx: UIContext): void {
  */
 export async function cycleModel(ctx: UIContext, direction: 1 | -1): Promise<void> {
   if (ctx.busy) {
-    ctx.add("Model", "Wait for the current operation to finish before switching models.");
+    ctx.add('Model', 'Wait for the current operation to finish before switching models.');
     return;
   }
   const [{ providers, models }, { nextProvider }] = await Promise.all([
-    import("../runtime/catalog.ts"),
-    import("./model-cycle.ts"),
+    import('../runtime/catalog.ts'),
+    import('./model-cycle.ts'),
   ]);
   const authenticated: string[] = ctx.runtime
     .authProviders()
-    .map((provider: import("../interfaces.ts").AuthProvider) => provider.value);
+    .map((provider: import('../interfaces.ts').AuthProvider) => provider.value);
   const order = authenticated.filter((provider) => providers.includes(provider));
   const selection = ctx.runtime.selection();
   const current = selection?.provider ?? ctx.route.provider;
   const next = nextProvider(order, current, direction);
   if (next === undefined) {
-    ctx.add("Model", "No logged-in providers to cycle. Run /login first.");
+    ctx.add('Model', 'No logged-in providers to cycle. Run /login first.');
     return;
   }
-  const { loadModel, preferencesPath } = await import("../runtime/preferences.ts");
+  const { loadModel, preferencesPath } = await import('../runtime/preferences.ts');
   const saved = await loadModel(preferencesPath(ctx.options.dshHome));
   const model = saved?.provider === next ? saved.model : (models(next)[0]?.id ?? undefined);
   if (model === undefined) {
-    ctx.add("Model", `${next} has no models in the catalog.`);
+    ctx.add('Model', `${next} has no models in the catalog.`);
     return;
   }
-  ctx.add("Model", `${current} → ${next}/${model}`);
+  ctx.add('Model', `${current} → ${next}/${model}`);
   await ctx.switchModel(
     { provider: next, model },
     { sessionId: ctx.runtime.session?.id, notifyModel: false },
@@ -219,7 +219,7 @@ export async function cycleModel(ctx: UIContext, direction: 1 | -1): Promise<voi
 /** Alt+Up: pull the oldest queued message back into the editor. */
 export function dequeueToEditor(ctx: UIContext): void {
   if (!ctx.queue.length) {
-    ctx.add("Queue", "No queued messages.");
+    ctx.add('Queue', 'No queued messages.');
     return;
   }
   const restored = ctx.queue.shift()!;
@@ -235,7 +235,7 @@ export function dequeueToEditor(ctx: UIContext): void {
  */
 export async function requestExit(ctx: UIContext): Promise<void> {
   if (ctx.uiSettings.confirmExit) {
-    const answer = await ctx.ask("Exit lazydsh? (y/n)");
+    const answer = await ctx.ask('Exit lazydsh? (y/n)');
     if (answer === null || !/^y/i.test(answer.trim())) {
       ctx.update();
       return;
@@ -254,7 +254,7 @@ export async function stop(ctx: UIContext): Promise<void> {
   try {
     await ctx.runtime.close();
   } catch (error) {
-    ctx.add("Error", error instanceof Error ? error.message : String(error));
+    ctx.add('Error', error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
   } finally {
     ctx.finish();
@@ -268,23 +268,23 @@ export function cancelTurn(ctx: UIContext): void {
   ctx.stopping = true;
   // The retry indicator renders its own countdown text, so "Stopping" needs
   // the working row; using retry here showed a bogus "Retrying (1/3)".
-  ctx.statusContainer.show("working", { message: "Stopping" });
-  ctx.programStatus.working("Stopping");
+  ctx.statusContainer.show('working', { message: 'Stopping' });
+  ctx.programStatus.working('Stopping');
   ctx.update();
   void ctx.runtime
     .cancel()
     .then(() => {
       // A queued prompt starts as soon as the turn stops, so a notice saying
       // the turn was cancelled would only be noise there.
-      if (queued === 0) ctx.add("Interrupted");
+      if (queued === 0) ctx.add('Interrupted');
     })
     .catch((error: unknown) =>
-      ctx.add("Error", error instanceof Error ? error.message : String(error)),
+      ctx.add('Error', error instanceof Error ? error.message : String(error)),
     )
     .finally(() => {
       ctx.stopping = false;
-      ctx.statusContainer.show(ctx.running ? "working" : "idle", {
-        message: ctx.running ? "Working" : "Ready",
+      ctx.statusContainer.show(ctx.running ? 'working' : 'idle', {
+        message: ctx.running ? 'Working' : 'Ready',
       });
       ctx.programStatus.idle();
       ctx.drainQueue();
@@ -296,18 +296,18 @@ export function cancelTurn(ctx: UIContext): void {
 export async function openExternalEditor(ctx: UIContext): Promise<void> {
   const command = await ctx.editorCommand();
   if (command === undefined) {
-    ctx.add("Error", "No editor configured. Set $EDITOR or $VISUAL.");
+    ctx.add('Error', 'No editor configured. Set $EDITOR or $VISUAL.');
     return;
   }
   const draft = ctx.editor.getText();
   ctx.tui.stop({ preserveScreen: true });
   try {
     const result = await ctx.editInExternalEditor({ content: draft, command });
-    if (result.status === "complete") {
-      ctx.editor.setText(result.content ?? "");
-      ctx.add("Editor", "Saved from " + command + ".");
+    if (result.status === 'complete') {
+      ctx.editor.setText(result.content ?? '');
+      ctx.add('Editor', 'Saved from ' + command + '.');
     } else {
-      ctx.add("Editor", result.message ?? "Editor cancelled.");
+      ctx.add('Editor', result.message ?? 'Editor cancelled.');
     }
   } finally {
     ctx.tui.start();
@@ -324,14 +324,14 @@ export async function copyLastMessage(ctx: UIContext): Promise<void> {
     const row = rows[index];
     if (row === undefined) continue;
     const text = renderToText(row);
-    if (text !== undefined && text.trim() !== "") {
-      const { copyToClipboard } = await import("./clipboard.ts");
-      if (await copyToClipboard(text)) ctx.add("Copied", "Last message copied to clipboard.");
-      else ctx.add("Error", "No clipboard mechanism available.");
+    if (text !== undefined && text.trim() !== '') {
+      const { copyToClipboard } = await import('./clipboard.ts');
+      if (await copyToClipboard(text)) ctx.add('Copied', 'Last message copied to clipboard.');
+      else ctx.add('Error', 'No clipboard mechanism available.');
       return;
     }
   }
-  ctx.add("Error", "Nothing to copy yet.");
+  ctx.add('Error', 'Nothing to copy yet.');
 }
 
 /** Render a component to plain text (ANSI stripped) for the clipboard. */
@@ -341,8 +341,8 @@ export function renderToText(component: { render(width: number): string[] }): st
   return (
     rendered
       // eslint-disable-next-line no-control-regex
-      .map((line: string) => line.replace(/\x1b\[[0-9;]*m/g, ""))
-      .join("\n")
+      .map((line: string) => line.replace(/\x1b\[[0-9;]*m/g, ''))
+      .join('\n')
       .trim()
   );
 }
@@ -350,34 +350,34 @@ export function renderToText(component: { render(width: number): string[] }): st
 /** Ctrl+Tab: cycle the model's reasoning effort. */
 export async function cycleThinking(ctx: UIContext): Promise<void> {
   if (!ctx.runtime.session) {
-    ctx.add("Error", "No model selected. Run /model.");
+    ctx.add('Error', 'No model selected. Run /model.');
     return;
   }
   let order: string[] = [];
-  let current = "";
+  let current = '';
   try {
     const info = await ctx.runtime.efforts();
-    order = ["default", ...info.options];
+    order = ['default', ...info.options];
     current = info.current;
   } catch (error) {
-    ctx.add("Error", error instanceof Error ? error.message : String(error));
+    ctx.add('Error', error instanceof Error ? error.message : String(error));
     return;
   }
   if (order.length === 0) {
-    ctx.add("Thinking", "This model has no reasoning effort levels.");
+    ctx.add('Thinking', 'This model has no reasoning effort levels.');
     return;
   }
   const index = order.indexOf(current);
-  const next = order[(index + 1) % order.length] ?? "default";
+  const next = order[(index + 1) % order.length] ?? 'default';
   try {
-    await ctx.runtime.run("/effort " + next, undefined, [], { commands: false });
+    await ctx.runtime.run('/effort ' + next, undefined, [], { commands: false });
     ctx.add(
-      "Thinking",
-      next === "default" ? "Reasoning effort: provider default" : "Reasoning effort: " + next,
+      'Thinking',
+      next === 'default' ? 'Reasoning effort: provider default' : 'Reasoning effort: ' + next,
     );
     await ctx.refreshStats();
   } catch (error) {
-    ctx.add("Error", error instanceof Error ? error.message : String(error));
+    ctx.add('Error', error instanceof Error ? error.message : String(error));
   }
 }
 
@@ -388,7 +388,7 @@ export function toggleThinkingBlockVisibility(ctx: UIContext): void {
     if (child instanceof ctx.AssistantMessageComponent)
       child.setHideThinkingBlock(ctx.hideThinkingBlock);
   ctx.liveAssistant?.setHideThinkingBlock(ctx.hideThinkingBlock);
-  ctx.add("Preferences", `Thinking blocks: ${ctx.hideThinkingBlock ? "hidden" : "visible"}`);
+  ctx.add('Preferences', `Thinking blocks: ${ctx.hideThinkingBlock ? 'hidden' : 'visible'}`);
   ctx.update();
 }
 
@@ -397,7 +397,7 @@ export function toggleThinkingBlockVisibility(ctx: UIContext): void {
  * `/clear` wipes it first.
  */
 export async function startNewConversation(ctx: UIContext, clearScreen: boolean): Promise<void> {
-  ctx.bashContext = "";
+  ctx.bashContext = '';
   if (clearScreen) {
     ctx.transcript.clear();
     ctx.scroll.scrollToEnd();
@@ -413,7 +413,7 @@ export async function startNewConversation(ctx: UIContext, clearScreen: boolean)
     { keepTranscript: true },
   );
   if (ctx.closing || !ctx.runtime.session) return;
-  ctx.add("New conversation", ctx.runtime.session.id);
+  ctx.add('New conversation', ctx.runtime.session.id);
   ctx.scroll.scrollToEnd();
   ctx.update();
 }

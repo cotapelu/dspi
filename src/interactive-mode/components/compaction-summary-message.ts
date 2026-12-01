@@ -6,10 +6,10 @@
  * Ported from pi-coding-agent's `compaction-summary-message.js`.
  */
 
-import { Box, Container, Markdown, MouseRegion, Spacer, Text } from "@earendil-works/pi-tui";
-import { getMarkdownTheme, theme } from "../theme/theme.ts";
-import { keyText } from "../keybinding-hints.ts";
-import { createMarkdownTransform, type MarkdownTransformers } from "./markdown-transform.ts";
+import { Box, Container, Markdown, MouseRegion, Spacer, Text } from '@earendil-works/pi-tui';
+import { getMarkdownTheme, theme } from '../theme/theme.ts';
+import { keyText } from '../keybinding-hints.ts';
+import { createMarkdownTransform, type MarkdownTransformers } from './markdown-transform.ts';
 
 export interface CompactionSummaryMessage {
   summary: string;
@@ -35,7 +35,7 @@ export class CompactionSummaryMessageComponent extends Box {
     messageId?: string,
     timestamp?: number,
   ) {
-    super(outputPad, 1, (t) => theme.bg("customMessageBg", t));
+    super(outputPad, 1, (t) => theme.bg('customMessageBg', t));
     this.message = message;
     this.markdownTheme = markdownTheme;
     this.markdownTransformers = markdownTransformers;
@@ -62,13 +62,13 @@ export class CompactionSummaryMessageComponent extends Box {
     this.clear();
     const content = new Container();
     const tokenStr = this.message.tokensBefore.toLocaleString();
-    const label = theme.fg("customMessageLabel", theme.bold("[compaction]"));
+    const label = theme.fg('customMessageLabel', theme.bold('[compaction]'));
     content.addChild(new Text(label, 0, 0));
     content.addChild(new Spacer(1));
     if (this.expanded) {
       const header = `**Compacted from ${tokenStr} tokens**\n\n`;
       const transform = createMarkdownTransform(
-        "summary",
+        'summary',
         () => false,
         this.markdownTransformers,
         this.messageId,
@@ -80,7 +80,7 @@ export class CompactionSummaryMessageComponent extends Box {
           0,
           0,
           this.markdownTheme,
-          { color: (text) => theme.fg("customMessageText", text) },
+          { color: (text) => theme.fg('customMessageText', text) },
           // Transformers see only the summary content, not the header.
           { transform: (markdown, width) => header + transform(markdown, width) },
         ),
@@ -88,9 +88,9 @@ export class CompactionSummaryMessageComponent extends Box {
     } else {
       content.addChild(
         new Text(
-          theme.fg("customMessageText", `Compacted from ${tokenStr} tokens (`) +
-            theme.fg("dim", keyText("app.tools.expand")) +
-            theme.fg("customMessageText", " to expand)"),
+          theme.fg('customMessageText', `Compacted from ${tokenStr} tokens (`) +
+            theme.fg('dim', keyText('app.tools.expand')) +
+            theme.fg('customMessageText', ' to expand)'),
           0,
           0,
         ),
@@ -98,7 +98,7 @@ export class CompactionSummaryMessageComponent extends Box {
     }
     this.addChild(
       new MouseRegion(content, (event) => {
-        if (event.type !== "click" || event.button !== "left") return undefined;
+        if (event.type !== 'click' || event.button !== 'left') return undefined;
         this.setExpanded(!this.expanded);
         return { handled: true };
       }),

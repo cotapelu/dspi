@@ -11,9 +11,9 @@
  * @module pi-extension/token-saver/filters/grep.js
  */
 
-import { GREP_PER_FILE_MAX } from "../constants.js";
-import { parseGrepOutput } from "../hitLine.js";
-import type { RtkFilter } from "../applyFilter.js";
+import { GREP_PER_FILE_MAX } from '../constants.js';
+import { parseGrepOutput } from '../hitLine.js';
+import type { RtkFilter } from '../applyFilter.js';
 
 export function grep(input: string): string {
   // Direct callers need the same whole-output safety as autodetection.
@@ -42,10 +42,10 @@ export function grep(input: string): string {
     if (matches.length > GREP_PER_FILE_MAX) {
       out += `  +${matches.length - GREP_PER_FILE_MAX}\n`;
     }
-    out += "\n";
+    out += '\n';
   }
 
   return out;
 }
 
-(grep as RtkFilter).filterName = "grep";
+(grep as RtkFilter).filterName = 'grep';

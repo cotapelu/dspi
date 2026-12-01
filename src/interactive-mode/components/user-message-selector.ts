@@ -14,9 +14,9 @@ import {
   Text,
   truncateToWidth,
   type Component,
-} from "@earendil-works/pi-tui";
-import { theme } from "../theme/theme.ts";
-import { DynamicBorder } from "./dynamic-border.ts";
+} from '@earendil-works/pi-tui';
+import { theme } from '../theme/theme.ts';
+import { DynamicBorder } from './dynamic-border.ts';
 
 export interface SelectableUserMessage {
   id: string;
@@ -52,7 +52,7 @@ class UserMessageList implements Component {
   render(width: number): string[] {
     const lines: string[] = [];
     if (this.messages.length === 0) {
-      lines.push(theme.fg("muted", "  No user messages found"));
+      lines.push(theme.fg('muted', '  No user messages found'));
       return lines;
     }
     // Calculate visible range with scrolling
@@ -70,9 +70,9 @@ class UserMessageList implements Component {
       if (!message) continue;
       const isSelected = i === this.selectedIndex;
       // Normalize message to single line
-      const normalizedMessage = message.text.replace(/\n/g, " ").trim();
+      const normalizedMessage = message.text.replace(/\n/g, ' ').trim();
       // First line: cursor + message
-      const cursor = isSelected ? theme.fg("accent", "› ") : "  ";
+      const cursor = isSelected ? theme.fg('accent', '› ') : '  ';
       const maxMsgWidth = width - 2; // Account for cursor (2 chars)
       const truncatedMsg = truncateToWidth(normalizedMessage, maxMsgWidth);
       const messageLine = cursor + (isSelected ? theme.bold(truncatedMsg) : truncatedMsg);
@@ -80,12 +80,12 @@ class UserMessageList implements Component {
       // Second line: metadata (position in history)
       const position = i + 1;
       const metadata = `  Message ${position} of ${this.messages.length}`;
-      lines.push(theme.fg("muted", metadata));
-      lines.push(""); // Blank line between messages
+      lines.push(theme.fg('muted', metadata));
+      lines.push(''); // Blank line between messages
     }
     // Add scroll indicator if needed
     if (startIndex > 0 || endIndex < this.messages.length) {
-      const scrollInfo = theme.fg("muted", `  (${this.selectedIndex + 1}/${this.messages.length})`);
+      const scrollInfo = theme.fg('muted', `  (${this.selectedIndex + 1}/${this.messages.length})`);
       lines.push(scrollInfo);
     }
     return lines;
@@ -101,12 +101,12 @@ class UserMessageList implements Component {
       this.maxVisible,
     );
     // Up arrow - go to previous (older) message, wrap to bottom when at top
-    if (kb.matches(keyData, "tui.select.up")) {
+    if (kb.matches(keyData, 'tui.select.up')) {
       this.selectedIndex =
         this.selectedIndex === 0 ? this.messages.length - 1 : this.selectedIndex - 1;
     }
     // Down arrow - go to next (newer) message, wrap to top when at bottom
-    else if (kb.matches(keyData, "tui.select.down")) {
+    else if (kb.matches(keyData, 'tui.select.down')) {
       this.selectedIndex =
         this.selectedIndex === this.messages.length - 1 ? 0 : this.selectedIndex + 1;
     }
@@ -116,12 +116,12 @@ class UserMessageList implements Component {
       this.selectedIndex = pageIndex;
     }
     // Enter - select message and branch
-    else if (kb.matches(keyData, "tui.select.confirm")) {
+    else if (kb.matches(keyData, 'tui.select.confirm')) {
       const selected = this.messages[this.selectedIndex];
       if (selected && this.onSelect) this.onSelect(selected.id);
     }
     // Escape - cancel
-    else if (kb.matches(keyData, "tui.select.cancel")) {
+    else if (kb.matches(keyData, 'tui.select.cancel')) {
       if (this.onCancel) this.onCancel();
     }
   }
@@ -143,12 +143,12 @@ export class UserMessageSelectorComponent extends Container {
     super();
     // Add header
     this.addChild(new Spacer(1));
-    this.addChild(new Text(theme.bold("Fork from Message"), 1, 0));
+    this.addChild(new Text(theme.bold('Fork from Message'), 1, 0));
     this.addChild(
       new Text(
         theme.fg(
-          "muted",
-          "Select a user message to copy the active path up to that point into a new session",
+          'muted',
+          'Select a user message to copy the active path up to that point into a new session',
         ),
         1,
         0,
