@@ -1,6 +1,6 @@
 # Vite+ (vp) Full System Guide
 
-Hướng dẫn thiết lập hệ thống Vite+ toàn diện từ A-Z: cấu trúc thư mục, file cấu hình, git hooks, CI/CD, IDE, quy trình commit/push và quy tắc layering.
+Hướng dẫn thiết lập hệ thống Vite+ toàn diện từ A-Z: cấu trúc thư mục, file cấu hình, git hooks, CI/CD, IDE, quy trình commit/push và quy tắc layering. Chỉ tập trung vào hệ thống Vite+ và các công cụ liên quan.
 
 ---
 
@@ -67,29 +67,23 @@ project-root/
 
 ### Ý nghĩa từng script
 
-| Script        | Chức năng                                         |
-| ------------- | ------------------------------------------------- |
-| `dev`         | Chạy dev server                                   |
-| `preview`     | Xem bản build trước khi deploy                    |
-| `build`       | Đóng gói sản phẩm                                 |
-| `check`       | Kiểm tra định dạng, lint và type                  |
-| `check:fix`   | Tự động sửa lỗi format, lint, type                |
-| `test`        | Chạy test (watch mode)                            |
-| `test:run`    | Chạy test một lần, thoát                          |
-| `test:ui`     | Chạy test có giao diện                            |
-| `test:cov`    | Chạy test với coverage                            |
-| `lint`        | Chạy lint (Oxlint)                                |
-| `lint:fix`    | Tự động sửa lỗi lint                              |
-| `fmt`         | Format toàn bộ code (Oxfmt)                       |
-| `staged`      | Kiểm tra file staged trước commit                 |
-| `ci`          | Chuỗi full: check → test → build                  |
-| `prepare`     | Khởi tạo Husky sau `npm install`                  |
-| `lint`      | Chạy lint                                         |
-| `lint:fix`  | Tự sửa lỗi lint                                   |
-| `fmt`       | Format toàn bộ code                               |
-| `staged`    | Kiểm tra các file staged trước commit             |
-| `ci`        | Chuỗi full: check → test → build (dùng cho CI/CD) |
-| `prepare`   | Khởi tạo Husky sau khi `npm install`              |
+| Script      | Chức năng                          |
+| ----------- | ---------------------------------- |
+| `dev`       | Chạy dev server                    |
+| `preview`   | Xem bản build trước khi deploy     |
+| `build`     | Đóng gói sản phẩm                  |
+| `check`     | Kiểm tra định dạng, lint và type   |
+| `check:fix` | Tự động sửa lỗi format, lint, type |
+| `test`      | Chạy test (watch mode)             |
+| `test:run`  | Chạy test một lần, thoát           |
+| `test:ui`   | Chạy test có giao diện             |
+| `test:cov`  | Chạy test với coverage             |
+| `lint`      | Chạy lint (Oxlint)                 |
+| `lint:fix`  | Tự động sửa lỗi lint               |
+| `fmt`       | Format toàn bộ code (Oxfmt)        |
+| `staged`    | Kiểm tra file staged trước commit  |
+| `ci`        | Chuỗi full: check → test → build   |
+| `prepare`   | Khởi tạo Husky sau `npm install`   |
 
 ---
 
@@ -172,6 +166,7 @@ export default defineConfig({
 
 ```sh
 npm run fmt
+npm run lint
 npm run check
 npm run test:run
 npm run build
@@ -179,10 +174,11 @@ npm run build
 
 **Thứ tự thực thi:**
 
-1. `fmt` — Format code
-2. `check` — Kiểm tra type + lint
-3. `test:run` — Chạy toàn bộ test
-4. `build` — Đóng gói build
+1. `fmt` — Format code (Oxfmt)
+2. `lint` — Chạy lint (Oxlint)
+3. `check` — Kiểm tra type + lint tổng hợp
+4. `test:run` — Chạy toàn bộ test một lần
+5. `build` — Đóng gói build
 
 Nếu bất kỳ bước nào thất bại → **commit bị chặn**.
 
@@ -353,10 +349,10 @@ npm test
 npm run check:fix  # Tự sửa toàn bộ lỗi format, lint và type
 git add .
 git commit -m "feat: description"
-# Husky sẽ tự chạy: fmt → check → test → build
+# Husky sẽ tự chạy: fmt → lint → check → test:run → build
 ```
 
-Nếu toàn bộ 4 bước đều pass → commit thành công. Nếu có bất kỳ bước nào lỗi → commit bị chặn.
+Nếu toàn bộ 5 bước đều pass → commit thành công. Nếu có bất kỳ bước nào lỗi → commit bị chặn.
 
 ### Bước 5: Đẩy code lên Git
 
@@ -407,6 +403,9 @@ npm run test:run
 
 # Format code
 npm run fmt
+
+# Chạy lint
+npm run lint
 
 # Kiểm tra toàn bộ
 npm run check
