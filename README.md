@@ -206,8 +206,9 @@ src/
 ├── cli.ts, plugin.ts, types.ts      # wiring
 ├── interfaces.ts, runtime-events.ts # contracts
 ├── runtime/ (11)                    # DSH bridge + two-phase boot
-├── interactive-mode/ (84)           # TUI
-│   ├── components/ (31)
+├── interactive-mode/ (93)           # TUI
+│   ├── components/ (37)
+│   ├── ui-*.ts (9)                  # extracted modules from ui.ts refactor
 │   └── theme/ (6 + 3 JSON)
 └── utils/ (7)                       # pure helpers
 ```
@@ -220,7 +221,7 @@ never imports the TUI. Full map: `CAUTRUC.md`.
 ```bash
 npm run start    # run the built CLI
 npm run check    # format + lint + types
-npm test         # 150 tests
+npm test         # 181 tests
 npm run build    # bundle → dist/
 ```
 
@@ -247,7 +248,7 @@ See `TODO.md` REMAINING + `AUDIT.md` §4 for full list. Implemented gaps removed
 - **P2:** BashExecutionComponent for tool calls; model selector test connection.
 - **P3:** History search/filter; footer cost breakdown; session selector multi-delete; theme creator UI.
 
-Implemented: boot progress, history virtualization, fake OAuth fix, tool streaming, footer git watcher, DA1 async, Ctrl+C simplify, auth silent retry, global ESC, mermaid streaming.
+Implemented: boot progress, history virtualization, fake OAuth fix, tool streaming, footer git watcher, DA1 async, Ctrl+C simplify, auth silent retry, global ESC, mermaid streaming, ui.ts decomposition (2802→922 lines), type-safe context (UIState/UIContext), handleSlashCommand runtime fix.
 
 Full comparison: `GOAL.md` "Comparison with pi-coding-agent interactive mode".
 
