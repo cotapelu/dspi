@@ -89,6 +89,7 @@ export {
   answerNeedsNotice,
 } from "./ui-helpers.ts";
 import { safeRead, safeSessionId, safeLeafId, displayDirectory } from "./ui-helpers.ts";
+import { createAliasedContext } from "./ui-context.ts";
 import type { UIContext } from "./ui-types.ts";
 import { setupKeybindings } from "./ui-keybindings.ts";
 import { createCallbacks } from "./ui-callbacks.ts";
@@ -316,7 +317,9 @@ export async function runUI(
     /** Keep the current transcript instead of clearing it. */
     keepTranscript?: boolean;
   }
-  const ctx: UIContext = { ...st } as UIContext;
+  // Aliased, not spread: `{ ...st }` snapshotted the primitive fields, so
+  // `ctx.stats = …` from an extracted module never reached `st.stats`.
+  const ctx = createAliasedContext(st) as unknown as UIContext;
   const { promise: done, resolve: finish } = Promise.withResolvers<void>();
   // Exposed on ctx so the extracted shutdown path can resolve the promise.
   Object.assign(ctx, { donePromise: done, finish });

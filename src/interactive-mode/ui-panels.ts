@@ -541,8 +541,9 @@ export async function openImportSession(ctx: UIContext): Promise<void> {
       return;
     }
     const now = Date.now();
+    const { SESSION_FORMAT_VERSION } = await import("@deepseek-ai/dsh-session");
     const handle = await persistence.create({
-      version: 1,
+      version: SESSION_FORMAT_VERSION,
       id: SessionId("session-" + now.toString(36) + Math.random().toString(36).slice(2, 8)),
       createdAt: now,
       cwd: ctx.options.cwd,

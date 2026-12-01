@@ -9,6 +9,7 @@ import {
   waitForRuntimeServices,
   type DeferredPlan,
 } from "./runtime/deferred.ts";
+import { activateCustomPlugins } from "./runtime/custom-deferred.ts";
 import { createPendingRuntime } from "./runtime/pending-runtime.ts";
 import { loadModel, preferencesPath } from "./runtime/preferences.ts";
 import { resolve } from "node:path";
@@ -99,6 +100,11 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
     if (pending === undefined) await waitForRuntimeServices(ctx);
     const runtime = pending?.runtime ?? (await createRuntime(ctx, options, effort));
     if (config.command) {
+      // Phase 3 for non-interactive modes: the TUI's `afterFirstPaint` never
+      // runs here, so mount the user's custom plugins directly.
+      await activateCustomPlugins(ctx, (loaded, total, id) => {
+        process.emit("lazydsh:boot-progress", loaded, total, id);
+      });
       const { runCommand } = await import("./interactive-mode/command-runner.ts");
       await runCommand(
         runtime,
@@ -151,14 +157,27 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
               process.emit("lazydsh:boot-progress", loaded, total, id);
             });
             await waitForRuntimeServices(ctx);
+            await activateCustomPlugins(ctx, (loaded, total, id) => {
+              process.emit("lazydsh:boot-progress", loaded, total, id);
+            });
             pending.attach(await createRuntime(ctx, options, effort));
           }
         : deferred.length > 0
-          ? () =>
-              activateDeferredPlugins(ctx, deferred, (loaded, total, id) => {
+          ? async () => {
+              await activateDeferredPlugins(ctx, deferred, (loaded, total, id) => {
                 process.emit("lazydsh:boot-progress", loaded, total, id);
-              })
-          : undefined;
+              });
+              await waitForRuntimeServices(ctx);
+              await activateCustomPlugins(ctx, (loaded, total, id) => {
+                process.emit("lazydsh:boot-progress", loaded, total, id);
+              });
+            }
+          : async () => {
+              await waitForRuntimeServices(ctx);
+              await activateCustomPlugins(ctx, (loaded, total, id) => {
+                process.emit("lazydsh:boot-progress", loaded, total, id);
+              });
+            };
     await runUI(
       options,
       {

@@ -25,6 +25,9 @@
     "dspio": "dist/cli.mjs",
     "lazydsh": "dist/cli.mjs"
   },
+  "workspaces": [
+    "packages/*"
+  ],
   "files": [
     "assets",
     "dist",
@@ -47,6 +50,7 @@
     "build": "vp pack",
     "check": "vp check",
     "test": "vp test run",
+    "pretest": "vp pack",
     "prepack": "vp pack",
     "gen-custom-kilo-models": "node scripts/generate-kilo-models.mjs",
     "prepare": "husky",

@@ -11,7 +11,7 @@ A lazier terminal UI for DeepSeek Harness.
 
 ## Overview
 
-lazydsh is a TUI powered by [DeepSeek Harness](https://deepseek.com/en/harness/) as its backend. It contains only the essential features for handling DeepSeek Harness in a TUI, making it lightweight compared to other DSH TUI clients such as [dsh-TUI](https://dshtui.com/en).
+lazydsh is a TUI powered by [DeepSeek Harness](https://deepseek.com/en/harness/) as its backend. It contains only the essential features for handling DeepSeek Harness in a TUI, making it lightweight compared to other DSH TUI clients.
 
 It is **not** a DSH plugin: lazydsh boots the DSH profile inside its own process, so it runs on plain Node without a full DSH installation and never couples to a host's version.
 
@@ -19,32 +19,31 @@ It is **not** a DSH plugin: lazydsh boots the DSH profile inside its own process
 
 ### Lightweight & Fast
 
-- **Cold start ~122 ms** — the shell paints before the 101-row DSH profile finishes loading; only the 14 services the TUI needs are eager
-- **60fps idle / 30fps streaming** — per-component render caching and incremental highlighting
+- **Cold start ~122 ms** — the shell paints before the 101-row DSH profile finishes loading; only the 14 services the TUI needs are eager (33 plugin rows are deferred)
+- **~2 ms idle / ~5 ms streaming frames** — per-component render caching, incremental syntax highlighting, frozen Markdown blocks
 - **< 100 MB memory** — event-sourced sessions, visual truncation for large outputs
 
 ### Standalone & provider-independent
 
-DeepSeek plus every pi-ai provider (OpenAI, Anthropic, Google, OpenCode, …) out of the box; credentials stay in DSH's store, never in the TUI.
+DeepSeek plus every pi-ai provider (OpenAI, Anthropic, Google, OpenCode, …) out of the box, plus free keyless lanes (`ofm-kilo`, `ofm-opencode`). Credentials stay in DSH's store, never in the TUI.
 
 ### Interactive mode
 
-| Feature          | Status                                                                                                       |
-| ---------------- | ------------------------------------------------------------------------------------------------------------ |
-| Layout           | ✅ Header / Transcript / Pending / Status / Widgets / Editor / Footer                                        |
-| Footer           | ✅ Tokens, cache hit %, cost, context %, model + thinking, git branch, provider count, extension statuses    |
-| Messages         | ✅ Markdown, live reasoning stream, thinking toggle, OSC 133 zones, stop reasons                             |
-| Status           | ✅ Working / Retry (countdown) / Compaction / Idle — retry and compaction follow DSH session events          |
-| Model selector   | ✅ Fuzzy search across every provider, scoped/all, current marker, Ctrl+S save default                       |
-| Session selector | ✅ Tree view, `re:`/`"exact"` search, scope/sort/name/path toggles, archive/rename                           |
-| Theme            | ✅ Token theming, DA1 terminal sync, auto light/dark pair, live reload, user themes, selection persists      |
-| Keybindings      | ✅ 25 actions, hot reload, platform defaults                                                                 |
-| Tool rows        | ✅ Arguments, diffs, and output in one expandable row (shared with the approval panel)                       |
-| Alt-screen       | ✅ Transcript search (`Ctrl+Shift+F`), select-to-copy, URL click-through                                     |
-| Login            | ✅ OAuth (device code) and API key flows                                                                     |
-| Settings         | ✅ `/settings` with persisted confirm-on-exit                                                                |
-| Bash mode        | ✅ `!cmd` / `!!cmd` — local shell via DSH's executor, expandable output card                                 |
-| Misc             | ✅ Ctrl+G external editor, Ctrl+X copy, Ctrl+Z suspend, bug report, program status (OSC 7501), session share |
+| Feature          | Status                                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------- |
+| Layout           | ✅ Header / Transcript / Pending / Status / Widgets / Editor / Footer                               |
+| Footer           | ✅ Tokens, cache hit %, context %, model + thinking, git branch, provider count, extension statuses |
+| Messages         | ✅ Markdown, live reasoning stream, thinking toggle, OSC 133 zones, stop reasons                    |
+| Status           | ✅ Working / Retry (countdown) / Compaction / Idle — retry and compaction follow DSH session events |
+| Model selector   | ✅ Fuzzy search across every provider, scoped/all, current marker, save default, test connection    |
+| Session selector | ✅ Fuzzy search, scope/sort/name/path toggles, multi-delete (Space), archive/rename                 |
+| Theme            | ✅ Token theming, live reload, `default`/`light` palettes, selection persists                       |
+| Keybindings      | ✅ 40 actions configurable, hot reload, platform-aware defaults                                     |
+| Tool rows        | ✅ Arguments, diffs, and output in one expandable row (shared with the approval panel)              |
+| Alt-screen       | ✅ Transcript search (`Ctrl+Shift+F`), select-to-copy, URL click-through, mouse scroll              |
+| Login            | ✅ OAuth (device code) and API key flows (TUI and CLI share one auth path)                          |
+| Settings         | ✅ `/settings` with persisted confirm-on-exit, mermaid mode, image settings                         |
+| Bash mode        | ✅ `!cmd` / `!!cmd` — local shell via DSH's executor, expandable output card, works mid-turn        |
 
 ## Installation
 
@@ -70,81 +69,90 @@ Flags: `--provider`, `--model`, `--effort`, `--permission`, `--cwd`, `--home`,
 
 ## Keybindings
 
-Configurable in `~/.config/lazydsh/keybindings.json` (created on first run, hot-reloaded).
+Configurable in `~/.config/lazydsh/keybindings.json` (hot-reloaded). Some actions
+are unbound by default — map them yourself:
 
-| Action             | Default                     | Description                                                         |
-| ------------------ | --------------------------- | ------------------------------------------------------------------- |
-| Interrupt / cancel | `Esc`                       | Cancel the running turn, close panels                               |
-| Clear / exit       | `Ctrl+C`                    | Clear draft → interrupt turn → force-exit; idle exits               |
-| Exit               | `Ctrl+D`                    | Exit when the editor is empty (asks first if confirm-on-exit is on) |
-| Suspend            | `Ctrl+Z`                    | Suspend to the background; `fg` restores                            |
-| Model selector     | `Ctrl+L`                    | Open the model picker                                               |
-| Cycle model        | `Ctrl+P` / `Shift+Ctrl+P`   | Next / previous logged-in provider                                  |
-| Save model default | `Ctrl+S` (in picker)        | Persist as the startup default                                      |
-| Queue follow-up    | `Alt+Enter`                 | Queue the current draft                                             |
-| Restore queued     | `Alt+Up`                    | Pull a queued message back into the editor                          |
-| Expand tools       | `Ctrl+O`                    | Toggle tool-row expansion                                           |
-| Thinking toggle    | `Ctrl+T`                    | Show/hide reasoning blocks                                          |
-| Cycle thinking     | `Shift+Tab`                 | Cycle reasoning effort                                              |
-| Save thinking      | `Ctrl+S` (in effort picker) | Persist the effort for the route                                    |
-| External editor    | `Ctrl+G`                    | Open `$EDITOR` with the current text                                |
-| Copy message       | `Ctrl+X`                    | Copy the last assistant message                                     |
-| Paste image        | `Ctrl+V`                    | Paste from the clipboard                                            |
-| Archive session    | `Ctrl+Backspace`            | Archive picker (empty editor)                                       |
+| Action             | Default                         | Description                                                           |
+| ------------------ | ------------------------------- | --------------------------------------------------------------------- |
+| Interrupt / cancel | `Esc`                           | Cancel the running turn, close panels                                 |
+| Clear / exit       | `Ctrl+C`                        | Clear draft → interrupt turn → force-exit; idle exits                 |
+| Exit               | `Ctrl+D`                        | Exit when the editor is empty (asks first if confirm-on-exit is on)   |
+| Suspend            | `Ctrl+Z`                        | Suspend to the background; `fg` restores                              |
+| Model selector     | `Ctrl+L`                        | Open the model picker                                                 |
+| Cycle model        | `Ctrl+P` / `Shift+Ctrl+P`       | Next / previous logged-in provider                                    |
+| Save model default | `Ctrl+Enter` (in picker)        | Persist as the startup default                                        |
+| Test connection    | `Ctrl+T` (in model picker)      | Probe provider/model before selecting                                 |
+| Queue follow-up    | `Alt+Enter`                     | Queue the current draft                                               |
+| Restore queued     | `Alt+Up`                        | Pull a queued message back into the editor                            |
+| Expand tools       | `Ctrl+O`                        | Toggle tool-row expansion                                             |
+| Thinking toggle    | `Ctrl+T`                        | Show/hide reasoning blocks (conflicts with test-connection in picker) |
+| Cycle thinking     | `Shift+Tab`                     | Cycle reasoning effort                                                |
+| Thinking selector  | _(unbound)_                     | Visual effort picker (also `/effort`)                                 |
+| Save thinking      | `Ctrl+S` (in effort picker)     | Persist the effort for the route                                      |
+| External editor    | `Ctrl+G`                        | Open `$EDITOR` with the current text                                  |
+| Copy message       | `Ctrl+X`                        | Copy the last assistant message                                       |
+| Paste image        | `Ctrl+V`                        | Paste from the clipboard                                              |
+| New session        | _(unbound)_                     | Start a new session (also `/new`)                                     |
+| Resume session     | _(unbound)_                     | Session picker (also `/resume`)                                       |
+| Session tree       | _(unbound)_                     | Session tree (also `/tree`)                                           |
+| Archive session    | `Ctrl+Backspace` (empty editor) | Archive picker                                                        |
+| Delete multiple    | `Shift+Ctrl+D` (in picker)      | Archive all Space-selected sessions                                   |
 
-Session picker: `↑/↓` move · `Enter` resume · `Esc` back · `Ctrl+D` archive ·
-`Ctrl+R` rename · `Tab` scope · `Ctrl+S` sort · `Ctrl+N` named-only · `Ctrl+P` paths.
+Session picker: `↑/↓` move · `Enter` resume · `Esc` back · `Space` multi-select ·
+`Ctrl+D` archive · `Ctrl+R` rename · `Tab` scope · `Ctrl+Shift+S` sort ·
+`Ctrl+N` named-only · `Ctrl+P` paths.
 
 ## Commands
 
-| Command                                          | Description                                    |
-| ------------------------------------------------ | ---------------------------------------------- |
-| `/clear`                                         | Wipe the transcript and start a new session    |
-| `/new`                                           | Start a new session, keep the transcript       |
-| `/resume`                                        | Pick a session to continue                     |
-| `/cd`                                            | Choose the working directory                   |
-| `/permission [preset]`                           | View/select permission presets                 |
-| `/model`                                         | Select provider and model                      |
-| `/login [provider]` / `/logout [provider]`       | Credentials                                    |
-| `/file <path> \| clear`                          | Attach a file/image or clear attachments       |
-| `/effort [level]`                                | Reasoning effort picker (Ctrl+S saves default) |
-| `/rename [title]`                                | Rename the session                             |
-| `/fork`                                          | Fork from a completed turn                     |
-| `/archive` `/restore` `/pin` `/unpin`            | Session management pickers                     |
-| `/ps` `/stop`                                    | Background jobs                                |
-| `/session` `/status`                             | Session id / model, usage, limits              |
-| `/compact`                                       | Summarize history                              |
-| `/plan [off\|message]`                           | Plan mode                                      |
-| `/goal …`                                        | Session goals                                  |
-| `/feedback <text>`                               | Send quality feedback                          |
-| `/export [path.zip]`                             | Export sessions to ZIP                         |
-| `/dsh <cmd>`                                     | Run a native DSH command                       |
-| `/bug` `/share` `/changelog` `/settings` `/quit` | Utilities                                      |
+| Command                                        | Description                                    |
+| ---------------------------------------------- | ---------------------------------------------- |
+| `/clear`                                       | Wipe the transcript and start a new session    |
+| `/new`                                         | Start a new session, keep the transcript       |
+| `/resume`                                      | Pick a session to continue                     |
+| `/cd`                                          | Choose the working directory                   |
+| `/permission [preset]`                         | View/select permission presets                 |
+| `/model`                                       | Select provider and model                      |
+| `/login [provider]` / `/logout [provider]`     | Credentials                                    |
+| `/file <path> \| clear`                        | Attach a file/image or clear attachments       |
+| `/effort [level]`                              | Reasoning effort picker (Ctrl+S saves default) |
+| `/name` / `/rename [title]`                    | Rename the session                             |
+| `/fork` / `/clone`                             | Fork from a completed turn / newest turn       |
+| `/archive` `/restore` `/pin` `/unpin`          | Session management pickers                     |
+| `/ps` `/stop`                                  | Background jobs                                |
+| `/session` `/status`                           | Session id / model, usage, limits              |
+| `/compact`                                     | Summarize history (DSH native)                 |
+| `/plan [off\|message]`                         | Plan mode (DSH native)                         |
+| `/goal …`                                      | Session goals (DSH native)                     |
+| `/feedback <text>`                             | Send quality feedback (DSH native)             |
+| `/export [path.zip]`                           | Export sessions to ZIP (DSH native)            |
+| `/dsh <cmd>`                                   | Run a native DSH command                       |
+| `/settings` `/scoped-models` `/config` `/tree` | Panels                                         |
+| `/trust` `/import` `/reload` `/changelog`      | Panels                                         |
+| `/bug` `/share` `/copy` `/hotkeys` `/debug`    | Utilities                                      |
+| `/quit`                                        | Exit lazydsh                                   |
 
 Unknown `/commands` fall through to DSH's native registry (profile plugins can add more).
 
 ## Themes
 
 Semantic tokens, live reload, and the selection persists in
-`~/.config/lazydsh/theme.json`. User themes live in `~/.config/lazydsh/themes/`
-and are validated on load.
+`~/.config/lazydsh/theme.json`. Built-in palettes: **default** and **light**.
 
 - `/settings` → Appearance → Theme — picker with live preview
-- The picker's **auto (follow terminal)** row persists a `<light>/<dark>` pair; the controller re-applies it on every terminal light/dark change (DA1)
-- Built-ins: `lazydsh`, `dark`, `light`, plus `system` (follows the terminal)
+- `/theme`-equivalent picker also offers an **auto (follow terminal)** row that
+  persists a `<light>/<dark>` pair — currently a stub (see Known gaps)
 
 ## Tool rows
 
-Each tool call renders one expandable row: the tool's arguments, produced diffs
-(word-level), and its output preview — the same engine (`detail.ts`) drives the
-approval panel, so what you approve is what you see. Click a row or press
-`Ctrl+O` to expand.
+Each tool call renders one expandable row: the tool's arguments, produced diffs,
+and its output preview — the same engine (`detail.ts`) drives the approval panel,
+so what you approve is what you see. Click a row or press `Ctrl+O` to expand.
 
 ## Status row
 
 | State      | Indicator                                                                      |
 | ---------- | ------------------------------------------------------------------------------ |
-| Working    | Spinner + message (`Stopping` while cancelling)                                |
+| Working    | Spinner + message (`Stopping` while cancelling, `Thinking` during reasoning)   |
 | Retry      | `Retrying (attempt/max) in Ns…` with a live countdown — from DSH's `llm/retry` |
 | Compaction | `Compacting context…` / `Auto-compacting…` — from DSH's `compaction/*`         |
 | Idle       | `Ready · N queued`                                                             |
@@ -157,76 +165,76 @@ status:
 ```typescript
 widgetRegistry.register({
   id: "my-widget",
-  position: "above-editor",
+  position: "above",
   priority: 10,
-  render: (width) => ["Widget content"],
+  component,
   status: () => "ready", // optional footer status
+  handleShortcut: (data) => false, // optional key hook
 });
 ```
 
 ## Configuration files
 
-| File                                   | Purpose                                               |
-| -------------------------------------- | ----------------------------------------------------- |
-| `~/.config/lazydsh/keybindings.json`   | Custom keybindings                                    |
-| `~/.config/lazydsh/theme.json`         | Selected theme (`{"theme":"dark"}` or `"light/dark"`) |
-| `~/.config/lazydsh/themes/<name>.json` | User themes                                           |
-| `~/.config/lazydsh/settings.json`      | UI preferences (`confirmExit`)                        |
-| `$DSH_HOME/lazydsh-model.json`         | Last provider/model/effort                            |
-| `$DSH_HOME/cache/lazydsh/tui.log`      | Captured console output                               |
-
-## OSC support
-
-OSC 133 (semantic zones) for shell integration and OSC 7501 (program status:
-idle/working/blocked/done/error). Works with zsh, fish, bash, WezTerm, Ghostty, iTerm2, Kitty, VS Code.
+| File                                 | Purpose                                                |
+| ------------------------------------ | ------------------------------------------------------ |
+| `~/.config/lazydsh/keybindings.json` | Custom keybindings (hot-reloaded)                      |
+| `~/.config/lazydsh/theme.json`       | Selected theme (`{"theme":"light"}` or `"light/dark"`) |
+| `~/.config/lazydsh/settings.json`    | UI preferences (`confirmExit`, mermaid, images)        |
+| `$DSH_HOME/lazydsh-model.json`       | Last provider/model/effort                             |
+| `$DSH_HOME/cache/lazydsh/tui.log`    | Captured console output                                |
 
 ## Providers
 
-| Provider                                                                                                                                                                                          | ID                              | Auth                     |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------ |
-| DeepSeek                                                                                                                                                                                          | `deepseek-official`, `deepseek` | API key                  |
-| OpenAI                                                                                                                                                                                            | `openai`                        | API key, OAuth           |
-| OpenAI Codex                                                                                                                                                                                      | `openai-codex`                  | OAuth                    |
-| Anthropic                                                                                                                                                                                         | `anthropic`                     | API key, OAuth           |
-| GitHub Copilot                                                                                                                                                                                    | `github-copilot`                | OAuth, token             |
-| Google                                                                                                                                                                                            | `google`                        | API key                  |
-| Google Vertex AI                                                                                                                                                                                  | `google-vertex`                 | API key, GCP credentials |
-| Amazon Bedrock                                                                                                                                                                                    | `amazon-bedrock`                | AWS credentials, bearer  |
-| OpenCode Go / Zen                                                                                                                                                                                 | `opencode-go`, `opencode`       | API key                  |
-| OpenRouter                                                                                                                                                                                        | `openrouter`                    | API key, OAuth           |
-| Radius                                                                                                                                                                                            | `radius`                        | API key, OAuth           |
-| xAI · Meta · Mistral · Moonshot AI · Z.AI · Qwen · Xiaomi · Kimi · Ant Ling · Baseten · Cerebras · Cloudflare · Fireworks · Groq · Hugging Face · MiniMax · NVIDIA · Together · Vercel AI Gateway | see `lazydsh --list`            | API key (some OAuth)     |
+DeepSeek is the default route. `lazydsh --list` prints the exact catalog, which
+covers every pi-ai provider plus custom routes:
 
-`lazydsh --list` prints the exact catalog.
+| Route                                                                                          | ID                              | Auth                     |
+| ---------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------ |
+| DeepSeek                                                                                       | `deepseek-official`, `deepseek` | API key                  |
+| Kilo Gateway                                                                                   | `kilo`                          | API key                  |
+| OFM Kilo Free                                                                                  | `ofm-kilo`                      | None (keyless free pool) |
+| OFM OpenCode Free                                                                              | `ofm-opencode`                  | None (keyless free pool) |
+| OpenAI / Codex                                                                                 | `openai`, `openai-codex`        | API key / OAuth          |
+| Anthropic                                                                                      | `anthropic`                     | API key, OAuth           |
+| Google (+Vertex)                                                                               | `google`, `google-vertex`       | API key                  |
+| OpenCode Go/Zen                                                                                | `opencode-go`, `opencode`       | API key                  |
+| OpenRouter, Radius, xAI, Meta, Mistral, Moonshot, Z.AI, Qwen, Xiaomi, Kimi, NVIDIA, MiniMax, … | see `--list`                    | API key (some OAuth)     |
+
+The two free lanes serve third-party free tiers: their prompts may be logged by
+the upstream providers and the OpenCode lane meters per session/IP — see the
+one-time notice shown when they first appear.
 
 ## Architecture
 
+168 TypeScript files in `src/` across three layers plus two root contracts:
+
 ```
 src/
-├── cli.ts, plugin.ts, types.ts      # wiring
-├── interfaces.ts, runtime-events.ts # contracts
-├── runtime/ (11)                    # DSH bridge + two-phase boot
-├── interactive-mode/ (93)           # TUI
-│   ├── components/ (37)
-│   ├── ui-*.ts (9)                  # extracted modules from ui.ts refactor
-│   └── theme/ (6 + 3 JSON)
-└── utils/ (7)                       # pure helpers
+├── cli.ts, plugin.ts                    # wiring: CLI → boot → app plugin (4 root files)
+├── interfaces.ts, runtime-events.ts     # contracts (types only / event union)
+├── runtime/ (60)                        # DSH bridge + two-phase boot + custom providers
+│   └── custom-providers/ofm-provider/   # free-lane transport port (partly unmounted)
+├── interactive-mode/ (101)              # the TUI
+│   ├── ui.ts (953 lines) + 8 extracted ui-*.ts modules
+│   ├── components/ (37) · theme/ · utils/ (5)
+└── utils/ (3)                           # shared pure helpers
 ```
 
 `interactive-mode/` may import the contracts, `utils/`, and `runtime/`; `runtime/`
-never imports the TUI. Full map: `CAUTRUC.md`.
+never imports the TUI (enforced by ESLint `no-restricted-imports`). Full map:
+`CAUTRUC.md`. Architecture: `ARCH.md`. Known issues: `AUDIT.md`.
 
 ## Development
 
 ```bash
-npm run start    # run the built CLI
-npm run check    # format + lint + types
-npm test         # 181 tests
-npm run build    # bundle → dist/
+npm run check    # format + lint + types (must be warning-free)
+npm test         # 201 tests, 52 files
+npm run build    # vite-plus bundle → dist/
+node dist/cli.mjs --version
 ```
 
 Docs: `AGENTS.md` (patterns) · `ARCH.md` (architecture) · `CAUTRUC.md` (file map) ·
-`TODO.md` (history + remaining work).
+`TODO.md` (backlog) · `AUDIT.md` (verified findings).
 
 ## Bash mode
 
@@ -243,14 +251,21 @@ path when the output is truncated) and works while a turn is running.
 
 ## Known gaps
 
-See `TODO.md` REMAINING + `AUDIT.md` §4 for full list. Implemented gaps removed; remaining:
+The authoritative list is `AUDIT.md` (v3). Highlights:
 
-- **P2:** BashExecutionComponent for tool calls; model selector test connection.
-- **P3:** History search/filter; footer cost breakdown; session selector multi-delete; theme creator UI.
-
-Implemented: boot progress, history virtualization, fake OAuth fix, tool streaming, footer git watcher, DA1 async, Ctrl+C simplify, auth silent retry, global ESC, mermaid streaming, ui.ts decomposition (2802→922 lines), type-safe context (UIState/UIContext), handleSlashCommand runtime fix.
-
-Full comparison: `GOAL.md` "Comparison with pi-coding-agent interactive mode".
+- **UX:** theme creator UI; the "auto (follow terminal)" theme row is a stub;
+  user-theme directory (`themes/*.json`) is documented but not implemented;
+  `/scoped-models` choices are session-only (not persisted, not wired to cycling);
+  `/tree` selects rows for display only (no jump/fork); `/share` returns a
+  placeholder URL; the config editor panel lists namespaces only.
+- **Correctness (being fixed, see AUDIT.md P0):** paid-Kilo route drops its
+  Authorization header; session-selector keybindings for tree/scoped panels are
+  dead (`getKeybindings()` vs `getAppKeybindings()`); `formatAge()` shows `0h`;
+  footer git spawn has no error handler; duplicate credential probe per prompt;
+  prompt text dropped after a failed boot.
+- **Dead code:** ~25% of `src/` is import-verified dead — chiefly the unmounted
+  OFM pi-extension port (guards, token-saver, chains), `ui_before_refactor.ts`,
+  and `config-selector.ts`.
 
 ## License
 
