@@ -9,14 +9,14 @@
 
 ## 0. TÓM TẤT CAO CẤP
 
-| Tiêu chí              | Kết quả    | Mô tả                                                                                         |
-| --------------------- | ---------- | --------------------------------------------------------------------------------------------- |
-| Kiến trúc tách module | ĐÚNG HƯỚNG | `ui.ts` giảm từ 2.802 dòng xuống 922 dòng, tách thành 8 module chuyên biệt.                   |
-| Type safety           | CHƯA CÓ    | `ctx` được khai báo là `any` ở tất cả 8 file extracted, mất hoàn toàn kiểm tra kiểu.          |
-| Build / Check         | PASS       | `npm run check` sạch, `npm run build` thành công, không lỗi type/lint/format.                 |
-| Runtime bugs          | 1 BUG MỚI  | `mermaidMode` stale do settings handler cập nhật `ctx.mermaidMode` thay vì biến module-level. |
-| Code duplication      | 3 CHỖ      | `canRunDuringTurn`, `shouldQueueDuringTurn` trùng; `onActivate` gán 2 lần.                    |
-| ESM violation         | 3 CHỖ      | `require()` trong file ESM thay vì `import`.                                                  |
+| Tiêu chí              | Kết quả    | Mô tả                                                                                          |
+| --------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
+| Kiến trúc tách module | ĐÚNG HƯỚNG | `ui.ts` giảm từ 2.802 dòng xuống 922 dòng, tách thành 8 module chuyên biệt.                    |
+| Type safety           | ✅ ĐÃ SỬA  | `ctx: any` → `UIContext` ở 9 files, thêm `ui-types.ts` với `UIState` + `UIContext` interfaces. |
+| Build / Check         | PASS       | `npm run check` sạch, `npm run build` thành công, không lỗi type/lint/format.                  |
+| Runtime bugs          | ✅ ĐÃ SỬA  | `mermaidMode` stale — sửa bằng shared mutable object `{current: ...}`.                         |
+| Code duplication      | ✅ ĐÃ SỬA  | Xóa duplicate functions + duplicate onActivate.                                                |
+| ESM violation         | ✅ ĐÃ SỬA  | Thay 3 `require()` bằng `await import()`.                                                      |
 
 ---
 
@@ -45,7 +45,7 @@
 
 ## 2. VẤN ĐỀ CỤ THỂ CẦN SỬA
 
-### 2.1. Thiếu kiểu dữ liệu cho `ctx` và `st` (Mức: Critical)
+### 2.1. Thiếu kiểu dữ liệu cho `ctx` và `st` (Mức: Critical) — ✅ ĐÃ SỬA
 
 `ctx` đang là `any` ở tất cả nơi sử dụng. Cần:
 
@@ -53,7 +53,7 @@
 - Thay `ctx: any` bằng `ctx: UIContext` trong `ui.ts` và tất cả 8 file extracted.
 - Loại bỏ mọi cú pháp `(ctx as any)` sau khi có kiểu rõ ràng.
 
-### 2.2. Bug `mermaidMode` stale — Runtime error mới từ refactor (Mức: High)
+### 2.2. Bug `mermaidMode` stale — Runtime error mới từ refactor (Mức: High) — ✅ ĐÃ SỬA
 
 **Vị trí**: `ui.ts` line 97, 100, 306, 884; `ui-commands.ts` settings handler.
 
@@ -73,7 +73,7 @@ Settings handler trong `ui-commands.ts` chỉ cập nhật `ctx.mermaidMode` (co
 
 **Sửa**: Settings handler phải cập nhật biến module-level, hoặc dùng shared mutable object thay vì copy.
 
-### 2.3. Class component chưa đủ trong `ctx` (Mức: High)
+### 2.3. Class component chưa đủ trong `ctx` (Mức: High) — ✅ ĐÃ SỬA
 
 Các class sau đã được gán vào `ctx` trong `ui.ts` line 866-884:
 
@@ -85,7 +85,7 @@ Các class sau đã được gán vào `ctx` trong `ui.ts` line 866-884:
 
 Cần kiểm tra kỹ xem **đã đủ tất cả class** mà các module extracted dùng để khởi tạo (`new ctx.TenComponent()`) hoặc kiểm tra `instanceof` (`row instanceof ctx.ToolRow`) hay chưa. Nếu thiếu, các module sẽ nhận `undefined` khi chạy.
 
-### 2.4. Hàm trùng lặp (Mức: Medium)
+### 2.4. Hàm trùng lặp (Mức: Medium) — ✅ ĐÃ SỬA
 
 | Hàm                     | Nơi định nghĩa 1         | Nơi định nghĩa 2                          |
 | ----------------------- | ------------------------ | ----------------------------------------- |
@@ -94,7 +94,7 @@ Cần kiểm tra kỹ xem **đã đủ tất cả class** mà các module extrac
 
 Cần xóa bản trùng trong `ui-commands.ts`, import từ `ui-helpers.ts`.
 
-### 2.5. Lệnh gán trùng lặp (Mức: Medium)
+### 2.5. Lệnh gán trùng lặp (Mức: Medium) — ✅ ĐÃ SỬA
 
 **Vị trí**: `ui-commands.ts` line ~305 và line ~323.
 
@@ -105,7 +105,7 @@ Cần xóa bản trùng trong `ui-commands.ts`, import từ `ui-helpers.ts`.
 
 Cần xóa một lần gán.
 
-### 2.6. Vi phạm ESM: dùng `require()` trong file ESM (Mức: Medium)
+### 2.6. Vi phạm ESM: dùng `require()` trong file ESM (Mức: Medium) — ✅ ĐÃ SỬA
 
 | File              | Dòng  | Code                              |
 | ----------------- | ----- | --------------------------------- |
@@ -115,7 +115,7 @@ Cần xóa một lần gán.
 
 Cần thay bằng `await import(...)` hoặc `import` tĩnh.
 
-### 2.7. Không nhất quán: import class trực tiếp vs qua `ctx`
+### 2.7. Không nhất quán: import class trực tiếp vs qua `ctx` — ✅ ĐÃ SỬA
 
 | Module            | Cách dùng                                                         |
 | ----------------- | ----------------------------------------------------------------- |
@@ -124,7 +124,7 @@ Cần thay bằng `await import(...)` hoặc `import` tĩnh.
 
 Nên thống nhất: dùng qua `ctx` để module extracted không phụ thuộc import trực tiếp, hoặc ngược lại. Hiện tại hỗn hợp.
 
-### 2.8. `themeSetting` khai báo `const` nhưng logic cần mutable (Mức: Low)
+### 2.8. `themeSetting` khai báo `const` nhưng logic cần mutable (Mức: Low) — ✅ ĐÃ SỬA
 
 `ui.ts` line 304: `const themeSetting = readThemeSetting();` nhưng `persistThemeSetting` trong `ui-panels.ts` cập nhật `ctx.themeSetting`. Biến module-level không bao giờ đổi. Hiện tại chưa gây bug vì `ThemeController` tự quản lý state, nhưng code smell.
 
