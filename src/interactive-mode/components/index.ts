@@ -10,12 +10,8 @@ export { DynamicBorder } from "./dynamic-border.ts";
 export { BorderedLoader } from "./bordered-loader.ts";
 export { truncateToVisualLines, displayWidth, lineCount } from "./visual-truncate.ts";
 export { ModelSelectorComponent } from "../model-selector.ts";
-export {
-  SessionSelector,
-  SessionSelectorHeader,
-  formatAge,
-  shortenHome,
-} from "../session-selector.ts";
+export { SessionSelector, SessionSelectorHeader, formatAge } from "../session-selector.ts";
+export { shortenHome } from "../ui-helpers.ts";
 export type {
   SessionRecord,
   SessionScope,

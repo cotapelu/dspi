@@ -69,13 +69,16 @@ function formatAge(modified: number): string {
   return `${Math.floor(days / 365)}y`;
 }
 
-function shortenHome(path: string): string {
-  const home = process.env.HOME ?? process.env.USERPROFILE;
-  if (home === undefined) return path;
-  if (path === home) return "~";
-  const prefix = home.endsWith("/") ? home : `${home}/`;
-  return path.startsWith(prefix) ? `~${path.slice(home.length)}` : path;
-}
+/**
+ * Directory shortening for the list, shared with the footer/status rows.
+ *
+ * This was a private copy that read `$HOME` directly instead of
+ * `os.homedir()`, so it disagreed with the footer on the few platforms where
+ * the two differ. Re-exporting the shared helper keeps one behaviour and
+ * preserves this module's public `shortenHome` name for existing callers.
+ */
+export { shortenHome } from "./ui-helpers.ts";
+import { shortenHome } from "./ui-helpers.ts";
 
 /** Fuzzy match over the id, title, and directory. */
 function matches(session: SessionRecord, query: string): { matches: boolean; score: number } {
@@ -538,4 +541,4 @@ export class SessionSelector extends Container {
   }
 }
 
-export { SessionSelectorHeader, formatAge, shortenHome };
+export { SessionSelectorHeader, formatAge };

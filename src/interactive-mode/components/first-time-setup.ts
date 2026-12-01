@@ -7,13 +7,12 @@
 
 import { Container, getKeybindings, Spacer, Text } from "@earendil-works/pi-tui";
 import { theme } from "../theme/theme.ts";
-import { SYSTEM_THEME } from "../theme/theme.ts";
+// SYSTEM_THEME removed - theme names are now "default" and "light" only
 import { DynamicBorder } from "./dynamic-border.ts";
 import { keyHint, rawKeyHint } from "../keybinding-hints.ts";
 
 const THEME_OPTIONS = [
-  { value: SYSTEM_THEME, label: "System (matches your terminal colors)" },
-  { value: "dark", label: "Dark" },
+  { value: "default", label: "Default (dark)" },
   { value: "light", label: "Light" },
 ];
 
@@ -144,7 +143,7 @@ export class FirstTimeSetupComponent extends Container {
         const themeOption = THEME_OPTIONS[this.themeIndex];
         const analyticsOption = ANALYTICS_OPTIONS[this.analyticsIndex];
         this.options.onSubmit({
-          theme: themeOption?.value ?? SYSTEM_THEME,
+          theme: themeOption?.value ?? "default",
           shareAnalytics: analyticsOption?.value ?? false,
         });
       }

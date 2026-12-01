@@ -7,7 +7,7 @@ import { generateShareLink } from "./session-share.ts";
 import { parseBashMode } from "./bash-mode.ts";
 import { StatusPanel } from "./presentation.ts";
 import type { UIContext } from "./ui-types.ts";
-import { canRunDuringTurn, shouldQueueDuringTurn } from "./ui-helpers.ts";
+import { canRunDuringTurn, isSlashCommand, shouldQueueDuringTurn } from "./ui-helpers.ts";
 
 /**
  * Slash command handlers - extracted from editor.onSubmit in ui.ts.
@@ -31,10 +31,13 @@ export async function handleSlashCommand(
     return { handled: true, shouldReturn: true };
   }
 
-  // Commands that can run during a turn
+  // While a turn runs, a command either applies now (inspection, pickers,
+  // external pages) or is queued — it is never refused. A queued slash command
+  // is announced so the user knows it lands after this response.
   if (ctx.running && !canRunDuringTurn(trimmed)) {
     if (shouldQueueDuringTurn(trimmed)) {
       ctx.enqueue(trimmed);
+      if (isSlashCommand(trimmed)) ctx.add("Queued", `${trimmed} — will run after this response`);
       return { handled: true, shouldReturn: true };
     }
     ctx.add("Error", "A response is running. Press Esc or Ctrl+C to stop it.");
@@ -185,14 +188,16 @@ export async function handleSlashCommand(
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === "/clone") {
-    const leafId = ctx.runtime.session?.id;
-    if (!leafId) {
+    // /clone is /fork at the newest completed turn: the same seam, one fewer
+    // choice. `/fork` asks first; this path takes the last point directly.
+    const points = ctx.runtime.forkPoints();
+    if (!points.length) {
       ctx.add("Error", "Nothing to clone yet.");
       return { handled: true, shouldReturn: true };
     }
+    const boundary = Number(points.at(-1)?.value);
     void ctx.runBusy(async () => {
-      const points = ctx.runtime.forkPoints();
-      const childId = await ctx.runtime.forkSession(Number(points.at(-1)?.value ?? 0));
+      const childId = await ctx.runtime.forkSession(boundary);
       await ctx.connect(ctx.route as import("../interfaces.ts").Route, { sessionId: childId });
       ctx.add("Cloned", childId);
     });
@@ -296,6 +301,10 @@ export async function handleSlashCommand(
   }
   if (trimmed === "/model") {
     void ctx.pickModel();
+    return { handled: true, shouldReturn: true };
+  }
+  if (trimmed === "/effort") {
+    void ctx.openThinkingSelector();
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === "/new") {

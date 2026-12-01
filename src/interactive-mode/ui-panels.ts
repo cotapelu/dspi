@@ -145,6 +145,43 @@ export async function chooseResumeDirectory(
   return choice === null ? null : resumeDirectoryTarget(choice, ctx.options.cwd);
 }
 
+/** Thinking level selector — opens the visual picker for reasoning effort. */
+export async function openThinkingSelector(ctx: UIContext): Promise<void> {
+  const { ThinkingSelectorComponent } = await import("./components/thinking-selector.ts");
+  let info;
+  try {
+    info = await ctx.runtime.efforts();
+  } catch (error) {
+    ctx.add("Error", error instanceof Error ? error.message : String(error));
+    return;
+  }
+  const currentLevel = info.current;
+  const availableLevels = ["default", ...info.options];
+  const picker = new ThinkingSelectorComponent({
+    currentLevel,
+    availableLevels,
+    defaultThinkingLevel: info.defaultEffort,
+    onSelect: (level: string) => {
+      ctx.dismissPanel();
+      void ctx.runBusy(async () => {
+        await ctx.runtime.run("/effort " + (level === "default" ? "default" : level));
+        ctx.add("Thinking", `Reasoning effort: ${level}`);
+        await ctx.refreshStats();
+      });
+    },
+    onCancel: () => ctx.dismissPanel(),
+    onSelectAsDefault: (level: string) => {
+      ctx.dismissPanel();
+      void ctx.runBusy(async () => {
+        await ctx.runtime.run("/effort " + (level === "default" ? "default" : level));
+        ctx.add("Thinking", `Reasoning effort set as default: ${level}`);
+        await ctx.refreshStats();
+      });
+    },
+  });
+  ctx.showPanel(picker);
+}
+
 /** Select a theme (built-in or user themes) with live preview. */
 export function openThemePicker(ctx: UIContext): void {
   void import("./components/theme-selector.ts").then(({ ThemeSelectorComponent }) => {
@@ -375,28 +412,168 @@ export async function openSettingsSubmenu(ctx: UIContext): Promise<void> {
   ctx.showPanel(submenu);
 }
 
-/** Config selector — not yet wired (needs DSH settings integration). */
+/**
+ * Config selector — lists the live DSH settings namespaces (one per profile
+ * plugin row that carries a config form) and prints the profile's user patch
+ * path. Reads through `runtime.ctx` because the UI layer must not import DSH
+ * service types directly; a missing `settings` service (deferred rows not yet
+ * attached) degrades to the notice above instead of throwing.
+ */
 export async function openConfigSelector(ctx: UIContext): Promise<void> {
-  ctx.add("Config", "Config selector not yet wired - requires DSH settings integration");
+  const settings = ctx.runtime.ctx.get("settings") as
+    | { describe(options?: { redactSecrets?: boolean }): { ns: string; revision: number }[] }
+    | undefined;
+  if (settings === undefined) {
+    ctx.add("Config", "Config selector unavailable — the settings service is not loaded yet.");
+    return;
+  }
+  let descriptors: { ns: string; revision: number }[] = [];
+  try {
+    descriptors = settings.describe({ redactSecrets: true });
+  } catch (error) {
+    ctx.add(
+      "Config",
+      `Could not read settings: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return;
+  }
+  if (descriptors.length === 0) {
+    ctx.add("Config", "No configurable plugin rows in this profile.");
+    return;
+  }
+  const items = descriptors
+    .slice()
+    .sort((a, b) => a.ns.localeCompare(b.ns))
+    .map((descriptor) => ({
+      value: descriptor.ns,
+      label: descriptor.ns,
+      description: `config form · revision ${descriptor.revision}`,
+    }));
+  const picker = ctx.select(items, "Configuration", (value: string) => {
+    void ctx.runBusy(async () => {
+      ctx.add("Config", `${value} — edit it in your profile's patch file (cordis.patch.yml).`);
+    });
+  });
+  void Promise.resolve().then(() => picker);
 }
 
-/** Session tree selector — not yet wired (needs session tree data). */
+/**
+ * Session tree selector — projects the active session's event log through
+ * `history.treeEntries` onto the `TreeSelectorComponent`'s entry model.
+ * Selecting a row prints the entry id; cancelling restores the editor.
+ */
 export async function openTreeSelector(ctx: UIContext): Promise<void> {
   if (!ctx.runtime.session) {
     ctx.add("Error", "No active session. Run /resume or start a new conversation.");
     return;
   }
-  ctx.add("Tree", "Tree selector not yet wired - requires session tree data");
+  const { TreeSelectorComponent } = await import("./components/tree-selector.ts");
+  const { treeEntries } = await import("./history.ts");
+  const rows = treeEntries(await ctx.runtime.history());
+  if (rows.length === 0) {
+    ctx.add("Tree", "This session has no entries yet.");
+    return;
+  }
+  const selector = new TreeSelectorComponent(
+    rows.map((row) => ({
+      entry: {
+        id: row.id,
+        type: row.type,
+        ...(row.message === undefined ? {} : { message: row.message }),
+        ...(row.summary === undefined ? {} : { summary: row.summary }),
+        ...(row.name === undefined ? {} : { name: row.name }),
+        ...(row.modelId === undefined ? {} : { modelId: row.modelId }),
+        ...(row.thinkingLevel === undefined ? {} : { thinkingLevel: row.thinkingLevel }),
+      },
+      children: [],
+    })),
+    String(ctx.runtime.session?.seq ?? 0),
+    ctx.tui.terminal.rows,
+    {
+      onSelect: (entryId: string) => {
+        ctx.dismissPanel();
+        ctx.add("Tree", `Entry ${entryId}`);
+      },
+      onCancel: () => ctx.dismissPanel(),
+    },
+  );
+  ctx.showPanel(selector);
 }
 
-/** Import a session from a JSONL log — not yet wired. */
+/**
+ * Import a session from a JSONL event log: read the file, parse each line as
+ * a session event, create a fresh session through DSH's persistence service
+ * and append the parsed events so it shows up in `/resume`.
+ */
 export async function openImportSession(ctx: UIContext): Promise<void> {
-  ctx.add("Import", "Session import not yet wired - requires JSONL file picker");
+  const persistence = ctx.runtime.ctx.get("sessionPersistence") as
+    | {
+        create(header: Record<string, unknown>): Promise<{
+          append(events: readonly unknown[]): Promise<void>;
+          flush(): Promise<void>;
+          close(): Promise<void>;
+        }>;
+      }
+    | undefined;
+  if (persistence === undefined) {
+    ctx.add("Import", "Session import unavailable — the persistence service is not loaded yet.");
+    return;
+  }
+  const path = await ctx.ask("Path to the session JSONL file (Esc to cancel)");
+  if (path === null || path.trim() === "") return;
+  await ctx.runBusy(async () => {
+    const { readFile } = await import("node:fs/promises");
+    const { SessionId } = await import("@deepseek-ai/dsh-session");
+    const raw = await readFile(path.trim(), "utf8");
+    const events = raw
+      .split("\n")
+      .map((line: string) => line.trim())
+      .filter((line: string) => line !== "")
+      .flatMap((line: string) => {
+        try {
+          return [JSON.parse(line) as unknown];
+        } catch {
+          return [];
+        }
+      });
+    if (events.length === 0) {
+      ctx.add("Import", "No events could be parsed from that file.");
+      return;
+    }
+    const now = Date.now();
+    const handle = await persistence.create({
+      version: 1,
+      id: SessionId("session-" + now.toString(36) + Math.random().toString(36).slice(2, 8)),
+      createdAt: now,
+      cwd: ctx.options.cwd,
+    });
+    try {
+      await handle.append(events);
+      await handle.flush();
+    } finally {
+      await handle.close();
+    }
+    ctx.add("Import", `Imported ${events.length} events from ${path.trim()}`);
+  });
 }
 
-/** Reload extension resources — not yet wired. */
+/**
+ * Reload extension resources — refreshes the profile's package table so a
+ * newly installed plugin becomes addressable without restarting. Errors are
+ * surfaced as a row rather than a silent no-op.
+ */
 export async function reloadResources(ctx: UIContext): Promise<void> {
-  ctx.add("Reload", "Resource reload not yet wired - requires DSH extension system");
+  const packages = ctx.runtime.ctx.get("pluginPackages") as
+    | { refresh(): Promise<void> }
+    | undefined;
+  if (packages === undefined) {
+    ctx.add("Reload", "Resource reload unavailable — package resolution is not loaded yet.");
+    return;
+  }
+  await ctx.runBusy(async () => {
+    await packages.refresh();
+    ctx.add("Reload", "Plugin packages refreshed.");
+  });
 }
 
 /** Model selector (Ctrl+L / /model). */

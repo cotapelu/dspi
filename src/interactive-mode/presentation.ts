@@ -1,9 +1,9 @@
 import { extractAnsiCode } from "@earendil-works/pi-tui/dist/utils.js";
 import { stripVTControlCharacters } from "node:util";
+import { CustomEditor } from "./components/custom-editor.ts";
 import { accent, dim, fg, gray, safeText, formatNotification, success, error } from "./theme.ts";
 import { formatStats, type SessionStats } from "../utils/stats.ts";
 import {
-  Editor,
   Input,
   Text,
   Container,
@@ -220,13 +220,16 @@ const GUTTER_WIDTH = visibleWidth(EDITOR_GUTTER);
 
 /**
  * Prompt editor with a gutter prefix and reference highlighting.
- * Extends pi-tui's Editor to get history, kill-ring, undo, autocomplete, word-wrap, etc.
+ * Extends `CustomEditor` (which extends pi-tui's `Editor`) so it inherits the
+ * app-keybinding action layer, the external-editor/paste hooks, and the
+ * optional embedded working-status border on top of pi-tui's history,
+ * kill-ring, undo, autocomplete and word-wrap.
  */
-export class PromptEditor extends Editor {
+export class PromptEditor extends CustomEditor {
   constructor(
     tui: import("@earendil-works/pi-tui").TUI,
     theme: EditorTheme,
-    options?: EditorOptions,
+    options?: EditorOptions & { embedWorkingStatus?: boolean },
   ) {
     super(tui, theme, options);
   }
@@ -238,6 +241,9 @@ export class PromptEditor extends Editor {
     let content = false;
     // Render with reduced width to make room for the gutter prefix.
     const innerWidth = Math.max(1, width - GUTTER_WIDTH);
+    // `super.render` calls `CustomEditor.handleInput`'s sibling `renderTopBorder`
+    // only when `render` itself runs; preserving the border markers below keeps
+    // gutter highlighting working with the embedded working-status border.
     for (const line of super.render(innerWidth)) {
       if (line.startsWith("\0border:")) {
         // Border markers toggle content mode but are not rendered themselves.

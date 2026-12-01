@@ -1,6 +1,4 @@
 import { continuationCommand } from "./history.ts";
-import { homedir } from "node:os";
-import { sep } from "node:path";
 import { preferencesPath, saveModel } from "../runtime/preferences.ts";
 import { selectionTheme } from "./picker.ts";
 import {
@@ -84,8 +82,13 @@ const mermaidTransformer = createMermaidMarkdownTransformer({
   theme: themeProxy,
 });
 
-export { canRunDuringTurn, shouldQueueDuringTurn, answerNeedsNotice } from "./ui-helpers.ts";
-import { safeRead, safeSessionId, safeLeafId } from "./ui-helpers.ts";
+export {
+  canRunDuringTurn,
+  isSlashCommand,
+  shouldQueueDuringTurn,
+  answerNeedsNotice,
+} from "./ui-helpers.ts";
+import { safeRead, safeSessionId, safeLeafId, displayDirectory } from "./ui-helpers.ts";
 import type { UIContext } from "./ui-types.ts";
 import { setupKeybindings } from "./ui-keybindings.ts";
 import { createCallbacks } from "./ui-callbacks.ts";
@@ -93,6 +96,7 @@ import { handleSubmit, executeTurn } from "./ui-streaming.ts";
 import { handleSlashCommand as handleSlashCommandFlow } from "./ui-commands.ts";
 import {
   openThemePicker as openThemePickerPanel,
+  openThinkingSelector as openThinkingSelectorPanel,
   openScopedModelsPicker as openScopedModelsPickerPanel,
   openConfigSelector as openConfigSelectorPanel,
   openTreeSelector as openTreeSelectorPanel,
@@ -364,13 +368,8 @@ export async function runUI(
 
   function update() {
     const directory = st.stats?.session?.directory ?? options.cwd;
-    const home = homedir();
-    const displayDirectory =
-      directory === home
-        ? "~"
-        : directory.startsWith(home + sep)
-          ? "~" + directory.slice(home.length)
-          : directory;
+    // Same shortening the footer and session list use (see `ui-helpers.ts`).
+    const shownDirectory = displayDirectory(directory);
     const queued = queue.length ? ` · ${queue.length} queued` : "";
     // The route/context line lives in the footer; the queue count rides the status area.
     if (queued) {
@@ -378,11 +377,11 @@ export async function runUI(
         message: `Ready · ${queue.length} queued`,
       });
       programStatus.idle(
-        `${st.route.provider}/${st.route.model ?? "no model"} · ${displayDirectory}${queued}`,
+        `${st.route.provider}/${st.route.model ?? "no model"} · ${shownDirectory}${queued}`,
       );
     } else {
       programStatus.idle(
-        `${st.route.provider}/${st.route.model ?? "no model"} · ${displayDirectory}`,
+        `${st.route.provider}/${st.route.model ?? "no model"} · ${shownDirectory}`,
       );
     }
     // Extension widgets may contribute a one-line footer status; a widget
@@ -601,6 +600,9 @@ export async function runUI(
 
   function openThemePicker() {
     openThemePickerPanel(ctx);
+  }
+  function openThinkingSelector() {
+    return openThinkingSelectorPanel(ctx);
   }
 
   function select(
@@ -846,6 +848,7 @@ export async function runUI(
     pickModel,
     pickProviderModel,
     openThemePicker,
+    openThinkingSelector,
     openSessionPicker,
     openSessionActionPicker,
     chooseResumeDirectory,

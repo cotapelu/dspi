@@ -115,7 +115,6 @@ export async function openInitialSession(ctx: UIContext): Promise<void> {
   if (isFirstRun) {
     const { FirstTimeSetupComponent } = await import("./components/first-time-setup.ts");
     const { writeThemeSetting } = await import("./theme/theme.ts");
-    const { SYSTEM_THEME } = await import("./theme.ts");
 
     await new Promise<void>((resolve) => {
       const setup = new FirstTimeSetupComponent({
@@ -135,8 +134,8 @@ export async function openInitialSession(ctx: UIContext): Promise<void> {
         },
         onCancel: () => {
           ctx.dismissPanel();
-          writeThemeSetting(SYSTEM_THEME);
-          ctx.themeController.setThemeSetting(SYSTEM_THEME);
+          writeThemeSetting("default");
+          ctx.themeController.setThemeSetting("default");
           resolve();
         },
       });

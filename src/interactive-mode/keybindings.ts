@@ -34,6 +34,7 @@ export const APP_KEYBINDINGS = {
     description: "Suspend to background",
   },
   "app.thinking.cycle": { defaultKeys: "shift+tab", description: "Cycle thinking level" },
+  "app.thinking.select": { defaultKeys: keys(), description: "Open thinking level selector" },
   "app.thinking.save": { defaultKeys: "ctrl+s", description: "Save thinking level" },
   "app.model.cycleForward": { defaultKeys: "ctrl+p", description: "Cycle to next model" },
   "app.model.cycleBackward": {
@@ -202,6 +203,7 @@ const KEYBINDING_NAME_MIGRATIONS: Record<string, string> = {
   exit: "app.exit",
   suspend: "app.suspend",
   cycleThinkingLevel: "app.thinking.cycle",
+  selectThinkingLevel: "app.thinking.select",
   saveThinkingLevel: "app.thinking.save",
   cycleModelForward: "app.model.cycleForward",
   cycleModelBackward: "app.model.cycleBackward",

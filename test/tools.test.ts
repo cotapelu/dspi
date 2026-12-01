@@ -96,3 +96,44 @@ test("interleaved root and child calls stay paired; empty success and errors are
   assert.ok(String(child.summary).includes("permission denied"));
   assert.equal(log.entries.size, 0);
 });
+
+test("call-id lookup stays correct while a call is pending and forgets it once settled", () => {
+  const log = new ToolLog();
+  // The first entry filed for a callId wins, matching the old insertion-order scan.
+  const root = emit(log, "tool/call", call("same", "root.txt"));
+  const child = emit(log, "tool/call", call("same", "child.txt"), "child");
+  assert.equal(log.findAny("same"), root);
+  assert.equal(log.find("same"), root);
+  assert.equal(log.find("other"), undefined);
+  // A probe before anything is filed answers instead of scanning.
+  assert.equal(log.findAny("not-filed"), undefined);
+  // Settling the first pair drops only its reverse-index row, not the other.
+  emit(log, "tool/result", result("same", ""));
+  assert.equal(log.findAny("same"), child);
+  emit(log, "tool/result", result("same", "permission denied", true), "child");
+  assert.equal(log.entries.size, 0);
+  // Nothing pending: the index must not answer a stale callId.
+  assert.equal(log.findAny("same"), undefined);
+});
+
+test("bash tool streaming routes through the same index", () => {
+  const tui = { requestRender: () => {} } as any;
+  const log = new ToolLog();
+  const output = eventText({
+    method: "session.event",
+    params: {
+      sessionId: "root",
+      event: {
+        type: "tool/call",
+        data: { name: "bash", callId: "b", arguments: '{"command":"echo hi"}' },
+      } as any,
+    },
+  });
+  assert.ok(output && output.kind !== "assistant");
+  log.record(output, tui);
+  const before = [...log.entries.values()][0]!.row as any;
+  log.updateBashOutput("b", "chunk\n");
+  assert.equal(before.getOutput(), "chunk\n");
+  // An unknown callId is a no-op, not a throw.
+  assert.doesNotThrow(() => log.updateBashOutput("zzz", "ignored\n"));
+});
