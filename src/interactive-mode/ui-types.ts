@@ -193,6 +193,7 @@ export interface UIContext extends UIState {
   pickModel: (sessionId?: string) => Promise<void>;
   pickProviderModel: (provider: string, sessionId?: string) => Promise<void>;
   openThemePicker: () => void;
+  openThinkingSelector: () => Promise<void>;
   openSessionPicker: () => void;
   openSessionActionPicker: (action: "archive" | "restore" | "pin" | "unpin") => void;
   openTreeSelector: () => Promise<void>;

@@ -1,5 +1,6 @@
 import { getAppKeybindings } from "./keybindings.ts";
 import { ctrlCAction } from "./interrupt.ts";
+import { extensionWidgets } from "./extensions.ts";
 import type { UIContext } from "./ui-types.ts";
 
 /**
@@ -13,6 +14,11 @@ export function setupKeybindings(ctx: UIContext): void {
 
   ctx.tui.addInputListener((data: string) => {
     const kb = ctx.keybindings;
+
+    // Extension widgets get the first look at input while no overlay is open:
+    // a widget that claims the key consumes it before the app-level bindings,
+    // which lets extensions add shortcuts without touching the key table.
+    if (!ctx.selecting && extensionWidgets.dispatchShortcut(data)) return { consume: true };
 
     // While an overlay owns the screen its keys win over the app-level ones
     if (ctx.selecting) {
@@ -102,6 +108,11 @@ export function setupKeybindings(ctx: UIContext): void {
     }
     if (kb.matches(data, "app.thinking.cycle")) {
       void ctx.cycleThinking();
+      return { consume: true };
+    }
+    // The visual picker for reasoning effort (/effort panel).
+    if (kb.matches(data, "app.thinking.select")) {
+      void ctx.openThinkingSelector();
       return { consume: true };
     }
     return undefined;

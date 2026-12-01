@@ -62,15 +62,36 @@ export function answerNeedsNotice(options: {
 export function canRunDuringTurn(text: string) {
   return (
     /^\/plan(?:\s+off)?$/.test(text.trim()) ||
-    /^\/(?:status|session|ps|stop|effort|permission|cd|file|quit|model)(?:\s|$)/.test(text.trim())
+    // Two groups:
+    //  - commands that only inspect or steer the live turn (`status`, `effort`,
+    //    `model`, `file`, `cd`, `permission`, `ps`, `stop`, `quit`);
+    //  - commands that only open an overlay panel or an external page
+    //    (`settings`, `scoped-models`, `changelog`, `trust`, `tree`, `config`,
+    //    `bug`, `share`) — they never touch the running session, so opening them
+    //    mid-turn is exactly the "act now" case the pickers already support.
+    /^\/(?:status|session|ps|stop|effort|permission|cd|file|quit|model|settings|scoped-models|changelog|trust|tree|config|bug|share)(?:\s|$)/.test(
+      text.trim(),
+    )
   );
 }
 
+/**
+ * Whether `text` should be queued instead of applied while a turn runs.
+ *
+ * Slash commands used to be excluded (and therefore refused mid-turn); they now
+ * queue like a plain prompt, so the only thing that decides is whether the
+ * command can apply right now.
+ */
 export function shouldQueueDuringTurn(text: string) {
-  return Boolean(text.trim()) && !/^\s*\//.test(text) && !canRunDuringTurn(text);
+  return Boolean(text.trim()) && !canRunDuringTurn(text);
 }
 
-/** Shorten home directory to ~ */
+/** Whether the submitted line is a slash command (leading `/` after trimming). */
+export function isSlashCommand(text: string): boolean {
+  return /^\s*\//.test(text);
+}
+
+/** Shorten home directory to `~`, leaving every other prefix untouched. */
 export function shortenHome(path: string): string {
   const home = homedir();
   if (path === home) return "~";
@@ -78,10 +99,13 @@ export function shortenHome(path: string): string {
   return path.startsWith(prefix) ? `~${path.slice(home.length)}` : path;
 }
 
-/** Display directory for footer/status (shortened home) */
+/**
+ * Display form of a directory for the footer and status rows.
+ *
+ * This was a byte-for-byte copy of {@link shortenHome}; it now delegates so the
+ * two can never drift apart. The name stays because callers (and the audit's
+ * "no deletion" rule) reference `displayDirectory` directly.
+ */
 export function displayDirectory(path: string): string {
-  const home = homedir();
-  if (path === home) return "~";
-  const prefix = home.endsWith("/") ? home : `${home}/`;
-  return path.startsWith(prefix) ? `~${path.slice(home.length)}` : path;
+  return shortenHome(path);
 }

@@ -392,7 +392,11 @@ function textFragments(value) {
 function carriesOpenCodePrompt(value) {
   return textFragments(value).some((text) => text.includes(OFFICIAL_PROMPT_MARKER));
 }
-function injectOfficialPrompt(payload, shape, { workDir, model, toolNames } = {}) {
+function injectOfficialPrompt(
+  payload: unknown,
+  shape: string,
+  { workDir, model, toolNames }: { workDir?: string; model?: string; toolNames?: string[] } = {},
+) {
   if (!payload || typeof payload !== "object" || !["chat", "flat", "claude"].includes(shape))
     return false;
   const prompt = officialSystemPrompt(model ?? payload.model, workDir, toolNames);
@@ -425,7 +429,7 @@ ${value}`
 }
 
 // src/o2a/gateway-body.js
-function ensureChatUsage(payload, shape) {
+function ensureChatUsage(payload: unknown, shape: string) {
   if (shape !== "chat" || payload.stream !== true) return false;
   const options = payload.stream_options;
   const object = options !== null && typeof options === "object" && !Array.isArray(options);
@@ -433,7 +437,7 @@ function ensureChatUsage(payload, shape) {
   payload.stream_options = object ? { ...options, include_usage: true } : { include_usage: true };
   return true;
 }
-function ensureV2CompletionLimit(payload, shape) {
+function ensureV2CompletionLimit(payload: unknown, shape: string) {
   if (shape !== "chat" || payload.max_tokens !== void 0 || payload.max_completion_tokens !== void 0)
     return false;
   payload.max_completion_tokens = V2_COMPLETION_LIMIT;
@@ -456,7 +460,21 @@ function traceHeaders() {
     parent = entropy.slice(48);
   return { traceparent: `00-${trace}-${span}-01`, b3: `${trace}-${span}-1-${parent}` };
 }
-function gatewayHeaders({ session, childSession, project, accept, anthropic, userAgent } = {}) {
+function gatewayHeaders({
+  session,
+  childSession,
+  project,
+  accept,
+  anthropic,
+  userAgent,
+}: {
+  session?: string;
+  childSession?: string;
+  project?: string;
+  accept?: string;
+  anthropic?: boolean;
+  userAgent?: string;
+} = {}) {
   const headers = {
     "content-type": "application/json",
     authorization: `Bearer ${ANONYMOUS_CREDENTIAL}`,
@@ -760,7 +778,7 @@ function dropDanglingToolChoice(payload, shape, known) {
       : choice.name;
   if (typeof name === "string" && name !== "" && !known.has(name)) delete payload.tool_choice;
 }
-function shapeToolSurface(payload, shape, { keep } = {}) {
+function shapeToolSurface(payload: unknown, shape: string, { keep }: { keep?: Set<string> } = {}) {
   const renames = new ToolRenameMap();
   const injected = [];
   const known = /* @__PURE__ */ new Set();

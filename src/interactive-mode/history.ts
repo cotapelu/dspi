@@ -96,6 +96,162 @@ export function historyRows(events: readonly SessionEvent[], sessionId: string):
   return rows;
 }
 
+/**
+ * Project a DSH session log onto the flat `TreeEntry` shape the
+ * `TreeSelectorComponent` consumes. One row per event: user prompts,
+ * assistant answers, tool calls/results, compaction, branch summaries and
+ * model/effort changes. Order is the log order; ids are `evt-<seq>` so a
+ * selection maps back to the event it came from.
+ */
+/** Text for a `TreeEntry` field: primitives as-is, objects as JSON, everything else empty. */
+function fieldText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value === undefined || value === null) return "";
+  if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint")
+    return String(value);
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return "";
+  }
+}
+
+export function treeEntries(
+  events: readonly SessionEvent[],
+  prefix = "evt",
+): {
+  id: string;
+  type: TreeEntryShape["type"];
+  message?: TreeEntryShape["message"];
+  summary?: string;
+  name?: string;
+  modelId?: string;
+  thinkingLevel?: string;
+}[] {
+  const rows: ReturnType<typeof treeEntries> = [];
+  for (const [index, event] of events.entries()) {
+    const id = `${prefix}-${index}`;
+    const data = (event as { data?: Record<string, unknown> }).data ?? {};
+    // Read the discriminator through a `string` local so TypeScript cannot
+    // narrow the event union below: several of these types are siblings in
+    // `SessionEventMap`, and comparing them after a narrowing branch reports
+    // "no overlap" even though the value is a plain runtime string.
+    const type: string = event.type;
+    if (type === "user/message") {
+      const sourceKind = (data.source as { kind?: string } | undefined)?.kind;
+      if (sourceKind !== undefined && sourceKind !== "user") continue;
+      rows.push({
+        id,
+        type: "message",
+        message: { role: "user", content: data.content },
+      });
+      continue;
+    }
+    if (type === "assistant/message") {
+      const message = data.message as { content?: unknown; errorMessage?: string } | undefined;
+      rows.push({
+        id,
+        type: "message",
+        message: {
+          role: "assistant",
+          content: message?.content,
+          errorMessage: message?.errorMessage,
+        },
+      });
+      continue;
+    }
+    if (type === "tool/call") {
+      rows.push({
+        id,
+        type: "message",
+        message: {
+          role: "toolResult",
+          toolCallId: fieldText(data.callId),
+          toolName: fieldText(data.name),
+          content: data.arguments,
+        },
+      });
+      continue;
+    }
+    if (type === "tool/result") {
+      const message = data.message as { toolCallId?: unknown } | undefined;
+      rows.push({
+        id,
+        type: "message",
+        message: { role: "toolResult", toolCallId: fieldText(message?.toolCallId) },
+      });
+      continue;
+    }
+    if (type === "compaction/summary") {
+      rows.push({
+        id,
+        type: "compaction",
+        summary: fieldText(data.summary),
+      });
+      continue;
+    }
+    if (type === "model/selection") {
+      rows.push({ id, type: "model_change", modelId: fieldText(data.modelId ?? data.model) });
+      continue;
+    }
+    if (type === "goal/change") {
+      rows.push({
+        id,
+        type: "session_info",
+        name: "goal: " + fieldText(data.objective ?? data.goal) || "changed",
+      });
+      continue;
+    }
+    if (type === "session/title") {
+      rows.push({ id, type: "session_info", name: "title: " + fieldText(data.title) });
+      continue;
+    }
+    if (type === "todo/write") {
+      rows.push({ id, type: "session_info", name: "todos updated" });
+      continue;
+    }
+    if (type === "command/run") {
+      rows.push({
+        id,
+        type: "session_info",
+        name: "/" + fieldText(data.name),
+      });
+      continue;
+    }
+    // Every other event kind (turn boundaries, retries, usage) is session
+    // bookkeeping rather than transcript content, so it is folded into the
+    // row count rather than dropped into the tree.
+    rows.push({ id, type: "session_info", name: type });
+  }
+  return rows;
+}
+
+/** Minimal structural view of `TreeEntry` — duplicated so this module stays
+ * free of pi-tui component imports (layering: history.ts is UI-layer data). */
+type TreeEntryShape = {
+  type:
+    | "message"
+    | "custom_message"
+    | "compaction"
+    | "branch_summary"
+    | "session_info"
+    | "model_change"
+    | "thinking_level_change"
+    | "custom"
+    | "context_edit"
+    | "label"
+    | "usage";
+  message?: {
+    role: "user" | "assistant" | "toolResult" | "bashExecution";
+    content?: unknown;
+    stopReason?: string;
+    errorMessage?: string;
+    toolCallId?: string;
+    toolName?: string;
+    command?: string;
+  };
+};
+
 export function continuationCommand(sessionId: string, args: string[] = []) {
   const quote = (value: string) =>
     /^[a-zA-Z0-9_./:=+-]+$/.test(value) ? value : "'" + value.replaceAll("'", "'\\''") + "'";

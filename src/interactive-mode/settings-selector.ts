@@ -104,10 +104,10 @@ export class SettingsSelectorComponent extends Container {
         description: "Color theme for the UI",
         category: "appearance",
         type: "select",
-        value: currentTheme ?? "lazydsh",
+        value: currentTheme ?? "default",
         options: [
-          { value: "lazydsh", label: "lazydsh (default)" },
-          { value: "system", label: "System (follows terminal)" },
+          { value: "default", label: "Default (dark)" },
+          { value: "light", label: "Light" },
         ],
       },
       {

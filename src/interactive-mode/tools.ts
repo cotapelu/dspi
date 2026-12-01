@@ -647,6 +647,16 @@ export class ToolRow implements Component {
 
 export class ToolLog {
   readonly entries = new Map<string, ToolEntry>();
+  /**
+   * Reverse index `callId -> Map key`, kept in step with {@link entries}.
+   *
+   * `find`/`findAny` used to scan every pending entry, so an approval arriving
+   * mid-tool-chain cost O(pending calls). Approval requests carry only a call
+   * ID and call IDs are unique across the session and its children, so the
+   * index answers directly. The first entry for a callId wins, matching the
+   * old scan order (insertion order of {@link entries}).
+   */
+  private readonly byCallId = new Map<string, string>();
   /** Image display settings, set by the UI layer. */
   imageSettings: ImageDisplaySettings = {
     showImages: true,
@@ -654,21 +664,48 @@ export class ToolLog {
     autoResizeImages: true,
     imageWidthCells: 40,
   };
+  /** Remember the map key an entry is filed under, for the reverse index. */
+  private remember(key: string, entry: ToolEntry): void {
+    if (!this.byCallId.has(entry.callId)) this.byCallId.set(entry.callId, key);
+  }
+  /**
+   * Drop the reverse-index row for an entry leaving the pending set.
+   *
+   * The index holds one key per callId (the first filed), so a settled entry
+   * must not leave the index pointing at itself. Call this *after* removing the
+   * entry from {@link entries}; it then re-points the index at the next pending
+   * entry for the same callId, or drops the row when none is left.
+   */
+  private forget(entry: ToolEntry): void {
+    const key = this.byCallId.get(entry.callId);
+    if (key === undefined) return;
+    this.byCallId.delete(entry.callId);
+    for (const [nextKey, next] of this.entries)
+      if (next.callId === entry.callId) {
+        this.byCallId.set(entry.callId, nextKey);
+        return;
+      }
+  }
   /**
    * The pending call behind an approval prompt. Approval requests carry only a
    * call ID, and call IDs are unique across the session and its children, so a
    * scan by ID finds the row even when the request comes from a child agent.
    */
   find(callId: string | undefined): ToolRow | undefined {
-    if (!callId) return undefined;
-    for (const entry of this.entries.values())
-      if (entry.callId === callId && entry.row instanceof ToolRow) return entry.row;
-    return undefined;
+    const entry = this.lookup(callId);
+    return entry?.row instanceof ToolRow ? entry.row : undefined;
   }
   /** Like `find`, but also returns bash tool rows (BashExecutionComponent). */
   findAny(callId: string | undefined): ToolRow | BashExecutionComponent | undefined {
+    return this.lookup(callId)?.row;
+  }
+  /** Indexed lookup shared by {@link find} and {@link findAny}. */
+  private lookup(callId: string | undefined): ToolEntry | undefined {
     if (!callId) return undefined;
-    for (const entry of this.entries.values()) if (entry.callId === callId) return entry.row;
+    const key = this.byCallId.get(callId);
+    if (key !== undefined) return this.entries.get(key);
+    // A callId probed before its entry was filed (nothing pending yet).
+    for (const entry of this.entries.values()) if (entry.callId === callId) return entry;
     return undefined;
   }
   update(callId: string, text: string): ToolRow | undefined {
@@ -707,6 +744,7 @@ export class ToolLog {
         };
       }
       this.entries.set(key, entry);
+      this.remember(key, entry);
     }
     if (output.kind === "tool") {
       if (entry.row instanceof ToolRow) {
@@ -727,6 +765,7 @@ export class ToolLog {
         const exitCode = typeof meta?.exitCode === "number" ? meta.exitCode : isError ? 1 : 0;
         entry.row.setComplete(exitCode, false, undefined, undefined);
         this.entries.delete(key);
+        this.forget(entry);
       } else if (entry.row instanceof ToolRow) {
         // For read_image results, append image info based on display settings.
         let resultText = output.text;
@@ -752,6 +791,7 @@ export class ToolLog {
           output.durationMs,
         );
         this.entries.delete(key);
+        this.forget(entry);
       }
     }
     return created ? entry.row : undefined;
@@ -759,11 +799,7 @@ export class ToolLog {
 
   /** Update a bash tool's streaming output */
   updateBashOutput(callId: string, chunk: string): void {
-    for (const entry of this.entries.values()) {
-      if (entry.callId === callId && entry.isBash) {
-        (entry.row as BashExecutionComponent).appendOutput(chunk);
-        break;
-      }
-    }
+    const entry = this.lookup(callId);
+    if (entry?.isBash) (entry.row as BashExecutionComponent).appendOutput(chunk);
   }
 }

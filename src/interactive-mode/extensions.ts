@@ -18,6 +18,12 @@ export interface ExtensionWidget {
    * undefined (or omitting the hook) removes the widget's status.
    */
   status?: () => string | undefined;
+  /**
+   * Optional keyboard shortcut handler. Receives the raw input chunk and
+   * returns true when the widget consumed it (the editor then ignores the
+   * key). Widgets are asked in priority order, lowest first.
+   */
+  handleShortcut?: (data: string) => boolean;
 }
 
 /** Registry of extension widgets. */
@@ -47,6 +53,25 @@ export class ExtensionWidgetRegistry {
   /** Get all registered widgets. */
   getAll(): ExtensionWidget[] {
     return Array.from(this.widgets.values());
+  }
+
+  /**
+   * Ask every widget with a `handleShortcut` hook to consume `data`.
+   * Widgets are visited in priority order (lowest first) and the first one
+   * that returns true consumes the key. Widgets are asked in the "above"
+   * position first so they see input before the editor.
+   */
+  dispatchShortcut(data: string): boolean {
+    for (const position of ["above", "below"] as const)
+      for (const widget of this.getWidgets(position)) {
+        if (widget.handleShortcut === undefined) continue;
+        try {
+          if (widget.handleShortcut(data) === true) return true;
+        } catch {
+          // A broken extension hook must not swallow the editor's input.
+        }
+      }
+    return false;
   }
 }
 

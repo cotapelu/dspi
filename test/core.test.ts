@@ -2,7 +2,11 @@ import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { validateRoute } from "../src/runtime/catalog.ts";
 import { isAuthFailure } from "../src/runtime/runtime.ts";
-import { canRunDuringTurn, shouldQueueDuringTurn } from "../src/interactive-mode/ui.ts";
+import {
+  canRunDuringTurn,
+  isSlashCommand,
+  shouldQueueDuringTurn,
+} from "../src/interactive-mode/ui.ts";
 import { formatNotification, safeText } from "../src/interactive-mode/theme.ts";
 
 test("route validation allows configured providers and rejects missing models", () => {
@@ -39,7 +43,7 @@ test("terminal control sequences are removed from displayed text", () => {
   assert.equal(safeText("\x1b[2Jhello\x1b]52;c;YWJj\x07\n日本語\r"), "hello\n日本語");
 });
 
-test("running turns allow inspection and settings while rejecting concurrent messages and session switches", () => {
+test("running turns allow inspection, pickers and external pages right now", () => {
   for (const command of [
     "/status",
     "/model",
@@ -54,6 +58,15 @@ test("running turns allow inspection and settings while rejecting concurrent mes
     "/cd",
     "/file example.ts",
     "/quit",
+    // Overlay panels and external pages: they never touch the running session.
+    "/settings",
+    "/scoped-models",
+    "/changelog",
+    "/trust",
+    "/tree",
+    "/config",
+    "/bug",
+    "/share",
   ])
     assert.equal(canRunDuringTurn(command), true, command);
   for (const input of [
@@ -75,11 +88,23 @@ test("running turns allow inspection and settings while rejecting concurrent mes
     assert.equal(canRunDuringTurn(input), false, input);
 });
 
-test("plain prompts typed during a running turn are queued while commands stay immediate", () => {
+test("anything that cannot apply mid-turn queues — commands included, never refused", () => {
   for (const input of ["hello", "  keep going", "review @src/main.ts", "続けて"])
     assert.equal(shouldQueueDuringTurn(input), true, input);
-  for (const input of ["/status", "/model", "  /dsh status", "", "   "])
+  // Slash commands used to be refused mid-turn; they now queue so they land at
+  // the next idle moment (same socket a plain follow-up already used).
+  for (const input of ["/new", "/fork", "/archive", "/compact", "  /dsh status"])
+    assert.equal(shouldQueueDuringTurn(input), true, input);
+  // The act-now group and empty input still never queue.
+  for (const input of ["/status", "/model", "/settings", "", "   "])
     assert.equal(shouldQueueDuringTurn(input), false, input);
+});
+
+test("isSlashCommand recognises commands with leading whitespace only", () => {
+  for (const input of ["/status", "  /dsh status", "\t/model"])
+    assert.equal(isSlashCommand(input), true, input);
+  for (const input of ["hello", " !ls", "", "   "])
+    assert.equal(isSlashCommand(input), false, input);
 });
 
 test("notifications without a message show only the label", () => {

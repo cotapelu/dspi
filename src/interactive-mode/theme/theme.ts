@@ -344,7 +344,7 @@ export function getEditorTheme() {
 }
 
 export function getAvailableThemes(): string[] {
-  return ["default"];
+  return ["default", "light"];
 }
 
 export function readThemeSetting(): string | undefined {
@@ -365,9 +365,65 @@ export function writeThemeSetting(name: string): void {
   } catch {}
 }
 
-export function initTheme(_name = "default"): void {
-  // _name reserved for future custom themes; hiện tại chỉ dùng builtin
-  _theme = new Theme();
+const LIGHT_COLORS: Record<string, string> = {
+  // Foreground
+  accent: "#4d6bfe",
+  border: "",
+  borderAccent: "#4d6bfe",
+  borderMuted: "#b0b0b0",
+  success: "#2e8b57",
+  error: "#cc3333",
+  warning: "#b8860b",
+  muted: "#5a5a5a",
+  dim: "#8a8a8a",
+  text: "",
+  thinkingText: "#5a7a9a",
+  mdHeading: "#4d6bfe",
+  mdLink: "#4d6bfe",
+  mdLinkUrl: "#5a5a5a",
+  mdCode: "#2a6a9a",
+  mdCodeBlock: "#333333",
+  mdCodeBlockBorder: "#b0b0b0",
+  mdQuote: "#5a5a5a",
+  mdQuoteBorder: "#b0b0b0",
+  mdHr: "#8a8a8a",
+  mdListBullet: "#4d6bfe",
+  // Background
+  selectedBg: "#4d6bfe",
+  searchMatchBg: "#4d6bfe",
+  userMessageBg: "#e8edf5",
+  userMessageText: "#1a3a6a",
+  assistantMessageBg: "",
+  customMessageBg: "#e8e8f0",
+  customMessageText: "#333344",
+  customMessageLabel: "#4d6bfe",
+  toolPendingBg: "#f0f0f5",
+  toolSuccessBg: "#e8f5e8",
+  toolErrorBg: "#f5e8e8",
+  toolTitle: "#4d6bfe",
+  toolOutput: "#333333",
+  toolDiffAdded: "#2e8b57",
+  toolDiffRemoved: "#cc3333",
+  bashMode: "#5a5a5a",
+  bashSuccess: "#8a8a8a",
+};
+
+export function initTheme(name = "default"): void {
+  const colors = name === "light" ? LIGHT_COLORS : undefined;
+  _theme = new Theme(colors);
+}
+
+export function setThemeByName(name: string): { success: boolean; error?: string } {
+  if (name !== "default" && name !== "light") {
+    return { success: false, error: `Unknown theme: ${name}` };
+  }
+  try {
+    writeThemeSetting(name);
+    initTheme(name);
+    return { success: true };
+  } catch (e) {
+    return { success: false, error: String(e) };
+  }
 }
 
 // ──────────────────────────────────────────────────────────────────────
@@ -395,7 +451,7 @@ export class ThemeController {
   }
 
   applyFromSettings(): void {
-    initTheme(this.getSetting() ?? "default");
+    initTheme(readThemeSetting() ?? this.getSetting() ?? "default");
     this.onChanged();
   }
 
