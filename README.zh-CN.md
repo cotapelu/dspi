@@ -1,7 +1,6 @@
 # lazydsh
 
 [![CI](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml/badge.svg)](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/lazydsh)](https://www.npmjs.com/package/lazydsh)
 
 [English](README.md) | [日本語](README.ja.md) | 简体中文
 
@@ -54,14 +53,21 @@ lazydsh **不是** DSH 插件：它在自己的进程内启动 DSH 配置文件�
 curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash
 
 # 或安装指定版本
-curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.40
+curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.41
 ```
 
 从 GitHub Releases 下载预构建的 `dist.tar.gz` 并安装到 `~/.local/bin/lazydsh`。
 
 > **注意**：若 PATH 中没有 `~/.local/bin`，请添加：
+>
 > ```sh
+>
+> ```
+
 export PATH="$PATH:$HOME/.local/bin"
+
+> ```
+>
 > ```
 
 ## 用法
@@ -190,31 +196,33 @@ widgetRegistry.register({
 
 ## 供应商
 
-DeepSeek 为默认路由。`lazydsh --list` 打印准确的目录，覆盖所有 pi-ai 供应商及自定义路由：
+DeepSeek 为默认路由。`lazydsh --list` 打印准确的目录 — 包含 50+ 供应商，涵盖所有 pi-ai 供应商及自定义路由（OpenRouter、Azure、Bedrock、Cerebras、Cloudflare、Fireworks、Groq、HuggingFace、Mistral、Moonshot、NVIDIA、OpenAI、Qwen、Together、Vercel、xAI、Xiaomi、Z.ai 等）。
 
-| 路由                                                                                          | ID                              | 认证方式               |
-| --------------------------------------------------------------------------------------------- | ------------------------------- | ---------------------- |
-| DeepSeek                                                                                      | `deepseek-official`, `deepseek` | API 密钥               |
-| Kilo Gateway                                                                                  | `kilo`                          | API 密钥               |
-| OFM Kilo Free                                                                                 | `ofm-kilo`                      | 无（免密钥免费池）     |
-| OFM OpenCode Free                                                                             | `ofm-opencode`                  | 无（免密钥免费池）     |
-| OpenAI / Codex                                                                                | `openai`, `openai-codex`        | API 密钥 / OAuth       |
-| Anthropic                                                                                     | `anthropic`                     | API 密钥、OAuth        |
-| Google（+Vertex）                                                                             | `google`, `google-vertex`       | API 密钥               |
-| OpenCode Go/Zen                                                                               | `opencode-go`, `opencode`       | API 密钥               |
-| OpenRouter、Radius、xAI、Meta、Mistral、Moonshot、Z.AI、Qwen、Xiaomi、Kimi、NVIDIA、MiniMax…… | 见 `--list`                     | API 密钥（部分 OAuth） |
+主要内置路由：
 
-两个免费通道使用第三方免费层：其提示词可能被上游供应商记录用于改进服务，且 OpenCode 通道按会话/IP 计量 — 首次出现时会显示一次性通知。
+| 路由              | ID                              | 认证方式           |
+| ----------------- | ------------------------------- | ------------------ |
+| DeepSeek          | `deepseek-official`, `deepseek` | API 密钥           |
+| Kilo Gateway      | `kilo`                          | API 密钥           |
+| OFM Kilo Free     | `ofm-kilo`                      | 无（免密钥免费池） |
+| OFM OpenCode Free | `ofm-opencode`                  | 无（免密钥免费池） |
+| OpenAI / Codex    | `openai`, `openai-codex`        | API 密钥 / OAuth   |
+| Anthropic         | `anthropic`                     | API 密钥、OAuth    |
+| Google（+Vertex） | `google`, `google-vertex`       | API 密钥           |
+| OpenCode          | `opencode-go`, `opencode`       | API 密钥           |
+| …还有 40+         | 运行 `lazydsh --list`           | 各不相同           |
+
+两个免费通道（`ofm-kilo`、`ofm-opencode`）使用第三方免费层：其提示词可能被上游供应商记录用于改进服务，且 OpenCode 通道按会话/IP 计量 — 首次出现时会显示一次性通知。
 
 ## 架构
 
-`src/` 中共 168 个 TypeScript 文件，分为三层加两个根契约：
+`src/` 中共 169 个 TypeScript 文件，分为三层加两个根契约：
 
 ```
 src/
 ├── cli.ts, plugin.ts                    # 装配：CLI → 启动 → 应用插件（根目录 4 个文件）
 ├── runtime/contract.ts, runtime-events.ts   # 契约（仅类型 / 事件联合）
-├── runtime/ (60)                        # DSH 桥接 + 两阶段启动 + 自定义供应商
+├── runtime/ (62)                        # DSH 桥接 + 两阶段启动 + 自定义供应商
 │   └── custom-providers/ofm-provider/   # 免费通道传输移植（部分未挂载）
 ├── interactive-mode/ (101)              # TUI
 │   ├── ui.ts（953 行）+ 8 个抽取出的 ui-*.ts 模块
