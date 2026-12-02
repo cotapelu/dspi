@@ -3,7 +3,7 @@ import {
   type AutocompleteItem,
   type SlashCommand,
 } from '@earendil-works/pi-tui';
-import { activeAtToken } from '@deepseek-ai/dsh-file-reference/grammar';
+import { activeAtToken } from '../interfaces.ts';
 
 export class Autocomplete extends CombinedAutocompleteProvider {
   triggerCharacters = ['@', '/'];

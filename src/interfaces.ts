@@ -10,10 +10,17 @@ import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm';
 import type { SessionEvent } from '@deepseek-ai/dsh-session';
 import type {
   AskUserQuestionAnswer,
+  AskUserQuestionItem,
   AskUserQuestionRequest,
 } from '@deepseek-ai/dsh-user-questions';
 import type { AutocompleteItem } from '@earendil-works/pi-tui';
 import type { SessionStats } from './utils/stats.ts';
+import type { AdmittedPromptContentPart } from '@deepseek-ai/dsh-attachment';
+import type { CommandDescriptor } from '@deepseek-ai/dsh-commands/types';
+import { SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session';
+import { AuthorizationDeclinedError } from '@deepseek-ai/dsh-authorization';
+import { activeAtToken } from '@deepseek-ai/dsh-file-reference/grammar';
+import { dshCachePath } from '@deepseek-ai/dsh-home-paths';
 
 export type { SessionStats };
 
@@ -198,3 +205,15 @@ export interface ToolDefinition {
   parameters?: Record<string, unknown>;
   [key: string]: unknown;
 }
+
+export type { AdmittedPromptContentPart };
+export type { CommandDescriptor };
+export { SessionId };
+export type { SessionEvent };
+export type { AskUserQuestionItem };
+export type { AskUserQuestionAnswer };
+export type { AskUserQuestionRequest };
+export { AuthorizationDeclinedError };
+export { activeAtToken };
+export { dshCachePath };
+export { SESSION_FORMAT_VERSION };

@@ -3,32 +3,62 @@
   "phases": [
     {
       "id": "phase-1",
-      "name": "Phase 6: Bug Investigation & Repair",
+      "name": "Fix direct DSH imports in interactive-mode/",
       "tasks": [
         {
           "id": "task-1",
-          "content": "Fix 34 lint/type errors in theme.ts (duplicates, unused imports, type issues)",
+          "content": "Add missing re-exports to interfaces.ts",
           "status": "in_progress"
         },
         {
           "id": "task-2",
-          "content": "Investigate 15 test failures (CLI 3, regression 5, runtime 7)",
+          "content": "Update ui.ts imports",
           "status": "pending"
         },
         {
           "id": "task-3",
-          "content": "Run verification loop until npm run check PASS + npm test PASS",
+          "content": "Update autocomplete.ts imports",
           "status": "pending"
         },
         {
           "id": "task-4",
-          "content": "Update AUDIT.md, TODO.md, GOAL.md to reflect fixes",
+          "content": "Update ui-callbacks.ts imports",
+          "status": "pending"
+        },
+        {
+          "id": "task-5",
+          "content": "Update history.ts imports",
+          "status": "pending"
+        },
+        {
+          "id": "task-6",
+          "content": "Update commands.ts imports",
+          "status": "pending"
+        },
+        {
+          "id": "task-7",
+          "content": "Update auth-flow.ts imports",
+          "status": "pending"
+        },
+        {
+          "id": "task-8",
+          "content": "Update question.ts imports",
+          "status": "pending"
+        },
+        {
+          "id": "task-9",
+          "content": "Update ui-types.ts imports",
+          "status": "pending"
+        },
+        {
+          "id": "task-10",
+          "content": "Update ui-panels.ts imports",
           "status": "pending"
         }
       ]
     }
   ],
-  "nextTaskId": 5,
+  "nextTaskId": 11,
   "nextPhaseId": 2,
-  "updatedAt": "2026-11-26T06:18:45.248Z"
+  "updatedAt": "2026-12-02T07:14:26.254Z"
 }

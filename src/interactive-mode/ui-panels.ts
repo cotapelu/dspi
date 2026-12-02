@@ -523,7 +523,7 @@ export async function openImportSession(ctx: UIContext): Promise<void> {
   if (path === null || path.trim() === '') return;
   await ctx.runBusy(async () => {
     const { readFile } = await import('node:fs/promises');
-    const { SessionId } = await import('@deepseek-ai/dsh-session');
+    const { SessionId, SESSION_FORMAT_VERSION } = await import('../interfaces.ts');
     const raw = await readFile(path.trim(), 'utf8');
     const events = raw
       .split('\n')
@@ -541,7 +541,6 @@ export async function openImportSession(ctx: UIContext): Promise<void> {
       return;
     }
     const now = Date.now();
-    const { SESSION_FORMAT_VERSION } = await import('@deepseek-ai/dsh-session');
     const handle = await persistence.create({
       version: SESSION_FORMAT_VERSION,
       id: SessionId('session-' + now.toString(36) + Math.random().toString(36).slice(2, 8)),

@@ -6,7 +6,7 @@ import {
   truncateToWidth,
   type Component,
 } from '@earendil-works/pi-tui';
-import type { AskUserQuestionItem, AskUserQuestionAnswer } from '@deepseek-ai/dsh-user-questions';
+import type { AskUserQuestionItem, AskUserQuestionAnswer } from '../interfaces.ts';
 import { selectionTheme } from './picker.ts';
 import { keyDisplayText, keyHint } from './keybinding-hints.ts';
 import { accent, dim, safeText } from './theme.ts';

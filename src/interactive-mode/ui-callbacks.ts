@@ -1,5 +1,10 @@
-import type { Callbacks, ApprovalOutcome, QuestionResult } from '../interfaces.ts';
-import type { AskUserQuestionRequest } from '@deepseek-ai/dsh-user-questions';
+import type {
+  Callbacks,
+  ApprovalOutcome,
+  QuestionResult,
+  AskUserQuestionRequest,
+  AskUserQuestionAnswer,
+} from '../interfaces.ts';
 import { LoginDialog } from './components/login-dialog.ts';
 import { ApprovalPanel } from './approval.ts';
 import { QuestionPanel } from './question.ts';
@@ -128,10 +133,8 @@ export function createCallbacks(ctx: UIContext): Callbacks {
             ctx.add(
               'Answered',
               answer.answers
-                .map(
-                  (
-                    item: import('@deepseek-ai/dsh-user-questions').AskUserQuestionAnswer['answers'][number],
-                  ) => [...item.selected, ...(item.custom ? [item.custom] : [])].join(', '),
+                .map((item: AskUserQuestionAnswer['answers'][number]) =>
+                  [...item.selected, ...(item.custom ? [item.custom] : [])].join(', '),
                 )
                 .join(' · '),
             );
