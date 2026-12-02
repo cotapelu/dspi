@@ -94,6 +94,9 @@ import type { UIContext } from './ui-types.ts';
 import { setupKeybindings } from './ui-keybindings.ts';
 import { createCallbacks } from './ui-callbacks.ts';
 import { handleSubmit, executeTurn } from './ui-streaming.ts';
+// Importing the hook's type augments cordis' `Events` with
+// `goal-hook/continue`, which is what makes `ctx.on(...)` below type-safe.
+import type {} from '@lazydsh/plugin-goal-hook';
 import { handleSlashCommand as handleSlashCommandFlow } from './ui-commands.ts';
 import {
   openThemePicker as openThemePickerPanel,
@@ -808,6 +811,35 @@ export async function runUI(
     editorTheme,
   });
   Object.assign(ctx, { runtime, options, initial });
+  // Auto-continue hook bridge. A plugin proposes the next turn through
+  // `goal-hook/continue`; this UI is what actually runs it, submitted exactly
+  // like a prompt the user typed. Submitting through `handleSubmit` means the
+  // continuation reuses the whole streaming path — assistant deltas, tool
+  // rows, status transitions — instead of a second renderer that would draw
+  // the same event twice. It only stands aside while a human is doing
+  // something else: see the guard inside.
+  //
+  // Installed from `runAfterFirstPaint`, not here: on a deferred boot `runtime`
+  // is still the throwing pending-runtime proxy at this point, and reading
+  // `runtime.context` off it fails before the real instance exists.
+  let stopHookBridge: (() => void) | undefined;
+  const startHookBridge = () => {
+    if (stopHookBridge !== undefined) return;
+    stopHookBridge = runtime.context.on('goal-hook/continue', (payload) => {
+      if (st.closing) return;
+      const wantsTurn = payload.mode !== 'ui-only';
+      const wantsNotice = payload.mode !== 'llm-only';
+      // A proposal only ever follows a turn that just ended, so `st.running` is
+      // still true when it arrives — the submit driving that turn has not
+      // unwound yet. Guarding on it drops every proposal a hook makes, which is
+      // how this bridge once looked completely inert. What must still win is a
+      // human doing something else right now: stopping, answering an overlay,
+      // or still booting.
+      if (wantsTurn && (st.stopping || st.decision || st.starting)) return;
+      if (wantsNotice) ctx.add('goal-hook', payload.uiText);
+      if (wantsTurn) void handleSubmit(ctx, payload.llmText, { silent: true });
+    });
+  };
   // Panel openers come straight from ui-panels.ts -- no local wrappers.
   Object.assign(ctx, {
     openScopedModelsPicker: openScopedModelsPickerPanel,
@@ -909,6 +941,8 @@ export async function runUI(
    */
   async function runAfterFirstPaint(): Promise<void> {
     await runAfterFirstPaintFlow(ctx, hooks);
+    // The real Runtime is attached by now, so plugin events can be bridged.
+    startHookBridge();
   }
 
   /** Open the first session after a successful (or recovered) boot. */
@@ -947,6 +981,7 @@ export async function runUI(
     keybindings.dispose();
     themeController.dispose();
     footerDataProvider.dispose();
+    stopHookBridge?.();
     themeController.disableAutoSync();
     tui.stop({ preserveScreen: true });
     try {

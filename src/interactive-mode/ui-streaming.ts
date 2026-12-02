@@ -4,14 +4,124 @@ import type { Runtime } from '../runtime/runtime.ts';
 import { eventText } from '../runtime-events.ts';
 
 /**
+ * Render one session-log event onto the timeline and status container.
+ *
+ * Extracted from the submit path so the streaming loop above stays readable;
+ * status transitions stay guarded by `ctx.running`, so an event that arrives
+ * outside a submit-driven turn never steals the indicator from an in-flight
+ * one.
+ */
+function renderSessionEvent(
+  ctx: UIContext,
+  notification: { method?: string; params: Record<string, unknown> },
+): void {
+  if (
+    'sessionId' in notification.params &&
+    notification.params.sessionId === ctx.runtime.session?.id &&
+    notification.method === 'session.event'
+  ) {
+    const event = notification.params.event as {
+      type: string;
+      data?: Record<string, unknown>;
+    };
+    const eventType: string = event.type;
+    const data = event.data;
+    if (eventType === 'llm/retry') {
+      ctx.statusContainer.show('retry', {
+        retryCount: typeof data?.retry === 'number' ? data.retry : 1,
+        ...(typeof data?.maxRetries === 'number' ? { maxAttempts: data.maxRetries } : {}),
+        ...(typeof data?.delayMs === 'number' ? { delayMs: data.delayMs } : {}),
+      });
+    } else if (eventType === 'llm/retry-started' || eventType === 'step/start') {
+      if (ctx.running) ctx.statusContainer.show('working', { message: 'Working' });
+    } else if (eventType === 'compaction/start') {
+      ctx.statusContainer.show('compaction', { reason: 'overflow' });
+    } else if (eventType === 'compaction/end') {
+      if (ctx.running) ctx.statusContainer.show('working', { message: 'Working' });
+    } else if (eventType === 'compaction/summary') {
+      const summaryBlocks = (data?.summary as Array<{ type?: string; text?: string }>) ?? [];
+      const summaryText = summaryBlocks
+        .filter((b) => b?.type === 'text' && typeof b.text === 'string')
+        .map((b) => b.text as string)
+        .join('\n');
+      const tokensBefore =
+        typeof data?.shadowedTokenCount === 'number' ? data.shadowedTokenCount : 0;
+      if (summaryText.trim()) {
+        ctx.transcript.addChild(
+          new ctx.CompactionSummaryMessageComponent({
+            summary: summaryText,
+            tokensBefore,
+          }),
+        );
+        ctx.tui.requestRender();
+      }
+    } else if (eventType === 'user/message') {
+      // Plugin notices on the timeline. `MessageSource.kind` answers
+      // *who produced this*; `form` answers *what kind of thing it is*.
+      // Only `form: 'notice'` — "a one-off account of something that
+      // just happened" — is transcript material: the harness's own
+      // `instructions` / `catalog` / `snapshot` forms are context
+      // payloads the model reads (AGENTS.md, skill catalog, runtime
+      // state), not rows the user asked to see. A notice carries a
+      // one-line `summary` that renders without expanding the row.
+      const source = (
+        event as { data?: { source?: { kind?: string; form?: string; summary?: string } } }
+      ).data?.source;
+      if (
+        source?.kind !== undefined &&
+        source.kind !== 'user' &&
+        source.form === 'notice' &&
+        typeof source.summary === 'string' &&
+        source.summary.trim() !== ''
+      ) {
+        ctx.add(source.kind, source.summary);
+        ctx.tui.requestRender();
+      }
+    } else if (eventType === 'branch_summary') {
+      ctx.transcript.addChild(
+        new ctx.BranchSummaryMessageComponent({
+          summary:
+            typeof data?.summary === 'string' ? data.summary : JSON.stringify(data?.summary ?? ''),
+        }),
+      );
+      ctx.tui.requestRender();
+    } else if (eventType === 'tool/call') {
+      const output = eventText(notification as never);
+      if (output && output.kind === 'tool') {
+        const row = ctx.toolLog.record(output, ctx.tui);
+        if (row) ctx.transcript.addChild(row);
+      }
+    } else if (eventType === 'tool/result') {
+      const output = eventText(notification as never);
+      if (output && (output.kind === 'result' || output.kind === 'error')) {
+        const row = ctx.toolLog.record(output, ctx.tui);
+        if (row) {
+          if (row instanceof ctx.ToolRow) {
+            ctx.transcript.addChild(row);
+          }
+        }
+      }
+    }
+  }
+}
+
+/**
  * The editor's submit handler: routes a prompt to bash mode, a slash command,
  * or a plain model turn.
  *
  * A failed boot keeps the editor live so the user can retry, a plain prompt
  * checks credentials before streaming, and everything else is delegated to
  * the command and turn modules.
+ *
+ * `silent` submits the text without echoing it as a `You` row. An
+ * auto-continue hook uses it so the model receives its instruction while the
+ * transcript only shows the hook's own notice — the user's rows stay theirs.
  */
-export async function handleSubmit(ctx: UIContext, text: string): Promise<void> {
+export async function handleSubmit(
+  ctx: UIContext,
+  text: string,
+  options: { silent?: boolean } = {},
+): Promise<void> {
   const fromQueue = ctx.submittingQueued;
   if (ctx.closing) return;
   if (ctx.decision) {
@@ -76,7 +186,7 @@ export async function handleSubmit(ctx: UIContext, text: string): Promise<void> 
     ctx.editor.addToHistory(text);
     if (ctx.editor.getText() === draft) ctx.editor.setText('');
   }
-  ctx.add('You', text);
+  if (!options.silent) ctx.add('You', text);
   await executeTurn(ctx, text, fromQueue, draft);
 }
 
@@ -231,13 +341,11 @@ export async function executeTurn(
             ctx.tui.requestRender();
             return;
           }
-          if (
-            'sessionId' in notification.params &&
-            notification.params.sessionId === ctx.runtime.session?.id &&
-            notification.method === 'session.event'
-          ) {
-            const event = notification.params.event;
-            if (event.type === 'assistant/attempt' && liveAssistant) {
+          if (notification.method === 'session.event') {
+            if (
+              (notification.params.event as { type?: string }).type === 'assistant/attempt' &&
+              liveAssistant
+            ) {
               ctx.transcript.removeChild(liveAssistant);
               liveAssistant = undefined;
               liveText = '';
@@ -245,90 +353,7 @@ export async function executeTurn(
               streamedAnswer = false;
               currentAttemptId = undefined;
             }
-            const eventType: string = event.type;
-            const data = (event as { data?: Record<string, unknown> }).data;
-            if (eventType === 'llm/retry') {
-              ctx.statusContainer.show('retry', {
-                retryCount: typeof data?.retry === 'number' ? data.retry : 1,
-                ...(typeof data?.maxRetries === 'number' ? { maxAttempts: data.maxRetries } : {}),
-                ...(typeof data?.delayMs === 'number' ? { delayMs: data.delayMs } : {}),
-              });
-            } else if (eventType === 'llm/retry-started' || eventType === 'step/start') {
-              if (ctx.running) ctx.statusContainer.show('working', { message: 'Working' });
-            } else if (eventType === 'compaction/start') {
-              ctx.statusContainer.show('compaction', { reason: 'overflow' });
-            } else if (eventType === 'compaction/end') {
-              if (ctx.running) ctx.statusContainer.show('working', { message: 'Working' });
-            } else if (eventType === 'compaction/summary') {
-              const summaryBlocks =
-                (data?.summary as Array<{ type?: string; text?: string }>) ?? [];
-              const summaryText = summaryBlocks
-                .filter((b) => b?.type === 'text' && typeof b.text === 'string')
-                .map((b) => b.text as string)
-                .join('\n');
-              const tokensBefore =
-                typeof data?.shadowedTokenCount === 'number' ? data.shadowedTokenCount : 0;
-              if (summaryText.trim()) {
-                ctx.transcript.addChild(
-                  new ctx.CompactionSummaryMessageComponent({
-                    summary: summaryText,
-                    tokensBefore,
-                  }),
-                );
-                ctx.tui.requestRender();
-              }
-            } else if (eventType === 'user/message') {
-              // Plugin notices on the timeline. `MessageSource.kind` answers
-              // *who produced this*; `form` answers *what kind of thing it is*.
-              // Only `form: 'notice'` — "a one-off account of something that
-              // just happened" — is transcript material: the harness's own
-              // `instructions` / `catalog` / `snapshot` forms are context
-              // payloads the model reads (AGENTS.md, skill catalog, runtime
-              // state), not rows the user asked to see. A notice carries a
-              // one-line `summary` that renders without expanding the row.
-              const message = (
-                event as {
-                  data?: { source?: { kind?: string; form?: string; summary?: string } };
-                }
-              ).data;
-              const source = message?.source;
-              if (
-                source?.kind !== undefined &&
-                source.kind !== 'user' &&
-                source.form === 'notice' &&
-                typeof source.summary === 'string' &&
-                source.summary.trim() !== ''
-              ) {
-                ctx.add(source.kind, source.summary);
-                ctx.tui.requestRender();
-              }
-            } else if (eventType === 'branch_summary') {
-              ctx.transcript.addChild(
-                new ctx.BranchSummaryMessageComponent({
-                  summary:
-                    typeof data?.summary === 'string'
-                      ? data.summary
-                      : JSON.stringify(data?.summary ?? ''),
-                }),
-              );
-              ctx.tui.requestRender();
-            } else if (eventType === 'tool/call') {
-              const output = eventText(notification);
-              if (output && output.kind === 'tool') {
-                const row = ctx.toolLog.record(output, ctx.tui);
-                if (row) ctx.transcript.addChild(row);
-              }
-            } else if (eventType === 'tool/result') {
-              const output = eventText(notification);
-              if (output && (output.kind === 'result' || output.kind === 'error')) {
-                const row = ctx.toolLog.record(output, ctx.tui);
-                if (row) {
-                  if (row instanceof ctx.ToolRow) {
-                    ctx.transcript.addChild(row);
-                  }
-                }
-              }
-            }
+            renderSessionEvent(ctx, notification);
           }
         },
         ctx.pendingFiles,

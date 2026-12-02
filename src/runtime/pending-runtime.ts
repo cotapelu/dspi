@@ -14,6 +14,11 @@ export interface PendingRuntime {
  * attached, and the editor is kept non-submittable until then. Closing the
  * placeholder during startup is a no-op so Ctrl+C can always tear the process
  * down cleanly.
+ *
+ * Subscribing before attach is also tolerated as a no-op unsubscriber rather
+ * than a throw: there is no session log to observe yet, and a caller that
+ * registers early would otherwise take the whole shell down over a timing
+ * detail it cannot see.
  */
 export function createPendingRuntime(): PendingRuntime {
   let target: Runtime | undefined;
@@ -27,6 +32,8 @@ export function createPendingRuntime(): PendingRuntime {
       }
       if (property === 'session') return undefined;
       if (property === 'close') return async () => {};
+      // The owning cordis context only exists once the real Runtime attaches.
+      if (property === 'context') return undefined;
       if (property === 'then') return undefined;
       return () => {
         throw new Error('lazydsh is still starting');

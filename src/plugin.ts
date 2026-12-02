@@ -100,11 +100,18 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
     if (pending === undefined) await waitForRuntimeServices(ctx);
     const runtime = pending?.runtime ?? (await createRuntime(ctx, options, effort));
     if (config.command) {
-      // Phase 3 for non-interactive modes: the TUI's `afterFirstPaint` never
-      // runs here, so mount the user's custom plugins directly.
-      await activateCustomPlugins(ctx, (loaded, total, id) => {
-        process.emit('lazydsh:boot-progress', loaded, total, id);
-      });
+      if (config.command === 'ask') {
+        // A single-shot run must end with the model's answer: an auto-continue
+        // hook (e.g. @lazydsh/plugin-goal-hook) would keep the driver alive
+        // past that answer, so the command would never return. Interactive
+        // sessions still mount every custom plugin after first paint.
+      } else {
+        // Phase 3 for non-interactive modes: the TUI's `afterFirstPaint` never
+        // runs here, so mount the user's custom plugins directly.
+        await activateCustomPlugins(ctx, (loaded, total, id) => {
+          process.emit('lazydsh:boot-progress', loaded, total, id);
+        });
+      }
       const { runCommand } = await import('./interactive-mode/command-runner.ts');
       await runCommand(
         runtime,
