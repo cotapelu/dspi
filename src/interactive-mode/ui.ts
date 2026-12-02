@@ -812,12 +812,12 @@ export async function runUI(
   });
   Object.assign(ctx, { runtime, options, initial });
   // Auto-continue hook bridge. A plugin proposes the next turn through
-  // `goal-hook/continue`; this UI is what actually runs it, submitted exactly
-  // like a prompt the user typed. Submitting through `handleSubmit` means the
-  // continuation reuses the whole streaming path — assistant deltas, tool
-  // rows, status transitions — instead of a second renderer that would draw
-  // the same event twice. It only stands aside while a human is doing
-  // something else: see the guard inside.
+  // `goal-hook/continue` carrying a single `text` string; this UI is what
+  // actually runs it, submitted exactly like a prompt the user typed.
+  // Submitting through `handleSubmit` means the continuation reuses the whole
+  // streaming path — assistant deltas, tool rows, status transitions — instead
+  // of a second renderer that would draw the same event twice. It only stands
+  // aside while a human is doing something else: see the guard inside.
   //
   // Installed from `runAfterFirstPaint`, not here: on a deferred boot `runtime`
   // is still the throwing pending-runtime proxy at this point, and reading
@@ -826,19 +826,8 @@ export async function runUI(
   const startHookBridge = () => {
     if (stopHookBridge !== undefined) return;
     stopHookBridge = runtime.context.on('goal-hook/continue', (payload) => {
-      if (!ctx.goalHookEnabled) return;
-      if (st.closing) return;
-      const wantsTurn = payload.mode !== 'ui-only';
-      const wantsNotice = payload.mode !== 'llm-only';
-      // A proposal only ever follows a turn that just ended, so `st.running` is
-      // still true when it arrives — the submit driving that turn has not
-      // unwound yet. Guarding on it drops every proposal a hook makes, which is
-      // how this bridge once looked completely inert. What must still win is a
-      // human doing something else right now: stopping, answering an overlay,
-      // or still booting.
-      if (wantsTurn && (st.stopping || st.decision || st.starting)) return;
-      if (wantsNotice) ctx.add('goal-hook', payload.uiText);
-      if (wantsTurn) void handleSubmit(ctx, payload.llmText, { silent: true });
+      if (!ctx.goalHookEnabled || st.closing || st.stopping || st.decision || st.starting) return;
+      void handleSubmit(ctx, payload.text, { silent: true });
     });
   };
   // Panel openers come straight from ui-panels.ts -- no local wrappers.

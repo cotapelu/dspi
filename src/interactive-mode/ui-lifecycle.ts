@@ -8,6 +8,7 @@
 
 import type { BashIntent } from './bash-mode.ts';
 import { bashContextBlock } from './bash-mode.ts';
+import { SYSTEM_THEME } from './theme.ts';
 import type { UIContext } from './ui-types.ts';
 
 /**
@@ -134,8 +135,8 @@ export async function openInitialSession(ctx: UIContext): Promise<void> {
         },
         onCancel: () => {
           ctx.dismissPanel();
-          writeThemeSetting('default');
-          ctx.themeController.setThemeSetting('default');
+          writeThemeSetting(SYSTEM_THEME);
+          ctx.themeController.setThemeSetting(SYSTEM_THEME);
           resolve();
         },
       });
