@@ -91,21 +91,27 @@ interface WriteMeta {
 }
 
 interface EditMeta {
-  diffs?: Array<{
-    path?: string;
-    oldText?: string | null;
-    newText?: string;
-  }>;
+  diffs?: DiffItem[];
 }
 
 interface GrepMeta {
-  items?: Array<{
-    path: string;
-    lineNumber: number;
-    line: string;
-    lines?: string;
-  }>;
+  items?: GrepMatch[];
   truncated?: boolean;
+}
+
+/** One edit diff entry produced by the edit tool's meta. */
+interface DiffItem {
+  path?: string;
+  oldText?: string | null;
+  newText?: string;
+}
+
+/** One grep match entry produced by the grep tool's meta. */
+interface GrepMatch {
+  path: string;
+  lineNumber: number;
+  line: string;
+  lines?: string;
 }
 
 interface GlobFindMeta {
@@ -442,13 +448,13 @@ export class ToolRow implements Component {
           const mode = args?.replace_all === true ? 'all' : `1/${count}`;
           const added =
             m?.diffs?.reduce(
-              (sum: number, d: any) =>
+              (sum: number, d: DiffItem) =>
                 sum + (d.newText?.split('\n').length || 0) - (d.oldText?.split('\n').length || 0),
               0,
             ) || 0;
           const removed =
             m?.diffs?.reduce(
-              (sum: number, d: any) =>
+              (sum: number, d: DiffItem) =>
                 sum + (d.oldText?.split('\n').length || 0) - (d.newText?.split('\n').length || 0),
               0,
             ) || 0;
@@ -459,11 +465,12 @@ export class ToolRow implements Component {
         case 'grep': {
           const m = metaObj as GrepMeta | undefined;
           const matches = m?.items
-            ? m.items.reduce(
-                (sum: number, f: any) =>
-                  sum + (typeof f.lines === 'string' ? 1 : f.lines?.length || 0),
-                0,
-              )
+            ? m.items.reduce((sum: number, f: GrepMatch) => {
+                const lines: unknown = f.lines;
+                return (
+                  sum + (typeof lines === 'string' ? 1 : Array.isArray(lines) ? lines.length : 0)
+                );
+              }, 0)
             : 0;
           const files = m?.items?.length || 0;
           suffix += ` ${matches}/${files}`;

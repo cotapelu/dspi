@@ -1,6 +1,6 @@
 import { continuationCommand } from './history.ts';
 import { preferencesPath, saveModel } from '../runtime/preferences.ts';
-import { selectionTheme } from './picker.ts';
+import { selectionTheme, type SearchPicker } from './picker.ts';
 import {
   pickModel as pickModelFlow,
   pickProviderModel as pickProviderModelFlow,
@@ -33,6 +33,7 @@ import {
   type Component,
   type OverlayHandle,
   type EditorTheme,
+  type SelectItem,
 } from '@earendil-works/pi-tui';
 import { createInteractiveTui } from './tui-renderer.ts';
 import type { TuiAltScreen } from '@earendil-works/pi-tui';
@@ -89,7 +90,7 @@ export {
 } from './ui-helpers.ts';
 import { safeRead, safeSessionId, safeLeafId, displayDirectory } from './ui-helpers.ts';
 import { createAliasedContext } from './ui-context.ts';
-import type { UIContext } from './ui-types.ts';
+import type { UIContext, FooterEntry } from './ui-types.ts';
 import { setupKeybindings } from './ui-keybindings.ts';
 import { createCallbacks } from './ui-callbacks.ts';
 import { handleSubmit, executeTurn } from './ui-streaming.ts';
@@ -118,6 +119,7 @@ import {
   persistThemeSetting as persistThemeSettingFlow,
   chooseResumeDirectory as chooseResumeDirectoryFlow,
 } from './ui-panels.ts';
+import type { Panel } from './ui-panels.ts';
 import {
   suspendToBackground as suspendToBackgroundFlow,
   cycleModel as cycleModelFlow,
@@ -182,7 +184,7 @@ export async function runUI(
    * runtime exposes them through `stats()` rather than session entries, so the
    * footer sees one synthetic usage entry carrying the latest totals.
    */
-  const footerUsageEntries = () => {
+  const footerUsageEntries = (): FooterEntry[] => {
     const totals = st.stats?.totals;
     if (totals === undefined) return [];
     return [
@@ -591,7 +593,7 @@ export async function runUI(
   }
 
   /** Show a panel (picker, dialog) as an overlay above the editor. */
-  function showPanel(panel: Component) {
+  function showPanel(panel: Panel) {
     showPanelFlow(ctx, panel);
   }
 
@@ -612,12 +614,12 @@ export async function runUI(
   }
 
   function select(
-    items: any[],
+    items: SelectItem[],
     title: string,
     onSelect: (value: string) => void,
     selected?: string,
     searchable = true,
-  ) {
+  ): SearchPicker {
     return selectFlow(ctx, items, title, onSelect, selected, searchable);
   }
 

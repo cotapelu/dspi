@@ -5,7 +5,13 @@
  * Ported from pi-coding-agent's CustomEditor.
  */
 
-import { Editor, visibleWidth, type EditorOptions } from '@earendil-works/pi-tui';
+import {
+  Editor,
+  visibleWidth,
+  type EditorOptions,
+  type EditorTheme,
+  type TUI,
+} from '@earendil-works/pi-tui';
 import { getAppKeybindings } from '../keybindings.ts';
 import type { Keybindings } from '@earendil-works/pi-tui';
 
@@ -28,8 +34,8 @@ export class CustomEditor extends Editor {
   onExtensionShortcut?: (data: string) => boolean;
 
   constructor(
-    tui: any,
-    theme: any,
+    tui: TUI,
+    theme: EditorTheme,
     options: EditorOptions & { embedWorkingStatus?: boolean } = {},
   ) {
     super(tui, theme, options);

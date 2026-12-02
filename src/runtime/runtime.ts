@@ -1,5 +1,5 @@
 import type { Context } from '@deepseek-ai/cordis';
-import type { Agent, AgentHandle } from '@deepseek-ai/dsh-agent';
+import type { Agent, AgentHandle, ModelSelection } from '@deepseek-ai/dsh-agent';
 import {
   SessionId,
   SessionSeq,
@@ -10,7 +10,7 @@ import {
 } from '@deepseek-ai/dsh-session';
 import { createUserMessage } from '@deepseek-ai/dsh-llm/message';
 import { bunFetch, shouldTunnel } from './custom-providers/ofm-provider/bun-fetch.js';
-import type { TokenUsage } from '@deepseek-ai/dsh-llm';
+import type { ReasoningEffortId, TokenUsage } from '@deepseek-ai/dsh-llm';
 import { credentialRef, credentialKey, type CredentialInfo } from '@deepseek-ai/dsh-credentials';
 import { AuthorizationDeclinedError } from '@deepseek-ai/dsh-authorization';
 import { UserQuestionError } from '@deepseek-ai/dsh-user-questions';
@@ -60,6 +60,11 @@ import { registerCommands } from './native-commands.ts';
 import { ApprovalGrants, resolveApprovalOutcome } from './approvals.ts';
 import { ActivitySet } from './activities.ts';
 import { contentText, isAuthFailure, type RuntimeEvent } from '../runtime-events.ts';
+import type {
+  ToolExecutionEndParams,
+  ToolExecutionStartParams,
+  ToolExecutionUpdateParams,
+} from '../runtime-events.ts';
 
 /**
  * Module-level fetch wrapper, applied once at import. Two lane fixes in ONE
@@ -70,32 +75,53 @@ import { contentText, isAuthFailure, type RuntimeEvent } from '../runtime-events
  * Passthrough defers to the CURRENT `globalThis.fetch`, so a later monkeypatch
  * (a test stub) is honoured rather than shadowed.
  */
+let fetchLanesWrapped = false;
+
 function wrapFetchForLanes(): void {
-  if ((globalThis as any).__ofmFetchWrapped) return;
-  (globalThis as any).__ofmFetchWrapped = true;
-  const prior = globalThis.fetch;
-  const wrapper = (async (input: any, init?: any) => {
-    const url = typeof input === 'string' ? input : input?.url;
+  if (fetchLanesWrapped) return;
+  fetchLanesWrapped = true;
+  const prior = globalThis.fetch.bind(globalThis);
+  const wrapper = (async (
+    input: Parameters<typeof fetch>[0],
+    init?: Parameters<typeof fetch>[1],
+  ): Promise<Response> => {
+    let url: string | undefined;
+    if (typeof input === 'string') {
+      url = input;
+    } else if (input instanceof URL) {
+      url = input.href;
+    } else if (input !== null && typeof input === 'object' && 'url' in input) {
+      const urlValue = (input as { url?: unknown }).url;
+      if (typeof urlValue === 'string') url = urlValue;
+    }
     if (typeof url === 'string') {
       if (shouldTunnel(url)) return bunFetch(input, init);
       if (url.includes('api.kilo.ai/api/gateway') && init?.headers) {
-        if (init.headers instanceof Headers) init.headers.delete('authorization');
-        else if (Array.isArray(init.headers)) {
-          init.headers = init.headers.filter(
-            (entry: any) =>
-              !String(entry?.[0] ?? entry?.name ?? '')
-                .toLowerCase()
-                .startsWith('authorization'),
-          );
-        } else if (typeof init.headers === 'object') {
-          for (const key of Object.keys(init.headers))
-            if (key.toLowerCase() === 'authorization') delete init.headers[key];
-        }
+        stripAuthorizationHeader(init);
       }
     }
     return prior(input, init);
   }) as typeof fetch;
   globalThis.fetch = wrapper;
+}
+
+/** Remove the `authorization` header from a fetch init, in place. */
+function stripAuthorizationHeader(init: RequestInit): void {
+  const { headers } = init;
+  if (headers instanceof Headers) {
+    headers.delete('authorization');
+  } else if (Array.isArray(headers)) {
+    init.headers = headers.filter(
+      (entry) =>
+        !String(entry[0] ?? '')
+          .toLowerCase()
+          .startsWith('authorization'),
+    );
+  } else if (headers && typeof headers === 'object') {
+    for (const key of Object.keys(headers)) {
+      if (key.toLowerCase() === 'authorization') delete (headers as Record<string, string>)[key];
+    }
+  }
 }
 
 // Apply once at module load
@@ -291,7 +317,12 @@ export class Runtime {
   }
 
   // Event emitter for tool execution events
-  private toolEventListeners = new Map<string, Set<(event: any) => void>>();
+  private toolEventListeners = new Map<
+    string,
+    Set<
+      (event: ToolExecutionStartParams | ToolExecutionUpdateParams | ToolExecutionEndParams) => void
+    >
+  >();
   /** Track tool call arguments to detect streaming updates. */
   private toolCallArgs = new Map<string, string>();
 
@@ -306,7 +337,9 @@ export class Runtime {
 
   on(
     event: 'tool_execution_start' | 'tool_execution_update' | 'tool_execution_end',
-    listener: (event: any) => void,
+    listener: (
+      event: ToolExecutionStartParams | ToolExecutionUpdateParams | ToolExecutionEndParams,
+    ) => void,
   ): () => void {
     if (!this.toolEventListeners.has(event)) {
       this.toolEventListeners.set(event, new Set());
@@ -319,7 +352,7 @@ export class Runtime {
 
   private emitToolEvent(
     event: 'tool_execution_start' | 'tool_execution_update' | 'tool_execution_end',
-    data: any,
+    data: ToolExecutionStartParams | ToolExecutionUpdateParams | ToolExecutionEndParams,
   ): void {
     this.toolEventListeners.get(event)?.forEach((listener) => {
       try {
@@ -347,7 +380,7 @@ export class Runtime {
     return this.ctx.llm;
   }
 
-  get routedModel(): { model: any; thinkingLevel?: string } | undefined {
+  get routedModel(): { model: ModelSelection; thinkingLevel?: ReasoningEffortId } | undefined {
     const current = this.agent?.model?.current();
     if (!current) return undefined;
     const selection = this.selection();
@@ -427,7 +460,9 @@ export class Runtime {
       (route.provider === OFM_KILO_PROVIDER_ID ? 'high' : undefined);
     agent.model.select({
       ...route,
-      ...(reasoningEffort ? { reasoningEffort: reasoningEffort as any } : {}),
+      ...(reasoningEffort
+        ? { reasoningEffort: reasoningEffort as unknown as ReasoningEffortId }
+        : {}),
     });
   }
   async open(route: Route, callbacks: Callbacks = {}) {
@@ -1366,7 +1401,7 @@ export class Runtime {
     const disposers = concurrent
       ? []
       : [
-          ctx.on('session/event', (session, event: any) => {
+          ctx.on('session/event', (session: Session, event: SessionEvent) => {
             const subject = ctx.agents.get(session.id);
             if (session !== agent.session && (!subject || !this.owns(subject))) return;
             if (session === agent.session) events.push(event);

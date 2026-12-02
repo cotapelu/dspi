@@ -14,13 +14,43 @@ export type RuntimeEvent =
     }
   | {
       method: 'tool_execution_start';
-      params: { toolName: string; toolCallId: string; args: Record<string, unknown> };
+      params: ToolExecutionStartParams;
     }
-  | { method: 'tool_execution_update'; params: { toolCallId: string; partialResult: any } }
+  | {
+      method: 'tool_execution_update';
+      params: ToolExecutionUpdateParams;
+    }
   | {
       method: 'tool_execution_end';
-      params: { toolCallId: string; result: any; isError: boolean; durationMs?: number };
+      params: ToolExecutionEndParams;
     };
+
+/** Params emitted when a tool call begins (first set of arguments). */
+export interface ToolExecutionStartParams {
+  toolName: string;
+  toolCallId: string;
+  args: Record<string, unknown>;
+}
+
+/** Params emitted when a tool call's arguments stream an update. */
+export interface ToolExecutionUpdateParams {
+  toolCallId: string;
+  partialResult: { args?: Record<string, unknown>; content?: unknown };
+}
+
+/** Params emitted when a tool call finishes. */
+export interface ToolExecutionEndParams {
+  toolCallId: string;
+  result: {
+    content: unknown;
+    isError?: boolean;
+    error?: { message?: unknown };
+    message?: unknown;
+    meta?: unknown;
+  };
+  isError: boolean;
+  durationMs?: number;
+}
 
 /** Tool output shape returned by eventText for tool-related events. */
 export type ToolOutput =
@@ -76,7 +106,9 @@ export function eventText(
       sessionId: undefined,
       callId: toolCallId,
       text: typeof result === 'string' ? result : JSON.stringify(result),
-      reason: isError ? (result?.error?.message ?? result?.message) : undefined,
+      reason: isError
+        ? ((result?.error?.message ?? result?.message) as string | undefined)
+        : undefined,
       meta: result?.meta,
     };
   }

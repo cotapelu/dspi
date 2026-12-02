@@ -53,8 +53,10 @@ function levelOf(value: unknown, levels: readonly string[]): string {
 }
 
 /** Coerce a stored value into the settings shape, field by field. */
-export function normalizeSaver(raw: any): SaverSettings {
-  const section = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+export function normalizeSaver(raw: unknown): SaverSettings {
+  const section = (
+    raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+  ) as Record<string, unknown>;
   return {
     rtk: typeof section.rtk === 'boolean' ? section.rtk : SAVER_DEFAULTS.rtk,
     caveman: levelOf(section.caveman, CAVEMAN_LEVELS),

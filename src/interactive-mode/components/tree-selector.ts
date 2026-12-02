@@ -67,6 +67,17 @@ interface TreeEntry {
   replacement?: string | null;
   targetId?: string;
   label?: string;
+  /** Token count before the compaction boundary (compaction entries only). */
+  tokensBefore?: number;
+}
+
+/** Arguments of a tool call — free-form JSON with a few known keys. */
+interface ToolCallArgs {
+  path?: string;
+  file_path?: string;
+  command?: string;
+  pattern?: string;
+  [key: string]: unknown;
 }
 
 interface TreeRow {
@@ -136,7 +147,7 @@ class TreeList {
   maxVisibleLines: number;
   filterMode = 'default';
   searchQuery = '';
-  toolCallMap = new Map<string, { name: string; arguments: unknown }>();
+  toolCallMap = new Map<string, { name: string; arguments: ToolCallArgs }>();
   multipleRoots = false;
   showLabelTimestamps = false;
   activePathIds = new Set<string>();
@@ -287,7 +298,11 @@ class TreeList {
               'type' in block &&
               block.type === 'toolCall'
             ) {
-              const tc = block as { id: string; name: string; arguments: unknown };
+              const tc = block as {
+                id: string;
+                name: string;
+                arguments: ToolCallArgs;
+              };
               this.toolCallMap.set(tc.id, { name: tc.name, arguments: tc.arguments });
             }
           }
@@ -820,7 +835,7 @@ class TreeList {
         break;
       }
       case 'compaction': {
-        const tokens = Math.round((entry as any).tokensBefore / 1000);
+        const tokens = Math.round((entry.tokensBefore ?? 0) / 1000);
         result = theme.fg('borderAccent', `[compaction: ${tokens}k tokens]`);
         break;
       }
@@ -918,7 +933,7 @@ class TreeList {
         text = this.extractFullContent(entry.content!);
         break;
       case 'compaction':
-        text = (entry as any).summary;
+        text = entry.summary;
         break;
       case 'branch_summary':
         text = entry.summary;
@@ -940,23 +955,23 @@ class TreeList {
     return false;
   }
 
-  formatToolCall(name: string, args: unknown): string {
+  formatToolCall(name: string, args: ToolCallArgs): string {
     const shortenPath = (p: string) => p; // Simplified - could add home path shortening
     switch (name) {
       case 'read': {
-        const path = shortenPath(String((args as any).path || (args as any).file_path || ''));
+        const path = shortenPath(String(args.path ?? args.file_path ?? ''));
         return `[read: ${path}]`;
       }
       case 'write': {
-        const path = shortenPath(String((args as any).path || (args as any).file_path || ''));
+        const path = shortenPath(String(args.path ?? args.file_path ?? ''));
         return `[write: ${path}]`;
       }
       case 'edit': {
-        const path = shortenPath(String((args as any).path || (args as any).file_path || ''));
+        const path = shortenPath(String(args.path ?? args.file_path ?? ''));
         return `[edit: ${path}]`;
       }
       case 'bash': {
-        const rawCmd = String((args as any).command || '');
+        const rawCmd = String(args.command ?? '');
         const cmd = rawCmd
           .replace(/[\n\t]/g, ' ')
           .trim()
@@ -964,17 +979,17 @@ class TreeList {
         return `[bash: ${cmd}${rawCmd.length > 50 ? '...' : ''}]`;
       }
       case 'grep': {
-        const pattern = String((args as any).pattern || '');
-        const path = shortenPath(String((args as any).path || '.'));
+        const pattern = String(args.pattern ?? '');
+        const path = shortenPath(String(args.path ?? '.'));
         return `[grep: /${pattern}/ in ${path}]`;
       }
       case 'find': {
-        const pattern = String((args as any).pattern || '');
-        const path = shortenPath(String((args as any).path || '.'));
+        const pattern = String(args.pattern ?? '');
+        const path = shortenPath(String(args.path ?? '.'));
         return `[find: ${pattern} in ${path}]`;
       }
       case 'ls': {
-        const path = shortenPath(String((args as any).path || '.'));
+        const path = shortenPath(String(args.path ?? '.'));
         return `[ls: ${path}]`;
       }
       default: {

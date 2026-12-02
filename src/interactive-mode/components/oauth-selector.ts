@@ -30,7 +30,7 @@ export interface ProviderOption {
   };
   subscription?: boolean;
   method?: {
-    login?: (options: any) => Promise<any>;
+    login?: (options: unknown) => Promise<unknown>;
     loginLabel?: string;
   };
 }
