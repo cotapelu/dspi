@@ -1,6 +1,6 @@
 # lazydsh
 
-[![CI](https://github.com/nuskey8/lazydsh/actions/workflows/ci.yml/badge.svg)](https://github.com/nuskey8/lazydsh/actions/workflows/ci.yml)
+[![CI](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml/badge.svg)](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/lazydsh)](https://www.npmjs.com/package/lazydsh)
 
 [English](README.md) | [简体中文](README.zh-CN.md) | 日本語
@@ -50,8 +50,19 @@ DeepSeek、およびpi-aiがサポートする全プロバイダ（OpenAI、Anth
 Node.js 24.9.0以上が必要です。
 
 ```sh
-npm install -g lazydsh
+# 最新版をインストール（npm不要）
+curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash
+
+# 特定バージョンを指定してインストール
+curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.40
 ```
+
+GitHub Releasesから事前ビルド済みの `dist.tar.gz` をダウンロードし、`~/.local/bin/lazydsh` にインストールします。
+
+> **注意**: `~/.local/bin` がPATHに含まれていない場合は追加してください：
+> ```sh
+export PATH="$PATH:$HOME/.local/bin"
+> ```
 
 ## 使い方
 

@@ -10,15 +10,15 @@
     "harness",
     "tui"
   ],
-  "homepage": "https://github.com/nuskey8/lazydsh#readme",
+  "homepage": "https://github.com/cotapelu/lazydsh#readme",
   "bugs": {
-    "url": "https://github.com/nuskey8/lazydsh/issues"
+    "url": "https://github.com/cotapelu/lazydsh/issues"
   },
   "license": "MIT",
-  "author": "nuskey8",
+  "author": "cotapelu",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nuskey8/lazydsh.git"
+    "url": "git+https://github.com/cotapelu/lazydsh.git"
   },
   "bin": {
     "dspi": "dist/cli.mjs",
