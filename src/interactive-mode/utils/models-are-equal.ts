@@ -7,7 +7,7 @@ export interface ModelInfo {
   provider: string;
   id: string;
   name?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 /**

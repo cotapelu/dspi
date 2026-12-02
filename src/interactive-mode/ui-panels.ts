@@ -11,6 +11,7 @@ import { writeUiSettings } from './settings-store.ts';
 import { currentThemeName_, writeThemeSetting } from './theme.ts';
 import { toSessionRecords } from './ui-helpers.ts';
 import { SearchPicker } from './picker.ts';
+import type { Component, SelectItem } from '@earendil-works/pi-tui';
 import {
   resumeDirectoryOptions,
   resumeDirectoryTarget,
@@ -19,6 +20,11 @@ import {
 import type { UIContext } from './ui-types.ts';
 
 // ── Overlay stack ────────────────────────────────────────────────────────────
+
+/** A panel that can be pushed onto the overlay stack and consume keyboard input. */
+export interface Panel extends Component {
+  handleInput(data: string): void;
+}
 
 /** Pop one overlay (or all of them when `clearAll`). */
 export function dismissPanel(ctx: UIContext, clearAll = false): void {
@@ -53,14 +59,14 @@ export function dismissPanel(ctx: UIContext, clearAll = false): void {
  * blunt clear-all hide.
  */
 export function delegateToTopPanel(ctx: UIContext, data: string): boolean {
-  const panel = ctx.overlayPanels[ctx.overlayPanels.length - 1];
-  if (panel === undefined || typeof (panel as any).handleInput !== 'function') return false;
-  (panel as any).handleInput(data);
+  const panel = ctx.overlayPanels[ctx.overlayPanels.length - 1] as Panel | undefined;
+  if (panel === undefined || typeof panel.handleInput !== 'function') return false;
+  panel.handleInput(data);
   return true;
 }
 
 /** Show a panel (picker, dialog) as an overlay above the editor. */
-export function showPanel(ctx: UIContext, panel: any): void {
+export function showPanel(ctx: UIContext, panel: Panel): void {
   ctx.selecting = true;
   ctx.programStatus.blocked('question', 'Waiting for input');
   const handle = ctx.tui.showOverlay(panel, {
@@ -91,12 +97,12 @@ export function panelHeight(ctx: UIContext): number {
 /** A generic searchable select list as an overlay; returns the picker. */
 export function select(
   ctx: UIContext,
-  items: any[],
+  items: SelectItem[],
   title: string,
   onSelect: (value: string) => void,
   selected?: string,
   searchable = true,
-): any {
+): SearchPicker {
   const picker = new SearchPicker(
     items,
     title,

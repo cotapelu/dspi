@@ -48,7 +48,7 @@ export function kiloRowToModel(row: Record<string, unknown>): null | {
     baseUrl: 'https://api.kilo.ai/api/gateway',
     api: 'openai-completions',
     reasoning,
-    input: vision ? (['text', 'image'] as any) : (['text'] as any),
+    input: vision ? ['text', 'image'] : ['text'],
     cost: {
       input: perMillion(pricing.prompt),
       output: perMillion(pricing.completion),

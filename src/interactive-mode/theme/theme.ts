@@ -12,6 +12,7 @@ import {
   parseColor,
   styleTextWithAnsi,
   type Color,
+  type TUI,
 } from '@earendil-works/pi-tui';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -433,10 +434,10 @@ export function setThemeByName(name: string): { success: boolean; error?: string
 export class ThemeController {
   private readonly onChanged: () => void;
   private readonly getSetting: () => string | undefined;
-  private tui: any;
+  private tui: TUI;
 
   constructor(
-    tui: any,
+    tui: TUI,
     opts: {
       getSettingsManager: () => { getThemeSetting: () => string | undefined };
       showError: (msg: string) => void;
@@ -478,7 +479,7 @@ export class ThemeController {
     return Promise.resolve(); // no DA1 in minimal
   }
 
-  rebindTui(_tui: any): void {
+  rebindTui(_tui: TUI): void {
     // no-op in minimal
   }
 

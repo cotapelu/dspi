@@ -1,10 +1,23 @@
+/** One row in a provider model roster. */
+interface RosterEntry {
+  id: string;
+  name: string;
+  baseUrl?: string;
+  reasoning?: unknown;
+  input?: unknown;
+  cost?: unknown;
+  contextWindow?: unknown;
+  maxTokens?: unknown;
+  [key: string]: unknown;
+}
+
 /**
  * Merge build-time roster with live fetch rows.
  *
  * Ported from `src/providers/kilo-provider.ts` (mergeRosters).
  * Adds new ids, updates existing ones, never drops models already known.
  */
-export function mergeRosters(base: any[], live: any[]): any[] {
+export function mergeRosters(base: RosterEntry[], live: RosterEntry[]): RosterEntry[] {
   const merged = base.map((m) => ({ ...m }));
   const byId = new Map(merged.map((m) => [m.id, m]));
   for (const lm of live) {

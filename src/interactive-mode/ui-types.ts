@@ -4,6 +4,7 @@
  */
 
 import type { Runtime } from '../runtime/runtime.ts';
+import type { ModelSelection } from '@deepseek-ai/dsh-agent';
 import type {
   Route,
   Callbacks,
@@ -11,10 +12,17 @@ import type {
   SessionStats,
   AdmittedPromptContentPart,
 } from '../runtime/contract.ts';
-import type { Component, OverlayHandle, EditorTheme, TuiAltScreen } from '@earendil-works/pi-tui';
+import type {
+  Component,
+  OverlayHandle,
+  EditorTheme,
+  TuiAltScreen,
+  SelectItem,
+} from '@earendil-works/pi-tui';
 import type { UiSettings, MermaidMode } from './settings-store.ts';
 import type { RuntimeOptions } from '../runtime/contract.ts';
 import type { BashIntent } from './bash-mode.ts';
+import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm';
 
 import { ToolLog } from './tools.ts';
 import { AssistantMessageComponent } from './components/assistant-message.ts';
@@ -38,6 +46,7 @@ import { ModelPickerHost } from './model-picker.ts';
 import { AuthHost } from './auth-flow.ts';
 import { KeybindingsManager } from './keybindings.ts';
 import { createExtensionWidgetContainer } from './extensions.ts';
+import type { SearchPicker } from './picker.ts';
 import type { SlashCommand } from '@earendil-works/pi-tui';
 
 /**
@@ -51,10 +60,12 @@ export interface FooterSessionData {
     getLeafId: () => string;
     getEntryCount: () => number;
     getSessionName: () => string | undefined;
-    getEntries: () => any[];
+    getEntries: () => FooterEntry[];
   };
-  routedModel?: { model: any; thinkingLevel?: string } | undefined;
-  model?: { provider: string; id: string; reasoning?: any; contextWindow?: number } | undefined;
+  routedModel?: { model: ModelSelection; thinkingLevel?: ReasoningEffortId } | undefined;
+  model?:
+    | { provider: string; id: string; reasoning?: ReasoningEffortId; contextWindow?: number }
+    | undefined;
   thinkingLevel?: string;
   autoCompactionEnabled?: boolean;
   getContextUsage: () => { percent: number | null; contextWindow?: number } | undefined;
@@ -68,8 +79,41 @@ export interface FooterUsageEntry {
     output: number;
     cacheRead: number;
     cacheWrite: number;
+    cost?: number;
+    reasoningTokens?: number;
   };
 }
+
+export interface FooterMessageEntry {
+  type: 'message';
+  message: {
+    role: string;
+    usage?: {
+      input?: number;
+      output?: number;
+      cacheRead?: number;
+      cacheWrite?: number;
+      cost?: number;
+      reasoningTokens?: number;
+    };
+  };
+}
+
+/** One row the footer may render: usage totals, per-message usage, or a summary block. */
+export type FooterEntry =
+  | FooterUsageEntry
+  | FooterMessageEntry
+  | {
+      type: 'branch_summary' | 'compaction';
+      usage: {
+        input?: number;
+        output?: number;
+        cacheRead?: number;
+        cacheWrite?: number;
+        cost?: number;
+        reasoningTokens?: number;
+      };
+    };
 
 /**
  * Connect options shared between connect and switchModel.
@@ -230,12 +274,12 @@ export interface UIContext extends UIState {
     draft: string | undefined,
   ) => Promise<void>;
   select: (
-    items: any[],
+    items: SelectItem[],
     title: string,
     onSelect: (value: string) => void,
     selected?: string,
     searchable?: boolean,
-  ) => any;
+  ) => SearchPicker;
   footerSession: () => FooterSessionData;
   themeController: ThemeController;
   mermaidMode: { current: MermaidMode };

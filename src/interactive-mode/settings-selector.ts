@@ -8,15 +8,24 @@ import { packageVersion } from './utils/version.ts';
 /** Settings categories. */
 export type SettingsCategory = 'general' | 'appearance' | 'keybindings' | 'extensions' | 'about';
 
+/** Value a settings item can hold: boolean toggle, string option, or number. */
+export type SettingsValue = boolean | string | number;
+
+/** One selectable option rendered for a `select`-type setting. */
+export interface SettingsOption {
+  value: SettingsValue;
+  label: string;
+}
+
 interface SettingsItem {
   key: string;
   label: string;
   description: string;
   category: SettingsCategory;
   type: 'toggle' | 'select' | 'text' | 'info';
-  value?: any;
-  options?: { value: any; label: string }[];
-  onChange?: (value: any) => void;
+  value?: SettingsValue;
+  options?: SettingsOption[];
+  onChange?: (value: SettingsValue) => void;
 }
 
 /** Settings selector component. */

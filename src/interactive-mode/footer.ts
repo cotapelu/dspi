@@ -11,25 +11,11 @@ import { homedir } from 'node:os';
 import { theme } from './theme.ts';
 import { formatTokens, formatCwdForFooter, FooterDataProvider } from './footer-data-provider.ts';
 import { sanitizeStatusText } from './shared-utils.ts';
-import type { AccountLimits } from '../utils/limits.ts';
+import type { FooterSessionData } from './ui-types.ts';
+import type { ModelSelection } from '@deepseek-ai/dsh-agent';
 
 interface FooterOptions {
-  session: {
-    sessionManager: {
-      getCwd(): string;
-      getSessionId(): string;
-      getLeafId(): string;
-      getEntryCount(): number;
-      getSessionName(): string | undefined;
-      getEntries(): any[];
-    };
-    routedModel?: { model: any; thinkingLevel?: string } | undefined;
-    model?: { provider: string; id: string; reasoning?: any; contextWindow?: number } | undefined;
-    thinkingLevel?: string;
-    autoCompactionEnabled?: boolean;
-    getContextUsage(): { percent: number | null; contextWindow?: number } | undefined;
-    limits?: AccountLimits;
-  };
+  session: FooterSessionData;
   footerData: FooterDataProvider;
 }
 
@@ -47,7 +33,7 @@ export class FooterComponent {
     sessionId: string;
     leafId: string;
     entryCount: number;
-    limitsModel: FooterOptions['session']['model'];
+    limitsModel: ModelSelection | FooterOptions['session']['model'];
     usageTotals: {
       input: number;
       output: number;
@@ -260,7 +246,7 @@ export class FooterComponent {
     const routed = state.routedModel;
     if (routed) {
       const level = routed.thinkingLevel ? ` ${theme.fg('dim', '•')} ${routed.thinkingLevel}` : '';
-      rightSideWithoutProvider += ` ${theme.fg('dim', '→')} ${routed.model.id}${level}`;
+      rightSideWithoutProvider += ` ${theme.fg('dim', '→')} ${routed.model.model}${level}`;
     }
 
     // Prepend provider if multiple available and space permits

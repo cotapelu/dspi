@@ -5,12 +5,21 @@
  * Ported from pi-coding-agent's `mermaid.js`, adapted for `lovely-mermaid`.
  */
 
-import { Marked } from '@earendil-works/pi-tui';
+import { Marked, type Token } from '@earendil-works/pi-tui';
 import { render } from 'lovely-mermaid';
 
 const markdownParser = new Marked();
 
-function isMermaid(token: any): boolean {
+/** Minimal theme surface the mermaid transformer actually touches. */
+interface MermaidTheme {
+  fg(token: string, text: string): string;
+  bold(text: string): string;
+}
+
+/** A marked `code` token that carries the raw source text and an optional lang. */
+type MermaidToken = { lang?: string; text: string };
+
+function isMermaid(token: Token): boolean {
   return (
     token.type === 'code' && token.lang?.trim().split(/\s+/, 1)[0]?.toLowerCase() === 'mermaid'
   );
@@ -27,18 +36,18 @@ function codeSpan(line: string): string {
   return `${fence}${padding}${content}${padding}${fence}`;
 }
 
-function styleSpan(span: { text: string; role: string }, themeObj: any): string {
+function styleSpan(span: { text: string; role: string }, theme: MermaidTheme): string {
   switch (span.role) {
     case 'border':
-      return themeObj.fg('borderMuted', span.text);
+      return theme.fg('borderMuted', span.text);
     case 'text':
-      return themeObj.fg('text', span.text);
+      return theme.fg('text', span.text);
     case 'edge':
-      return themeObj.fg('accent', span.text);
+      return theme.fg('accent', span.text);
     case 'edgeLabel':
-      return themeObj.fg('muted', span.text);
+      return theme.fg('muted', span.text);
     case 'title':
-      return themeObj.fg('accent', themeObj.bold(span.text));
+      return theme.fg('accent', theme.bold(span.text));
     case 'none':
       return span.text;
     default:
@@ -46,13 +55,16 @@ function styleSpan(span: { text: string; role: string }, themeObj: any): string 
   }
 }
 
-function themedLines(art: { styled: { text: string; role: string }[][] }, themeObj: any): string[] {
-  return art.styled.map((row) => row.map((span) => styleSpan(span, themeObj)).join(''));
+function themedLines(
+  art: { styled: { text: string; role: string }[][] },
+  theme: MermaidTheme,
+): string[] {
+  return art.styled.map((row) => row.map((span) => styleSpan(span, theme)).join(''));
 }
 
 export interface MermaidTransformerOptions {
   getMode: () => 'off' | 'final' | 'streaming';
-  theme?: any;
+  theme?: MermaidTheme;
 }
 
 /** Create a transformer that replaces top-level Mermaid code blocks with Unicode terminal diagrams. */
@@ -71,9 +83,9 @@ export function createMermaidMarkdownTransformer(options: MermaidTransformerOpti
     }
     return markdownParser
       .lexer(markdown)
-      .map((token: any) => {
+      .map((token: Token) => {
         if (!isMermaid(token)) return token.raw;
-        const art = render(token.text);
+        const art = render((token as MermaidToken).text);
         if (!art || art.width > context.availableWidth) return token.raw;
         if (!context.isStreaming && art.warnings.length > 0) {
           const suffix = art.warnings.length > 1 ? ` (+${art.warnings.length - 1} more)` : '';
