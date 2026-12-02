@@ -3,62 +3,57 @@
   "phases": [
     {
       "id": "phase-1",
-      "name": "Fix direct DSH imports in interactive-mode/",
+      "name": "Full contract layer cleanup",
       "tasks": [
         {
           "id": "task-1",
-          "content": "Add missing re-exports to interfaces.ts",
-          "status": "in_progress"
+          "content": "Phase 1: Rewrite interfaces.ts with own types (no DSH imports)",
+          "status": "completed"
         },
         {
           "id": "task-2",
-          "content": "Update ui.ts imports",
-          "status": "pending"
+          "content": "Phase 2: Rewrite runtime-events.ts using interfaces.ts types",
+          "status": "in_progress"
         },
         {
           "id": "task-3",
-          "content": "Update autocomplete.ts imports",
+          "content": "Phase 3: Remove Runtime.context getter, add event bus methods",
           "status": "pending"
         },
         {
           "id": "task-4",
-          "content": "Update ui-callbacks.ts imports",
+          "content": "Phase 4: Fix ModelRuntime ownership - move to interactive-mode/",
           "status": "pending"
         },
         {
           "id": "task-5",
-          "content": "Update history.ts imports",
+          "content": "Phase 5: Fix utils/stats.ts & utils/limits.ts - remove DSH imports",
           "status": "pending"
         },
         {
           "id": "task-6",
-          "content": "Update commands.ts imports",
+          "content": "Phase 6: Update runtime/runtime.ts - adapters DSH→own types, implement event bus",
           "status": "pending"
         },
         {
           "id": "task-7",
-          "content": "Update auth-flow.ts imports",
+          "content": "Phase 7: Update all interactive-mode consumers",
           "status": "pending"
         },
         {
           "id": "task-8",
-          "content": "Update question.ts imports",
+          "content": "Phase 8: Update runtime/ files (native-commands, preferences, approvals, catalog)",
           "status": "pending"
         },
         {
           "id": "task-9",
-          "content": "Update ui-types.ts imports",
-          "status": "pending"
-        },
-        {
-          "id": "task-10",
-          "content": "Update ui-panels.ts imports",
+          "content": "Run check & build to verify",
           "status": "pending"
         }
       ]
     }
   ],
-  "nextTaskId": 11,
+  "nextTaskId": 10,
   "nextPhaseId": 2,
-  "updatedAt": "2026-12-02T07:14:26.254Z"
+  "updatedAt": "2026-12-02T07:35:15.553Z"
 }
