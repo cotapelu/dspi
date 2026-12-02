@@ -5,15 +5,15 @@
   "description": "Example custom plugin: auto-save session on turn end",
   "files": [
     "lib/index.js",
-    "lib/types/**/*.d.ts",
+    "lib/index.d.ts",
     "src"
   ],
   "type": "module",
   "main": "lib/index.js",
-  "types": "lib/types/index.d.ts",
+  "types": "lib/index.d.ts",
   "exports": {
     ".": {
-      "types": "./lib/types/index.d.ts",
+      "types": "./lib/index.d.ts",
       "default": "./lib/index.js"
     }
   },

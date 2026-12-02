@@ -295,6 +295,15 @@ export class Runtime {
   /** Track tool call arguments to detect streaming updates. */
   private toolCallArgs = new Map<string, string>();
 
+  /**
+   * The owning cordis context, so consumers can subscribe to harness events
+   * (e.g. a plugin's `goal-hook/continue`) instead of the runtime having to
+   * expose one method per event family.
+   */
+  get context(): Context {
+    return this.ctx;
+  }
+
   on(
     event: 'tool_execution_start' | 'tool_execution_update' | 'tool_execution_end',
     listener: (event: any) => void,

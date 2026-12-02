@@ -6,5 +6,7 @@
       name: '@lazydsh/plugin-goal-hook'
       config:
         enabled: true
-        logToolCalls: true
-        logTurns: true
+        logTurnEnd: true
+        mode: llm+ui
+        # llmText / uiText có thể được tùy chỉnh ở đây. Nếu bỏ trống, plugin dùng
+        # câu mặc định: agent tự cải thiện, chạy liên tục đến khi đạt benchmark.
