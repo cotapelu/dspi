@@ -1,7 +1,6 @@
 # lazydsh
 
 [![CI](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml/badge.svg)](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/lazydsh)](https://www.npmjs.com/package/lazydsh)
 
 English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
@@ -54,14 +53,21 @@ Node.js 24.9.0 or higher.
 curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash
 
 # Or install a specific version
-curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.40
+curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.41
 ```
 
 This downloads the pre-built `dist.tar.gz` from GitHub Releases and installs to `~/.local/bin/lazydsh`.
 
 > **Note**: Add `~/.local/bin` to your PATH if not already:
+>
 > ```sh
+>
+> ```
+
 export PATH="$PATH:$HOME/.local/bin"
+
+> ```
+>
 > ```
 
 ## Usage
@@ -196,34 +202,33 @@ widgetRegistry.register({
 
 ## Providers
 
-DeepSeek is the default route. `lazydsh --list` prints the exact catalog, which
-covers every pi-ai provider plus custom routes:
+DeepSeek is the default route. `lazydsh --list` prints the exact catalog — 50+ providers including every pi-ai provider plus custom routes (OpenRouter, Azure, Bedrock, Cerebras, Cloudflare, Fireworks, Groq, HuggingFace, Mistral, Moonshot, NVIDIA, OpenAI, Qwen, Together, Vercel, xAI, Xiaomi, Z.ai, and more).
 
-| Route                                                                                          | ID                              | Auth                     |
-| ---------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------ |
-| DeepSeek                                                                                       | `deepseek-official`, `deepseek` | API key                  |
-| Kilo Gateway                                                                                   | `kilo`                          | API key                  |
-| OFM Kilo Free                                                                                  | `ofm-kilo`                      | None (keyless free pool) |
-| OFM OpenCode Free                                                                              | `ofm-opencode`                  | None (keyless free pool) |
-| OpenAI / Codex                                                                                 | `openai`, `openai-codex`        | API key / OAuth          |
-| Anthropic                                                                                      | `anthropic`                     | API key, OAuth           |
-| Google (+Vertex)                                                                               | `google`, `google-vertex`       | API key                  |
-| OpenCode Go/Zen                                                                                | `opencode-go`, `opencode`       | API key                  |
-| OpenRouter, Radius, xAI, Meta, Mistral, Moonshot, Z.AI, Qwen, Xiaomi, Kimi, NVIDIA, MiniMax, … | see `--list`                    | API key (some OAuth)     |
+Key built-in routes:
 
-The two free lanes serve third-party free tiers: their prompts may be logged by
-the upstream providers and the OpenCode lane meters per session/IP — see the
-one-time notice shown when they first appear.
+| Route             | ID                              | Auth                     |
+| ----------------- | ------------------------------- | ------------------------ |
+| DeepSeek          | `deepseek-official`, `deepseek` | API key                  |
+| Kilo Gateway      | `kilo`                          | API key                  |
+| OFM Kilo Free     | `ofm-kilo`                      | None (keyless free pool) |
+| OFM OpenCode Free | `ofm-opencode`                  | None (keyless free pool) |
+| OpenAI / Codex    | `openai`, `openai-codex`        | API key / OAuth          |
+| Anthropic         | `anthropic`                     | API key, OAuth           |
+| Google (+Vertex)  | `google`, `google-vertex`       | API key                  |
+| OpenCode          | `opencode-go`, `opencode`       | API key                  |
+| …and 40+ more     | run `lazydsh --list`            | varies                   |
+
+The two free lanes (`ofm-kilo`, `ofm-opencode`) serve third-party free tiers: their prompts may be logged by upstream providers and the OpenCode lane meters per session/IP — see the one-time notice shown when they first appear.
 
 ## Architecture
 
-168 TypeScript files in `src/` across three layers plus two root contracts:
+169 TypeScript files in `src/` across three layers plus two root contracts:
 
 ```
 src/
 ├── cli.ts, plugin.ts                    # wiring: CLI → boot → app plugin (4 root files)
 ├── runtime/contract.ts, runtime-events.ts   # contracts (types only / event union)
-├── runtime/ (60)                        # DSH bridge + two-phase boot + custom providers
+├── runtime/ (62)                        # DSH bridge + two-phase boot + custom providers
 │   └── custom-providers/ofm-provider/   # free-lane transport port (partly unmounted)
 ├── interactive-mode/ (101)              # the TUI
 │   ├── ui.ts (953 lines) + 8 extracted ui-*.ts modules

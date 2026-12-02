@@ -1,7 +1,6 @@
 # lazydsh
 
 [![CI](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml/badge.svg)](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/lazydsh)](https://www.npmjs.com/package/lazydsh)
 
 [English](README.md) | [简体中文](README.zh-CN.md) | 日本語
 
@@ -54,14 +53,21 @@ Node.js 24.9.0以上が必要です。
 curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash
 
 # 特定バージョンを指定してインストール
-curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.40
+curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.41
 ```
 
 GitHub Releasesから事前ビルド済みの `dist.tar.gz` をダウンロードし、`~/.local/bin/lazydsh` にインストールします。
 
 > **注意**: `~/.local/bin` がPATHに含まれていない場合は追加してください：
+>
 > ```sh
+>
+> ```
+
 export PATH="$PATH:$HOME/.local/bin"
+
+> ```
+>
 > ```
 
 ## 使い方
@@ -190,31 +196,33 @@ widgetRegistry.register({
 
 ## プロバイダ
 
-DeepSeekがデフォルトルートです。`lazydsh --list` で正確なカタログを表示します。pi-aiの全プロバイダに加え、カスタムルートもあります：
+DeepSeekがデフォルトルートです。`lazydsh --list` で正確なカタログを表示します — 50以上のプロバイダ、pi-aiの全プロバイダに加えカスタムルートもあります（OpenRouter、Azure、Bedrock、Cerebras、Cloudflare、Fireworks、Groq、HuggingFace、Mistral、Moonshot、NVIDIA、OpenAI、Qwen、Together、Vercel、xAI、Xiaomi、Z.ai など）。
 
-| ルート                                                                                       | ID                              | 認証方法                     |
-| -------------------------------------------------------------------------------------------- | ------------------------------- | ---------------------------- |
-| DeepSeek                                                                                     | `deepseek-official`, `deepseek` | APIキー                      |
-| Kilo Gateway                                                                                 | `kilo`                          | APIキー                      |
-| OFM Kilo Free                                                                                | `ofm-kilo`                      | なし（キー不要の無料プール） |
-| OFM OpenCode Free                                                                            | `ofm-opencode`                  | なし（キー不要の無料プール） |
-| OpenAI / Codex                                                                               | `openai`, `openai-codex`        | APIキー / OAuth              |
-| Anthropic                                                                                    | `anthropic`                     | APIキー、OAuth               |
-| Google（+Vertex）                                                                            | `google`, `google-vertex`       | APIキー                      |
-| OpenCode Go/Zen                                                                              | `opencode-go`, `opencode`       | APIキー                      |
-| OpenRouter、Radius、xAI、Meta、Mistral、Moonshot、Z.AI、Qwen、Xiaomi、Kimi、NVIDIA、MiniMax… | `--list`を参照                  | APIキー（一部OAuth）         |
+主な内蔵ルート：
 
-2つの無料レーンはサードパーティの無料ティアを利用します。上流プロバイダがプロンプトをログに記録する場合があり、OpenCodeレーンはセッション/IP単位でメータリングされます。初回出現時に一度だけ通知を表示します。
+| ルート            | ID                              | 認証方法                     |
+| ----------------- | ------------------------------- | ---------------------------- |
+| DeepSeek          | `deepseek-official`, `deepseek` | APIキー                      |
+| Kilo Gateway      | `kilo`                          | APIキー                      |
+| OFM Kilo Free     | `ofm-kilo`                      | なし（キー不要の無料プール） |
+| OFM OpenCode Free | `ofm-opencode`                  | なし（キー不要の無料プール） |
+| OpenAI / Codex    | `openai`, `openai-codex`        | APIキー / OAuth              |
+| Anthropic         | `anthropic`                     | APIキー、OAuth               |
+| Google（+Vertex） | `google`, `google-vertex`       | APIキー                      |
+| OpenCode          | `opencode-go`, `opencode`       | APIキー                      |
+| …その他40+        | `lazydsh --list`を参照          | さまざま                     |
+
+2つの無料レーン（`ofm-kilo`、`ofm-opencode`）はサードパーティの無料ティアを利用します。上流プロバイダがプロンプトをログに記録する場合があり、OpenCodeレーンはセッション/IP単位でメータリングされます。初回出現時に一度だけ通知を表示します。
 
 ## アーキテクチャ
 
-`src/` に168個のTypeScriptファイル、3層＋2つのルートコントラクト：
+`src/` に169個のTypeScriptファイル、3層＋2つのルートコントラクト：
 
 ```
 src/
 ├── cli.ts, plugin.ts                    # 配線: CLI → boot → appプラグイン（ルート4ファイル）
 ├── runtime/contract.ts, runtime-events.ts   # コントラクト（型のみ / イベントunion）
-├── runtime/ (60)                        # DSHブリッジ + 2フェーズブート + カスタムプロバイダ
+├── runtime/ (62)                        # DSHブリッジ + 2フェーズブート + カスタムプロバイダ
 │   └── custom-providers/ofm-provider/   # 無料レーン転送ポート（一部未マウント）
 ├── interactive-mode/ (101)              # TUI
 │   ├── ui.ts（953行）+ 抽出された8つの ui-*.ts モジュール
