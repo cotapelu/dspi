@@ -202,7 +202,7 @@ DeepSeekがデフォルトルートです。`lazydsh --list` で正確なカタ�
 ```
 src/
 ├── cli.ts, plugin.ts                    # 配線: CLI → boot → appプラグイン（ルート4ファイル）
-├── interfaces.ts, runtime-events.ts     # コントラクト（型のみ / イベントunion）
+├── runtime/contract.ts, runtime-events.ts   # コントラクト（型のみ / イベントunion）
 ├── runtime/ (60)                        # DSHブリッジ + 2フェーズブート + カスタムプロバイダ
 │   └── custom-providers/ofm-provider/   # 無料レーン転送ポート（一部未マウント）
 ├── interactive-mode/ (101)              # TUI

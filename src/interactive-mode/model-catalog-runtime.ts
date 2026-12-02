@@ -9,7 +9,7 @@
  */
 
 import { models, providers } from '../runtime/catalog.ts';
-import type { CatalogModel, ModelRuntime } from '../interfaces.ts';
+import type { CatalogModel, ModelRuntime } from '../runtime/contract.ts';
 
 function toModel(provider: string, model: { id: string; name?: string }): CatalogModel {
   return { provider, id: model.id, name: model.name ?? model.id };

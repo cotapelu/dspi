@@ -10,7 +10,7 @@
 
 import { ProcessTerminal, TuiAltScreen, TuiMainScreen, type TUI } from '@earendil-works/pi-tui';
 import { keyDisplayText } from './keybinding-hints.ts';
-import type { TuiHost } from '../interfaces.ts';
+import type { TuiHost } from '../runtime/contract.ts';
 import { theme } from './theme.ts';
 
 /**

@@ -103,7 +103,7 @@ wrapFetchForLanes();
 
 export { eventText, isAuthFailure } from '../runtime-events.ts';
 export type { RuntimeEvent } from '../runtime-events.ts';
-// The boundary contract lives in interfaces.ts so the TUI never imports this
+// The boundary contract lives in contract.ts so the TUI never imports this
 // module purely for types.
 export type {
   Route,
@@ -128,7 +128,7 @@ export type {
   SessionStats,
   ModelConnectionTestResult,
   ToolDefinition,
-} from '../interfaces.ts';
+} from './contract.ts';
 import type {
   Route,
   CredentialSource,
@@ -149,7 +149,7 @@ import type {
   SessionStats,
   ModelConnectionTestResult,
   ToolDefinition,
-} from '../interfaces.ts';
+} from './contract.ts';
 
 function describeCredentialRef(ref: string, info: CredentialInfo): CredentialSource {
   switch (info.source) {

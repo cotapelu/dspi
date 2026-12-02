@@ -9,7 +9,7 @@ import { toolDetails } from './detail.ts';
 import { keyHint } from './keybinding-hints.ts';
 import type { ToolOutput } from '../runtime-events.ts';
 import { BashExecutionComponent } from './bash-execution.ts';
-import type { TuiHost } from '../interfaces.ts';
+import type { TuiHost } from '../runtime/contract.ts';
 
 /** Tool lifecycle state */
 type ToolState = 'calling' | 'running' | 'success' | 'error' | 'truncated';

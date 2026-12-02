@@ -1,6 +1,6 @@
 import { formatDuration, formatTokens } from '../utils/format.ts';
 import { accent, dim } from './theme.ts';
-import type { SessionEvent } from '../interfaces.ts';
+import type { SessionEvent } from '../runtime/contract.ts';
 import { eventText, reasoningText } from '../runtime-events.ts';
 import { latestRequestStats } from '../utils/stats.ts';
 import { ToolLog, ToolRow } from './tools.ts';

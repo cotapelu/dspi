@@ -62,7 +62,7 @@ export async function handleSlashCommand(
     if (ctx.checkingAuth) return { handled: true, shouldReturn: true };
     const provider = ctx.runtime.selection()?.provider ?? ctx.route.provider;
     ctx.checkingAuth = true;
-    let source: import('../interfaces.ts').CredentialSource = {
+    let source: import('../runtime/contract.ts').CredentialSource = {
       kind: 'unknown',
       label: 'Provider-managed credentials',
     };
@@ -198,7 +198,9 @@ export async function handleSlashCommand(
     const boundary = Number(points.at(-1)?.value);
     void ctx.runBusy(async () => {
       const childId = await ctx.runtime.forkSession(boundary);
-      await ctx.connect(ctx.route as import('../interfaces.ts').Route, { sessionId: childId });
+      await ctx.connect(ctx.route as import('../runtime/contract.ts').Route, {
+        sessionId: childId,
+      });
       ctx.add('Cloned', childId);
     });
     return { handled: true, shouldReturn: true };
@@ -328,11 +330,13 @@ export async function handleSlashCommand(
     if (provider !== undefined) {
       const available = ctx.runtime.authProviders();
       if (
-        !available.some((item: import('../interfaces.ts').AuthProvider) => item.value === provider)
+        !available.some(
+          (item: import('../runtime/contract.ts').AuthProvider) => item.value === provider,
+        )
       ) {
         ctx.add(
           'Error',
-          `Unknown provider: ${provider}. Choose from: ${available.map((item: import('../interfaces.ts').AuthProvider) => item.value).join(', ')}.`,
+          `Unknown provider: ${provider}. Choose from: ${available.map((item: import('../runtime/contract.ts').AuthProvider) => item.value).join(', ')}.`,
         );
         return { handled: true, shouldReturn: true };
       }
@@ -371,7 +375,9 @@ export async function handleSlashCommand(
       (id: string) => {
         void ctx.runBusy(async () => {
           const childId = await ctx.runtime.forkSession(Number(id));
-          await ctx.connect(ctx.route as import('../interfaces.ts').Route, { sessionId: childId });
+          await ctx.connect(ctx.route as import('../runtime/contract.ts').Route, {
+            sessionId: childId,
+          });
           ctx.add('Forked', childId);
         });
       },

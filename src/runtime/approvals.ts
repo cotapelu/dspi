@@ -9,7 +9,7 @@
  * the session-scoped wording on the panel promises.
  */
 
-import type { ApprovalOutcome } from '../interfaces.ts';
+import type { ApprovalOutcome } from './contract.ts';
 
 /** Tool names the user told lazydsh to always allow, per runtime. */
 export class ApprovalGrants {

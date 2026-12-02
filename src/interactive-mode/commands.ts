@@ -1,5 +1,5 @@
 import type { SlashCommand } from '@earendil-works/pi-tui';
-import type { CommandDescriptor } from '../interfaces.ts';
+import type { CommandDescriptor } from '../runtime/contract.ts';
 
 const localCommands: SlashCommand[] = [
   { name: 'clear', description: 'Clear the terminal and start a new chat' },

@@ -18,7 +18,7 @@ import {
 import type { SessionStats } from '../utils/stats.ts';
 import { Autocomplete } from './autocomplete.ts';
 import { commandMenu } from './commands.ts';
-import type { RuntimeOptions, QuestionResult } from '../interfaces.ts';
+import type { RuntimeOptions, QuestionResult } from '../runtime/contract.ts';
 import type { AdmittedPromptContentPart } from '@deepseek-ai/dsh-attachment';
 import { ToolLog, ToolRow } from './tools.ts';
 import type { ApprovalChoice } from './approval.ts';
@@ -53,7 +53,7 @@ import type { TuiAltScreen } from '@earendil-works/pi-tui';
 import { isAuthFailure, eventText } from '../runtime-events.ts';
 import { signIn as signInFlow, signOut as signOutFlow, type AuthHost } from './auth-flow.ts';
 import type { Runtime } from '../runtime/runtime.ts';
-import type { Route, Callbacks, CredentialSource, ApprovalOutcome } from '../interfaces.ts';
+import type { Route, Callbacks, CredentialSource, ApprovalOutcome } from '../runtime/contract.ts';
 import {
   resumeDirectoryOptions,
   resumeDirectoryTarget,

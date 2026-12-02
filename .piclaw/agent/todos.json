@@ -3,57 +3,60 @@
   "phases": [
     {
       "id": "phase-1",
-      "name": "Full contract layer cleanup",
+      "name": "Update documentation (md files)",
       "tasks": [
         {
           "id": "task-1",
-          "content": "Phase 1: Rewrite interfaces.ts with own types (no DSH imports)",
-          "status": "completed"
+          "content": "Read all md files referencing interfaces.ts",
+          "status": "in_progress",
+          "notes": ""
         },
         {
           "id": "task-2",
-          "content": "Phase 2: Rewrite runtime-events.ts using interfaces.ts types",
-          "status": "in_progress"
+          "content": "Rewrite AGENTS.md with new structure",
+          "status": "pending",
+          "notes": ""
         },
         {
           "id": "task-3",
-          "content": "Phase 3: Remove Runtime.context getter, add event bus methods",
-          "status": "pending"
+          "content": "Rewrite ARCH.md",
+          "status": "pending",
+          "notes": ""
         },
         {
           "id": "task-4",
-          "content": "Phase 4: Fix ModelRuntime ownership - move to interactive-mode/",
-          "status": "pending"
+          "content": "Rewrite CAUTRUC.md",
+          "status": "pending",
+          "notes": ""
         },
         {
           "id": "task-5",
-          "content": "Phase 5: Fix utils/stats.ts & utils/limits.ts - remove DSH imports",
-          "status": "pending"
+          "content": "Rewrite README.md",
+          "status": "pending",
+          "notes": ""
         },
         {
           "id": "task-6",
-          "content": "Phase 6: Update runtime/runtime.ts - adapters DSH→own types, implement event bus",
-          "status": "pending"
+          "content": "Rewrite README.ja.md",
+          "status": "pending",
+          "notes": ""
         },
         {
           "id": "task-7",
-          "content": "Phase 7: Update all interactive-mode consumers",
-          "status": "pending"
+          "content": "Rewrite README.zh-CN.md",
+          "status": "pending",
+          "notes": ""
         },
         {
           "id": "task-8",
-          "content": "Phase 8: Update runtime/ files (native-commands, preferences, approvals, catalog)",
-          "status": "pending"
-        },
-        {
-          "id": "task-9",
-          "content": "Run check & build to verify",
-          "status": "pending"
+          "content": "Run check to verify no references remain",
+          "status": "pending",
+          "notes": ""
         }
       ]
     }
   ],
-  "nextTaskId": 10,
+  "nextTaskId": 9,
   "nextPhaseId": 2,
-  "updatedAt": "2026-12-02T07:35:15.553Z"
+  "updatedAt": "2026-12-02T08:48:01.174Z"
 }

@@ -3,7 +3,7 @@ import {
   type AutocompleteItem,
   type SlashCommand,
 } from '@earendil-works/pi-tui';
-import { activeAtToken } from '../interfaces.ts';
+import { activeAtToken } from '../runtime/contract.ts';
 
 export class Autocomplete extends CombinedAutocompleteProvider {
   triggerCharacters = ['@', '/'];

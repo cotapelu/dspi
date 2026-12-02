@@ -12,7 +12,7 @@ import { createInterface } from 'node:readline';
 import { formatNotification, safeText, terminalColor } from './theme.ts';
 import { openAuthUrl } from './open-url.ts';
 import { authenticateProvider, type AuthHost } from './auth-flow.ts';
-import type { Callbacks } from '../interfaces.ts';
+import type { Callbacks } from '../runtime/contract.ts';
 import type { Runtime } from '../runtime/runtime.ts';
 
 /** One option row a terminal picker can offer. */

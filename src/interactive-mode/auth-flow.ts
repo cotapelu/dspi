@@ -8,10 +8,10 @@
  */
 
 import type { Component } from '@earendil-works/pi-tui';
-import { AuthorizationDeclinedError } from '../interfaces.ts';
+import { AuthorizationDeclinedError } from '../runtime/contract.ts';
 import { OAuthSelectorComponent, type ProviderOption } from './components/oauth-selector.ts';
 import type { Runtime } from '../runtime/runtime.ts';
-import type { Callbacks, CredentialSource } from '../interfaces.ts';
+import type { Callbacks, CredentialSource } from '../runtime/contract.ts';
 
 /** Orchestrator services the login/logout flows need. */
 export interface AuthHost {

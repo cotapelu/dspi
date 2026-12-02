@@ -6,6 +6,7 @@
  * `runtime/runtime.ts` (implementation) and `runtime-events.ts` (events);
  * this file is types only by design.
  */
+
 import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm';
 import type { SessionEvent } from '@deepseek-ai/dsh-session';
 import type {
@@ -14,7 +15,7 @@ import type {
   AskUserQuestionRequest,
 } from '@deepseek-ai/dsh-user-questions';
 import type { AutocompleteItem } from '@earendil-works/pi-tui';
-import type { SessionStats } from './utils/stats.ts';
+import type { SessionStats } from '../utils/stats.ts';
 import type { AdmittedPromptContentPart } from '@deepseek-ai/dsh-attachment';
 import type { CommandDescriptor } from '@deepseek-ai/dsh-commands/types';
 import { SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session';

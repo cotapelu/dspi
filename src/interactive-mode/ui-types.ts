@@ -10,10 +10,10 @@ import type {
   CredentialSource,
   SessionStats,
   AdmittedPromptContentPart,
-} from '../interfaces.ts';
+} from '../runtime/contract.ts';
 import type { Component, OverlayHandle, EditorTheme, TuiAltScreen } from '@earendil-works/pi-tui';
 import type { UiSettings, MermaidMode } from './settings-store.ts';
-import type { RuntimeOptions } from '../interfaces.ts';
+import type { RuntimeOptions } from '../runtime/contract.ts';
 import type { BashIntent } from './bash-mode.ts';
 
 import { ToolLog } from './tools.ts';
