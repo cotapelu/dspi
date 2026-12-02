@@ -305,6 +305,7 @@ export async function runUI(
     uiSettings,
     themeSetting,
     lastAssistant: undefined as string | undefined,
+    goalHookEnabled: false,
   };
 
   /** Options for {@link connect} — keeps the signature to a single route argument. */
@@ -826,6 +827,7 @@ export async function runUI(
   const startHookBridge = () => {
     if (stopHookBridge !== undefined) return;
     stopHookBridge = runtime.context.on('goal-hook/continue', (payload) => {
+      if (!ctx.goalHookEnabled) return;
       if (st.closing) return;
       const wantsTurn = payload.mode !== 'ui-only';
       const wantsNotice = payload.mode !== 'llm-only';

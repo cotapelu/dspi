@@ -295,6 +295,11 @@ export async function handleSlashCommand(
     void ctx.openImportSession();
     return { handled: true, shouldReturn: true };
   }
+  if (trimmed === '/gndsp') {
+    ctx.goalHookEnabled = !ctx.goalHookEnabled;
+    ctx.add('Goal Hook', ctx.goalHookEnabled ? 'on' : 'off');
+    return { handled: true, shouldReturn: true };
+  }
   if (trimmed === '/reload') {
     void ctx.reloadResources();
     return { handled: true, shouldReturn: true };
