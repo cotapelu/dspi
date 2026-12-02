@@ -49,6 +49,7 @@ const localCommands: SlashCommand[] = [
   },
   { name: 'changelog', description: 'Show the changelog' },
   { name: 'settings', description: 'Open settings' },
+  { name: 'gndsp', description: 'Toggle goal-hook on/off' },
 ];
 
 const nativeCommands = [
