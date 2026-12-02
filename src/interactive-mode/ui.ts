@@ -10,8 +10,7 @@ import {
 import type { SessionStats } from '../utils/stats.ts';
 import { Autocomplete } from './autocomplete.ts';
 import { commandMenu } from './commands.ts';
-import type { RuntimeOptions } from '../interfaces.ts';
-import type { AdmittedPromptContentPart } from '@deepseek-ai/dsh-attachment';
+import type { RuntimeOptions, AdmittedPromptContentPart } from '../interfaces.ts';
 import { ToolLog, ToolRow } from './tools.ts';
 import { AssistantMessageComponent } from './components/assistant-message.ts';
 import { CompactionSummaryMessageComponent } from './components/compaction-summary-message.ts';
@@ -41,10 +40,10 @@ import type { TuiAltScreen } from '@earendil-works/pi-tui';
 import { signIn as signInFlow, signOut as signOutFlow, type AuthHost } from './auth-flow.ts';
 import type { Runtime } from '../runtime/runtime.ts';
 import type { Route, Callbacks, CredentialSource } from '../interfaces.ts';
+import { dshCachePath } from '../interfaces.ts';
 
 import type { BashIntent } from './bash-mode.ts';
 import { captureConsole } from './tui-console.ts';
-import { dshCachePath } from '@deepseek-ai/dsh-home-paths';
 
 import {
   PromptEditor,

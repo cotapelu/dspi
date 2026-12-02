@@ -4,8 +4,13 @@
  */
 
 import type { Runtime } from '../runtime/runtime.ts';
-import type { Route, Callbacks, CredentialSource, SessionStats } from '../interfaces.ts';
-import type { AdmittedPromptContentPart } from '@deepseek-ai/dsh-attachment';
+import type {
+  Route,
+  Callbacks,
+  CredentialSource,
+  SessionStats,
+  AdmittedPromptContentPart,
+} from '../interfaces.ts';
 import type { Component, OverlayHandle, EditorTheme, TuiAltScreen } from '@earendil-works/pi-tui';
 import type { UiSettings, MermaidMode } from './settings-store.ts';
 import type { RuntimeOptions } from '../interfaces.ts';

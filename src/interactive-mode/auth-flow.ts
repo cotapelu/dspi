@@ -8,7 +8,7 @@
  */
 
 import type { Component } from '@earendil-works/pi-tui';
-import { AuthorizationDeclinedError } from '@deepseek-ai/dsh-authorization';
+import { AuthorizationDeclinedError } from '../interfaces.ts';
 import { OAuthSelectorComponent, type ProviderOption } from './components/oauth-selector.ts';
 import type { Runtime } from '../runtime/runtime.ts';
 import type { Callbacks, CredentialSource } from '../interfaces.ts';
