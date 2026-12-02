@@ -6,6 +6,7 @@ import { generateShareLink } from './session-share.ts';
 
 import { parseBashMode } from './bash-mode.ts';
 import { StatusPanel } from './presentation.ts';
+import { dim, success } from './theme.ts';
 import type { UIContext } from './ui-types.ts';
 import { canRunDuringTurn, isSlashCommand, shouldQueueDuringTurn } from './ui-helpers.ts';
 
@@ -100,7 +101,7 @@ export async function handleSlashCommand(
   }
   if (trimmed === '/bug') {
     void (async () => {
-      const url = await reportBug(ctx.runtime, ctx.options, '');
+      const url = await reportBug(ctx.runtime, ctx.options, trimmed.slice(4).trim());
       ctx.add('Bug Report', `Opened GitHub issue: ${url}`);
     })();
     return { handled: true, shouldReturn: true };
@@ -299,7 +300,7 @@ export async function handleSlashCommand(
   }
   if (trimmed === '/gndsp') {
     ctx.goalHookEnabled = !ctx.goalHookEnabled;
-    ctx.add('Goal Hook', ctx.goalHookEnabled ? 'on' : 'off');
+    ctx.add('Goal Hook', ctx.goalHookEnabled ? success('● on') : dim('○ off'));
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === '/reload') {

@@ -3,8 +3,8 @@
  * real DSH profile, and does it drive the model the way the UI does?
  *
  * The plugin is a *policy* only: it observes `turn/end` and emits
- * `goal-hook/continue` carrying one instruction for the model (`llmText`) and
- * a separate one for the human (`uiText`). What these tests pin down:
+ * `goal-hook/continue` carrying one instruction (`text`). What these tests
+ * pin down:
  *
  *   1. Mounted the way `src/runtime/custom-deferred.ts` mounts it, the plugin
  *      really receives `turn/end` — without that nothing else can happen.
@@ -182,17 +182,14 @@ test.concurrent('the hook is mounted and receives turn/end', async () => {
 });
 
 test.concurrent('a completed turn emits one proposal with two distinct texts', async () => {
-  // The two-content contract: llmText is what the model reads, uiText is what
-  // the human reads, and they are configured independently of each other.
+  // Single-content contract: text is what the model reads next turn.
   const directory = await nativeTest(
     `
     const goalHook = await import(${JSON.stringify(moduleUrl('packages/plugin-goal-hook/lib/index.js'))});
     await ctx.root.plugin(goalHook, {
       enabled: true,
       logTurnEnd: false,
-      mode: 'llm+ui',
-      llmText: 'MODEL TEXT turn \${turn} reason \${reason}',
-      uiText: 'HUMAN TEXT turn \${turn}',
+      text: 'MODEL TEXT turn \${turn} reason \${reason}',
     });
     const route = {provider:"opencode-go",model:"test-model"};
     await runtime.open(route, globalThis.__callbacks);
@@ -206,12 +203,9 @@ test.concurrent('a completed turn emits one proposal with two distinct texts', a
   );
   const result = await verdict(directory);
   assert.equal(result.error, undefined, String(result.error));
-  const proposals = result.proposals as { mode: string; llmText: string; uiText: string }[];
+  const proposals = result.proposals as { text: string }[];
   assert.equal(proposals.length, 1, 'exactly one proposal per completed turn');
-  assert.equal(proposals[0].mode, 'llm+ui');
-  assert.match(proposals[0].llmText, /^MODEL TEXT turn \d+ reason /);
-  assert.match(proposals[0].uiText, /^HUMAN TEXT turn \d+$/);
-  assert.notEqual(proposals[0].llmText, proposals[0].uiText, 'the two texts stay apart');
+  assert.match(proposals[0].text, /^MODEL TEXT turn \d+ reason /);
   assert.equal(result.requests, 1, 'proposing must not itself spend an LLM call');
 });
 
@@ -272,9 +266,7 @@ test.concurrent('a proposal arriving mid-turn is acted on, not dropped', async (
     await ctx.root.plugin(goalHook, {
       enabled: true,
       logTurnEnd: false,
-      mode: 'llm+ui',
-      llmText: 'CONTINUE INSTRUCTION',
-      uiText: 'hook notice for the human',
+      text: 'CONTINUE INSTRUCTION',
     });
     const route = {provider:"opencode-go",model:"test-model"};
     await runtime.open(route, globalThis.__callbacks);
@@ -292,8 +284,8 @@ test.concurrent('a proposal arriving mid-turn is acted on, not dropped', async (
       arrival.push(statusAtArrival);
       if (acted >= 1) return;
       acted++;
-      notices.push(payload.uiText);
-      void runtime.run(payload.llmText);
+      notices.push(payload.text);
+      void runtime.run(payload.text);
     });
     const submitted = runtime.run("Say hello.");
     await new Promise(resolve => setTimeout(resolve, 400));
@@ -322,7 +314,7 @@ test.concurrent('a proposal arriving mid-turn is acted on, not dropped', async (
   );
   // Then the contract that follows from it.
   assert.equal(result.acted, 1, 'the proposal must be acted on despite arriving mid-turn');
-  assert.deepEqual(result.notices, ['hook notice for the human']);
+  assert.deepEqual(result.notices, ['CONTINUE INSTRUCTION']);
   assert.equal(result.requests, 2, 'the proposal must drive a second LLM call');
   assert.equal(
     result.sawInstruction,
