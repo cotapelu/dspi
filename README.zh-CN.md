@@ -202,7 +202,7 @@ DeepSeek 为默认路由。`lazydsh --list` 打印准确的目录，覆盖所有
 ```
 src/
 ├── cli.ts, plugin.ts                    # 装配：CLI → 启动 → 应用插件（根目录 4 个文件）
-├── interfaces.ts, runtime-events.ts     # 契约（仅类型 / 事件联合）
+├── runtime/contract.ts, runtime-events.ts   # 契约（仅类型 / 事件联合）
 ├── runtime/ (60)                        # DSH 桥接 + 两阶段启动 + 自定义供应商
 │   └── custom-providers/ofm-provider/   # 免费通道传输移植（部分未挂载）
 ├── interactive-mode/ (101)              # TUI

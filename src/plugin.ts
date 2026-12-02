@@ -1,7 +1,7 @@
 import type { Context } from '@deepseek-ai/cordis';
 import type {} from '@deepseek-ai/dsh-cmdline';
 import type { Runtime as RuntimeInstance } from './runtime/runtime.ts';
-import type { RuntimeOptions } from './interfaces.ts';
+import type { RuntimeOptions } from './runtime/contract.ts';
 import {
   activateDeferredPlugins,
   applyDeferredPatches,

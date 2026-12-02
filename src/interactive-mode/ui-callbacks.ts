@@ -4,7 +4,7 @@ import type {
   QuestionResult,
   AskUserQuestionRequest,
   AskUserQuestionAnswer,
-} from '../interfaces.ts';
+} from '../runtime/contract.ts';
 import { LoginDialog } from './components/login-dialog.ts';
 import { ApprovalPanel } from './approval.ts';
 import { QuestionPanel } from './question.ts';

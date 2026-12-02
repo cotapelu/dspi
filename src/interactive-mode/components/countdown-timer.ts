@@ -3,7 +3,7 @@
  * Ported from pi-coding-agent's countdown-timer.js
  */
 
-import type { TuiHost } from '../../interfaces.ts';
+import type { TuiHost } from '../../runtime/contract.ts';
 
 export class CountdownTimer {
   intervalId: ReturnType<typeof setInterval> | undefined;

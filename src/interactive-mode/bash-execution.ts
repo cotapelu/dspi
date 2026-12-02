@@ -8,7 +8,7 @@ import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, truncateTail } from './utils/trun
 import { stripAnsi } from './utils/ansi.ts';
 import { theme } from './theme.ts';
 import { keyHint } from './keybinding-hints.ts';
-import type { TuiHost } from '../interfaces.ts';
+import type { TuiHost } from '../runtime/contract.ts';
 import { truncateToVisualLines } from './components/visual-truncate.ts';
 
 // Preview line limit when not expanded (matches tool execution behavior)

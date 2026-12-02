@@ -157,7 +157,7 @@ export async function handleSubmit(
     if (ctx.checkingAuth) return;
     const provider = ctx.runtime.selection()?.provider ?? ctx.route.provider;
     ctx.checkingAuth = true;
-    let source: import('../interfaces.ts').CredentialSource = {
+    let source: import('../runtime/contract.ts').CredentialSource = {
       kind: 'unknown',
       label: 'Provider-managed credentials',
     };

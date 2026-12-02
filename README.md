@@ -211,7 +211,7 @@ one-time notice shown when they first appear.
 ```
 src/
 ├── cli.ts, plugin.ts                    # wiring: CLI → boot → app plugin (4 root files)
-├── interfaces.ts, runtime-events.ts     # contracts (types only / event union)
+├── runtime/contract.ts, runtime-events.ts   # contracts (types only / event union)
 ├── runtime/ (60)                        # DSH bridge + two-phase boot + custom providers
 │   └── custom-providers/ofm-provider/   # free-lane transport port (partly unmounted)
 ├── interactive-mode/ (101)              # the TUI

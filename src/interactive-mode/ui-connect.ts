@@ -8,7 +8,7 @@
  * path that keeps the live transcript when only the route changes.
  */
 
-import type { Route } from '../interfaces.ts';
+import type { Route } from '../runtime/contract.ts';
 import type { Runtime } from '../runtime/runtime.ts';
 import { commandMenu } from './commands.ts';
 import { historyRows } from './history.ts';

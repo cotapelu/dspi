@@ -10,7 +10,7 @@ import { selectionTheme } from './picker.ts';
 import { keyHint } from './keybinding-hints.ts';
 import { detailDiff, detailLabel, detailText, prettyArguments } from './detail.ts';
 import { dim, gray, safeText } from './theme.ts';
-import type { ApprovalOutcome } from '../interfaces.ts';
+import type { ApprovalOutcome } from '../runtime/contract.ts';
 
 export type ApprovalChoice = ApprovalOutcome;
 

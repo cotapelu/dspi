@@ -193,7 +193,7 @@ export async function cycleModel(ctx: UIContext, direction: 1 | -1): Promise<voi
   ]);
   const authenticated: string[] = ctx.runtime
     .authProviders()
-    .map((provider: import('../interfaces.ts').AuthProvider) => provider.value);
+    .map((provider: import('../runtime/contract.ts').AuthProvider) => provider.value);
   const order = authenticated.filter((provider) => providers.includes(provider));
   const selection = ctx.runtime.selection();
   const current = selection?.provider ?? ctx.route.provider;

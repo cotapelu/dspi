@@ -8,8 +8,8 @@ the dead-code evidence.
 ## The rule
 
 ```
-interactive-mode/  →  interfaces.ts, runtime-events.ts, utils/*, runtime/*
-runtime/           →  interfaces.ts, runtime-events.ts, utils/*   (never interactive-mode/)
+interactive-mode/  →  runtime/contract.ts, runtime-events.ts, utils/*, runtime/*
+runtime/           →  runtime/contract.ts, runtime-events.ts, utils/*   (never interactive-mode/)
 utils/*            →  nothing local
 root (cli, plugin, contracts) → may reference both layers
 ```
@@ -19,14 +19,14 @@ Enforced by `eslint.config.mjs` `no-restricted-imports` for `runtime/**` and
 
 ## Root (4 files)
 
-| File                | Role                                                                                                                                                          |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cli.ts`            | arg parsing, temp patch file, `ensureProfile` + `runProfile`, `ask/resume/login/logout/upgrade` commands, `--version`, `--list`                               |
-| `plugin.ts`         | app plugin: creates `Runtime` (or pending proxy), runs the TUI or the command runners, `afterFirstPaint` hook, deferred-plan hand-off                         |
-| `interfaces.ts`     | contract: `Route`, `RuntimeOptions`, `Callbacks`, `RunResult`, `CredentialSource`, `ApprovalRequest`, `QuestionResult`, `ModelRuntime`, `AutocompleteItem`, … |
-| `runtime-events.ts` | contract: `RuntimeEvent` union, `eventText`, `reasoningText`, `contentText`, `isAuthFailure`                                                                  |
+| File                  | Role                                                                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cli.ts`              | arg parsing, temp patch file, `ensureProfile` + `runProfile`, `ask/resume/login/logout/upgrade` commands, `--version`, `--list`                               |
+| `plugin.ts`           | app plugin: creates `Runtime` (or pending proxy), runs the TUI or the command runners, `afterFirstPaint` hook, deferred-plan hand-off                         |
+| `runtime/contract.ts` | contract: `Route`, `RuntimeOptions`, `Callbacks`, `RunResult`, `CredentialSource`, `ApprovalRequest`, `QuestionResult`, `ModelRuntime`, `AutocompleteItem`, … |
+| `runtime-events.ts`   | contract: `RuntimeEvent` union, `eventText`, `reasoningText`, `contentText`, `isAuthFailure`                                                                  |
 
-(`types.ts` was removed — the contract lives in `interfaces.ts`.)
+(`types.ts` was removed — the contract lives in `runtime/contract.ts`.)
 
 ## runtime/ (60 files) — DSH bridge + boot + custom providers
 
@@ -35,6 +35,7 @@ Enforced by `eslint.config.mjs` `no-restricted-imports` for `runtime/**` and
 | File                  | Role                                                                                                  |
 | --------------------- | ----------------------------------------------------------------------------------------------------- |
 | `runtime.ts`          | `Runtime` class: sessions, models, auth, tools, stats, events (1622 lines)                            |
+| `contract.ts`         | shared contract types + re-exports DSH values (`SessionId`, `dshCachePath`, …)                        |
 | `dsh-boot.ts`         | profile composition, two-phase mount, shutdown/interrupt                                              |
 | `deferred.ts`         | `RUNTIME_SERVICE_NAMES` (14 eager services), deferred row selection (33 ids), activation              |
 | `plugin-patch.ts`     | extra services beyond dsh-base (connection, upload, workspace, schedule, present, file references, …) |
@@ -54,8 +55,8 @@ Enforced by `eslint.config.mjs` `no-restricted-imports` for `runtime/**` and
 `types.ts` (`PiAiProviderProfile`) · `kilo-config.ts` · `kilo-models.ts`
 (generated, ~200 models) · `kilo-row-to-model.ts` **(dead)** ·
 `merge-rosters.ts` **(dead)** · `index.ts` · `ofm-kilo-config.ts` ·
-`ofm-kilo-models.ts` · `ofm-opencode-config.ts` · `ofm-opencode-models.ts` ·
-`ofm-opencode-sdk-models.ts` **(dead — only used by the unmounted SDK path)**.
+`ofm-kilo-models.ts` · `ofm-opencode-config.ts` ·
+`ofm-opencode-models.ts` · `ofm-opencode-sdk-models.ts` **(dead — only used by the unmounted SDK path)**.
 
 ### custom-providers/ofm-provider/ (35 + 2 README) — free-lane transport port
 

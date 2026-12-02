@@ -12,7 +12,7 @@ User input (keyboard/mouse)
 │  ui-*.ts extracted modules  │ types  │  catalog, native-commands,  │
 │  components/, theme/, …     │        │  preferences, boot patches  │
 │  imports ▼                  │        └───────┬─────────────────────┘
-│  interfaces.ts, utils/      │                │ Cordis ctx
+│  runtime/contract.ts, utils/│                │ Cordis ctx
 └─────────────────────────────┘                ▼
                                       ┌─────────────────────────────┐
                                       │ DSH: @deepseek-ai/dsh-base  │
@@ -25,9 +25,9 @@ User input (keyboard/mouse)
 
 **Root wiring (4 files)** — `cli.ts` (args, temp patch file, profile run,
 `--version`, `--list`), `plugin.ts` (app plugin, `Runtime` creation,
-`ask/resume/login/logout` commands), plus the two contracts `interfaces.ts`
+`ask/resume/login/logout` commands), plus the two contracts `runtime/contract.ts`
 (types that cross the boundary) and `runtime-events.ts` (event union + helpers).
-(`types.ts` was removed; the contract lives in `interfaces.ts`.)
+(`types.ts` was removed; the contract lives in `runtime/contract.ts`.)
 
 **runtime/ (60 files incl. custom providers)** — everything DSH: the `Runtime`
 class, two-phase boot (`dsh-boot.ts`, `deferred.ts`, `plugin-patch.ts`,
@@ -92,11 +92,13 @@ components as the live path; histories longer than 500 rows are virtualized.
 
 ## Key contracts
 
-- `interfaces.ts`: `Route`, `RuntimeOptions`, `Callbacks`, `RunResult`,
+- `runtime/contract.ts`: `Route`, `RuntimeOptions`, `Callbacks`, `RunResult`,
   `CredentialSource`, `ApprovalRequest`, `QuestionResult`, `ModelRuntime`,
   plus `SelectionInfo`, `EffortsInfo`, `SessionSummary`, `ForkPoint`, `JobInfo`,
   `JobOutput`, `AuthProvider`, `AuthorizationFlow`, `ChoiceSet`, `SessionStats`,
-  `ModelConnectionTestResult`, `ToolDefinition`.
+  `ModelConnectionTestResult`, `ToolDefinition`. Also re-exports DSH values:
+  `SessionId`, `SESSION_FORMAT_VERSION`, `AuthorizationDeclinedError`,
+  `activeAtToken`, `dshCachePath`.
 - `runtime-events.ts`: `RuntimeEvent` union; `eventText` projects DSH session
   events (incl. tool `meta` for diffs) into transcript rows; `reasoningText`
   for thinking rows.

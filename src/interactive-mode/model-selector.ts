@@ -14,7 +14,7 @@ import {
   Spacer,
   Text,
 } from '@earendil-works/pi-tui';
-import type { CatalogModel, ModelRuntime, TuiHost } from '../interfaces.ts';
+import type { CatalogModel, ModelRuntime, TuiHost } from '../runtime/contract.ts';
 import { theme } from './theme.ts';
 import { getAppKeybindings } from './keybindings.ts';
 import { DynamicBorder } from './components/dynamic-border.ts';

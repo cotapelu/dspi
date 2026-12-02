@@ -18,10 +18,11 @@ own process and wraps the Agent in a `Runtime` class for the TUI.
 ```
 src/
 ├── cli.ts, plugin.ts, types.ts         # wiring: CLI → boot → app plugin
-├── interfaces.ts                       # CONTRACT: Route, Callbacks, RunResult, …
+├── runtime/contract.ts                 # CONTRACT: Route, Callbacks, RunResult, …
 ├── runtime-events.ts                   # CONTRACT: RuntimeEvent + helpers
 ├── runtime/                            # DSH bridge + boot (no pi-tui)
 │   ├── runtime.ts                      #   Runtime class (DSH Agent → TUI API)
+│   ├── contract.ts                     #   shared contract types + DSH value re-exports
 │   ├── dsh-boot.ts, deferred.ts,       #   two-phase boot, deferred loading
 │   │   plugin-patch.ts, telemetry-patch.ts
 │   ├── catalog.ts, provider.ts         #   provider/model table
@@ -55,8 +56,9 @@ src/
 ```
 
 **Dependency rule:** `interactive-mode/` may import contracts, `utils/`,
-`runtime/`; `runtime/` imports contracts and `utils/` only; `utils/` and the
-contracts import nothing local. Root files may reference both layers.
+`runtime/`; `runtime/` imports contracts (`runtime/contract.ts`) and `utils/`
+only; `utils/` and the contracts import nothing local. Root files may
+reference both layers.
 
 ## Boot: two phases
 

@@ -9,7 +9,7 @@
 import type { Component, SelectItem } from '@earendil-works/pi-tui';
 import { loadModel, preferencesPath, saveModel } from '../runtime/preferences.ts';
 import type { Runtime } from '../runtime/runtime.ts';
-import type { Route } from '../interfaces.ts';
+import type { Route } from '../runtime/contract.ts';
 import type { SearchPicker } from './picker.ts';
 
 /** Orchestrator services the model picker flows need. */

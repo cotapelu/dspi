@@ -17,7 +17,7 @@ import { theme } from '../theme/theme.ts';
 import { CountdownTimer } from './countdown-timer.ts';
 import { keyText } from '../keybinding-hints.ts';
 import { narrowedUi } from '../tui-renderer.ts';
-import type { TuiHost } from '../../interfaces.ts';
+import type { TuiHost } from '../../runtime/contract.ts';
 
 export class StatusIndicator extends CancellableLoader {
   kind: string;

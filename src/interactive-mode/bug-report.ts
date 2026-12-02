@@ -1,5 +1,5 @@
 import type { Runtime } from '../runtime/runtime.ts';
-import type { RuntimeOptions } from '../interfaces.ts';
+import type { RuntimeOptions } from '../runtime/contract.ts';
 import { packageVersion } from './utils/version.ts';
 
 /** /bug: report a bug with crash details. */

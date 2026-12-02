@@ -6,7 +6,7 @@
  */
 
 import { Container } from '@earendil-works/pi-tui';
-import type { TuiHost } from '../../interfaces.ts';
+import type { TuiHost } from '../../runtime/contract.ts';
 import {
   WorkingStatusIndicator,
   RetryStatusIndicator,

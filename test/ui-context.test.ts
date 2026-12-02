@@ -2,7 +2,7 @@ import { test } from 'vite-plus/test';
 import assert from 'node:assert/strict';
 import { createAliasedContext } from '../src/interactive-mode/ui-context.ts';
 import type { UIState } from '../src/interactive-mode/ui-types.ts';
-import type { Route } from '../src/interfaces.ts';
+import type { Route } from '../src/runtime/contract.ts';
 
 /** Minimal but structurally complete UIState for the factory under test. */
 function sampleState(): UIState {
