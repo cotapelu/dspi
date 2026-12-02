@@ -368,7 +368,7 @@ export class SettingsSelectorComponent extends Container {
 
   private async openGitHub(): Promise<void> {
     const { default: open } = await import('open');
-    await open('https://github.com/nuskey8/lazydsh');
+    await open('https://github.com/cotapelu/lazydsh');
   }
 
   onCancel?: () => void;

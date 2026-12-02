@@ -1,6 +1,6 @@
 # lazydsh
 
-[![CI](https://github.com/nuskey8/lazydsh/actions/workflows/ci.yml/badge.svg)](https://github.com/nuskey8/lazydsh/actions/workflows/ci.yml)
+[![CI](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml/badge.svg)](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/lazydsh)](https://www.npmjs.com/package/lazydsh)
 
 English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
@@ -50,8 +50,19 @@ DeepSeek plus every pi-ai provider (OpenAI, Anthropic, Google, OpenCode, …) ou
 Node.js 24.9.0 or higher.
 
 ```sh
-npm install -g lazydsh
+# Install latest release (no npm needed)
+curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash
+
+# Or install a specific version
+curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.40
 ```
+
+This downloads the pre-built `dist.tar.gz` from GitHub Releases and installs to `~/.local/bin/lazydsh`.
+
+> **Note**: Add `~/.local/bin` to your PATH if not already:
+> ```sh
+export PATH="$PATH:$HOME/.local/bin"
+> ```
 
 ## Usage
 

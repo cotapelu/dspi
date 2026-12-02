@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # lazydsh installer - install from GitHub Releases (no npm required)
-# Usage: curl -fsSL https://raw.githubusercontent.com/nuskey8/lazydsh/main/install.sh | bash
-#        curl -fsSL https://raw.githubusercontent.com/nuskey8/lazydsh/main/install.sh | bash -s v0.2.35
+# Usage: curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash
+#        curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.40
 
 set -euo pipefail
 
-REPO="nuskey8/lazydsh"
+REPO="cotapelu/lazydsh"
 INSTALL_DIR="${HOME}/.local/bin"
 VERSION="${1:-latest}"
 

@@ -1,6 +1,6 @@
 # lazydsh
 
-[![CI](https://github.com/nuskey8/lazydsh/actions/workflows/ci.yml/badge.svg)](https://github.com/nuskey8/lazydsh/actions/workflows/ci.yml)
+[![CI](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml/badge.svg)](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/lazydsh)](https://www.npmjs.com/package/lazydsh)
 
 [English](README.md) | [日本語](README.ja.md) | 简体中文
@@ -50,8 +50,19 @@ lazydsh **不是** DSH 插件：它在自己的进程内启动 DSH 配置文件�
 需要 Node.js 24.9.0 或更高版本。
 
 ```sh
-npm install -g lazydsh
+# 安装最新版（无需 npm）
+curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash
+
+# 或安装指定版本
+curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.40
 ```
+
+从 GitHub Releases 下载预构建的 `dist.tar.gz` 并安装到 `~/.local/bin/lazydsh`。
+
+> **注意**：若 PATH 中没有 `~/.local/bin`，请添加：
+> ```sh
+export PATH="$PATH:$HOME/.local/bin"
+> ```
 
 ## 用法
 
