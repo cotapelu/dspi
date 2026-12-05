@@ -216,7 +216,7 @@ The two free lanes (`ofm-kilo`, `ofm-opencode`) serve third-party free tiers: th
 
 ## Architecture
 
-~168 TypeScript files in `src/` across three layers plus two root contracts:
+~169 TypeScript files in `src/` across three layers plus two root contracts:
 
 ```
 src/
@@ -238,7 +238,7 @@ never imports the TUI (enforced by ESLint `no-restricted-imports`). Full map:
 
 ```bash
 npm run check    # format + lint + types (must be warning-free)
-npm test         # 201 tests, 52 files
+npm test         # 211 tests, 55 files
 npm run build    # vite-plus bundle → dist/
 node dist/cli.mjs --version
 ```
