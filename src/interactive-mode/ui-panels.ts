@@ -490,10 +490,15 @@ export async function openTreeSelector(ctx: UIContext): Promise<void> {
         ...(row.name === undefined ? {} : { name: row.name }),
         ...(row.modelId === undefined ? {} : { modelId: row.modelId }),
         ...(row.thinkingLevel === undefined ? {} : { thinkingLevel: row.thinkingLevel }),
+        ...(row.tokensBefore === undefined ? {} : { tokensBefore: row.tokensBefore }),
       },
       children: [],
     })),
-    String(ctx.runtime.session?.seq ?? 0),
+    // The tree's ids are `evt-<index>` positions; the session seq lives in a
+    // different id space, so passing it as `currentLeafId` never matched a
+    // row and silently broke the current-leaf anchor. There is no leaf
+    // mapping in this projection, so no row is marked current.
+    null,
     ctx.tui.terminal.rows,
     {
       onSelect: (entryId: string) => {

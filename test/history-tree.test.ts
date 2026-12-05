@@ -62,6 +62,17 @@ test('internal user-role messages are skipped and compaction/title become rows',
   assert.equal(rows[3]?.modelId, 'deepseek-flash');
 });
 
+test('compaction rows carry the shadowed token count for the tree display', () => {
+  const rows = treeEntries([
+    event('compaction/summary', { summary: 'context folded', shadowedTokenCount: 12_345 }),
+  ]);
+  // The tree renders `[compaction: Nk tokens]` from this field; without it
+  // every compaction row showed 0k (or NaN) tokens.
+  assert.equal(rows[0]?.tokensBefore, 12_345);
+  const missing = treeEntries([event('compaction/summary', { summary: 'x' })]);
+  assert.equal(missing[0]?.tokensBefore, 0);
+});
+
 test('object-valued fields fall back to JSON instead of [object Object]', () => {
   const rows = treeEntries([event('tool/call', { callId: { nested: 1 }, name: ['read'] })]);
   assert.equal(rows[0]?.message?.toolCallId, '{"nested":1}');
