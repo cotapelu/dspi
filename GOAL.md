@@ -53,3 +53,83 @@ utils/             → không import local
 - `TODO.md` — backlog 21 mục P0-P2 từ audit.
 - `CHANGELOG.md` — dọn bản trùng lặp, thêm mục Unreleased trung tính.
 - `GOAL.md` (this file) — bản ground-truth sau full-read session này.
+
+> **Sau session audit:** user đã xóa `AUDIT.md`/`TODO.md` (file cũ) và giao
+> phát triển code. Toàn bộ backlog P0-P2 cùng các bug còn lại được xử lý trong
+> session kế tiếp — xem mục dưới.
+
+---
+
+## Session 2026-12-05 (continued): Audit Backlog Execution
+
+**Objective:** user: "mấy file đó cũ tao xóa — giờ mày phát triển code app đi".
+Thực thi toàn bộ 10 bug đã xác thực trong session audit (AUDIT.md đã xóa, dùng
+lại danh sách trong GOAL.md), red-green theo AUTO-CONTINUE.md v1.1.
+
+### Fixed (10 bugs, 8 commits trên `main`, chưa push)
+
+1. **P0 — paid Kilo mất Authorization**: `wrapFetchForLanes` (runtime.ts) strip
+   header cho MỌI url `api.kilo.ai/api/gateway`, nhưng route paid `kilo` và lane
+   free `ofm-kilo` dùng chung base URL → paid route mất credential mọi request.
+   Free lane tự strip ở 2 chỗ khác (request-headers hook provider-scoped +
+   `streamKilo` compose `fetchWithoutHeader`) nên strip global đã bỏ. Đồng thời
+   passthrough giờ defer đúng `globalThis.fetch` hiện tại như comment đã mô tả.
+   Verify: `test/ofm-auth.test.ts` + `test/kilo-auth.test.ts` (real profile) pass.
+2. **`formatAge()` sai đơn vị** (session-selector.ts): `hours = mins/3_600_000` →
+   session >1h hiện `0h`. Fix `mins/60` + test.
+3. **Keybinding `app.*` chết**: TreeSelector (4 chỗ), ScopedModelsSelector,
+   ExtensionSelector dùng `getKeybindings()` của pi-tui (chỉ biết TUI bindings) →
+   fold/unfold/reorder/enable-all/... là phím chết; help line của tree không hiện
+   key. Chuyển sang `getAppKeybindings()`.
+4. **`/tree` `[compaction: 0k tokens]`**: `treeEntries()` không map
+   `shadowedTokenCount`; fix projection + ui-panels + test.
+5. **`leafId` khác không gian id**: openTreeSelector truyền session seq vào
+   `currentLeafId` (entry id là `evt-<index>`) → anchor không bao giờ match. Truyền `null`.
+6. **Session search quảng cáo `re:` nhưng chỉ substring**: search module đã có
+   sẵn `parseSearchQuery`/`matchSession` (regex + phrase + fuzzy tiered) nhưng
+   selector không dùng — tự viết lại `matches()`. Wire vào shared module; sort
+   tier ascending (best-first); xóa `matches`/`fuzzyMatchFallback` chết.
+7. **Double credential-probe mỗi prompt**: block probe nằm ở cả ui-commands.ts
+   và ui-streaming.ts (router trả unhandled → submit probe lại). Chỉ giữ probe ở
+   submit path.
+8. **Prompt bị nuốt sau boot fail**: resubmit chạy synchronous ngay sau
+   `void runBusy()` — lúc đó `busy`=true và `startupFailed` chưa đánh lại → prompt
+   LUÔN bị drop kể cả retry đầu. Resubmit giờ chờ retry settle: thành công → gửi
+   draft; thất bại tiếp → error row + giữ draft.
+9. **`cycleModel` guard chỉ `busy`**: comment nói refuse mid-turn nhưng turn đang
+   stream owns `running` (không `busy`) → switch lọt. Guard `busy || running`.
+10. **Thiếu theme token `syntaxString`** → string trong code block không tô màu.
+    Thêm token + màu dark `#98c379` / light `#2e8b57`.
+
+Cộng thêm 2 phát hiện lân cận trong session:
+
+- `spawn('git')` không có `error` handler (footer-data-provider) → ENOENT thành
+  uncaught crash. Thêm handler + test (mock child_process).
+- Hai chủ SIGINT/SIGTERM: dsh-boot install raw handlers mọi launch, TUI cũng có
+  handlers riêng → trên một Ctrl+C cả hai chạy, watchdog 5s của boot có thể
+  `process.exit()` giữa lúc TUI đang restore terminal. Boot giờ chỉ install
+  handlers khi `!interactive` (ask/login/logout); interactive exit qua
+  `ctx.appExit → shutdown.shutdown` (graceful, một chủ).
+
+### Gates
+
+- Tests: **211/211 pass** (55 files; +10 test mới: session-selector age +
+  session-search re:/phrase, history-tree compaction tokens, footer git-spawn).
+- `npm run check`: warning-free. `npm run build`: dist OK, smoke `--version`/`--list`.
+- Đã de-flake `test/goal-hook.test.ts` ("proposal arriving mid-turn"): timer 400ms
+  flip local `running` flag → trên máy tải nặng proposal tới sau timer → premise
+  đọc 'after-unwind' ngẫu nhiên. Flip giờ theo submit settling (đúng lifetime nó
+  mô phỏng). Đây là flake có sẵn, không phải regression của session này.
+
+### Verification
+
+- Mọi bug được grep/read xác minh trên HEAD `0e5c37e` trước khi sửa (file:line).
+- Boot tests real profile (ofm-auth, kilo-auth) pass sau fix P0.
+- 8 commits conventional, mỗi commit pre-commit hook chạy đủ fmt+lint+check+build+test.
+
+### Chưa làm (chờ user)
+
+- Push 8 commits lên origin; tag release (SemVer: fixes + 1 feat → PATCH/minor bump).
+- Dead code (~25%: ofm-provider không mount ~5.760 dòng, ui_before_refactor.ts
+  ~2.802, config-selector.ts 996) — xóa là thay đổi lớn, cần quyết định user.
+- Theme creator UI (AGENTS.md: còn lại picker 2 palette).
