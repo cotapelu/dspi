@@ -7,7 +7,8 @@
  * Ported from pi-coding-agent's `extension-selector.js`.
  */
 
-import { Container, getKeybindings, Spacer, Text } from '@earendil-works/pi-tui';
+import { Container, Spacer, Text } from '@earendil-works/pi-tui';
+import { getAppKeybindings } from '../keybindings.ts';
 import { theme } from '../theme/theme.ts';
 import { CountdownTimer } from './countdown-timer.ts';
 import { DynamicBorder } from './dynamic-border.ts';
@@ -108,7 +109,7 @@ export class ExtensionSelectorComponent extends Container {
   }
 
   handleInput(keyData: string): void {
-    const kb = getKeybindings();
+    const kb = getAppKeybindings();
     if (kb.matches(keyData, 'app.tools.expand')) {
       this.onToggleToolsExpanded?.();
     } else if (kb.matches(keyData, 'tui.select.up') || keyData === 'k') {
