@@ -273,7 +273,11 @@ test.concurrent('a proposal arriving mid-turn is acted on, not dropped', async (
     globalThis.__requests.length = 0;
     // Mirror executeTurn's lifetime: the "running" flag is set before the turn
     // starts and cleared only after the submit call unwinds, which is exactly
-    // the window the proposal arrives in.
+    // the window the proposal arrives in. The flip is driven by the submit
+    // settling, not by a wall-clock timer: under a loaded CI machine a
+    // 400 ms timer could expire before the (fast) mocked turn even emitted
+    // its proposal, and the premise assertion flipped to 'after-unwind'
+    // nondeterministically.
     let running = true;
     const arrival = [];
     let acted = 0;
@@ -288,10 +292,10 @@ test.concurrent('a proposal arriving mid-turn is acted on, not dropped', async (
       void runtime.run(payload.text);
     });
     const submitted = runtime.run("Say hello.");
-    await new Promise(resolve => setTimeout(resolve, 400));
-    // executeTurn's finally would clear this here.
-    running = false;
+    // executeTurn's finally would clear this once the submit unwinds; awaiting
+    // the submit keeps the mid-turn window open exactly as long as the turn.
     await submitted;
+    running = false;
     await new Promise(resolve => setTimeout(resolve, 300));
     const second = globalThis.__requests[1] ? JSON.parse(globalThis.__requests[1].body) : {};
     await globalThis.__finish({

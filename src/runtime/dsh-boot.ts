@@ -162,12 +162,6 @@ export async function runProfile(options: RunProfileOptions) {
       interrupted = true;
       shutdown.interrupt(code);
     };
-    process.on('SIGTERM', () => {
-      interrupt(0);
-    });
-    process.on('SIGINT', () => {
-      interrupt(130);
-    });
     installFailLoud(NAME, process, async () => {
       await app?.fiber.dispose();
     });
@@ -191,6 +185,22 @@ export async function runProfile(options: RunProfileOptions) {
     const appEntry = entries.find((entry) => entry.id === 'lazydsh');
     const appConfig = appEntry?.config ?? {};
     const interactive = appEntry !== undefined && appConfig.command === undefined;
+    // Signal ownership — ONE owner per signal. The interactive TUI installs
+    // its own SIGINT/SIGTERM handlers (ui.ts) and exits through
+    // ctx.appExit → shutdown.shutdown, which disposes the profile and lets
+    // the event loop drain. A boot-level handler used to fire concurrently
+    // with the TUI's on every Ctrl+C: its 5-second watchdog could
+    // process.exit() while the TUI was still restoring the terminal. In
+    // interactive mode the boot therefore installs nothing; non-interactive
+    // runs (ask/login/logout, no TUI) keep the handlers.
+    if (!interactive) {
+      process.on('SIGTERM', () => {
+        interrupt(0);
+      });
+      process.on('SIGINT', () => {
+        interrupt(130);
+      });
+    }
     // The resume picker needs the Runtime before the TUI exists, so that path
     // keeps the selective list and boots the core services eagerly.
     const fullDefer =
