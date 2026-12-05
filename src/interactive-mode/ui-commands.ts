@@ -58,37 +58,10 @@ export async function handleSlashCommand(
     return { handled: true, shouldReturn: true };
   }
 
-  // Authentication check for non-commands
-  if (!trimmed.startsWith('/') && ctx.runtime.session) {
-    if (ctx.checkingAuth) return { handled: true, shouldReturn: true };
-    const provider = ctx.runtime.selection()?.provider ?? ctx.route.provider;
-    ctx.checkingAuth = true;
-    let source: import('../runtime/contract.ts').CredentialSource = {
-      kind: 'unknown',
-      label: 'Provider-managed credentials',
-    };
-    try {
-      source = await ctx.runtime.credentialSource(provider);
-    } catch (error) {
-      if (!ctx.closing) ctx.add('Error', error instanceof Error ? error.message : String(error));
-    } finally {
-      ctx.checkingAuth = false;
-    }
-    if (ctx.closing) return { handled: true, shouldReturn: true };
-    if (source.kind === 'none') {
-      const draft = ctx.editor.getText();
-      if (ctx.editor.getText() === draft) {
-        ctx.editor.addToHistory(trimmed);
-        ctx.editor.setText('');
-        ctx.blockedPrompt = trimmed;
-      } else ctx.blockedPrompt = undefined;
-      ctx.add('Error', `Not logged in to ${provider}. Run /login ${provider}.`);
-      ctx.update();
-      return { handled: true, shouldReturn: true };
-    }
-    ctx.announceCredentialSource(provider, source);
-    ctx.blockedPrompt = undefined;
-  }
+  // Authentication for a plain prompt is checked exactly once, in the submit
+  // path (`ui-streaming.handleSubmit`). It used to be duplicated here, so
+  // every keystroke of Enter cost two credential probes (two IPC round-trips
+  // to the runtime) and two `blockedPrompt`/history side-effect blocks.
 
   // Simple commands
   if (trimmed === '/clear') {
