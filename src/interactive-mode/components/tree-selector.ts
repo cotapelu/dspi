@@ -10,7 +10,6 @@ import {
   Input,
   Spacer,
   Text,
-  getKeybindings,
   sliceByColumn,
   truncateToWidth,
   visibleWidth,
@@ -20,6 +19,7 @@ import {
 import { theme } from '../theme/theme.ts';
 import { DynamicBorder as DynamicBorderComponent } from './dynamic-border.ts';
 import { formatKeyText, keyHint } from '../keybinding-hints.ts';
+import { getAppKeybindings } from '../keybindings.ts';
 
 const TREE_GUTTER_WIDTH = 2;
 const MIN_VISIBLE_ANCHOR_CONTENT_WIDTH = 4;
@@ -1000,7 +1000,9 @@ class TreeList {
   }
 
   handleInput(keyData: string): void {
-    const kb = getKeybindings();
+    // App actions (app.tree.*) live in the app keybindings manager, not
+    // pi-tui's TUI-only one.
+    const kb = getAppKeybindings();
     if (kb.matches(keyData, 'tui.select.up')) {
       this.selectedIndex =
         this.selectedIndex === 0 ? this.filteredNodes.length - 1 : this.selectedIndex - 1;
@@ -1255,7 +1257,7 @@ const TREE_HELP_ITEMS = [
 
 function formatHelpKeys(keybindings: string[]): string {
   const keys: string[] = [];
-  const kb = getKeybindings();
+  const kb = getAppKeybindings();
   for (const keybinding of keybindings) {
     const key = kb.getKeys(keybinding as keyof Keybindings)[0];
     if (key !== undefined) keys.push(key);
@@ -1330,7 +1332,7 @@ class LabelInput {
   }
 
   handleInput(keyData: string): void {
-    const kb = getKeybindings();
+    const kb = getAppKeybindings();
     if (kb.matches(keyData, 'tui.select.confirm')) {
       const value = this.input.getValue().trim();
       this.onSubmit?.(this.entryId, value || undefined);

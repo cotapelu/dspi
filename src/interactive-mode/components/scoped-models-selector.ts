@@ -9,12 +9,12 @@
 import {
   Container,
   fuzzyFilter,
-  getKeybindings,
   getSelectPageIndex,
   Input,
   Spacer,
   Text,
 } from '@earendil-works/pi-tui';
+import { getAppKeybindings } from '../keybindings.ts';
 import { theme } from '../theme/theme.ts';
 import { DynamicBorder } from './dynamic-border.ts';
 import { keyDisplayText } from '../keybinding-hints.ts';
@@ -306,7 +306,10 @@ export class ScopedModelsSelectorComponent extends Container {
   }
 
   handleInput(data: string): void {
-    const kb = getKeybindings();
+    // app.models.* actions resolve through the app keybindings manager;
+    // pi-tui's TUI-only manager never matched them, so reorder / enable-all /
+    // clear-all / toggle-provider were dead keys.
+    const kb = getAppKeybindings();
     // Navigation
     if (kb.matches(data, 'tui.select.up')) {
       if (this.filteredItems.length === 0) return;
