@@ -83,6 +83,15 @@ export function createFooterDataProvider(initialCwd: string): FooterDataProvider
         branchChangeCallbacks.forEach((cb) => cb());
       }
     });
+    // A missing binary (ENOENT) or a refused spawn emits `error` with no
+    // `close`; without this handler the exception escapes as an uncaught
+    // crash, so treat it like a branch that simply went away.
+    child.on('error', () => {
+      if (gitBranch !== undefined) {
+        gitBranch = undefined;
+        branchChangeCallbacks.forEach((cb) => cb());
+      }
+    });
   }
 
   /** Start watching for git branch changes */
