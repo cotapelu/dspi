@@ -184,7 +184,10 @@ export function suspendToBackground(ctx: UIContext): void {
  * switches would race the running request, so they are refused with a notice.
  */
 export async function cycleModel(ctx: UIContext, direction: 1 | -1): Promise<void> {
-  if (ctx.busy) {
+  // `busy` alone let a mid-turn switch through: a streaming turn owns
+  // `running` (not `busy`), and switching the route while it streams races
+  // the live request. Same guard suspend uses.
+  if (ctx.busy || ctx.running) {
     ctx.add('Model', 'Wait for the current operation to finish before switching models.');
     return;
   }

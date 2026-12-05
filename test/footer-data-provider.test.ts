@@ -1,6 +1,25 @@
-import { test } from 'vite-plus/test';
+import { test, vi } from 'vite-plus/test';
 import assert from 'node:assert/strict';
 import { stripVTControlCharacters } from 'node:util';
+import { EventEmitter } from 'node:events';
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+// A missing git binary (ENOENT) must not crash the footer: the child emits
+// `error` and, without a handler, that surfaces as an uncaught exception.
+vi.mock('node:child_process', async () => ({
+  spawn: vi.fn(() => {
+    const child = new EventEmitter() as EventEmitter & {
+      stdout: EventEmitter & { setEncoding: () => void };
+    };
+    child.stdout = Object.assign(new EventEmitter(), { setEncoding: () => {} });
+    queueMicrotask(() =>
+      child.emit('error', Object.assign(new Error('spawn git ENOENT'), { code: 'ENOENT' })),
+    );
+    return child;
+  }),
+}));
 import {
   createFooterDataProvider,
   formatCwdForFooter,
@@ -63,6 +82,22 @@ test('the footer shows cwd, session name, and provider count context', () => {
   assert.equal(provider.getAvailableProviderCount(), 0);
   provider.setAvailableProviderCount(3);
   assert.equal(provider.getAvailableProviderCount(), 3);
+});
+
+test('a git spawn error clears the branch instead of crashing', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'lazydsh-footer-git-'));
+  await mkdir(join(directory, '.git'), { recursive: true });
+  await writeFile(join(directory, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+  const provider = createFooterDataProvider(directory);
+  let changes = 0;
+  // The first listener starts the watcher, which probes the branch now.
+  provider.onBranchChange(() => {
+    changes += 1;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(provider.getGitBranch(), undefined);
+  assert.equal(changes, 0);
+  provider.dispose();
 });
 
 test('token and cwd formatting stay compact', () => {
