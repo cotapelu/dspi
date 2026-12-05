@@ -127,6 +127,7 @@ export function treeEntries(
   name?: string;
   modelId?: string;
   thinkingLevel?: string;
+  tokensBefore?: number;
 }[] {
   const rows: ReturnType<typeof treeEntries> = [];
   for (const [index, event] of events.entries()) {
@@ -187,6 +188,10 @@ export function treeEntries(
         id,
         type: 'compaction',
         summary: fieldText(data.summary),
+        // The tree renders the count the live transcript shows
+        // (`shadowedTokenCount`); the projection used to drop it, so every
+        // compaction row read `[compaction: 0k tokens]`.
+        tokensBefore: typeof data.shadowedTokenCount === 'number' ? data.shadowedTokenCount : 0,
       });
       continue;
     }
@@ -250,6 +255,7 @@ type TreeEntryShape = {
     toolName?: string;
     command?: string;
   };
+  tokensBefore?: number;
 };
 
 export function continuationCommand(sessionId: string, args: string[] = []) {
