@@ -4,10 +4,10 @@
 
 lazydsh is a standalone TUI client for **DeepSeek Harness (DSH)** — a headless
 Cordis-based agent platform. It is **not** a DSH plugin: it boots the DSH
-`@deepseek-ai/dsh-base` profile (101 plugin rows) inside its
-own process and wraps the Agent in a `Runtime` class for the TUI.
+`@deepseek-ai/dsh-base` profile (~101 plugin rows) inside its own process and
+wraps the Agent in a `Runtime` class for the TUI.
 
-- Runtime: DSH via `@deepseek-ai/dsh-base` (+ 10 extra services from
+- Runtime: DSH via `@deepseek-ai/dsh-base` (+ extra services from
   `src/runtime/plugin-patch.ts`)
 - UI: `@earendil-works/pi-tui` (React-like component system)
 - Language: TypeScript ESM, Node ≥ 24.9, bundled by `vite-plus`
@@ -17,7 +17,7 @@ own process and wraps the Agent in a `Runtime` class for the TUI.
 
 ```
 src/
-├── cli.ts, plugin.ts, types.ts         # wiring: CLI → boot → app plugin
+├── cli.ts, plugin.ts                    # wiring: CLI → boot → app plugin
 ├── runtime/contract.ts                 # CONTRACT: Route, Callbacks, RunResult, …
 ├── runtime-events.ts                   # CONTRACT: RuntimeEvent + helpers
 ├── runtime/                            # DSH bridge + boot (no pi-tui)
@@ -29,11 +29,12 @@ src/
 │   ├── native-commands.ts              #   DSH /export, /effort registration
 │   ├── preferences.ts                  #   $DSH_HOME/lazydsh-model.json
 │   ├── pending-runtime.ts, upgrade.ts
-│   ├── provider-catalog.ts             #   shared provider catalog (NEW)
-│   └── custom-providers/types.ts       #   shared PiAiProviderProfile (NEW)
+│   ├── provider-catalog.ts             #   shared provider catalog
+│   ├── activities.ts, approvals.ts     #   ActivitySet, ApprovalGrants
+│   └── custom-providers/               #   kilo, ofm-kilo, ofm-opencode, ofm-provider
 ├── interactive-mode/                   # the TUI (imports contracts, utils, runtime)
-│   ├── ui.ts                           #   orchestration (~953 lines, down from 2802)
-│   ├── ui-types.ts                     #   UIState + UIContext type definitions (NEW)
+│   ├── ui.ts                           #   orchestration (~986 lines, down from 2802)
+│   ├── ui-types.ts                     #   UIState + UIContext type definitions
 │   ├── ui-helpers.ts                   #   pure helpers (safeRead, answerNeedsNotice, …)
 │   ├── ui-callbacks.ts                 #   DSH callbacks (onAuth, onApproval, onUserQuestion)
 │   ├── ui-keybindings.ts               #   input listener + keybinding matching
@@ -41,7 +42,7 @@ src/
 │   ├── ui-panels.ts                    #   overlay stack, panel openers, pickers, dialogs
 │   ├── ui-lifecycle.ts                 #   bash, boot, exit, stop, cancelTurn, external editor
 │   ├── ui-streaming.ts                 #   handleSubmit + executeTurn (streaming loop)
-│   ├── ui-commands.ts                  #   handleSlashCommand (30+ slash commands)
+│   ├── ui-commands.ts                  #   handleSlashCommand (35+ slash commands)
 │   ├── auth-flow.ts                    #   login/logout flows extracted from ui.ts
 │   ├── presentation.ts                 #   editor/status/transcript primitives
 │   ├── tools.ts, detail.ts,            #   tool rows + the one render engine
@@ -50,7 +51,7 @@ src/
 │   ├── model-*.ts, session-*.ts,       #   selectors + search
 │   │   picker.ts, autocomplete.ts
 │   ├── theme.ts, theme/                #   tokens, controller, JSON themes
-│   ├── utils/ (5)                      #   TUI-only: ansi, format (tokens), models-are-equal, truncate, version
+│   ├── utils/ (5)                      #   TUI-only: ansi, format, models-are-equal, truncate, version
 │   └── components/ (37)                #   header, dialogs, selectors, messages
 └── utils/ (3)                          # shared pure: format (duration), limits, stats
 ```
@@ -75,7 +76,7 @@ Services the TUI needs eagerly (`runtime/deferred.ts`): `agents`,
 `authorization`, `credentials`, `userQuestions`, `sessionTitle`,
 `workspaceRegistry`, `jobs`, `fileReferences`, `skills`. Everything else
 (tools, sandboxes, web, telemetry, PTC, MCP, …) mounts after first paint, and
-every enabled row of the 101-row bundle eventually runs.
+every enabled row of the bundle eventually runs.
 
 **Deferred entries:** 33 hardcoded in `DEFERRED_ENTRY_IDS` (`runtime/deferred.ts`); full profile activates ~50+ rows total.
 
@@ -135,9 +136,9 @@ covered by `test/runtime.test.ts` (real profile, temp home).
 
 | File                                   | Purpose                                               |
 | -------------------------------------- | ----------------------------------------------------- |
-| `~/.config/lazydsh/keybindings.json`   | 25 actions, hot-reloaded                              |
+| `~/.config/lazydsh/keybindings.json`   | 40 actions, hot-reloaded                              |
 | `~/.config/lazydsh/theme.json`         | Selected theme (`{"theme":"dark"}` or `"light/dark"`) |
-| `~/.config/lazydsh/themes/<name>.json` | User themes (validated on load)                       |
+| `~/.config/lazydsh/themes/<name>.json` | User themes (documented, not implemented)             |
 | `~/.config/lazydsh/settings.json`      | UI prefs (`confirmExit`)                              |
 | `$DSH_HOME/lazydsh-model.json`         | Last provider/model/effort                            |
 | `$DSH_HOME/cache/lazydsh/tui.log`      | Captured console output                               |
@@ -174,4 +175,15 @@ node dist/cli.mjs --list    # providers/models without a session
 
 ## Status
 
-Core complete. ui.ts refactored from 2802 lines to 953 lines across 8 extracted modules with full type safety. All 201 tests pass, build clean. Remaining: theme creator UI (theme picker currently offers two built-in palettes: default and light).
+Core complete. ui.ts refactored from 2,802 lines to ~986 lines across 8
+extracted modules with full type safety. All 201 tests pass, build clean.
+Remaining: theme creator UI (theme picker currently offers two built-in
+palettes: default and light).
+
+## Known corrections vs earlier docs
+
+- `ui.ts` is ~986 lines (not 953); `runtime.ts` is ~1,666 lines (not 1,622).
+- `keybindings.json` carries 40 app actions (not 25).
+- `types.ts` was removed; the contract lives in `runtime/contract.ts`.
+- `theme-settings.ts` does not exist — persisted settings live in
+  `settings-store.ts`; theme setting in `theme/theme.ts`.

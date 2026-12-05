@@ -4,21 +4,21 @@
 
 ```
 User input (keyboard/mouse)
-       │
-       ▼
+        │
+        ▼
 ┌─────────────────────────────┐        ┌─────────────────────────────┐
 │ interactive-mode/ (FE)      │        │ runtime/ (BE)               │
-│  ui.ts orchestration (953L) │◄──────►│  Runtime (DSH Agent wrapper)│
+│  ui.ts orchestration (~986L)│◄──────►│  Runtime (DSH Agent wrapper)│
 │  ui-*.ts extracted modules  │ types  │  catalog, native-commands,  │
 │  components/, theme/, …     │        │  preferences, boot patches  │
 │  imports ▼                  │        └───────┬─────────────────────┘
 │  runtime/contract.ts, utils/│                │ Cordis ctx
 └─────────────────────────────┘                ▼
-                                      ┌─────────────────────────────┐
-                                      │ DSH: @deepseek-ai/dsh-base  │
-                                      │ 101 plugin rows; 14 eager   │
-                                      │ services + deferred tools   │
-                                      └─────────────────────────────┘
+                                       ┌─────────────────────────────┐
+                                       │ DSH: @deepseek-ai/dsh-base  │
+                                       │ 101 plugin rows; 14 eager   │
+                                       │ services + deferred tools   │
+                                       └─────────────────────────────┘
 ```
 
 ## Layers
@@ -36,11 +36,10 @@ pending-runtime proxy, upgrade. No pi-tui imports — enforced by
 `eslint.config.mjs` (`no-restricted-imports`). Custom provider routes
 (`kilo`, `ofm-kilo`, `ofm-opencode`) are declared as `llm-pi-ai` configuration
 in `custom-providers/`; the Bun-tunnel transport and the OpenCode client
-fingerprint live in `custom-providers/ofm-provider/` (only `bun-fetch.ts` and
-`fingerprint.ts` are mounted — see `AUDIT.md` §3).
+fingerprint live in `custom-providers/ofm-provider/` (see `CAUTRUC.md` for live/dead status).
 
-**interactive-mode/ (101 files: 58 top-level + 37 components + 1 theme + 5 utils)** — the TUI:
-`ui.ts` (orchestration, 953 lines), `ui-types.ts` (`UIState` + `UIContext`),
+**interactive-mode/ (~101 files: 58 top-level + 37 components + 1 theme + 5 utils)** — the TUI:
+`ui.ts` (orchestration, ~986 lines), `ui-types.ts` (`UIState` + `UIContext`),
 `ui-context.ts` (aliased-context factory), 8 extracted modules
 (`ui-helpers.ts`, `ui-callbacks.ts`, `ui-keybindings.ts`, `ui-connect.ts`,
 `ui-panels.ts`, `ui-lifecycle.ts`, `ui-streaming.ts`, `ui-commands.ts`),
@@ -48,13 +47,15 @@ presentation primitives, tool rows + detail engine, selectors
 (model/session/effort/theme), pickers, footer, header, status indicators,
 dialogs (login, approval, question), messages, syntax highlighting
 (`highlight.ts` + `stream-highlight.ts`), theme system.
+Note: `ui_before_refactor.ts` (~2,802 lines) and `diff.ts` (157 lines) are
+import-verified dead code and kept only as reference.
 
-**utils/ (3)** — shared pure helpers: `format.ts` (formatDuration, formatTokens),
-`limits.ts` (AccountLimits, parseLimits), `stats.ts` (SessionStats, latestRequestStats).
+**utils/ (3)** — shared pure helpers: `format.ts` (`formatDuration`, `formatTokens`),
+`limits.ts` (`AccountLimits`, `parseLimits`), `stats.ts` (`SessionStats`, `latestRequestStats`).
 
-**interactive-mode/utils/ (5)** — TUI-only pure helpers: `ansi.ts` (stripAnsi),
-`format.ts` (formatTokens re-export), `models-are-equal.ts`, `truncate.ts`,
-`version.ts` (packageVersion).
+**interactive-mode/utils/ (5)** — TUI-only pure helpers: `ansi.ts` (`stripAnsi`),
+`format.ts` (`formatTokens` re-export), `models-are-equal.ts`, `truncate.ts`,
+`version.ts` (`packageVersion`).
 
 ## Boot sequence
 
@@ -62,14 +63,13 @@ dialogs (login, approval, question), messages, syntax highlighting
    calls `ensureProfile` + `runProfile`.
 2. `dsh-boot.ts` composes the profile; for the interactive path it mounts **only
    the launcher plugin** (`fullDefer`), so the Loader never imports the other
-   rows during boot. SIGINT/SIGTERM → graceful dispose (note: two SIGINT owners
-   exist — see `AUDIT.md` B9).
+   rows during boot. SIGINT/SIGTERM → graceful dispose.
 3. First paint via `ui.ts` → `hooks.afterFirstPaint()`: refresh packages,
    `activateDeferredPlugins(rows)`, `waitForRuntimeServices(14 names)`, attach
    the real `Runtime` to the pending proxy.
 4. Pending startup connection → session opens. A failed boot keeps the editor
-   submittable so any prompt re-runs this step (bug: the prompt text itself is
-   dropped — `AUDIT.md` B5).
+   submittable so any prompt re-runs this step (known gap: the prompt text itself
+   is dropped — see `AUDIT.md` B5).
 
 ## Data flow (one turn)
 
@@ -84,8 +84,8 @@ editor.onSubmit → handleSubmit (ui-streaming.ts) → add("You", text) → runt
 `tool_execution_update` streams partial tool-call arguments/results into the
 live row; `session.event` (`tool/call`, `tool/result`) is the single owner of
 transcript rows so the live and replayed paths render identically. Plain prompts
-are credential-probed in `handleSlashCommand` (the duplicate probe in
-`handleSubmit` is `AUDIT.md` B4).
+are credential-probed in both `handleSlashCommand` and `handleSubmit`
+(duplicate probe — see `AUDIT.md` B4).
 
 Session resume replays `historyRows()` from the JSONL log through the same
 components as the live path; histories longer than 500 rows are virtualized.
@@ -170,8 +170,8 @@ Proxy: `installProxyFromEnvironment`.
   more); `/dsh <cmd>` forces the native path.
 - **Keybindings**: edit `~/.config/lazydsh/keybindings.json`; hot reload;
   legacy names migrate automatically.
-- **Themes**: two built-in palettes; user themes (`~/.config/lazydsh/themes/`)
-  are documented but not implemented (`AUDIT.md` M6).
+- **Themes**: two built-in palettes (`default`, `light`); user themes
+  (`~/.config/lazydsh/themes/*.json`) are documented but not implemented.
 
 ## Known gaps
 
