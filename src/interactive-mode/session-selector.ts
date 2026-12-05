@@ -25,11 +25,13 @@ import { KeybindingsManager } from './keybindings.ts';
 import { DynamicBorder } from './components/dynamic-border.ts';
 import { keyHint, keyText } from './keybinding-hints.ts';
 import { getAppKeybindings } from './keybindings.ts';
-import type {
-  SessionRecord,
-  SessionScope,
-  SessionSortMode,
-  SessionNameFilter,
+import {
+  matchSession,
+  parseSearchQuery,
+  type SessionRecord,
+  type SessionScope,
+  type SessionSortMode,
+  type SessionNameFilter,
 } from './components/session-selector-search.ts';
 
 export interface SessionSelectorCallbacks {
@@ -58,7 +60,7 @@ function formatAge(modified: number): string {
   const now = Date.now();
   const diffMs = Math.max(0, now - modified);
   const mins = Math.floor(diffMs / 60_000);
-  const hours = Math.floor(mins / 3_600_000);
+  const hours = Math.floor(mins / 60);
   const days = Math.floor(diffMs / 86_400_000);
   if (mins < 1) return 'now';
   if (mins < 60) return `${mins}m`;
@@ -79,28 +81,6 @@ function formatAge(modified: number): string {
  */
 export { shortenHome } from './ui-helpers.ts';
 import { shortenHome } from './ui-helpers.ts';
-
-/** Fuzzy match over the id, title, and directory. */
-function matches(session: SessionRecord, query: string): { matches: boolean; score: number } {
-  if (!query) return { matches: true, score: 0 };
-  const needle = query.toLowerCase();
-  const name = session.title.toLowerCase();
-  if (name.includes(needle)) return { matches: true, score: needle.length };
-  if (session.id.toLowerCase().includes(needle)) return { matches: true, score: 1 };
-  if (session.directory.toLowerCase().includes(needle)) return { matches: true, score: 0.5 };
-  const fuzzy = fuzzyMatchFallback(needle, `${name} ${session.id}`);
-  return fuzzy ? { matches: true, score: 0.1 } : { matches: false, score: 0 };
-}
-
-function fuzzyMatchFallback(needle: string, haystack: string): boolean {
-  let index = 0;
-  for (const char of needle) {
-    index = haystack.indexOf(char, index);
-    if (index < 0) return false;
-    index += 1;
-  }
-  return true;
-}
 
 /** Header line: title, scope, sort, name filter, and path toggle. */
 class SessionSelectorHeader {
@@ -343,13 +323,20 @@ export class SessionSelector extends Container {
     if (this.nameFilter === 'named') list = list.filter((session) => session.title.trim() !== '');
 
     if (query.trim() !== '') {
+      // The footer advertises `re:pattern` and `"quoted phrase"`; both are
+      // implemented by the shared search module. The selector used to run its
+      // own substring match, so the advertised regex mode never matched
+      // anything and multi-word phrases lost their spaces.
+      const parsed = parseSearchQuery(query);
       const scored = list
-        .map((session) => ({ session, score: matches(session, query.trim()) }))
+        .map((session) => ({ session, score: matchSession(session, parsed) }))
         .filter((entry) => entry.score.matches);
       if (this.sortMode === 'recent') list = scored.map((entry) => entry.session);
       else
+        // Tier scores rank name matches above id/directory above fuzzy, so a
+        // lower score is the better row (an ascending sort, not descending).
         list = scored
-          .sort((a, b) => b.score.score - a.score.score || b.session.modified - a.session.modified)
+          .sort((a, b) => a.score.score - b.score.score || b.session.modified - a.session.modified)
           .map((entry) => entry.session);
     } else if (this.sortMode === 'recent') list = [...list].sort((a, b) => b.modified - a.modified);
 
