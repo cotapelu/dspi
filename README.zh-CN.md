@@ -210,7 +210,7 @@ DeepSeek 为默认路由。`lazydsh --list` 打印准确的目录 — 包含 50+
 
 ## 架构
 
-`src/` 中约 168 个 TypeScript 文件，分为三层加两个根契约：
+`src/` 中约 169 个 TypeScript 文件，分为三层加两个根契约：
 
 ```
 src/
@@ -230,7 +230,7 @@ src/
 
 ```bash
 npm run check    # 格式化 + lint + 类型检查（必须零警告）
-npm test         # 201 个测试，52 个文件
+npm test         # 211 个测试，55 个文件
 npm run build    # vite-plus 打包 → dist/
 node dist/cli.mjs --version
 ```

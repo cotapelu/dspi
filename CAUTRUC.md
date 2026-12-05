@@ -1,9 +1,10 @@
 # CAUTRUC.md — lazydsh File Map (3 layers + contracts)
 
 **Status: CURRENT (2026-12-05)** — verified against the working tree after the
-full-read session: ~168 `.ts` files in `src/` (root 4 · runtime/ 60 ·
-interactive-mode/ 101 · utils/ 3), 52 test files, 2 scripts. Import status
-marked per file; `AUDIT.md` §3 carries the dead-code evidence.
+full-read session: ~169 `.ts` files in `src/` (root 3 · runtime/ 62 ·
+interactive-mode/ 101 · utils/ 3), 55 test files, 2 scripts. Import status
+marked per file; the audit that carried the dead-code evidence was deleted by
+the user after that session (2026-12-05) — GOAL.md keeps the findings.
 
 ## The rule
 
@@ -34,7 +35,7 @@ Enforced by `eslint.config.mjs` `no-restricted-imports` for `runtime/**` and
 
 | File                  | Role                                                                                                  |
 | --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `runtime.ts`          | `Runtime` class: sessions, models, auth, tools, stats, events (~1,666 lines)                          |
+| `runtime.ts`          | `Runtime` class: sessions, models, auth, tools, stats, events (~1,656 lines)                          |
 | `contract.ts`         | shared contract types + re-exports DSH values (`SessionId`, `dshCachePath`, …)                        |
 | `dsh-boot.ts`         | profile composition, two-phase mount, shutdown/interrupt                                              |
 | `deferred.ts`         | `RUNTIME_SERVICE_NAMES` (14 eager services), deferred row selection (33 ids), activation              |
@@ -161,7 +162,7 @@ proxy, `ThemeController`, palettes (`default`, `light`), notification formatting
 ## Verification commands
 
 ```bash
-find src -name '*.ts' | wc -l        # ~168
+find src -name '*.ts' | wc -l        # ~169
 ls src/runtime/*.ts                   # 14 base files
 ls src/interactive-mode/components    # 37
 ls test/*.test.ts                     # 52

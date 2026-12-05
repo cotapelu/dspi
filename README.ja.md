@@ -210,7 +210,7 @@ DeepSeekがデフォルトルートです。`lazydsh --list` で正確なカタ�
 
 ## アーキテクチャ
 
-`src/` に約168個のTypeScriptファイル、3層＋2つのルートコントラクト：
+`src/` に約169個のTypeScriptファイル、3層＋2つのルートコントラクト：
 
 ```
 src/
@@ -230,7 +230,7 @@ src/
 
 ```bash
 npm run check    # format + lint + types（warning zeroである必要あり）
-npm test         # 201テスト、52ファイル
+npm test         # 211テスト、55ファイル
 npm run build    # vite-plusバンドル → dist/
 node dist/cli.mjs --version
 ```
