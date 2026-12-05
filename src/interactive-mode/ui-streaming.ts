@@ -135,11 +135,29 @@ export async function handleSubmit(
     ctx.startupFailed &&
     !/^\/(?:quit|model|login|logout|settings|status|session|bug)$/.test(text.trim())
   ) {
-    void ctx.runBusy(async () => {
-      await ctx.runAfterFirstPaint();
-      if (!ctx.startupFailed && ctx.runtime.session === undefined) await ctx.openInitialSession();
-    });
-    if (!ctx.startupFailed) ctx.editor.onSubmit?.(text);
+    // Retry the deferred plugin boot, then settle the prompt. The resubmit
+    // used to run synchronously after `void runBusy(...)`: `busy` was already
+    // true and `startupFailed` had not been re-evaluated yet, so the prompt
+    // was dropped on EVERY failed boot — including the first retry. Wait for
+    // the retry to settle instead: on success resubmit the draft, on a second
+    // failure say so and leave the draft in the editor rather than eat it.
+    void ctx
+      .runBusy(async () => {
+        await ctx.runAfterFirstPaint();
+        if (!ctx.startupFailed && ctx.runtime.session === undefined) await ctx.openInitialSession();
+      })
+      .then(() => {
+        if (ctx.closing) return;
+        if (ctx.startupFailed) {
+          ctx.add(
+            'Error',
+            'Startup is still failing — your prompt was not sent. Press Enter to retry, or /quit to exit.',
+          );
+          ctx.update();
+          return;
+        }
+        ctx.editor.onSubmit?.(text);
+      });
     return;
   }
   if (!fromQueue && (ctx.busy || ctx.starting)) return;
