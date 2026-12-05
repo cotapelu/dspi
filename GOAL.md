@@ -129,7 +129,58 @@ Cộng thêm 2 phát hiện lân cận trong session:
 
 ### Chưa làm (chờ user)
 
-- Push 8 commits lên origin; tag release (SemVer: fixes + 1 feat → PATCH/minor bump).
+- Push 10 commits lên origin; tag release (SemVer: fixes + 1 feat → PATCH/minor bump).
 - Dead code (~25%: ofm-provider không mount ~5.760 dòng, ui_before_refactor.ts
   ~2.802, config-selector.ts 996) — xóa là thay đổi lớn, cần quyết định user.
 - Theme creator UI (AGENTS.md: còn lại picker 2 palette).
+
+---
+
+## Session 2026-12-05 (continued): Discovery Cycle — Dependency Security (§7.1.2)
+
+**Objective:** queue rỗng sau backlog execution; gates green → proactive analysis.
+Bộ kiểm chuẩn của stack (§7.1.1): `npm audit`, `npm outdated`, secret scan,
+coverage attempt.
+
+### Fixed
+
+- **`chore(deps): remove 3 unused dependencies carrying 31 of 34 audit CVEs`**
+  (`0947573`): npm audit = 34 vulns (5 critical/14 high/15 moderate). Gần như toàn
+  bộ cây CVE đến từ 3 direct dependencies **không import ở bất kỳ đâu**
+  (grep-zero trong src/, test/, packages/, scripts/, config/):
+  - `@code-yeongyu/senpi` (critical) + senpi-codemode → cross-spawn/minimatch;
+  - `@earendil-works/pi-coding-agent` (critical);
+  - `@oh-my-pi/pi-coding-agent` — đầu của cây 31-vuln puppeteer-core /
+    chromium-bidi / zod / socket.io / gitlab-ai-provider.
+    Chúng tồn tại như attribution cho code ported (README acknowledgment giữ
+    nguyên). Bỏ → audit chỉ còn cây `@opencode/sdk` (lane OpenCode thật sự dùng).
+    `tar` được patch qua `npm audit fix`; `@opencode/sdk` lên 2.4.5 (latest 2.4.x,
+    không đổi API). Gates: check clean, 211/211 tests, build + dist smoke.
+
+### Accepted risk (đã đánh giá, chờ user nếu muốn xử lý tiếp)
+
+- 27 advisory còn lại **toàn bộ** transitive-only dưới `@opencode/sdk` 2.4.5
+  (`@npmcli/arborist`, pacote, npm-packlist, glob/minimatch, cross-spawn,
+  engine.io-client/ws, socket.io-client, zod, gitlab-ai-provider, sigstore/tuf-js).
+  Không path nào chạy trong TUI: opencode lane đi qua `@opencode/sdk` client +
+  `spawn('opencode')` của chính lazydsh (src/runtime/custom-providers/ofm-provider/
+  opencode-sdk.ts), không đụng các cây npm-internals. Fix triệt để cần major
+  bump `@opencode/sdk` (breaking, phải migrate ofm-opencode-sdk.ts) — quyết định
+  caveat này thuộc user (§14.3).
+- Advisory churn đã quan sát: `npm audit fix` bump cross-spawn 7.0.0→7.1.0 và
+  3 CVE mới công bố phủ range 7.0.0–7.1.0 → bộ đếm "critical" hiển thị tăng dù
+  code không tệ hơn. Khi so số audit PHẢI đọc kèm advisories, không chỉ counts.
+
+### Gaps phát hiện (không tự sửa — §2.3/§5.7.2)
+
+- **Coverage không đo được**: `@vitest/coverage-v8` chưa cài → framework §10.2
+  (coverage ≥80%) không kiểm chứng được. Cài devDependency là quyết định user.
+- `pnpm-lock.yaml` stale: CI dùng `npm ci` (package-lock.json), nhưng repo vẫn
+  track pnpm-lock từ hệ cũ — hai lockfile lệch nhau sau mỗi `npm install`.
+- Secret scan: **đã chạy** (`npx secret-scanner scan`) — 4 findings, TẤT CẢ false
+  positive hoặc không ship: 3 file trong `vendor/` (git-ignored, untracked,
+  `git log -- vendor` = 0 commit — reference material của bên thứ ba, match là
+  tên biến `apiKey`/`x-api-key` và chuỗi dạng `AKIA…` trong bundle minified),
+  1 file `.credentials.yaml` trong temp dir test cũ (`lazydsh-ofm-*`, ignored).
+  Không secret nào nằm trong tracked files hay lịch sử git. Đã xoá 3 temp dir
+  test residue + baseline artifact của scanner.
