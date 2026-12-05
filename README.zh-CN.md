@@ -53,7 +53,7 @@ lazydsh **不是** DSH 插件：它在自己的进程内启动 DSH 配置文件�
 curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash
 
 # 或安装指定版本
-curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.41
+curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.42
 ```
 
 从 GitHub Releases 下载预构建的 `dist.tar.gz` 并安装到 `~/.local/bin/lazydsh`。
@@ -61,13 +61,7 @@ curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | 
 > **注意**：若 PATH 中没有 `~/.local/bin`，请添加：
 >
 > ```sh
->
-> ```
-
-export PATH="$PATH:$HOME/.local/bin"
-
-> ```
->
+> export PATH="$PATH:$HOME/.local/bin"
 > ```
 
 ## 用法
@@ -216,16 +210,16 @@ DeepSeek 为默认路由。`lazydsh --list` 打印准确的目录 — 包含 50+
 
 ## 架构
 
-`src/` 中共 169 个 TypeScript 文件，分为三层加两个根契约：
+`src/` 中约 168 个 TypeScript 文件，分为三层加两个根契约：
 
 ```
 src/
 ├── cli.ts, plugin.ts                    # 装配：CLI → 启动 → 应用插件（根目录 4 个文件）
 ├── runtime/contract.ts, runtime-events.ts   # 契约（仅类型 / 事件联合）
-├── runtime/ (62)                        # DSH 桥接 + 两阶段启动 + 自定义供应商
+├── runtime/ (~60)                        # DSH 桥接 + 两阶段启动 + 自定义供应商
 │   └── custom-providers/ofm-provider/   # 免费通道传输移植（部分未挂载）
-├── interactive-mode/ (101)              # TUI
-│   ├── ui.ts（953 行）+ 8 个抽取出的 ui-*.ts 模块
+├── interactive-mode/ (~101)              # TUI
+│   ├── ui.ts（约 986 行）+ 8 个抽取出的 ui-*.ts 模块
 │   ├── components/ (37) · theme/ · utils/ (5)
 └── utils/ (3)                           # 共享纯函数助手
 ```

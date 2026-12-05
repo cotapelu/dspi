@@ -53,7 +53,7 @@ Node.js 24.9.0以上が必要です。
 curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash
 
 # 特定バージョンを指定してインストール
-curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.41
+curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.42
 ```
 
 GitHub Releasesから事前ビルド済みの `dist.tar.gz` をダウンロードし、`~/.local/bin/lazydsh` にインストールします。
@@ -61,13 +61,7 @@ GitHub Releasesから事前ビルド済みの `dist.tar.gz` をダウンロー�
 > **注意**: `~/.local/bin` がPATHに含まれていない場合は追加してください：
 >
 > ```sh
->
-> ```
-
-export PATH="$PATH:$HOME/.local/bin"
-
-> ```
->
+> export PATH="$PATH:$HOME/.local/bin"
 > ```
 
 ## 使い方
@@ -216,16 +210,16 @@ DeepSeekがデフォルトルートです。`lazydsh --list` で正確なカタ�
 
 ## アーキテクチャ
 
-`src/` に169個のTypeScriptファイル、3層＋2つのルートコントラクト：
+`src/` に約168個のTypeScriptファイル、3層＋2つのルートコントラクト：
 
 ```
 src/
 ├── cli.ts, plugin.ts                    # 配線: CLI → boot → appプラグイン（ルート4ファイル）
 ├── runtime/contract.ts, runtime-events.ts   # コントラクト（型のみ / イベントunion）
-├── runtime/ (62)                        # DSHブリッジ + 2フェーズブート + カスタムプロバイダ
+├── runtime/ (~60)                        # DSHブリッジ + 2フェーズブート + カスタムプロバイダ
 │   └── custom-providers/ofm-provider/   # 無料レーン転送ポート（一部未マウント）
-├── interactive-mode/ (101)              # TUI
-│   ├── ui.ts（953行）+ 抽出された8つの ui-*.ts モジュール
+├── interactive-mode/ (~101)              # TUI
+│   ├── ui.ts（約986行）+ 抽出された8つの ui-*.ts モジュール
 │   ├── components/ (37) · theme/ · utils/ (5)
 └── utils/ (3)                           # 共有純粋ヘルパー
 ```

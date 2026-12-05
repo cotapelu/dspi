@@ -18,7 +18,7 @@ It is **not** a DSH plugin: lazydsh boots the DSH profile inside its own process
 
 ### Lightweight & Fast
 
-- **Cold start ~122 ms** — the shell paints before the 101-row DSH profile finishes loading; only the 14 services the TUI needs are eager (33 plugin rows are deferred)
+- **Cold start ~122 ms** — the shell paints before the ~101-row DSH profile finishes loading; only the 14 services the TUI needs are eager (33 plugin rows are deferred)
 - **~2 ms idle / ~5 ms streaming frames** — per-component render caching, incremental syntax highlighting, frozen Markdown blocks
 - **< 100 MB memory** — event-sourced sessions, visual truncation for large outputs
 
@@ -53,7 +53,7 @@ Node.js 24.9.0 or higher.
 curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash
 
 # Or install a specific version
-curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.41
+curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.42
 ```
 
 This downloads the pre-built `dist.tar.gz` from GitHub Releases and installs to `~/.local/bin/lazydsh`.
@@ -61,13 +61,7 @@ This downloads the pre-built `dist.tar.gz` from GitHub Releases and installs to 
 > **Note**: Add `~/.local/bin` to your PATH if not already:
 >
 > ```sh
->
-> ```
-
-export PATH="$PATH:$HOME/.local/bin"
-
-> ```
->
+> export PATH="$PATH:$HOME/.local/bin"
 > ```
 
 ## Usage
@@ -196,7 +190,7 @@ widgetRegistry.register({
 | ------------------------------------ | ------------------------------------------------------ |
 | `~/.config/lazydsh/keybindings.json` | Custom keybindings (hot-reloaded)                      |
 | `~/.config/lazydsh/theme.json`       | Selected theme (`{"theme":"light"}` or `"light/dark"`) |
-| `~/.config/lazydsh/settings.json`    | UI preferences (`confirmExit`, mermaid, images)        |
+| `~/.config/lazydsh/settings.json`    | UI prefs (`confirmExit`, mermaid, images)              |
 | `$DSH_HOME/lazydsh-model.json`       | Last provider/model/effort                             |
 | `$DSH_HOME/cache/lazydsh/tui.log`    | Captured console output                                |
 
@@ -222,16 +216,16 @@ The two free lanes (`ofm-kilo`, `ofm-opencode`) serve third-party free tiers: th
 
 ## Architecture
 
-169 TypeScript files in `src/` across three layers plus two root contracts:
+~168 TypeScript files in `src/` across three layers plus two root contracts:
 
 ```
 src/
 ├── cli.ts, plugin.ts                    # wiring: CLI → boot → app plugin (4 root files)
 ├── runtime/contract.ts, runtime-events.ts   # contracts (types only / event union)
-├── runtime/ (62)                        # DSH bridge + two-phase boot + custom providers
+├── runtime/ (~60)                        # DSH bridge + two-phase boot + custom providers
 │   └── custom-providers/ofm-provider/   # free-lane transport port (partly unmounted)
-├── interactive-mode/ (101)              # the TUI
-│   ├── ui.ts (953 lines) + 8 extracted ui-*.ts modules
+├── interactive-mode/ (~101)              # the TUI
+│   ├── ui.ts (~986 lines) + 8 extracted ui-*.ts modules
 │   ├── components/ (37) · theme/ · utils/ (5)
 └── utils/ (3)                           # shared pure helpers
 ```

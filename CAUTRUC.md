@@ -1,9 +1,9 @@
 # CAUTRUC.md — lazydsh File Map (3 layers + contracts)
 
-**Status: CURRENT (2026-12-01)** — verified against the working tree: 168 `.ts`
-files in `src/` (root 4 · runtime/ 60 · interactive-mode/ 101 · utils/ 3),
-52 test files, 2 scripts. Import status marked per file; `AUDIT.md` §3 carries
-the dead-code evidence.
+**Status: CURRENT (2026-12-05)** — verified against the working tree after the
+full-read session: ~168 `.ts` files in `src/` (root 4 · runtime/ 60 ·
+interactive-mode/ 101 · utils/ 3), 52 test files, 2 scripts. Import status
+marked per file; `AUDIT.md` §3 carries the dead-code evidence.
 
 ## The rule
 
@@ -34,7 +34,7 @@ Enforced by `eslint.config.mjs` `no-restricted-imports` for `runtime/**` and
 
 | File                  | Role                                                                                                  |
 | --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `runtime.ts`          | `Runtime` class: sessions, models, auth, tools, stats, events (1622 lines)                            |
+| `runtime.ts`          | `Runtime` class: sessions, models, auth, tools, stats, events (~1,666 lines)                          |
 | `contract.ts`         | shared contract types + re-exports DSH values (`SessionId`, `dshCachePath`, …)                        |
 | `dsh-boot.ts`         | profile composition, two-phase mount, shutdown/interrupt                                              |
 | `deferred.ts`         | `RUNTIME_SERVICE_NAMES` (14 eager services), deferred row selection (33 ids), activation              |
@@ -58,7 +58,7 @@ Enforced by `eslint.config.mjs` `no-restricted-imports` for `runtime/**` and
 `ofm-kilo-models.ts` · `ofm-opencode-config.ts` ·
 `ofm-opencode-models.ts` · `ofm-opencode-sdk-models.ts` **(dead — only used by the unmounted SDK path)**.
 
-### custom-providers/ofm-provider/ (35 + 2 README) — free-lane transport port
+### custom-providers/ofm-provider/ (~35 + 2 README) — free-lane transport port
 
 | File                                                                                                                                                                        | Lines  | Status                                                                        |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------- |
@@ -70,13 +70,13 @@ Enforced by `eslint.config.mjs` `no-restricted-imports` for `runtime/**` and
 | `token-saver/**` (19)                                                                                                                                                       | ~2.000 | ❌ dead — RTK compaction port                                                 |
 | `README.md` · `README.vi.md`                                                                                                                                                | —      | port documentation (Vietnamese included)                                      |
 
-## interactive-mode/ (101 files: 58 top-level + 37 components + 1 theme + 5 utils)
+## interactive-mode/ (~101 files: 58 top-level + 37 components + 1 theme + 5 utils)
 
 ### Orchestration (ui.ts + extracted modules)
 
 | File                | Role                                                                                                                                                         |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ui.ts`             | orchestration: layout, commands, overlays, streaming, queue, keybindings (953 lines, down from 2802)                                                         |
+| `ui.ts`             | orchestration: layout, commands, overlays, streaming, queue, keybindings (~986 lines, down from 2,802)                                                       |
 | `ui-types.ts`       | `UIState` + `UIContext` type definitions                                                                                                                     |
 | `ui-context.ts`     | `createAliasedContext()` — accessor aliases into `st` (fixes the spread-snapshot bug)                                                                        |
 | `ui-helpers.ts`     | pure helpers: `safeRead`, `safeSessionId`, `safeLeafId`, `answerNeedsNotice`, `canRunDuringTurn`, `shouldQueueDuringTurn`, `shortenHome`, `displayDirectory` |
@@ -112,7 +112,7 @@ Enforced by `eslint.config.mjs` `no-restricted-imports` for `runtime/**` and
 | `clipboard.ts`, `external-editor.ts`, `open-url.ts`, `program-status.ts`, `tui-console.ts` | OS integration (OSC 7501, console capture)                                                                         |
 | `cli-auth.ts`, `command-runner.ts`                                                         | CLI auth (terminal `AuthHost`) + ask/login/logout runners                                                          |
 | `extensions.ts`                                                                            | widget registry + shortcut dispatch                                                                                |
-| `ui_before_refactor.ts`                                                                    | **dead** — 2802-line pre-refactor backup (`@ts-nocheck`, self-documented)                                          |
+| `ui_before_refactor.ts`                                                                    | **dead** — 2,802-line pre-refactor backup (`@ts-nocheck`, self-documented)                                         |
 
 ### components/ (37)
 
@@ -135,9 +135,9 @@ proxy, `ThemeController`, palettes (`default`, `light`), notification formatting
 
 ### interactive-mode/utils/ (5)
 
-`ansi.ts` (stripAnsi) · `format.ts` (formatTokens re-export) ·
+`ansi.ts` (stripAnsi) · `format.ts` (`formatTokens` re-export) ·
 `models-are-equal.ts` (modelsAreEqual) · `truncate.ts` (truncateTail) ·
-`version.ts` (packageVersion).
+`version.ts` (`packageVersion`).
 
 ## utils/ (3) — shared pure helpers
 
@@ -161,7 +161,7 @@ proxy, `ThemeController`, palettes (`default`, `light`), notification formatting
 ## Verification commands
 
 ```bash
-find src -name '*.ts' | wc -l        # 168
+find src -name '*.ts' | wc -l        # ~168
 ls src/runtime/*.ts                   # 14 base files
 ls src/interactive-mode/components    # 37
 ls test/*.test.ts                     # 52
