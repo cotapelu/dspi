@@ -52,6 +52,7 @@ export const THEME_TOKENS: Record<string, TokenDescriptor> = {
   mdQuoteBorder: { slot: 'foreground' },
   mdHr: { slot: 'foreground' },
   mdListBullet: { slot: 'foreground' },
+  syntaxString: { slot: 'foreground' },
   // Background
   selectedBg: { slot: 'background' },
   searchMatchBg: { slot: 'background' },
@@ -101,6 +102,9 @@ const BUILTIN_COLORS: Record<string, string> = {
   mdQuoteBorder: '#3c3f44',
   mdHr: '#6a6e73',
   mdListBullet: '#4d6bfe',
+  // Code-highlight strings (highlight.ts maps them here; the token was
+  // missing, so every string in a code block rendered uncolored).
+  syntaxString: '#98c379',
   // Background
   selectedBg: '#4d6bfe',
   searchMatchBg: '#4d6bfe',
@@ -389,6 +393,7 @@ const LIGHT_COLORS: Record<string, string> = {
   mdQuoteBorder: '#b0b0b0',
   mdHr: '#8a8a8a',
   mdListBullet: '#4d6bfe',
+  syntaxString: '#2e8b57',
   // Background
   selectedBg: '#4d6bfe',
   searchMatchBg: '#4d6bfe',
