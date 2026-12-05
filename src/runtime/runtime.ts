@@ -67,13 +67,25 @@ import type {
 } from '../runtime-events.ts';
 
 /**
- * Module-level fetch wrapper, applied once at import. Two lane fixes in ONE
- * wrapper (a second global reassignment upsets the native test fixture, which
- * reads `globalThis.fetch` identity at boot):
- *  - Kilo gateway requests drop their Authorization header (keyless pool);
- *  - OpenCode free-tier requests ride a Bun worker (their TLS gate).
- * Passthrough defers to the CURRENT `globalThis.fetch`, so a later monkeypatch
- * (a test stub) is honoured rather than shadowed.
+ * Module-level fetch wrapper, applied once at import (a second global
+ * reassignment upsets the native test fixture, which reads `globalThis.fetch`
+ * identity at boot): OpenCode free-tier requests ride a Bun worker (their TLS
+ * gate).
+ *
+ * The Kilo pool is deliberately NOT stripped here. The wrapper used to drop
+ * the Authorization header for every `api.kilo.ai/api/gateway` URL — but the
+ * PAID `kilo` route and the keyless `ofm-kilo` lane share that exact base
+ * URL, so the paid route lost its credential on every request. Keyless is a
+ * property of the provider, not of the host: the free lane already drops its
+ * own header (its fetch composition in ofm-provider/kilo.ts) and the
+ * provider-scoped `llm-pi-ai/request-headers` hook below deletes it for
+ * `ofm-kilo` only. The paid route keeps whatever credential it resolved.
+ *
+ * Passthrough defers to the CURRENT `globalThis.fetch` (not the one captured
+ * at import), so a later monkeypatch — a test stub, or another lane wrapper
+ * installed afterwards — is honoured rather than shadowed; the captured
+ * original is only used when the current fetch is this very wrapper, which
+ * would otherwise recurse forever.
  */
 let fetchLanesWrapped = false;
 
@@ -94,34 +106,12 @@ function wrapFetchForLanes(): void {
       const urlValue = (input as { url?: unknown }).url;
       if (typeof urlValue === 'string') url = urlValue;
     }
-    if (typeof url === 'string') {
-      if (shouldTunnel(url)) return bunFetch(input, init);
-      if (url.includes('api.kilo.ai/api/gateway') && init?.headers) {
-        stripAuthorizationHeader(init);
-      }
-    }
-    return prior(input, init);
+    if (typeof url === 'string' && shouldTunnel(url)) return bunFetch(input, init);
+    const current = globalThis.fetch;
+    const base = current === wrapper ? prior : current;
+    return typeof base === 'function' ? base(input, init) : prior(input, init);
   }) as typeof fetch;
   globalThis.fetch = wrapper;
-}
-
-/** Remove the `authorization` header from a fetch init, in place. */
-function stripAuthorizationHeader(init: RequestInit): void {
-  const { headers } = init;
-  if (headers instanceof Headers) {
-    headers.delete('authorization');
-  } else if (Array.isArray(headers)) {
-    init.headers = headers.filter(
-      (entry) =>
-        !String(entry[0] ?? '')
-          .toLowerCase()
-          .startsWith('authorization'),
-    );
-  } else if (headers && typeof headers === 'object') {
-    for (const key of Object.keys(headers)) {
-      if (key.toLowerCase() === 'authorization') delete (headers as Record<string, string>)[key];
-    }
-  }
 }
 
 // Apply once at module load
