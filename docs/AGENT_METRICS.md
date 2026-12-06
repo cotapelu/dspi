@@ -29,7 +29,7 @@ produced it; nothing here is estimated except explicit `~` durations.
 - **Duration**: ~8 min
 - **Status**: ✅ Success
 - **Test Delta**: +0 (no code change)
-- **Notes**: complexity scan (`codebase.complexity`): `ui-commands.ts` 228 / `ui-panels.ts` 241 aggregate cyclomatic, `runtime.ts` 1,657 lines — all pre-existing, documented backlog, no new violations. Performance hunt: sync fs only on cold config paths. TODO/FIXME count: 0 in live src. Docs synced to verified counts (suite 211/211, 55 test files, 169 src files).
+- **Notes**: complexity scan (`codebase.complexity`): `ui-commands.ts` 228 / `ui-panels.ts` 241 aggregate cyclomatic, `runtime.ts` 1,657 lines — all pre-existing, documented backlog, no new violations. Performance hunt: sync fs only on cold config paths. TODO/FIXME count: 0 in live src.
 
 ## [2026-12-05 ~18:05] Cycle 4 — Regression Test Hardening
 
@@ -42,7 +42,17 @@ produced it; nothing here is estimated except explicit `~` durations.
 
 ## Gate status
 
-- `npm test`: 217/217 pass (59 files) after cycle 4 — verify at HEAD
+- `npm test`: 217/217 pass (58 files) at HEAD
 - `npm run check`: warning-free
 - `npm run build`: dist builds; `node dist/cli.mjs --version` OK
 - Coverage: **not measurable** — `@vitest/coverage-v8` is not installed (§10.2 gate open; installing it is a user decision, recorded in GOAL.md)
+
+## [2026-12-06 ~10:10] Cycle 5 — Docs Sync (test count)
+
+- **Type**: Docs
+- **Priority**: LOW
+- **Duration**: ~15 min
+- **Status**: ✅ Success
+- **Test Delta**: +0 (no code change)
+- **Notes**: AGENTS.md, GOAL.md, README.md stated "211 tests, 55 files"; verified suite is 217 tests / 58 files (npm test, 58 test files, all pass). Updated all 3 docs to "217 tests, 58 files". Pre-commit hook ran `vp fmt` + `vp lint` + `vp check` + `vp build` + `vp test --run` — all clean. Commit `cc0fea9` on `main`.
+- **Rollback**: `git revert cc0fea9` restores "211 tests, 55 files".
