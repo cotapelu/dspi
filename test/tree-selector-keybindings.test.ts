@@ -10,21 +10,6 @@ import { getAppKeybindings } from '../src/interactive-mode/keybindings.ts';
  * TUI bindings — every app action there was a dead key. It now resolves
  * through `getAppKeybindings()`, the manager that carries app actions.
  */
-const tree = [
-  {
-    entry: { id: 'evt-0', type: 'session_info' as const, name: 'root' },
-    children: [
-      {
-        entry: {
-          id: 'evt-1',
-          type: 'message' as const,
-          message: { role: 'user' as const, content: 'hello' },
-        },
-        children: [],
-      },
-    ],
-  },
-];
 
 test('app.tree.* actions resolve only through the app keybindings manager', () => {
   // The dead-key mechanism: pi-tui's manager has no entry for the app action
