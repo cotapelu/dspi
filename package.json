@@ -64,6 +64,7 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@code-yeongyu/senpi": "^2026.11.21-2",
     "@deepseek-ai/cordis": "4.1.0",
     "@deepseek-ai/cordis-plugin-include": "^1.1.0",
     "@deepseek-ai/cordis-plugin-loader": "1.1.0",
@@ -143,7 +144,9 @@
     "@deepseek-ai/dsh-workspace": "0.2.2-rc.4",
     "@earendil-works/pi-agent-core": "^1.5.2",
     "@earendil-works/pi-ai": "1.5.2",
+    "@earendil-works/pi-coding-agent": "^1.5.2",
     "@earendil-works/pi-tui": "1.5.2",
+    "@oh-my-pi/pi-coding-agent": "^16.3.7",
     "@opencode/sdk": "^2.4.5",
     "@types/diff": "^7.0.2",
     "diff": "^9.0.0",

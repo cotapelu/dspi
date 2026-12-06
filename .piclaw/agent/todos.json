@@ -3,60 +3,32 @@
   "phases": [
     {
       "id": "phase-1",
-      "name": "Update documentation (md files)",
+      "name": "Gates",
       "tasks": [
         {
           "id": "task-1",
-          "content": "Read all md files referencing interfaces.ts",
-          "status": "in_progress",
-          "notes": ""
+          "content": "npm test (201+ tests) green",
+          "status": "in_progress"
         },
         {
           "id": "task-2",
-          "content": "Rewrite AGENTS.md with new structure",
-          "status": "pending",
-          "notes": ""
+          "content": "npm run check warning-free",
+          "status": "pending"
         },
         {
           "id": "task-3",
-          "content": "Rewrite ARCH.md",
-          "status": "pending",
-          "notes": ""
+          "content": "npm run build + dist smoke",
+          "status": "pending"
         },
         {
           "id": "task-4",
-          "content": "Rewrite CAUTRUC.md",
-          "status": "pending",
-          "notes": ""
-        },
-        {
-          "id": "task-5",
-          "content": "Rewrite README.md",
-          "status": "pending",
-          "notes": ""
-        },
-        {
-          "id": "task-6",
-          "content": "Rewrite README.ja.md",
-          "status": "pending",
-          "notes": ""
-        },
-        {
-          "id": "task-7",
-          "content": "Rewrite README.zh-CN.md",
-          "status": "pending",
-          "notes": ""
-        },
-        {
-          "id": "task-8",
-          "content": "Run check to verify no references remain",
-          "status": "pending",
-          "notes": ""
+          "content": "Conventional commits per batch",
+          "status": "pending"
         }
       ]
     }
   ],
-  "nextTaskId": 9,
+  "nextTaskId": 5,
   "nextPhaseId": 2,
-  "updatedAt": "2026-12-02T08:48:01.174Z"
+  "updatedAt": "2026-12-05T09:46:01.706Z"
 }

@@ -282,7 +282,7 @@ Khi review code, hỏi:
 - Lint (ESLint/ golangci-lint)
 - Type-check (TypeScript/ mypy)
 - Test with coverage
-- Fail on high-severity npm audit
+- Report high-severity npm audit findings; NEVER remove/swap dependencies without explicit user approval (user policy 2026-12-06: installed packages stay for future use, not deleted)
 
 **CI** (GitHub Actions):
 
@@ -664,7 +664,7 @@ Nếu không có violations, tiếp tục analysis (10 steps parallel):
 6. **Test Quality**: Identify missing edge cases (null, boundary, malformed), missing error path coverage, no fuzzing, lack integration tests.
 7. **Observability Check**: Ensure mỗi service/module có structured logs, correlation IDs, Prometheus metrics, health endpoints.
 8. **Concurrency Review**: Analyze shared state, race conditions, deadlocks. Phát hiện global variables, static caches, unsynchronized access.
-9. **Dependency Audit**: Run npm outdated, npm audit. Security patches → immediate; major upgrades → test compatibility.
+9. **Dependency Audit**: Run npm outdated, npm audit. Security patches → report only; any dependency removal/swap/upgrade → **user sign-off required** (user policy 2026-12-06: installed packages stay for future use, not deleted).
 10. **Code Smell Scan**: Duplicated blocks >5 lines, long parameter lists (>3), feature envy (>3x access), magic numbers.
 
 Nếu sau 10 bước vẫn không có task → tăng targets (coverage 90%, complexity 5, etc.) và repeat.
@@ -1262,7 +1262,7 @@ Run automatically on git commit:
 - Lint (ESLint/ golangci-lint/ ruff)
 - Type-check (tsc/ mypy/ pyright)
 - Test with coverage (npm test -- --coverage)
-- Fail on high-severity npm audit
+- Report high-severity npm audit findings; NEVER remove/swap dependencies without explicit user approval (user policy 2026-12-06: installed packages stay for future use, not deleted)
 
 ### 15.2 CI Pipeline (GitHub Actions)
 

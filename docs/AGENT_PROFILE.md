@@ -15,7 +15,7 @@ during the 2026-12-05 sessions on this repository.
 - **pi-tui keybindings**: `getKeybindings()` (TUI-only) vs `getAppKeybindings()` (app actions). `matches()` consumes raw terminal sequences, not key names — test code must encode CSI sequences (`\x1b[1;5D`), and `getKeys()` output is names. The app-keybinding augmentation lives in `keybindings.ts` via `declare module`.
 - **Cordis signal ownership**: process SIGINT/SIGTERM must have exactly one owner per launch mode (boot layer for non-interactive, TUI for interactive); two owners race a `process.exit()` watchdog against terminal restore.
 - **vitest module mocking**: `vi.mock('node:child_process', async () => ...)` works; a synchronous factory cannot reference top-level imports. Child-process error paths are testable this way (`EventEmitter` fake with a microtask `error` emit).
-- **npm advisory churn**: `npm audit fix` can raise the *displayed* critical count while actually patching (cross-spawn 7.0.0 → 7.1.0 moved into a newly published advisory range). Always read the advisory, not just the counts.
+- **npm advisory churn**: `npm audit fix` can raise the _displayed_ critical count while actually patching (cross-spawn 7.0.0 → 7.1.0 moved into a newly published advisory range). Always read the advisory, not just the counts.
 
 ## High-Cost Changes
 
