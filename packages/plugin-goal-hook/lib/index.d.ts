@@ -3,9 +3,10 @@
  *
  * Lắng nghe `turn/end` và đề xuất một lượt tiếp theo bằng cách phát event
  * `goal-hook/continue` mang một chuỗi văn bản duy nhất (`text`). UI của
- * lazydsh là người nhận event và quyết định gửi `text` như một input người
- * dùng qua `handleSubmit(..., { silent: true })` — không in thêm dòng `You`,
- * không thêm notice riêng, không phân luồng llmText/uiText.
+ * lazydsh là người nhận event và quyết định cách trình bày: hiện tại nó gửi
+ * `text` qua `handleSubmit` y như người dùng nhập từ ô input và ấn Enter —
+ * có dòng `You`, rồi tới lượt stream bình thường. Việc render thuộc consumer,
+ * nên plugin không tự vẽ gì.
  *
  * Plugin chỉ đóng vai trò *policy*: quyết định khi nào nên chạy tiếp và gửi
  * gì. Việc chạy lượt tiếp theo thuộc về consumer của event, nhờ vậy toàn bộ

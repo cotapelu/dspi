@@ -12,19 +12,21 @@
  */
 export const name = 'auto-save';
 export function apply(ctx, config = {}) {
-  const { enabled = true, intervalMs = 300_000 } = config;
-  if (!enabled) return;
-  ctx.on('session/event', (_session, event) => {
-    if (event.type !== 'turn/end') return;
-    // Replace with the real checkpoint call for your deployment.
-    ctx.logger.info(`turn %d ended — checkpoint would run here`, event.data.turn);
-  });
-  // Optional periodic checkpoint. A disposable effect, so the timer stops when
-  // the plugin unloads.
-  ctx.effect(() => {
-    const timer = setInterval(() => {
-      ctx.logger.info('periodic checkpoint tick');
-    }, intervalMs);
-    return () => clearInterval(timer);
-  }, 'plugin-auto-save');
+    const { enabled = true, intervalMs = 300_000 } = config;
+    if (!enabled)
+        return;
+    ctx.on('session/event', (_session, event) => {
+        if (event.type !== 'turn/end')
+            return;
+        // Replace with the real checkpoint call for your deployment.
+        ctx.logger.info(`turn %d ended — checkpoint would run here`, event.data.turn);
+    });
+    // Optional periodic checkpoint. A disposable effect, so the timer stops when
+    // the plugin unloads.
+    ctx.effect(() => {
+        const timer = setInterval(() => {
+            ctx.logger.info('periodic checkpoint tick');
+        }, intervalMs);
+        return () => clearInterval(timer);
+    }, 'plugin-auto-save');
 }

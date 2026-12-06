@@ -1,5 +1,10 @@
 import { normalizeProvider } from '../runtime/provider.ts';
 
+import { join } from 'node:path';
+import { cwd } from 'node:process';
+
+import { handleSubmit } from './ui-streaming.ts';
+
 import { reportBug } from './bug-report.ts';
 
 import { generateShareLink } from './session-share.ts';
@@ -8,7 +13,18 @@ import { parseBashMode } from './bash-mode.ts';
 import { StatusPanel } from './presentation.ts';
 import { dim, success } from './theme.ts';
 import type { UIContext } from './ui-types.ts';
-import { canRunDuringTurn, isSlashCommand, shouldQueueDuringTurn } from './ui-helpers.ts';
+import {
+  canRunDuringTurn,
+  isSlashCommand,
+  readFirstReadable,
+  shouldQueueDuringTurn,
+} from './ui-helpers.ts';
+
+/** Persist UI settings to disk (fire-and-forget). */
+async function saveUiSettings(ctx: UIContext): Promise<void> {
+  const { writeUiSettings } = await import('./settings-store.ts');
+  writeUiSettings(ctx.uiSettings);
+}
 
 /**
  * Slash command handlers - extracted from editor.onSubmit in ui.ts.
@@ -188,23 +204,17 @@ export async function handleSlashCommand(
       onToggle: (key, value) => {
         if (key === 'confirmExit') {
           ctx.uiSettings.confirmExit = value;
-          void import('./settings-store.ts').then(({ writeUiSettings }) =>
-            writeUiSettings(ctx.uiSettings),
-          );
+          void saveUiSettings(ctx);
           ctx.add('Settings', `Confirm on exit: ${value ? 'on' : 'off'}`);
         } else if (key === 'autoResizeImages') {
           ctx.uiSettings.autoResizeImages = value;
           ctx.toolLog.imageSettings.autoResizeImages = value;
-          void import('./settings-store.ts').then(({ writeUiSettings }) =>
-            writeUiSettings(ctx.uiSettings),
-          );
+          void saveUiSettings(ctx);
           ctx.add('Settings', `Auto-resize images: ${value ? 'on' : 'off'}`);
         } else if (key === 'blockImages') {
           ctx.uiSettings.blockImages = value;
           ctx.toolLog.imageSettings.blockImages = value;
-          void import('./settings-store.ts').then(({ writeUiSettings }) =>
-            writeUiSettings(ctx.uiSettings),
-          );
+          void saveUiSettings(ctx);
           ctx.add('Settings', `Block images: ${value ? 'on' : 'off'}`);
         }
       },
@@ -212,22 +222,16 @@ export async function handleSlashCommand(
         if (key === 'mermaidMode') {
           ctx.uiSettings.mermaidMode = value as import('./settings-store.ts').MermaidMode;
           ctx.mermaidMode.current = value as import('./settings-store.ts').MermaidMode;
-          void import('./settings-store.ts').then(({ writeUiSettings }) =>
-            writeUiSettings(ctx.uiSettings),
-          );
+          void saveUiSettings(ctx);
           ctx.add('Settings', `Mermaid diagrams: ${value}`);
         } else if (key === 'showImages') {
           ctx.uiSettings.showImages = value === 'true';
-          void import('./settings-store.ts').then(({ writeUiSettings }) =>
-            writeUiSettings(ctx.uiSettings),
-          );
+          void saveUiSettings(ctx);
           ctx.add('Settings', `Show images: ${value}`);
         } else if (key === 'imageWidthCells') {
           ctx.uiSettings.imageWidthCells = parseInt(value, 10) || 40;
           ctx.toolLog.imageSettings.imageWidthCells = ctx.uiSettings.imageWidthCells;
-          void import('./settings-store.ts').then(({ writeUiSettings }) =>
-            writeUiSettings(ctx.uiSettings),
-          );
+          void saveUiSettings(ctx);
           ctx.add('Settings', `Image width: ${ctx.uiSettings.imageWidthCells} cells`);
         }
       },
@@ -274,6 +278,25 @@ export async function handleSlashCommand(
   if (trimmed === '/gndsp') {
     ctx.goalHookEnabled = !ctx.goalHookEnabled;
     ctx.add('Goal Hook', ctx.goalHookEnabled ? success('● on') : dim('○ off'));
+    return { handled: true, shouldReturn: true };
+  }
+  if (trimmed === '/goaldsp') {
+    const content = readFirstReadable([join(cwd(), 'GOAL.md'), join(cwd(), 'AUTO-CONTINUE.md')]);
+    if (!content) {
+      ctx.add('Goal', 'Không có nội dung mục tiêu nào.');
+      return { handled: true, shouldReturn: true };
+    }
+    // A leading "/" makes `handleSubmit` route the line through
+    // `handleSlashCommand`, so the file would run as a command instead of
+    // reaching the model. Refuse it loudly instead.
+    if (content.startsWith('/')) {
+      ctx.add('Error', 'Goal file must not start with "/" — it would run as a slash command.');
+      return { handled: true, shouldReturn: true };
+    }
+    // Submit exactly like a typed prompt: one `You` row plus a real turn. While
+    // a turn runs the mid-turn guard above queues this command, so the prompt
+    // is never dropped on a busy session.
+    await handleSubmit(ctx, content);
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === '/reload') {

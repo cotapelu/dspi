@@ -50,6 +50,7 @@ const localCommands: SlashCommand[] = [
   { name: 'changelog', description: 'Show the changelog' },
   { name: 'settings', description: 'Open settings' },
   { name: 'gndsp', description: 'Toggle goal-hook on/off' },
+  { name: 'goaldsp', description: 'Read the goal file and send it as a prompt' },
 ];
 
 const nativeCommands = [
@@ -118,6 +119,8 @@ const preferredOrder = [
   'share',
   'changelog',
   'settings',
+  'gndsp',
+  'goaldsp',
   'dsh',
 ];
 

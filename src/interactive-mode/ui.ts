@@ -829,7 +829,7 @@ export async function runUI(
     if (stopHookBridge !== undefined) return;
     stopHookBridge = runtime.context.on('goal-hook/continue', (payload) => {
       if (!ctx.goalHookEnabled || st.closing || st.stopping || st.decision || st.starting) return;
-      void handleSubmit(ctx, payload.text, { silent: true });
+      void handleSubmit(ctx, payload.text);
     });
   };
   // Panel openers come straight from ui-panels.ts -- no local wrappers.

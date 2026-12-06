@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import type { Runtime } from '../runtime/runtime.ts';
 import type { SessionRecord } from './components/session-selector-search.ts';
@@ -69,7 +70,7 @@ export function canRunDuringTurn(text: string) {
     //    (`settings`, `scoped-models`, `changelog`, `trust`, `tree`, `config`,
     //    `bug`, `share`) — they never touch the running session, so opening them
     //    mid-turn is exactly the "act now" case the pickers already support.
-    /^\/(?:status|session|ps|stop|effort|permission|cd|file|quit|model|settings|scoped-models|changelog|trust|tree|config|bug|share)(?:\s|$)/.test(
+    /^\/(?:status|session|ps|stop|effort|permission|cd|file|quit|model|settings|scoped-models|changelog|trust|tree|config|bug|share|gndsp)(?:\s|$)/.test(
       text.trim(),
     )
   );
@@ -89,6 +90,24 @@ export function shouldQueueDuringTurn(text: string) {
 /** Whether the submitted line is a slash command (leading `/` after trimming). */
 export function isSlashCommand(text: string): boolean {
   return /^\s*\//.test(text);
+}
+
+/**
+ * First readable, non-empty text among absolute `candidateFiles`, in priority
+ * order, or `undefined` when none yield content. Unreadable or empty
+ * candidates fall through to the next one, so a missing goal file degrades to
+ * the caller's fallback instead of throwing.
+ */
+export function readFirstReadable(candidateFiles: readonly string[]): string | undefined {
+  for (const file of candidateFiles) {
+    try {
+      const text = readFileSync(file, 'utf8').trim();
+      if (text) return text;
+    } catch {
+      // Unreadable or missing — fall through to the next candidate.
+    }
+  }
+  return undefined;
 }
 
 /** Shorten home directory to `~`, leaving every other prefix untouched. */
