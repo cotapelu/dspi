@@ -19,9 +19,14 @@ Auto-maintained per AUTO-CONTINUE.md §18.3. Baseline: 2026-12-05.
    component and its help/label/search sub-views.
 3. **[R] `runtime.ts`** (~1–2d): 1,657 lines; extract the fetch-lane wrapper and
    the provider-catalog bridge into their own modules.
-4. **[R] dead-code removal** (~2d, needs user sign-off): unmounted ofm-provider
-   port (~5,760 lines), `ui_before_refactor.ts` (~2,802), `config-selector.ts`
-   (996) — ~25% of src/.
+4. **[R] dead-code activation** (no deletion without user sign-off): unmounted
+   ofm-provider port (~5,760 lines: payload normalization, token-saver, SSE
+   guard, OpenCode SDK lane) → mount the lanes when the free routes need
+   robustness/cost-cutting; `config-selector.ts` (~996) → a real `/config`
+   settings UI (replacing the text-only notice); `diff.ts` (157) → raw-diff
+   renderer for tool output/approvals; `ui_before_refactor.ts` (~2,802) kept as
+   pre-refactor reference. Held as a ~25% feature reserve per user policy
+   (2026-12-06: unused code is kept and put to use, not removed).
 
 ## Infrastructure Evolution
 
