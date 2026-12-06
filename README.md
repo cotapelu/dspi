@@ -238,7 +238,7 @@ never imports the TUI (enforced by ESLint `no-restricted-imports`). Full map:
 
 ```bash
 npm run check    # format + lint + types (must be warning-free)
-npm test         # 211 tests, 55 files
+npm test         # 217 tests, 58 files
 npm run build    # vite-plus bundle → dist/
 node dist/cli.mjs --version
 ```
