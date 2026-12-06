@@ -123,7 +123,7 @@ Events (`runtime-events.ts`): `session.event` (DSH events, incl. `llm/retry`,
 
 ```bash
 npm run check    # format + lint + types (must be warning-free)
-npm test         # vitest — 211 tests, 55 files
+npm test         # vitest — 217 tests, 58 files
 npm run build    # vite-plus bundle → dist/
 node dist/cli.mjs --version
 ```
@@ -176,7 +176,7 @@ node dist/cli.mjs --list    # providers/models without a session
 ## Status
 
 Core complete. ui.ts refactored from 2,802 lines to ~986 lines across 8
-extracted modules with full type safety. All 211 tests pass, build clean.
+extracted modules with full type safety. All 217 tests pass, build clean.
 Remaining: theme creator UI (theme picker currently offers two built-in
 palettes: default and light).
 

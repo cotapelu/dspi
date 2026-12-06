@@ -155,7 +155,7 @@ coverage attempt.
     Chúng tồn tại như attribution cho code ported (README acknowledgment giữ
     nguyên). Bỏ → audit chỉ còn cây `@opencode/sdk` (lane OpenCode thật sự dùng).
     `tar` được patch qua `npm audit fix`; `@opencode/sdk` lên 2.4.5 (latest 2.4.x,
-    không đổi API). Gates: check clean, 211/211 tests, build + dist smoke.
+    không đổi API). Gates: check clean, 217/217 tests, build + dist smoke.
 
 ### Accepted risk (đã đánh giá, chờ user nếu muốn xử lý tiếp)
 
