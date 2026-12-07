@@ -99,7 +99,7 @@ export function setupKeybindings(ctx: UIContext): void {
       return { consume: true };
     }
     if (kb.matches(data, 'app.message.copy')) {
-      void ctx.copyLastMessage();
+      void ctx.copyWithSelection();
       return { consume: true };
     }
     if (kb.matches(data, 'app.thinking.toggle')) {

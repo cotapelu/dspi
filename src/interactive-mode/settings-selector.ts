@@ -1,12 +1,33 @@
 import { Container, Text, Spacer, matchesKey } from '@earendil-works/pi-tui';
 import { theme, accent, dim } from './theme.ts';
-import { DynamicBorder } from './components/dynamic-border.ts';
+import { DynamicBorder } from './components/index.ts';
 import { keyHint } from './keybinding-hints.ts';
 import { keybindingsConfigPath } from './keybindings.ts';
 import { packageVersion } from './utils/version.ts';
 
-/** Settings categories. */
-export type SettingsCategory = 'general' | 'appearance' | 'keybindings' | 'extensions' | 'about';
+/**
+ * Settings categories.
+ *
+ * The first five are the original lazydsh tabs (General, Appearance,
+ * Keybindings, Extensions, About); the rest carry the wider pi-coding-agent
+ * preference surface. Keeping the originals first preserves the tab order
+ * (and therefore the key sequences) the existing tests rely on.
+ */
+export type SettingsCategory =
+  | 'general'
+  | 'appearance'
+  | 'keybindings'
+  | 'extensions'
+  | 'about'
+  | 'model'
+  | 'images'
+  | 'skills'
+  | 'steering'
+  | 'transport'
+  | 'thinking'
+  | 'changelog'
+  | 'editor'
+  | 'terminal';
 
 /** Value a settings item can hold: boolean toggle, string option, or number. */
 export type SettingsValue = boolean | string | number;
@@ -42,9 +63,32 @@ export class SettingsSelectorComponent extends Container {
     { key: 'keybindings', label: 'Keybindings' },
     { key: 'extensions', label: 'Extensions' },
     { key: 'about', label: 'About' },
+    { key: 'model', label: 'Model' },
+    { key: 'images', label: 'Images' },
+    { key: 'skills', label: 'Skills' },
+    { key: 'steering', label: 'Steering' },
+    { key: 'transport', label: 'Transport' },
+    { key: 'thinking', label: 'Thinking' },
+    { key: 'changelog', label: 'Changelog' },
+    { key: 'editor', label: 'Editor' },
+    { key: 'terminal', label: 'Terminal' },
   ];
 
   private tui: { requestRender: () => void };
+
+  onCancel?: () => void;
+
+  /**
+   * Called on Enter for any item. Return `true` when the launcher handled the
+   * activation itself (the built-in toggle/cycle is then skipped).
+   */
+  onActivate?: (key: string) => boolean | void;
+
+  /** Called after a toggle flipped, with the new value. */
+  onToggle?: (key: string, value: boolean) => void;
+
+  /** Called after a select item cycled, with the new value. */
+  onSelect?: (key: string, value: string) => void;
 
   /**
    * Extra values the launcher injects so the panel shows real state instead of
@@ -58,20 +102,51 @@ export class SettingsSelectorComponent extends Container {
       version?: string;
       confirmExit?: boolean;
       mermaidMode?: string;
+      autoCompact?: boolean;
+      defaultModel?: string;
+      thinkingLevel?: string;
+      hideThinkingBlock?: boolean;
+      modelThinkingLevels?: Record<string, string[]>;
+      showImages?: boolean;
+      imageWidthCells?: number;
+      autoResizeImages?: boolean;
+      blockImages?: boolean;
+      enableSkillCommands?: boolean;
+      steeringMode?: string;
+      followUpMode?: string;
+      transport?: string;
+      sessionShareDestination?: string;
+      httpIdleTimeoutMs?: number;
+      cacheWarmingMode?: string;
+      terminalTheme?: string;
+      mermaidRenderingMode?: string;
+      collapseChangelog?: boolean;
+      doubleEscapeAction?: string;
+      treeFilterMode?: string;
+      showHardwareCursor?: boolean;
+      defaultProjectTrust?: string;
+      editorPaddingX?: number;
+      outputPad?: number;
+      autocompleteMaxVisible?: number;
+      quietStartup?: boolean | 'header';
+      clearOnShrink?: boolean;
+      showTerminalProgress?: boolean;
+      tuiMode?: string;
+      fullscreenExitOutput?: string;
+      fullscreenScrollbar?: string;
+      fullscreenCopyOnSelect?: boolean;
+      fullscreenWheelScrollLines?: number;
+      warnings?: Record<string, boolean>;
+      notices?: Record<string, boolean>;
       onToggle?: (key: string, value: boolean) => void;
       onSelect?: (key: string, value: string) => void;
     } = {},
   ) {
     super();
     this.tui = tui;
-    this.onSelect = options.onSelect;
-    this.initializeItems(
-      options.currentTheme,
-      options.version,
-      options.confirmExit,
-      options.mermaidMode,
-    );
     this.onToggle = options.onToggle;
+    this.onSelect = options.onSelect;
+    this.initializeItems(options);
     this.rebuild();
   }
 
@@ -83,14 +158,50 @@ export class SettingsSelectorComponent extends Container {
     this._focused = value;
   }
 
-  private initializeItems(
-    currentTheme?: string,
-    version?: string,
-    confirmExit?: boolean,
-    mermaidMode = 'final',
-  ): void {
+  private initializeItems(options: {
+    currentTheme?: string;
+    version?: string;
+    confirmExit?: boolean;
+    mermaidMode?: string;
+    autoCompact?: boolean;
+    defaultModel?: string;
+    thinkingLevel?: string;
+    hideThinkingBlock?: boolean;
+    modelThinkingLevels?: Record<string, string[]>;
+    showImages?: boolean;
+    imageWidthCells?: number;
+    autoResizeImages?: boolean;
+    blockImages?: boolean;
+    enableSkillCommands?: boolean;
+    steeringMode?: string;
+    followUpMode?: string;
+    transport?: string;
+    sessionShareDestination?: string;
+    httpIdleTimeoutMs?: number;
+    cacheWarmingMode?: string;
+    terminalTheme?: string;
+    mermaidRenderingMode?: string;
+    collapseChangelog?: boolean;
+    doubleEscapeAction?: string;
+    treeFilterMode?: string;
+    showHardwareCursor?: boolean;
+    defaultProjectTrust?: string;
+    editorPaddingX?: number;
+    outputPad?: number;
+    autocompleteMaxVisible?: number;
+    quietStartup?: boolean | 'header';
+    clearOnShrink?: boolean;
+    showTerminalProgress?: boolean;
+    tuiMode?: string;
+    fullscreenExitOutput?: string;
+    fullscreenScrollbar?: string;
+    fullscreenCopyOnSelect?: boolean;
+    fullscreenWheelScrollLines?: number;
+    warnings?: Record<string, boolean>;
+    notices?: Record<string, boolean>;
+  }): void {
     this.items = [
-      // General
+      // ── General ── (original tab: confirmExit first, autoCompact as info)
       {
         key: 'autoCompact',
         label: 'Auto-compact context',
@@ -104,16 +215,17 @@ export class SettingsSelectorComponent extends Container {
         description: 'Ask for confirmation when pressing Ctrl+D or an idle Ctrl+C',
         category: 'general',
         type: 'toggle',
-        value: confirmExit ?? false,
+        value: options.confirmExit ?? false,
       },
-      // Appearance
+
+      // ── Appearance ── (original tab order)
       {
         key: 'theme',
         label: 'Theme',
         description: 'Color theme for the UI',
         category: 'appearance',
         type: 'select',
-        value: currentTheme ?? 'default',
+        value: options.currentTheme ?? 'default',
         options: [
           { value: 'default', label: 'Default (dark)' },
           { value: 'light', label: 'Light' },
@@ -132,7 +244,7 @@ export class SettingsSelectorComponent extends Container {
         description: 'Render ```mermaid blocks as Unicode diagrams — never, on completion, or live',
         category: 'appearance',
         type: 'select',
-        value: mermaidMode,
+        value: options.mermaidMode ?? 'final',
         options: [
           { value: 'off', label: 'off' },
           { value: 'final', label: 'final (on completion)' },
@@ -152,7 +264,7 @@ export class SettingsSelectorComponent extends Container {
         description: 'Display images inline in the terminal',
         category: 'appearance',
         type: 'select',
-        value: true,
+        value: options.showImages ?? true,
         options: [
           { value: true, label: 'Yes' },
           { value: false, label: 'No' },
@@ -164,7 +276,7 @@ export class SettingsSelectorComponent extends Container {
         description: 'Width of inline images in terminal cells',
         category: 'appearance',
         type: 'text',
-        value: 40,
+        value: options.imageWidthCells ?? 40,
       },
       {
         key: 'autoResizeImages',
@@ -172,7 +284,7 @@ export class SettingsSelectorComponent extends Container {
         description: 'Automatically resize images to fit terminal width',
         category: 'appearance',
         type: 'toggle',
-        value: true,
+        value: options.autoResizeImages ?? true,
       },
       {
         key: 'blockImages',
@@ -180,7 +292,7 @@ export class SettingsSelectorComponent extends Container {
         description: 'Block all images from being displayed',
         category: 'appearance',
         type: 'toggle',
-        value: false,
+        value: options.blockImages ?? false,
       },
       {
         key: 'submenu',
@@ -189,7 +301,8 @@ export class SettingsSelectorComponent extends Container {
         category: 'appearance',
         type: 'info',
       },
-      // Keybindings
+
+      // ── Keybindings ──
       {
         key: 'keybindings',
         label: 'Configure keybindings',
@@ -197,7 +310,8 @@ export class SettingsSelectorComponent extends Container {
         category: 'keybindings',
         type: 'info',
       },
-      // Extensions
+
+      // ── Extensions ──
       {
         key: 'extensions',
         label: 'Manage extensions',
@@ -205,14 +319,15 @@ export class SettingsSelectorComponent extends Container {
         category: 'extensions',
         type: 'info',
       },
-      // About
+
+      // ── About ──
       {
         key: 'version',
         label: 'Version',
         description: 'lazydsh version information',
         category: 'about',
         type: 'info',
-        value: version ?? packageVersion(),
+        value: options.version ?? packageVersion(),
       },
       {
         key: 'github',
@@ -227,6 +342,355 @@ export class SettingsSelectorComponent extends Container {
         description: 'MIT License',
         category: 'about',
         type: 'info',
+      },
+
+      // ── Model ── (new categories)
+      {
+        key: 'autoCompact',
+        label: 'Auto-compact context',
+        description: 'On when the DSH context policy decides — not a TUI setting',
+        category: 'model',
+        type: 'info',
+      },
+      {
+        key: 'defaultModel',
+        label: 'Default model',
+        description: 'Default model for new sessions (empty = provider default)',
+        category: 'model',
+        type: 'text',
+        value: options.defaultModel ?? '',
+      },
+      {
+        key: 'thinkingLevel',
+        label: 'Default thinking level',
+        description: 'Default reasoning effort for models that support it',
+        category: 'model',
+        type: 'select',
+        value: options.thinkingLevel ?? 'high',
+        options: [
+          { value: 'off', label: 'off' },
+          { value: 'low', label: 'low' },
+          { value: 'medium', label: 'medium' },
+          { value: 'high', label: 'high' },
+        ],
+      },
+      {
+        key: 'modelThinkingLevels',
+        label: 'Per-model thinking levels',
+        description: 'Configure per-model reasoning effort overrides',
+        category: 'model',
+        type: 'info',
+      },
+
+      // ── Images ──
+      {
+        key: 'showImages',
+        label: 'Show images',
+        description: 'Display images inline in the terminal',
+        category: 'images',
+        type: 'select',
+        value: options.showImages ?? true,
+        options: [
+          { value: true, label: 'Yes' },
+          { value: false, label: 'No' },
+        ],
+      },
+      {
+        key: 'imageWidthCells',
+        label: 'Image width (cells)',
+        description: 'Width of inline images in terminal cells',
+        category: 'images',
+        type: 'text',
+        value: options.imageWidthCells ?? 40,
+      },
+      {
+        key: 'autoResizeImages',
+        label: 'Auto-resize images',
+        description: 'Automatically resize images to fit terminal width',
+        category: 'images',
+        type: 'toggle',
+        value: options.autoResizeImages ?? true,
+      },
+      {
+        key: 'blockImages',
+        label: 'Block images',
+        description: 'Block all images from being displayed',
+        category: 'images',
+        type: 'toggle',
+        value: options.blockImages ?? false,
+      },
+
+      // ── Skills ──
+      {
+        key: 'enableSkillCommands',
+        label: 'Enable skill commands',
+        description: 'Allow /skill commands to be invoked',
+        category: 'skills',
+        type: 'toggle',
+        value: options.enableSkillCommands ?? true,
+      },
+
+      // ── Steering/FollowUp ──
+      {
+        key: 'steeringMode',
+        label: 'Steering mode',
+        description: 'How to handle steering messages during a turn',
+        category: 'steering',
+        type: 'select',
+        value: options.steeringMode ?? 'auto',
+        options: [
+          { value: 'manual', label: 'Manual' },
+          { value: 'auto', label: 'Auto' },
+        ],
+      },
+      {
+        key: 'followUpMode',
+        label: 'Follow-up mode',
+        description: 'How to handle follow-up messages after a turn',
+        category: 'steering',
+        type: 'select',
+        value: options.followUpMode ?? 'auto',
+        options: [
+          { value: 'manual', label: 'Manual' },
+          { value: 'auto', label: 'Auto' },
+        ],
+      },
+
+      // ── Transport ──
+      {
+        key: 'transport',
+        label: 'Transport',
+        description: 'Network transport mode',
+        category: 'transport',
+        type: 'select',
+        value: options.transport ?? 'auto',
+        options: [
+          { value: 'auto', label: 'Auto' },
+          { value: 'http', label: 'HTTP' },
+          { value: 'websocket', label: 'WebSocket' },
+        ],
+      },
+      {
+        key: 'sessionShareDestination',
+        label: 'Session share destination',
+        description: 'Where to upload session share links',
+        category: 'transport',
+        type: 'select',
+        value: options.sessionShareDestination ?? 'auto',
+        options: [
+          { value: 'auto', label: 'Auto' },
+          { value: 'gist', label: 'Gist' },
+          { value: 'file', label: 'File' },
+        ],
+      },
+      {
+        key: 'httpIdleTimeoutMs',
+        label: 'HTTP idle timeout (ms)',
+        description: 'Timeout for idle HTTP connections',
+        category: 'transport',
+        type: 'text',
+        value: options.httpIdleTimeoutMs ?? 30000,
+      },
+      {
+        key: 'cacheWarmingMode',
+        label: 'Cache warming mode',
+        description: 'Pre-warm cache for faster responses',
+        category: 'transport',
+        type: 'select',
+        value: options.cacheWarmingMode ?? 'auto',
+        options: [
+          { value: 'auto', label: 'Auto' },
+          { value: 'off', label: 'Off' },
+          { value: 'aggressive', label: 'Aggressive' },
+        ],
+      },
+
+      // ── Thinking ──
+      {
+        key: 'thinkingLevel',
+        label: 'Thinking level',
+        description: 'Default reasoning effort for models that support it',
+        category: 'thinking',
+        type: 'select',
+        value: options.thinkingLevel ?? 'high',
+        options: [
+          { value: 'off', label: 'off' },
+          { value: 'low', label: 'low' },
+          { value: 'medium', label: 'medium' },
+          { value: 'high', label: 'high' },
+        ],
+      },
+      {
+        key: 'hideThinkingBlock',
+        label: 'Hide thinking block',
+        description: 'Collapse reasoning blocks by default',
+        category: 'thinking',
+        type: 'toggle',
+        value: options.hideThinkingBlock ?? false,
+      },
+      {
+        key: 'modelThinkingLevels',
+        label: 'Per-model thinking levels',
+        description: 'Per-model reasoning effort overrides',
+        category: 'thinking',
+        type: 'info',
+      },
+
+      // ── Changelog ──
+      {
+        key: 'collapseChangelog',
+        label: 'Collapse changelog',
+        description: 'Collapse changelog entries by default on startup',
+        category: 'changelog',
+        type: 'toggle',
+        value: options.collapseChangelog ?? false,
+      },
+
+      // ── Editor ──
+      {
+        key: 'doubleEscapeAction',
+        label: 'Double escape action',
+        description: 'Action when pressing Escape twice',
+        category: 'editor',
+        type: 'select',
+        value: options.doubleEscapeAction ?? 'exit',
+        options: [
+          { value: 'exit', label: 'Exit' },
+          { value: 'clear', label: 'Clear editor' },
+          { value: 'none', label: 'None' },
+        ],
+      },
+      {
+        key: 'treeFilterMode',
+        label: 'Tree filter mode',
+        description: 'Default filter mode for session tree',
+        category: 'editor',
+        type: 'select',
+        value: options.treeFilterMode ?? 'default',
+        options: [
+          { value: 'default', label: 'Default' },
+          { value: 'user-only', label: 'User only' },
+          { value: 'no-tools', label: 'No tools' },
+          { value: 'labeled-only', label: 'Labeled only' },
+          { value: 'all', label: 'All' },
+        ],
+      },
+      {
+        key: 'showHardwareCursor',
+        label: 'Show hardware cursor',
+        description: 'Show terminal hardware cursor in editor',
+        category: 'editor',
+        type: 'toggle',
+        value: options.showHardwareCursor ?? true,
+      },
+      {
+        key: 'defaultProjectTrust',
+        label: 'Default project trust',
+        description: 'Default trust decision for new projects',
+        category: 'editor',
+        type: 'select',
+        value: options.defaultProjectTrust ?? 'ask',
+        options: [
+          { value: 'ask', label: 'Ask each time' },
+          { value: 'trust', label: 'Trust by default' },
+          { value: 'untrust', label: 'Untrust by default' },
+        ],
+      },
+      {
+        key: 'editorPaddingX',
+        label: 'Editor padding X',
+        description: 'Horizontal padding inside the editor',
+        category: 'editor',
+        type: 'text',
+        value: options.editorPaddingX ?? 1,
+      },
+      {
+        key: 'outputPad',
+        label: 'Output padding',
+        description: 'Vertical padding around output blocks',
+        category: 'editor',
+        type: 'text',
+        value: options.outputPad ?? 1,
+      },
+      {
+        key: 'autocompleteMaxVisible',
+        label: 'Autocomplete max visible',
+        description: 'Maximum autocomplete suggestions to show',
+        category: 'editor',
+        type: 'text',
+        value: options.autocompleteMaxVisible ?? 10,
+      },
+
+      // ── Terminal ──
+      {
+        key: 'clearOnShrink',
+        label: 'Clear on shrink',
+        description: 'Clear transcript when terminal shrinks',
+        category: 'terminal',
+        type: 'toggle',
+        value: options.clearOnShrink ?? false,
+      },
+      {
+        key: 'showTerminalProgress',
+        label: 'Show terminal progress',
+        description: 'Show progress indicators in terminal title',
+        category: 'terminal',
+        type: 'toggle',
+        value: options.showTerminalProgress ?? true,
+      },
+      {
+        key: 'tuiMode',
+        label: 'TUI mode',
+        description: 'Terminal UI mode',
+        category: 'terminal',
+        type: 'select',
+        value: options.tuiMode ?? 'fullscreen',
+        options: [
+          { value: 'fullscreen', label: 'Fullscreen' },
+          { value: 'inline', label: 'Inline' },
+        ],
+      },
+      {
+        key: 'fullscreenExitOutput',
+        label: 'Fullscreen exit output',
+        description: 'What to show on fullscreen exit',
+        category: 'terminal',
+        type: 'select',
+        value: options.fullscreenExitOutput ?? 'auto',
+        options: [
+          { value: 'auto', label: 'Auto' },
+          { value: 'none', label: 'None' },
+          { value: 'last', label: 'Last output' },
+        ],
+      },
+      {
+        key: 'fullscreenScrollbar',
+        label: 'Fullscreen scrollbar',
+        description: 'Scrollbar mode in fullscreen',
+        category: 'terminal',
+        type: 'select',
+        value: options.fullscreenScrollbar ?? 'auto',
+        options: [
+          { value: 'auto', label: 'Auto' },
+          { value: 'always', label: 'Always' },
+          { value: 'never', label: 'Never' },
+        ],
+      },
+      {
+        key: 'fullscreenCopyOnSelect',
+        label: 'Fullscreen copy on select',
+        description: 'Copy selection to clipboard on mouse release',
+        category: 'terminal',
+        type: 'toggle',
+        value: options.fullscreenCopyOnSelect ?? true,
+      },
+      {
+        key: 'fullscreenWheelScrollLines',
+        label: 'Fullscreen wheel scroll lines',
+        description: 'Lines to scroll per mouse wheel notch in fullscreen',
+        category: 'terminal',
+        type: 'text',
+        value: options.fullscreenWheelScrollLines ?? 3,
       },
     ];
     this.filterItems();
@@ -269,7 +733,7 @@ export class SettingsSelectorComponent extends Container {
           valueText = item.value ? accent('ON') : dim('OFF');
         } else if (item.type === 'select') {
           valueText = accent(String(item.value));
-        } else if (item.type === 'info' && item.value) {
+        } else if (item.type === 'info' && item.value !== undefined) {
           valueText = accent(String(item.value));
         }
 
@@ -379,18 +843,4 @@ export class SettingsSelectorComponent extends Container {
     const { default: open } = await import('open');
     await open('https://github.com/cotapelu/lazydsh');
   }
-
-  onCancel?: () => void;
-
-  /**
-   * Called on Enter for any item. Return `true` when the launcher handled the
-   * activation itself (the built-in toggle/cycle is then skipped).
-   */
-  onActivate?: (key: string) => boolean | void;
-
-  /** Called after a toggle flipped, with the new value. */
-  onToggle?: (key: string, value: boolean) => void;
-
-  /** Called after a select item cycled, with the new value. */
-  onSelect?: (key: string, value: string) => void;
 }

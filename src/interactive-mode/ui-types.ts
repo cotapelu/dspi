@@ -237,6 +237,7 @@ export interface UIContext extends UIState {
   toggleThinkingBlockVisibility: () => void;
   openExternalEditor: () => Promise<void>;
   copyLastMessage: () => Promise<void>;
+  copyWithSelection: () => Promise<void>;
   renderToText: (component: Component) => string | undefined;
   runAfterFirstPaint: (hooks?: { afterFirstPaint?: () => Promise<void> }) => Promise<void>;
   openInitialSession: () => Promise<void>;
