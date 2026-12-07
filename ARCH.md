@@ -68,8 +68,9 @@ import-verified dead code and kept only as reference.
    `activateDeferredPlugins(rows)`, `waitForRuntimeServices(14 names)`, attach
    the real `Runtime` to the pending proxy.
 4. Pending startup connection → session opens. A failed boot keeps the editor
-   submittable so any prompt re-runs this step (known gap: the prompt text itself
-   is dropped — see `AUDIT.md` B5).
+   submittable instead, and any prompt typed after a failure re-runs this step —
+   a transient plugin timeout (5 s per row) or a flaky package refresh then
+   recovers without a restart.
 
 ## Data flow (one turn)
 
