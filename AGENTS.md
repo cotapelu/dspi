@@ -139,7 +139,7 @@ covered by `test/runtime.test.ts` (real profile, temp home).
 | `~/.config/lazydsh/keybindings.json`   | 40 actions, hot-reloaded                              |
 | `~/.config/lazydsh/theme.json`         | Selected theme (`{"theme":"dark"}` or `"light/dark"`) |
 | `~/.config/lazydsh/themes/<name>.json` | User themes (documented, not implemented)             |
-| `~/.config/lazydsh/settings.json`      | UI prefs (`confirmExit`)                              |
+| `~/.config/lazydsh/settings.json`      | UI prefs (`confirmExit`, mermaid, images)             |
 | `$DSH_HOME/lazydsh-model.json`         | Last provider/model/effort                            |
 | `$DSH_HOME/cache/lazydsh/tui.log`      | Captured console output                               |
 

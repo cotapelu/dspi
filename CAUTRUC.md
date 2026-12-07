@@ -1,6 +1,6 @@
 # CAUTRUC.md — lazydsh File Map (3 layers + contracts)
 
-**Status: CURRENT (2026-12-05)** — verified against the working tree after the
+**Status: CURRENT (2026-12-07)** — verified against the working tree after the
 full-read session: ~169 `.ts` files in `src/` (root 3 · runtime/ 62 ·
 interactive-mode/ 101 · utils/ 3), 55 test files, 2 scripts. Import status
 marked per file; the audit that carried the dead-code evidence was deleted by
@@ -117,6 +117,7 @@ Enforced by `eslint.config.mjs` `no-restricted-imports` for `runtime/**` and
 
 ### components/ (37)
 
+```
 header · assistant-message · user-message · login-dialog · oauth-selector ·
 auth-url · provider-brand · status-indicator · status-container · dynamic-border ·
 bordered-loader **(dead)** · visual-truncate (`VisualLinePreview` dead) ·
@@ -128,6 +129,7 @@ settings-submenu · show-images-selector · trust-selector · user-message-selec
 custom-entry **(dead)** · custom-message **(dead)** · extension-editor **(dead)** ·
 extension-input **(dead)** · extension-selector **(dead)** · first-time-setup ·
 branch-summary-message · compaction-summary-message · index (barrel **(dead)**)
+```
 
 ### theme/ (1)
 
