@@ -250,11 +250,14 @@ export const RUNTIME_SERVICE_NAMES = [
   'authorization',
   'credentials',
   'userQuestions',
+  'approval',
+  'compaction',
   'sessionTitle',
   'workspaceRegistry',
   'jobs',
   'fileReferences',
   'skills',
+  // Phase 2 services are NOT in this list - they are loaded lazily via getters
 ] as const;
 
 /** Wait for deferred plugins to publish every service the Runtime uses. */

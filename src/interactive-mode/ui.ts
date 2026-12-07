@@ -136,6 +136,7 @@ import {
   renderToText as renderToTextFlow,
   cycleThinking as cycleThinkingFlow,
   toggleThinkingBlockVisibility as toggleThinkingBlockVisibilityFlow,
+  copyWithSelection as copyWithSelectionFlow,
 } from './ui-lifecycle.ts';
 import { connect as connectFlow, switchModel as switchModelFlow } from './ui-connect.ts';
 
@@ -742,6 +743,11 @@ export async function runUI(
     await copyLastMessageFlow(ctx);
   }
 
+  /** Copy with selection support - tries selection first, then falls back to last message. */
+  async function copyWithSelection() {
+    await copyWithSelectionFlow(ctx);
+  }
+
   function renderToText(component: Component): string | undefined {
     return renderToTextFlow(component);
   }
@@ -869,6 +875,7 @@ export async function runUI(
     toggleThinkingBlockVisibility,
     openExternalEditor,
     copyLastMessage,
+    copyWithSelection,
     renderToText,
     runAfterFirstPaint,
     openInitialSession,

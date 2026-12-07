@@ -14,6 +14,174 @@ import type {
   AskUserQuestionItem,
   AskUserQuestionRequest,
 } from '@deepseek-ai/dsh-user-questions';
+import type { ApprovalService, ApprovalPolicy } from '@deepseek-ai/dsh-user-approval';
+import type {
+  CompactionEngine,
+  CompactionAgentContext,
+  ManualCompactAgentContext,
+  CompactionResult,
+  CompactionTrigger,
+  ManualCompactionError,
+} from '@deepseek-ai/dsh-compaction';
+import type {
+  UserQuestionService,
+  TimedUserQuestionResult,
+  UserQuestionError,
+} from '@deepseek-ai/dsh-user-questions';
+
+// Phase 2: High Priority services
+import type McpServerManager from '@deepseek-ai/dsh-mcp-manager';
+import type { McpManagedServerView, McpServerRegistration } from '@deepseek-ai/dsh-mcp-manager';
+import type { McpProbeOptions, McpProbeResult, ReconnectConfig } from '@deepseek-ai/dsh-mcp-client';
+import type {
+  SessionReferenceResolver,
+  SessionReferenceCandidate,
+  SessionReferenceInput,
+  PreparedReferencedMessage,
+  SessionReferenceMentionCandidate,
+} from '@deepseek-ai/dsh-session-reference';
+import type {
+  GoalService,
+  GoalView,
+  CreateGoalRequest,
+  EditGoalRequest,
+  GoalRef,
+  GoalBlockReason,
+  GoalProjection,
+  GoalProjectionState,
+} from '@deepseek-ai/dsh-goal';
+import type {
+  ActionCards,
+  ActionCardKind,
+  ActionCardDecision,
+  ActionCardView,
+  ActionCardResult,
+  ActionCardProposal,
+  ActionCardVerb,
+} from '@deepseek-ai/dsh-action-cards';
+import type {
+  SessionTelemetryBackend,
+  SessionTelemetryRecord,
+  SessionTelemetrySeverity,
+  SessionTelemetrySharingStatus,
+} from '@deepseek-ai/dsh-session-telemetry';
+import type {
+  PluginManager,
+  PluginInfo,
+  BundleInfo,
+  PluginSpecInspection,
+  PluginVersionList,
+  PluginUpdateResult,
+  ChangeResult,
+  InstallBundleOptions,
+  UpdateBundleOptions,
+  ListVersionsOptions,
+  InspectOptions,
+  PluginEntryId,
+} from '@deepseek-ai/dsh-plugin-manager';
+import type {
+  TokenMeter,
+  ContextPressureProjection,
+  TokenMeasurement,
+  TokenMeterConfig,
+} from '@deepseek-ai/dsh-token-meter';
+import type FileSystem from '@deepseek-ai/dsh-fs';
+import type {
+  FsTarget,
+  FsInfo,
+  FsWriteIntent,
+  FsWriteOutcome,
+  FsEditRequest,
+  FsEditOutcome,
+  FsDeleteOutcome,
+  FsMoveOutcome,
+  FsDirEntry,
+  FsPathInfo,
+  FsVersion,
+} from '@deepseek-ai/dsh-fs';
+import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox';
+import type { PatchHunk } from '@deepseek-ai/dsh-fs-patch';
+
+// Phase 3: Medium Priority services
+import type { Lsp, LspProvider, LspQueryRequest, LspQueryResult } from '@deepseek-ai/dsh-lsp';
+import type {
+  ScheduleService,
+  ScheduleCatalogEntry,
+  ScheduleCreateRequest,
+  ScheduleListRequest,
+  ScheduleListResult,
+  ScheduleViewRequest,
+  ScheduleViewResult,
+  ScheduleDeliveryHistoryRequest,
+  ScheduleDeliveryHistoryResult,
+  ScheduleRunRequest,
+  ScheduleRunResult,
+  ScheduleEditRequest,
+  ScheduleEditResult,
+  ScheduleDeleteInactiveResult,
+} from '@deepseek-ai/dsh-schedule';
+import type {
+  SessionLogDeepSeekService,
+  SessionLogUploadExclusion,
+} from '@deepseek-ai/dsh-session-log-deepseek';
+import type ComputerUseRegistry from '@deepseek-ai/dsh-computer-use';
+import type { ComputerUseProviderName } from '@deepseek-ai/dsh-computer-use/brand';
+import type ConfigEditor from '@deepseek-ai/dsh-config-editor';
+import type { Entry } from '@deepseek-ai/cordis-plugin-loader';
+import type PluginMarket from '@deepseek-ai/dsh-plugin-market';
+import type {
+  MarketIndexSummary,
+  MarketQuery,
+  MarketSearchResult,
+  MarketListingEntry,
+  PluginDetail,
+} from '@deepseek-ai/dsh-plugin-market';
+import type {
+  PtcRuntime,
+  PtcRunRequest,
+  PtcRunSpec,
+  PtcRunResult,
+} from '@deepseek-ai/dsh-ptc-runtime';
+
+// Phase 4: Low/Optional services
+import type {
+  McpResourceRuntime,
+  McpResourceProvider,
+  McpResourceRequest,
+} from '@deepseek-ai/dsh-mcp-resources';
+import type {
+  PluginRecommendations,
+  RecommendationDetails,
+} from '@deepseek-ai/dsh-plugin-recommendations';
+import type {
+  DeepSeekAccount,
+  AccountView,
+  AccountDetails,
+  AccountClientMetadata,
+  AccountNotification,
+  AccountNotificationBatch,
+  AccountNotificationEvent,
+  AccountNotificationId,
+  AccountUpdate,
+  PlatformSession,
+  SignInAttemptId,
+  AccountUserId,
+} from '@deepseek-ai/dsh-deepseek-account';
+import type {
+  OfficeKit,
+  OfficeKitRequest,
+  OfficeKitResult,
+  OfficeConversionRequest,
+  OfficeFileResult,
+  OfficeImagesRequest,
+  OfficeImagesResult,
+  OfficeRecalculationRequest,
+  RenderedDocumentBytes,
+  OfficeKitGeneration,
+  OfficeKitPriority,
+} from '@deepseek-ai/dsh-office-kit';
+import type { WorkspaceFileScope } from '@deepseek-ai/dsh-api-workspace-files';
+
 import type { AutocompleteItem } from '@earendil-works/pi-tui';
 import type { SessionStats } from '../utils/stats.ts';
 import type { AdmittedPromptContentPart } from '@deepseek-ai/dsh-attachment';
@@ -218,3 +386,184 @@ export { AuthorizationDeclinedError };
 export { activeAtToken };
 export { dshCachePath };
 export { SESSION_FORMAT_VERSION };
+
+// dsh-user-approval
+export type { ApprovalService };
+export type { ApprovalPolicy };
+
+// dsh-compaction
+export type { CompactionEngine };
+export type { CompactionAgentContext };
+export type { ManualCompactAgentContext };
+export type { CompactionResult };
+export type { CompactionTrigger };
+export type { ManualCompactionError };
+
+// dsh-user-questions
+export type { UserQuestionService };
+export type { TimedUserQuestionResult };
+export type { UserQuestionError };
+
+// Phase 2: High Priority services
+// dsh-mcp-manager
+export type { McpServerManager };
+export type { McpManagedServerView };
+export type { McpServerRegistration };
+export type { McpProbeOptions };
+export type { McpProbeResult };
+export type { ReconnectConfig };
+
+// dsh-session-reference
+export type { SessionReferenceResolver };
+export type { SessionReferenceCandidate };
+export type { SessionReferenceInput };
+export type { PreparedReferencedMessage };
+export type { SessionReferenceMentionCandidate };
+
+// dsh-goal
+export type { GoalService };
+export type { GoalView };
+export type { CreateGoalRequest };
+export type { EditGoalRequest };
+export type { GoalRef };
+export type { GoalBlockReason };
+export type { GoalProjection };
+export type { GoalProjectionState };
+
+// dsh-action-cards
+export type { ActionCards };
+export type { ActionCardKind };
+export type { ActionCardDecision };
+export type { ActionCardView };
+export type { ActionCardResult };
+export type { ActionCardProposal };
+export type { ActionCardVerb };
+
+// dsh-session-telemetry
+export type { SessionTelemetryBackend };
+export type { SessionTelemetryRecord };
+export type { SessionTelemetrySeverity };
+export type { SessionTelemetrySharingStatus };
+
+// dsh-plugin-manager
+export type { PluginManager };
+export type { PluginInfo };
+export type { BundleInfo };
+export type { PluginSpecInspection };
+export type { PluginVersionList };
+export type { PluginUpdateResult };
+export type { ChangeResult };
+export type { InstallBundleOptions };
+export type { UpdateBundleOptions };
+export type { ListVersionsOptions };
+export type { InspectOptions };
+export type { PluginEntryId };
+
+// dsh-token-meter
+export type { TokenMeter };
+export type { ContextPressureProjection };
+export type { TokenMeasurement };
+export type { TokenMeterConfig };
+
+// dsh-fs
+export type { FileSystem };
+export type { FsTarget };
+export type { FsInfo };
+export type { FsWriteIntent };
+export type { FsWriteOutcome };
+export type { FsEditRequest };
+export type { FsEditOutcome };
+export type { FsDeleteOutcome };
+export type { FsMoveOutcome };
+export type { FsDirEntry };
+export type { FsPathInfo };
+export type { FsVersion };
+export type { SandboxExecutionPolicy };
+export type { PatchHunk };
+
+// Phase 3: Medium Priority services
+// dsh-lsp
+export type { Lsp };
+export type { LspProvider };
+export type { LspQueryRequest };
+export type { LspQueryResult };
+
+// dsh-schedule
+export type { ScheduleService };
+export type { ScheduleCatalogEntry };
+export type { ScheduleCreateRequest };
+export type { ScheduleListRequest };
+export type { ScheduleListResult };
+export type { ScheduleViewRequest };
+export type { ScheduleViewResult };
+export type { ScheduleDeliveryHistoryRequest };
+export type { ScheduleDeliveryHistoryResult };
+export type { ScheduleRunRequest };
+export type { ScheduleRunResult };
+export type { ScheduleEditRequest };
+export type { ScheduleEditResult };
+export type { ScheduleDeleteInactiveResult };
+
+// dsh-session-log-deepseek
+export type { SessionLogDeepSeekService };
+export type { SessionLogUploadExclusion };
+
+// dsh-computer-use
+export type { ComputerUseRegistry };
+export type { ComputerUseProviderName };
+
+// dsh-config-editor
+export type { ConfigEditor };
+export type { Entry };
+
+// dsh-plugin-market
+export type { PluginMarket };
+export type { MarketIndexSummary };
+export type { MarketQuery };
+export type { MarketSearchResult };
+export type { MarketListingEntry };
+export type { PluginDetail };
+
+// dsh-ptc-runtime
+export type { PtcRuntime };
+export type { PtcRunRequest };
+export type { PtcRunSpec };
+export type { PtcRunResult };
+
+// Phase 4: Low/Optional services
+// dsh-mcp-resources
+export type { McpResourceRuntime };
+export type { McpResourceProvider };
+export type { McpResourceRequest };
+
+// dsh-plugin-recommendations
+export type { PluginRecommendations };
+export type { RecommendationDetails };
+
+// dsh-deepseek-account
+export type { DeepSeekAccount };
+export type { AccountView };
+export type { AccountDetails };
+export type { AccountClientMetadata };
+export type { AccountNotification };
+export type { AccountNotificationBatch };
+export type { AccountNotificationEvent };
+export type { AccountNotificationId };
+export type { AccountUpdate };
+export type { PlatformSession };
+export type { SignInAttemptId };
+export type { AccountUserId };
+
+// dsh-office-kit
+export type { OfficeKit };
+export type { OfficeKitRequest };
+export type { OfficeKitResult };
+export type { OfficeConversionRequest };
+export type { OfficeFileResult };
+export type { OfficeImagesRequest };
+export type { OfficeImagesResult };
+export type { OfficeRecalculationRequest };
+export type { RenderedDocumentBytes };
+export type { OfficeKitGeneration };
+export type { OfficeKitPriority };
+export type { WorkspaceFileScope };

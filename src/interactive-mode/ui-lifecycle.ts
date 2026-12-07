@@ -338,6 +338,17 @@ export async function copyLastMessage(ctx: UIContext): Promise<void> {
   ctx.add('Error', 'Nothing to copy yet.');
 }
 
+/** Copy with selection support - tries selection first, then falls back to last message. */
+export async function copyWithSelection(ctx: UIContext): Promise<void> {
+  const { copySelection } = await import('./clipboard.ts');
+  if (await copySelection(ctx.tui)) {
+    ctx.add('Copied', 'Selection copied to clipboard.');
+    return;
+  }
+  // Fallback to last message
+  await copyLastMessage(ctx);
+}
+
 /** Render a component to plain text (ANSI stripped) for the clipboard. */
 export function renderToText(component: { render(width: number): string[] }): string | undefined {
   const rendered = component.render(80);

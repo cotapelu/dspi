@@ -107,6 +107,29 @@ export async function handleSlashCommand(
     showChangelog(ctx.tui, ctx.showPanel, ctx.dismissPanel);
     return { handled: true, shouldReturn: true };
   }
+  if (trimmed === '/compact' || trimmed.startsWith('/compact ')) {
+    const _instructions = trimmed.slice(8).trim();
+    if (!ctx.runtime.session) {
+      ctx.add('Error', 'No active session. Run /model first.');
+      return { handled: true, shouldReturn: true };
+    }
+    void ctx.runBusy(async () => {
+      const signal = new AbortController().signal;
+      const result = await ctx.runtime.compactNow(signal);
+      if (result) {
+        const summary = Array.isArray(result.summary)
+          ? result.summary
+              .filter((b) => b.type === 'text')
+              .map((b) => b.text)
+              .join('\n')
+          : '';
+        ctx.add('Compaction', `Completed: ${summary.substring(0, 200) ?? 'done'}`);
+      } else {
+        ctx.add('Compaction', 'No compaction needed (no safe range found)');
+      }
+    }, 'Compacting…');
+    return { handled: true, shouldReturn: true };
+  }
   if (trimmed === '/debug') {
     const width = ctx.tui.terminal.columns;
     const allLines = ctx.tui.render(width);
@@ -371,11 +394,15 @@ export async function handleSlashCommand(
       messages,
       (id: string) => {
         void ctx.runBusy(async () => {
-          const childId = await ctx.runtime.forkSession(Number(id));
+          const result = await ctx.runtime.switchToForkedSession(Number(id));
           await ctx.connect(ctx.route as import('../runtime/contract.ts').Route, {
-            sessionId: childId,
+            sessionId: result.sessionId,
           });
-          ctx.add('Forked', childId);
+          if (result.cwdChanged && result.newCwd) {
+            ctx.add('Forked', `${result.sessionId} (cwd changed to ${result.newCwd})`);
+          } else {
+            ctx.add('Forked', result.sessionId);
+          }
         });
       },
       ctx.dismissPanel,
