@@ -11,22 +11,22 @@
 
 ## Executive Summary
 
-| Category | Current `lazydsh` | Target Parity | Gap |
-|----------|-------------------|---------------|-----|
-| Extension System | ❌ None | ✅ Full (dialogs, overlays, widgets, terminal input) | 🔴 Critical |
-| Crash Recovery | ❌ Basic stop() | ✅ Full (uncaughtCrash, terminalLost, OSC 7577/7501) | 🔴 Critical |
-| Startup UI | ❌ Manual /changelog | ✅ Auto (notices, header, welcome, resources) | 🟠 High |
-| Auth Dialogs | ⚠️ Basic LoginDialog | ✅ 7 dialogs (OAuth, API key, ambient, Radius MCP) | 🟠 High |
-| Mode System | ⚠️ plan-mode only | ✅ plan/goal/vibe/loop | 🟠 High |
-| HUD System | ❌ None | ✅ Todo + Subagent HUD | 🟠 High |
-| Clipboard/Paste | ⚠️ Copy only | ✅ Files, images, text, right-click | 🟠 High |
-| Session Tree/Navigation | ⚠️ Basic picker | ✅ Tree, clone, fork, trust, rename | 🟡 Medium |
-| Settings Selector | 6 settings | ✅ 50+ settings | 🟡 Medium |
-| Queue Management | Basic queue | ✅ Steering/followUp/compaction queues | 🟡 Medium |
-| Signal Handling | Basic SIGINT/SIGTERM | ✅ Full (SIGTERM/SIGHUP/SIGBREAK/uncaughtException/terminalLost) | 🟡 Medium |
-| OSC Terminal | ❌ None | ✅ OSC 7501/7577 | 🟢 Low |
-| Model Management UI | Basic pickers | ✅ Rich selectors, refresh, warnings | 🟡 Medium |
-| Commands | ~25 | ✅ ~35 (+compact, export, import, easter eggs) | 🟢 Low |
+| Category                | Current `lazydsh`    | Target Parity                                                    | Gap         |
+| ----------------------- | -------------------- | ---------------------------------------------------------------- | ----------- |
+| Extension System        | ❌ None              | ✅ Full (dialogs, overlays, widgets, terminal input)             | 🔴 Critical |
+| Crash Recovery          | ❌ Basic stop()      | ✅ Full (uncaughtCrash, terminalLost, OSC 7577/7501)             | 🔴 Critical |
+| Startup UI              | ❌ Manual /changelog | ✅ Auto (notices, header, welcome, resources)                    | 🟠 High     |
+| Auth Dialogs            | ⚠️ Basic LoginDialog | ✅ 7 dialogs (OAuth, API key, ambient, Radius MCP)               | 🟠 High     |
+| Mode System             | ⚠️ plan-mode only    | ✅ plan/goal/vibe/loop                                           | 🟠 High     |
+| HUD System              | ❌ None              | ✅ Todo + Subagent HUD                                           | 🟠 High     |
+| Clipboard/Paste         | ⚠️ Copy only         | ✅ Files, images, text, right-click                              | 🟠 High     |
+| Session Tree/Navigation | ⚠️ Basic picker      | ✅ Tree, clone, fork, trust, rename                              | 🟡 Medium   |
+| Settings Selector       | 6 settings           | ✅ 50+ settings                                                  | 🟡 Medium   |
+| Queue Management        | Basic queue          | ✅ Steering/followUp/compaction queues                           | 🟡 Medium   |
+| Signal Handling         | Basic SIGINT/SIGTERM | ✅ Full (SIGTERM/SIGHUP/SIGBREAK/uncaughtException/terminalLost) | 🟡 Medium   |
+| OSC Terminal            | ❌ None              | ✅ OSC 7501/7577                                                 | 🟢 Low      |
+| Model Management UI     | Basic pickers        | ✅ Rich selectors, refresh, warnings                             | 🟡 Medium   |
+| Commands                | ~25                  | ✅ ~35 (+compact, export, import, easter eggs)                   | 🟢 Low      |
 
 **Estimated TUI Components to Add**: ~60 new components + 20 enhanced components  
 **Estimated Effort**: 8-12 weeks (after runtime Phase 1-2 complete)
@@ -187,6 +187,7 @@ components/
 > **Vị trí file mới**: `src/interactive-mode/components/extension-dialog-stack.ts`, `components/extension-selector.tsx`, `components/extension-confirm.tsx`, `components/extension-input.tsx`, `components/extension-editor.tsx`, `components/extension-custom.tsx`, `extension-dialog-stack.ts`, `extension-ui-context.ts`, `extension-terminal-input.ts`, `extension-widgets.ts`
 
 ### 1.1 Extension Dialog Stack
+
 ```typescript
 // src/interactive-mode/extension-dialog-stack.ts
 interface ExtensionDialog {
@@ -204,6 +205,7 @@ class ExtensionDialogStack {
 ```
 
 ### 1.2 Extension Selectors
+
 ```typescript
 // src/interactive-mode/components/extension-selector.tsx
 interface ExtensionSelectorProps {
@@ -225,6 +227,7 @@ interface ExtensionSelectItem {
 ```
 
 ### 1.3 Extension Confirm/Input/Editor
+
 ```typescript
 // src/interactive-mode/components/extension-confirm.tsx
 // src/interactive-mode/components/extension-input.tsx
@@ -232,10 +235,16 @@ interface ExtensionSelectItem {
 ```
 
 ### 1.4 Extension Custom Component (Overlay & Inline)
+
 ```typescript
 // src/interactive-mode/components/extension-custom.tsx
 interface ExtensionCustomProps {
-  factory: (ui: TUI, theme: Theme, keybindings: Keybindings, close: (result: any) => void) => Component;
+  factory: (
+    ui: TUI,
+    theme: Theme,
+    keybindings: Keybindings,
+    close: (result: any) => void,
+  ) => Component;
   options?: {
     overlay?: boolean;
     overlayOptions?: OverlayOptions | (() => OverlayOptions);
@@ -246,6 +255,7 @@ interface ExtensionCustomProps {
 ```
 
 ### 1.5 Extension Widgets (Above/Below Editor)
+
 ```typescript
 // src/interactive-mode/extension-widgets.tsx
 interface ExtensionWidget {
@@ -260,6 +270,7 @@ interface ExtensionWidget {
 ```
 
 ### 1.6 Extension Terminal Input Listeners
+
 ```typescript
 // src/interactive-mode/extension-terminal-input.ts
 function addExtensionTerminalInputListener(handler: (data: string) => boolean): () => void;
@@ -268,6 +279,7 @@ function clearExtensionTerminalInputListeners(): void;
 ```
 
 ### 1.6 Extension UI Context (for extensions)
+
 ```typescript
 // src/interactive-mode/extension-ui-context.ts
 interface ExtensionUIContext {
@@ -309,6 +321,7 @@ interface ExtensionUIContext {
 > **Vị trí file mới**: `crash-handler.ts`, `terminal-lost.ts`, `signal-handlers.ts`, `program-resume.ts`, `program-status.ts` (ngang hàng với `ui.ts`)
 
 ### 2.1 Uncaught Exception Handler
+
 ```typescript
 // src/interactive-mode/crash-handler.ts
 function setupUncaughtCrashHandler(ui: TUI, runtime: Runtime): void {
@@ -322,6 +335,7 @@ function setupUncaughtCrashHandler(ui: TUI, runtime: Runtime): void {
 ```
 
 ### 2.2 Terminal Lost Handler
+
 ```typescript
 // src/interactive-mode/terminal-lost.ts
 const DEAD_TERMINAL_ERROR_CODES = new Set(['EIO', 'EPIPE', 'ENOTCONN', 'ENOTTY']);
@@ -344,6 +358,7 @@ function handleTerminalLost(ui: TUI, runtime: Runtime, error: Error): void {
 ```
 
 ### 2.3 Signal Handlers (SIGTERM, SIGHUP, SIGBREAK, uncaughtException)
+
 ```typescript
 // src/interactive-mode/signal-handlers.ts
 function registerSignalHandlers(runtime: Runtime, ui: TUI): () => void {
@@ -363,23 +378,25 @@ function registerSignalHandlers(runtime: Runtime, ui: TUI): () => void {
 ```
 
 ### 2.4 OSC 7577 Program Resume
+
 ```typescript
 // src/interactive-mode/program-resume.ts
 class ProgramResumeReporter {
   constructor(
     private token: string,
     private getTerminal: () => Terminal,
-    private getCommand: () => string | undefined
+    private getCommand: () => string | undefined,
   ) {}
 
-  report(): void;           // Send OSC 7577 with resume command
-  reportAgain(): void;      // After SIGCONT
-  reportIfNone(): void;     // If not yet reported
-  clear(): void;            // Clear on interactive quit
+  report(): void; // Send OSC 7577 with resume command
+  reportAgain(): void; // After SIGCONT
+  reportIfNone(): void; // If not yet reported
+  clear(): void; // Clear on interactive quit
 }
 ```
 
 ### 2.5 OSC 7501 Program Status
+
 ```typescript
 // src/interactive-mode/program-status.ts
 class ProgramStatusReporter {
@@ -402,6 +419,7 @@ class ProgramStatusReporter {
 > **Vị trí file mới**: `components/startup-notices.tsx`, `components/builtin-header.tsx`, `components/welcome.tsx`, `components/changelog.tsx`, `components/loaded-resources.tsx`, `startup-checks.ts`
 
 ### 3.1 Startup Notices
+
 ```typescript
 // src/interactive-mode/components/startup-notices.tsx
 interface StartupNoticesProps {
@@ -414,6 +432,7 @@ interface StartupNoticesProps {
 ```
 
 ### 3.2 Built-in Header with Logo & Key Hints
+
 ```typescript
 // src/interactive-mode/components/builtin-header.tsx
 interface BuiltInHeaderProps {
@@ -427,6 +446,7 @@ interface BuiltInHeaderProps {
 ```
 
 ### 3.3 Welcome Component (First Run)
+
 ```typescript
 // src/interactive-mode/components/welcome.tsx
 interface WelcomeProps {
@@ -440,6 +460,7 @@ interface WelcomeProps {
 ```
 
 ### 3.4 Changelog Display
+
 ```typescript
 // src/interactive-mode/components/changelog.tsx
 interface ChangelogProps {
@@ -450,6 +471,7 @@ interface ChangelogProps {
 ```
 
 ### 3.5 Loaded Resources Display
+
 ```typescript
 // src/interactive-mode/components/loaded-resources.tsx
 interface LoadedResourcesProps {
@@ -464,6 +486,7 @@ interface LoadedResourcesProps {
 ```
 
 ### 3.6 Startup Checks
+
 ```typescript
 // src/interactive-mode/startup-checks.ts
 async function checkForNewVersion(currentVersion: string): Promise<Release | undefined>;
@@ -479,6 +502,7 @@ async function ensureToolsAvailable(ui: TUI): Promise<void>; // fd, rg
 > **Vị trí file mới**: `components/login-auth-type-selector.tsx`, `components/login-provider-selector.tsx`, `components/oauth-selector.tsx`, `components/login-dialog.tsx`, `components/api-key-login-dialog.tsx`, `components/ambient-auth-dialog.tsx`, `components/radius-mcp-offer.tsx`
 
 ### 4.1 Login Auth Type Selector
+
 ```typescript
 // components/login-auth-type-selector.tsx
 interface LoginAuthTypeSelectorProps {
@@ -489,6 +513,7 @@ interface LoginAuthTypeSelectorProps {
 ```
 
 ### 4.2 Login Provider Selector
+
 ```typescript
 // components/login-provider-selector.tsx
 interface LoginProviderSelectorProps {
@@ -501,6 +526,7 @@ interface LoginProviderSelectorProps {
 ```
 
 ### 4.3 OAuth Selector
+
 ```typescript
 // components/oauth-selector.tsx
 interface OAuthSelectorProps {
@@ -513,6 +539,7 @@ interface OAuthSelectorProps {
 ```
 
 ### 4.4 Login Dialog (OAuth)
+
 ```typescript
 // components/login-dialog.tsx
 interface LoginDialogProps {
@@ -532,12 +559,14 @@ showProgress(message: string): void;
 ```
 
 ### 4.4 API Key Login Dialog
+
 ```typescript
 // components/api-key-login-dialog.tsx
 // Extends LoginDialog, adds API key input field
 ```
 
 ### 4.4 Ambient Auth Dialog
+
 ```typescript
 // components/ambient-auth-dialog.tsx
 interface AmbientAuthDialogProps {
@@ -547,6 +576,7 @@ interface AmbientAuthDialogProps {
 ```
 
 ### 4.5 Radius MCP Server Offer
+
 ```typescript
 // components/radius-mcp-offer.tsx
 interface RadiusMCPOfferProps {
@@ -563,6 +593,7 @@ interface RadiusMCPOfferProps {
 > **Vị trí file mới**: `goal-mode.ts`, `vibe-mode.ts`, `loop-mode.ts` (ngang hàng với `ui.ts`)
 
 ### 5.1 Goal Mode
+
 ```typescript
 // goal-mode.ts
 interface GoalModeState {
@@ -578,6 +609,7 @@ interface GoalModeState {
 ```
 
 ### 5.2 Vibe Mode
+
 ```typescript
 // vibe-mode.ts
 // vibeModeEnabled: boolean
@@ -586,6 +618,7 @@ interface GoalModeState {
 ```
 
 ### 5.3 Loop Mode
+
 ```typescript
 // loop-mode.ts
 interface LoopLimitRuntime {
@@ -605,6 +638,7 @@ interface LoopLimitRuntime {
 > **Vị trí file mới**: `components/todo-hud.tsx`, `components/subagent-hud.tsx`, `todo-hud.ts`, `subagent-hud.ts`
 
 ### 6.1 Todo HUD
+
 ```typescript
 // components/todo-hud.tsx
 interface TodoHUDProps {
@@ -628,6 +662,7 @@ interface TodoItem {
 ```
 
 ### 6.2 Subagent HUD
+
 ```typescript
 // components/subagent-hud.tsx
 interface SubagentHUDProps {
@@ -653,6 +688,7 @@ interface ObservableSession {
 > **Vị trí file mới**: `clipboard.ts` (mở rộng), `clipboard.ts` (mở rộng)
 
 ### 7.1 Clipboard Paste Handler
+
 ```typescript
 // clipboard.ts (mở rộng)
 async function handleClipboardPaste(editor: Editor, ui: TUI): Promise<void> {
@@ -667,6 +703,7 @@ async function handleRightClickPaste(ui: TUI): Promise<void> {
 ```
 
 ### 7.2 Copy Command Enhancement
+
 ```typescript
 // commands/copy.ts
 async function handleCopyCommand(options: {
@@ -679,6 +716,7 @@ async function handleCopyCommand(options: {
 ```
 
 ### 7.3 Paste to Editor (Extension API)
+
 ```typescript
 // In ExtensionUIContext
 pasteToEditor: (text: string) => void;
@@ -693,6 +731,7 @@ getEditorText: () => string;
 > **Vị trí**: `components/tree-selector.tsx` (đã có, mở rộng), `commands/clone.ts`, `components/trust-selector.tsx` (đã có), `session-navigator.ts`
 
 ### 8.1 Tree Selector (mở rộng `components/tree-selector.ts`)
+
 ```typescript
 // components/tree-selector.tsx (mở rộng)
 interface TreeSelectorProps {
@@ -709,6 +748,7 @@ interface TreeSelectorProps {
 ```
 
 ### 8.2 Clone Command
+
 ```typescript
 // commands/clone.ts
 async function handleCloneCommand(): Promise<void> {
@@ -718,6 +758,7 @@ async function handleCloneCommand(): Promise<void> {
 ```
 
 ### 8.3 Trust Selector (mở rộng `components/trust-selector.tsx`)
+
 ```typescript
 // components/trust-selector.tsx (mở rộng)
 interface TrustSelectorProps {
@@ -738,6 +779,7 @@ interface TrustOption {
 ```
 
 ### 8.3 Fork Session (Enhanced)
+
 ```typescript
 // commands/fork.ts
 // Enhanced: switch to forked session, handle cwd mismatch
@@ -750,6 +792,7 @@ interface TrustOption {
 > **Vị trí**: `components/settings-selector.tsx` (mở rộng từ 396 lines)
 
 ### 9.1 Settings Selector Component
+
 ```typescript
 // components/settings-selector.tsx (mở rộng từ 396 lines)
 interface SettingsSelectorProps {
@@ -825,6 +868,7 @@ interface SettingsSelectorProps {
 > **Vị trí file mới**: `queue-manager.ts` (ngang hàng `ui.ts`)
 
 ### 10.1 Queue Types
+
 ```typescript
 // queue-manager.ts
 interface QueuedMessage {
@@ -843,6 +887,7 @@ interface QueueState {
 ```
 
 ### 10.2 Queue Operations
+
 ```typescript
 class QueueManager {
   getAllQueuedMessages(): QueueState;
@@ -860,6 +905,7 @@ class QueueManager {
 > **Vị trí file mới**: `enhanced-signal-handlers.ts` (ngang hàng `ui.ts`)
 
 ### 11.1 Enhanced Signal Handlers
+
 ```typescript
 // enhanced-signal-handlers.ts
 function setupEnhancedSignalHandlers(runtime: Runtime, ui: TUI): void {
@@ -870,6 +916,7 @@ function setupEnhancedSignalHandlers(runtime: Runtime, ui: TUI): void {
 ```
 
 ### 11.2 Ctrl+Z (Suspend) Enhancement
+
 ```typescript
 function handleCtrlZEnhanced(ui: TUI, runtime: Runtime): void {
   // Keep event loop alive
@@ -879,6 +926,7 @@ function handleCtrlZEnhanced(ui: TUI, runtime: Runtime): void {
 ```
 
 ### 11.3 Terminal Lost Handler
+
 ```typescript
 function handleTerminalLost(ui: TUI, runtime: Runtime, error: Error): void {
   // Record crash, kill children, dispose runtime, exit 129
@@ -892,6 +940,7 @@ function handleTerminalLost(ui: TUI, runtime: Runtime, error: Error): void {
 > **Vị trí file**: `program-status.ts` (đã có), `program-resume.ts` (mới)
 
 ### 12.1 OSC 7501 Program Status
+
 ```typescript
 // program-status.ts (đã có, mở rộng)
 class ProgramStatusReporter {
@@ -905,6 +954,7 @@ class ProgramStatusReporter {
 ```
 
 ### 12.2 OSC 7577 Program Resume
+
 ```typescript
 // program-resume.ts (mới)
 class ProgramResumeReporter {
@@ -922,6 +972,7 @@ class ProgramResumeReporter {
 > **Vị trí**: `components/model-selector.tsx` (đã có), `components/scoped-models-selector.tsx` (đã có), `components/thinking-selector.tsx` (đã có), `model-warnings.ts` (mới)
 
 ### 13.1 Model Selector
+
 ```typescript
 // components/model-selector.tsx (đã có, mở rộng)
 interface ModelSelectorProps {
@@ -937,6 +988,7 @@ interface ModelSelectorProps {
 ```
 
 ### 13.2 Scoped Models Selector
+
 ```typescript
 // components/scoped-models-selector.tsx (đã có, mở rộng)
 interface ScopedModelsSelectorProps {
@@ -950,6 +1002,7 @@ interface ScopedModelsSelectorProps {
 ```
 
 ### 13.2 Thinking Selector
+
 ```typescript
 // components/thinking-selector.tsx (đã có, mở rộng)
 interface ThinkingSelectorProps {
@@ -962,6 +1015,7 @@ interface ThinkingSelectorProps {
 ```
 
 ### 13.3 Provider Count & Anthropic Warning
+
 ```typescript
 // model-warnings.ts (mới)
 async function maybeWarnAboutAnthropicSubscriptionAuth(model?: Model): Promise<void>;
@@ -974,14 +1028,14 @@ async function updateAvailableProviderCount(modelRuntime: ModelRuntime): Promise
 
 > **Vị trí**: `commands/` (thư mục mới) hoặc ngang hàng `ui-commands.ts`
 
-| Command | Description | Runtime Method |
-|---------|-------------|----------------|
-| `/compact [instructions]` | Trigger compaction | `runtime.compactNow()` |
-| `/export [path]` | Export session (JSONL/HTML) | `runtime.exportSession()` |
-| `/import <path>` | Import session from JSONL | `runtime.importSession()` |
-| `/arminsayshi` | Easter egg 3D animation | `playArmin3d()` |
-| `/dementedelves` | Easter egg announcement | `EarendilAnnouncementComponent` |
-| `/tree` | Session tree navigation | `runtime.showTreeSelector()` |
+| Command                   | Description                 | Runtime Method                  |
+| ------------------------- | --------------------------- | ------------------------------- |
+| `/compact [instructions]` | Trigger compaction          | `runtime.compactNow()`          |
+| `/export [path]`          | Export session (JSONL/HTML) | `runtime.exportSession()`       |
+| `/import <path>`          | Import session from JSONL   | `runtime.importSession()`       |
+| `/arminsayshi`            | Easter egg 3D animation     | `playArmin3d()`                 |
+| `/dementedelves`          | Easter egg announcement     | `EarendilAnnouncementComponent` |
+| `/tree`                   | Session tree navigation     | `runtime.showTreeSelector()`    |
 
 ---
 
@@ -1216,24 +1270,24 @@ Each TUI component must use the new runtime getters:
 ```typescript
 // In ui.ts or component hooks
 const {
-  approval,           // dsh-user-approval
-  compaction,         // dsh-compaction
-  userQuestions,      // dsh-user-questions
-  mcpManager,         // dsh-mcp-manager
-  sessionReference,   // dsh-session-reference
-  goals,              // dsh-goal
-  actionCards,        // dsh-action-cards
-  sessionTelemetry,   // dsh-session-telemetry
-  pluginManager,      // dsh-plugin-manager
-  tokenMeter,         // dsh-token-meter
-  fs,                 // dsh-fs
-  lsp,                // dsh-lsp
-  schedule,           // dsh-schedule
+  approval, // dsh-user-approval
+  compaction, // dsh-compaction
+  userQuestions, // dsh-user-questions
+  mcpManager, // dsh-mcp-manager
+  sessionReference, // dsh-session-reference
+  goals, // dsh-goal
+  actionCards, // dsh-action-cards
+  sessionTelemetry, // dsh-session-telemetry
+  pluginManager, // dsh-plugin-manager
+  tokenMeter, // dsh-token-meter
+  fs, // dsh-fs
+  lsp, // dsh-lsp
+  schedule, // dsh-schedule
   sessionLogDeepSeek, // dsh-session-log-deepseek
-  computerUse,        // dsh-computer-use
-  configEditor,       // dsh-config-editor
-  pluginMarket,       // dsh-plugin-market
-  ptcRuntime,         // dsh-ptc-runtime
+  computerUse, // dsh-computer-use
+  configEditor, // dsh-config-editor
+  pluginMarket, // dsh-plugin-market
+  ptcRuntime, // dsh-ptc-runtime
 } = runtime;
 ```
 
@@ -1270,5 +1324,5 @@ const {
 
 ---
 
-*End of TUI-NEED.md*  
-*This document specifies the complete TUI layer to match pi-coding-agent interactive-mode.js, assuming full runtime per RUNTIME-NEED.md. All file paths reflect the actual flat structure of `src/interactive-mode/`.*
+_End of TUI-NEED.md_  
+_This document specifies the complete TUI layer to match pi-coding-agent interactive-mode.js, assuming full runtime per RUNTIME-NEED.md. All file paths reflect the actual flat structure of `src/interactive-mode/`._
