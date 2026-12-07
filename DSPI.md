@@ -9,12 +9,12 @@
 
 **lazydsh** is a standalone TUI client for **DeepSeek Harness (DSH)** — a headless Cordis-based agent platform. It is **not** a DSH plugin: it boots the DSH `@deepseek-ai/dsh-base` profile (~101 plugin rows) inside its own process and wraps the Agent in a `Runtime` class for the TUI.
 
-| Aspect | Detail |
-|--------|--------|
-| Runtime | DSH via `@deepseek-ai/dsh-base` (+ extra services from `src/runtime/plugin-patch.ts`) |
-| UI | `@earendil-works/pi-tui` (React-like component system) |
-| Language | TypeScript ESM, Node ≥ 24.9, bundled by `vite-plus` |
-| Suite | 211/211 · `npm run check` (format + lint + types) · `npm run build` |
+| Aspect   | Detail                                                                                |
+| -------- | ------------------------------------------------------------------------------------- |
+| Runtime  | DSH via `@deepseek-ai/dsh-base` (+ extra services from `src/runtime/plugin-patch.ts`) |
+| UI       | `@earendil-works/pi-tui` (React-like component system)                                |
+| Language | TypeScript ESM, Node ≥ 24.9, bundled by `vite-plus`                                   |
+| Suite    | 211/211 · `npm run check` (format + lint + types) · `npm run build`                   |
 
 ---
 
@@ -105,15 +105,19 @@ Events (`runtime-events.ts`): `session.event` (DSH events, incl. `llm/retry`, `c
 ## 5. Key Contracts
 
 ### `runtime/contract.ts`
+
 `Route`, `RuntimeOptions`, `Callbacks`, `RunResult`, `CredentialSource`, `ApprovalRequest`, `QuestionResult`, `ModelRuntime`, `AutocompleteItem`, plus `SelectionInfo`, `EffortsInfo`, `SessionSummary`, `ForkPoint`, `JobInfo`, `JobOutput`, `AuthProvider`, `AuthorizationFlow`, `ChoiceSet`, `SessionStats`, `ModelConnectionTestResult`, `ToolDefinition`. Also re-exports DSH values: `SessionId`, `SESSION_FORMAT_VERSION`, `AuthorizationDeclinedError`, `activeAtToken`, `dshCachePath`.
 
 ### `runtime-events.ts`
+
 `RuntimeEvent` union; `eventText` projects DSH session events (incl. tool `meta` for diffs) into transcript rows; `reasoningText` for thinking rows.
 
 ### `detail.ts`
+
 One renderer for arguments/diff/output — shared by the approval panel and expandable history rows (replay-safe).
 
 ### `ui-types.ts` + `ui-context.ts`
+
 `UIState`/`UIContext` interfaces and the aliased-context factory — `ctx.*` reads/writes land on the single `st` object.
 
 ---
@@ -157,16 +161,16 @@ Status states: working (spinner + message), retry (attempt/max + countdown, from
 
 ## 8.1 Extracted Modules (from 2802 → 986 lines)
 
-| Module | Purpose |
-|--------|---------|
-| `ui-commands.ts` | `handleSlashCommand` (35+ slash commands) |
-| `ui-streaming.ts` | `handleSubmit` + `executeTurn` (streaming loop) |
-| `ui-connect.ts` | `connect`, `switchModel`, `replayHistory` |
-| `ui-panels.ts` | overlay stack, panel openers, pickers, dialogs |
-| `ui-lifecycle.ts` | bash, boot, exit, stop, cancelTurn, external editor |
-| `ui-callbacks.ts` | DSH callbacks (onAuth, onApproval, onUserQuestion) |
-| `ui-keybindings.ts` | input listener + keybinding matching |
-| `auth-flow.ts` | login/logout flows |
+| Module              | Purpose                                             |
+| ------------------- | --------------------------------------------------- |
+| `ui-commands.ts`    | `handleSlashCommand` (35+ slash commands)           |
+| `ui-streaming.ts`   | `handleSubmit` + `executeTurn` (streaming loop)     |
+| `ui-connect.ts`     | `connect`, `switchModel`, `replayHistory`           |
+| `ui-panels.ts`      | overlay stack, panel openers, pickers, dialogs      |
+| `ui-lifecycle.ts`   | bash, boot, exit, stop, cancelTurn, external editor |
+| `ui-callbacks.ts`   | DSH callbacks (onAuth, onApproval, onUserQuestion)  |
+| `ui-keybindings.ts` | input listener + keybinding matching                |
+| `auth-flow.ts`      | login/logout flows                                  |
 
 ---
 
@@ -185,34 +189,36 @@ Unit tests cover pure helpers and components (status container, selectors, theme
 
 ## 10. Configuration Files
 
-| File | Purpose |
-|------|---------|
-| `~/.config/lazydsh/keybindings.json` | 40 actions, hot-reloaded |
-| `~/.config/lazydsh/theme.json` | Selected theme (`{"theme":"dark"}` or `"light/dark"`) |
-| `~/.config/lazydsh/themes/<name>.json` | User themes (documented, not implemented) |
-| `~/.config/lazydsh/settings.json` | UI prefs (`confirmExit`, mermaid, images) |
-| `$DSH_HOME/lazydsh-model.json` | Last provider/model/effort |
-| `$DSH_HOME/cache/lazydsh/tui.log` | Captured console output |
+| File                                   | Purpose                                               |
+| -------------------------------------- | ----------------------------------------------------- |
+| `~/.config/lazydsh/keybindings.json`   | 40 actions, hot-reloaded                              |
+| `~/.config/lazydsh/theme.json`         | Selected theme (`{"theme":"dark"}` or `"light/dark"`) |
+| `~/.config/lazydsh/themes/<name>.json` | User themes (documented, not implemented)             |
+| `~/.config/lazydsh/settings.json`      | UI prefs (`confirmExit`, mermaid, images)             |
+| `$DSH_HOME/lazydsh-model.json`         | Last provider/model/effort                            |
+| `$DSH_HOME/cache/lazydsh/tui.log`      | Captured console output                               |
 
 ---
 
 ## 10.1 DSH Configuration
+
 DSH's own configuration (credentials, permission presets, sandbox policy) belongs to the profile: `$DSH_HOME` storage, `settings`, env vars.
 
 ---
 
 ## 11. Performance Targets
 
-| Metric | Target | Measured |
-|--------|--------|----------|
-| Time to first frame | < 500 ms | ~122 ms |
-| Idle frame | < 16 ms | ~2 ms |
-| Streaming frame | < 33 ms | ~5 ms |
-| Memory (idle) | < 100 MB | ~80 MB |
+| Metric              | Target   | Measured |
+| ------------------- | -------- | -------- |
+| Time to first frame | < 500 ms | ~122 ms  |
+| Idle frame          | < 16 ms  | ~2 ms    |
+| Streaming frame     | < 33 ms  | ~5 ms    |
+| Memory (idle)       | < 100 MB | ~80 MB   |
 
 ---
 
 ## 11.1 Performance Techniques
+
 - Two-phase boot (< 500 ms to first frame, measured ~122 ms)
 - Per-component render caching
 - Visual truncation for large outputs
@@ -242,6 +248,7 @@ The TUI never holds credentials: `authorization`/`credentials` services resolve 
 ### 13.1 `kilo` — paid Kilo Gateway route (OpenAI-completions, `KILO_API_KEY`)
 
 ### 13.2 `ofm-kilo` / `ofm-opencode` — keyless free lanes
+
 - Rosters are generated (`scripts/generate-kilo-models.mjs`)
 - Routes declared as `llm-pi-ai` configuration
 - OpenCode requests carry the CLI fingerprint headers and may ride a Bun worker TLS tunnel (`bun-fetch.ts`)
@@ -284,12 +291,13 @@ See `AUDIT.md` (v3, §2/§3) for the verified list. Highlights:
 ## 17. File Map (Verified 2026-12-05)
 
 ### Root (4 files)
-| File | Role |
-|------|------|
-| `cli.ts` | arg parsing, temp patch file, `ensureProfile` + `runProfile`, `ask/resume/login/logout/upgrade` commands, `--version`, `--list` |
-| `plugin.ts` | app plugin: creates `Runtime` (or pending proxy), runs the TUI or the command runners, `afterFirstPaint` hook, deferred-plan hand-off |
+
+| File                  | Role                                                                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cli.ts`              | arg parsing, temp patch file, `ensureProfile` + `runProfile`, `ask/resume/login/logout/upgrade` commands, `--version`, `--list`                               |
+| `plugin.ts`           | app plugin: creates `Runtime` (or pending proxy), runs the TUI or the command runners, `afterFirstPaint` hook, deferred-plan hand-off                         |
 | `runtime/contract.ts` | contract: `Route`, `RuntimeOptions`, `Callbacks`, `RunResult`, `CredentialSource`, `ApprovalRequest`, `QuestionResult`, `ModelRuntime`, `AutocompleteItem`, … |
-| `runtime-events.ts` | contract: `RuntimeEvent` union, `eventText`, `reasoningText`, `contentText`, `isAuthFailure` |
+| `runtime-events.ts`   | contract: `RuntimeEvent` union, `eventText`, `reasoningText`, `contentText`, `isAuthFailure`                                                                  |
 
 (`types.ts` was removed — the contract lives in `runtime/contract.ts`.)
 
@@ -298,95 +306,101 @@ See `AUDIT.md` (v3, §2/§3) for the verified list. Highlights:
 ## 18. Runtime Layer (60 files)
 
 ### Base (14)
-| File | Role |
-|------|------|
-| `runtime.ts` | `Runtime` class: sessions, models, auth, tools, stats, events (~1,656 lines) |
-| `contract.ts` | shared contract types + re-exports DSH values (`SessionId`, `dshCachePath`, …) |
-| `dsh-boot.ts` | profile composition, two-phase mount, shutdown/interrupt |
-| `deferred.ts` | `RUNTIME_SERVICE_NAMES` (14 eager services), deferred row selection (33 ids), activation |
-| `plugin-patch.ts` | extra services beyond dsh-base (connection, upload, workspace, schedule, present, file references, …) |
-| `telemetry-patch.ts` | OTel opt-out |
-| `catalog.ts` | providers + models table, route validation, provider patch |
-| `provider.ts` | provider id normalization |
-| `native-commands.ts` | registers DSH-native commands (`/export`, `/effort`) |
-| `preferences.ts` | `$DSH_HOME/lazydsh-model.json` |
-| `pending-runtime.ts` | throwing proxy before the deferred plugins attach |
-| `upgrade.ts` | self-upgrade (npm/pnpm/yarn/bun/vp) |
-| `provider-catalog.ts` | shared re-export: `builtinProviders`, `getBuiltinModels`, `getBuiltinProviders` |
-| `activities.ts` | `ActivitySet` — one AbortController per unit of cancellable work |
-| `approvals.ts` | `ApprovalGrants` + `resolveApprovalOutcome` — session-scoped "always allow" |
+
+| File                  | Role                                                                                                  |
+| --------------------- | ----------------------------------------------------------------------------------------------------- |
+| `runtime.ts`          | `Runtime` class: sessions, models, auth, tools, stats, events (~1,656 lines)                          |
+| `contract.ts`         | shared contract types + re-exports DSH values (`SessionId`, `dshCachePath`, …)                        |
+| `dsh-boot.ts`         | profile composition, two-phase mount, shutdown/interrupt                                              |
+| `deferred.ts`         | `RUNTIME_SERVICE_NAMES` (14 eager services), deferred row selection (33 ids), activation              |
+| `plugin-patch.ts`     | extra services beyond dsh-base (connection, upload, workspace, schedule, present, file references, …) |
+| `telemetry-patch.ts`  | OTel opt-out                                                                                          |
+| `catalog.ts`          | providers + models table, route validation, provider patch                                            |
+| `provider.ts`         | provider id normalization                                                                             |
+| `native-commands.ts`  | registers DSH-native commands (`/export`, `/effort`)                                                  |
+| `preferences.ts`      | `$DSH_HOME/lazydsh-model.json`                                                                        |
+| `pending-runtime.ts`  | throwing proxy before the deferred plugins attach                                                     |
+| `upgrade.ts`          | self-upgrade (npm/pnpm/yarn/bun/vp)                                                                   |
+| `provider-catalog.ts` | shared re-export: `builtinProviders`, `getBuiltinModels`, `getBuiltinProviders`                       |
+| `activities.ts`       | `ActivitySet` — one AbortController per unit of cancellable work                                      |
+| `approvals.ts`        | `ApprovalGrants` + `resolveApprovalOutcome` — session-scoped "always allow"                           |
 
 ### Custom Providers (11)
-| File | Status |
-|------|--------|
-| `types.ts` (`PiAiProviderProfile`) | live |
-| `kilo-config.ts` | live |
-| `kilo-models.ts` (generated, ~200 models) | live |
-| `kilo-row-to-model.ts` | **dead** |
-| `merge-rosters.ts` | **dead** |
-| `index.ts` | live |
-| `ofm-kilo-config.ts` | live |
-| `ofm-kilo-models.ts` | live |
-| `ofm-opencode-config.ts` | live |
-| `ofm-opencode-models.ts` | live |
-| `ofm-opencode-sdk-models.ts` | **dead** |
+
+| File                                      | Status   |
+| ----------------------------------------- | -------- |
+| `types.ts` (`PiAiProviderProfile`)        | live     |
+| `kilo-config.ts`                          | live     |
+| `kilo-models.ts` (generated, ~200 models) | live     |
+| `kilo-row-to-model.ts`                    | **dead** |
+| `merge-rosters.ts`                        | **dead** |
+| `index.ts`                                | live     |
+| `ofm-kilo-config.ts`                      | live     |
+| `ofm-kilo-models.ts`                      | live     |
+| `ofm-opencode-config.ts`                  | live     |
+| `ofm-opencode-models.ts`                  | live     |
+| `ofm-opencode-sdk-models.ts`              | **dead** |
 
 ### OFM Provider (`custom-providers/ofm-provider/` — ~35 files)
-| File | Lines | Status |
-|------|-------|--------|
-| `bun-fetch.ts` | 277 | ✅ live — Bun-worker TLS tunnel for the OpenCode lane |
-| `fingerprint.ts` | 402 | ✅ live in part (`gatewayHeaders`, `sessionFor`); `applyFingerprint` **dead** |
-| `opencode-o2a.ts` | 891 | ✅ live via `bun-fetch.ts` — **`@ts-nocheck`** (`AUDIT.md` C1) |
-| `index.ts` · `catalog.ts` · `chains.ts` · `chain-store.ts` · `lane.ts` · `transport.ts` · `kilo.ts` · `opencode.ts` · `disclaimer.ts` · `saver-store.ts` · `saver-stats.ts` | ~2.400 | ❌ **dead** — the pi-extension entry is never mounted (`AUDIT.md` B6) |
-| `opencode-sdk.ts` · `opencode-bridge.ts` | 780 | ❌ **dead** — legacy local-service path |
-| `token-saver/**` (19) | ~2.000 | ❌ **dead** — RTK compaction port |
-| `README.md` · `README.vi.md` | — | port documentation (Vietnamese included) |
+
+| File                                                                                                                                                                        | Lines  | Status                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------- |
+| `bun-fetch.ts`                                                                                                                                                              | 277    | ✅ live — Bun-worker TLS tunnel for the OpenCode lane                         |
+| `fingerprint.ts`                                                                                                                                                            | 402    | ✅ live in part (`gatewayHeaders`, `sessionFor`); `applyFingerprint` **dead** |
+| `opencode-o2a.ts`                                                                                                                                                           | 891    | ✅ live via `bun-fetch.ts` — **`@ts-nocheck`** (`AUDIT.md` C1)                |
+| `index.ts` · `catalog.ts` · `chains.ts` · `chain-store.ts` · `lane.ts` · `transport.ts` · `kilo.ts` · `opencode.ts` · `disclaimer.ts` · `saver-store.ts` · `saver-stats.ts` | ~2.400 | ❌ **dead** — the pi-extension entry is never mounted (`AUDIT.md` B6)         |
+| `opencode-sdk.ts` · `opencode-bridge.ts`                                                                                                                                    | 780    | ❌ **dead** — legacy local-service path                                       |
+| `token-saver/**` (19)                                                                                                                                                       | ~2.000 | ❌ **dead** — RTK compaction port                                             |
+| `README.md` · `README.vi.md`                                                                                                                                                | —      | port documentation (Vietnamese included)                                      |
 
 ---
 
 ## 19. Interactive Mode (~101 files)
 
 ### Orchestration (`ui.ts` + extracted modules)
-| File | Role |
-|------|------|
-| `ui.ts` | orchestration: layout, commands, overlays, streaming, queue, keybindings (~986 lines, down from 2,802) |
-| `ui-types.ts` | `UIState` + `UIContext` type definitions |
-| `ui-context.ts` | `createAliasedContext()` — accessor aliases into `st` (fixes the spread-snapshot bug) |
-| `ui-helpers.ts` | pure helpers: `safeRead`, `safeSessionId`, `safeLeafId`, `answerNeedsNotice`, `canRunDuringTurn`, `shouldQueueDuringTurn`, `shortenHome`, `displayDirectory` |
-| `ui-callbacks.ts` | DSH callbacks: `createCallbacks` (onAuth, onApproval, onUserQuestion) |
-| `ui-keybindings.ts` | input listener + keybinding matching (`setupKeybindings`) |
-| `ui-connect.ts` | `connect`, `switchModel`, `replayHistory` (virtualized > 500 rows) |
-| `ui-panels.ts` | overlay stack, panel openers, pickers, dialogs (20+ functions) |
-| `ui-lifecycle.ts` | bash, boot, exit, stop, cancelTurn, external editor, thinking cycle (15 functions) |
-| `ui-streaming.ts` | `handleSubmit` + `executeTurn` (streaming loop) |
-| `ui-commands.ts` | `handleSlashCommand` (35+ slash commands) |
+
+| File                | Role                                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ui.ts`             | orchestration: layout, commands, overlays, streaming, queue, keybindings (~986 lines, down from 2,802)                                                       |
+| `ui-types.ts`       | `UIState` + `UIContext` type definitions                                                                                                                     |
+| `ui-context.ts`     | `createAliasedContext()` — accessor aliases into `st` (fixes the spread-snapshot bug)                                                                        |
+| `ui-helpers.ts`     | pure helpers: `safeRead`, `safeSessionId`, `safeLeafId`, `answerNeedsNotice`, `canRunDuringTurn`, `shouldQueueDuringTurn`, `shortenHome`, `displayDirectory` |
+| `ui-callbacks.ts`   | DSH callbacks: `createCallbacks` (onAuth, onApproval, onUserQuestion)                                                                                        |
+| `ui-keybindings.ts` | input listener + keybinding matching (`setupKeybindings`)                                                                                                    |
+| `ui-connect.ts`     | `connect`, `switchModel`, `replayHistory` (virtualized > 500 rows)                                                                                           |
+| `ui-panels.ts`      | overlay stack, panel openers, pickers, dialogs (20+ functions)                                                                                               |
+| `ui-lifecycle.ts`   | bash, boot, exit, stop, cancelTurn, external editor, thinking cycle (15 functions)                                                                           |
+| `ui-streaming.ts`   | `handleSubmit` + `executeTurn` (streaming loop)                                                                                                              |
+| `ui-commands.ts`    | `handleSlashCommand` (35+ slash commands)                                                                                                                    |
 
 ### Other Top-Level Modules
-| File | Role |
-|------|------|
-| `auth-flow.ts` | login/logout flows (`AuthHost` interface, shared by the CLI) |
-| `presentation.ts` | editor gutter, status panel, queue view, transcript, notifications; `StartupBanner`/`SecretInput` **dead** |
-| `tui-renderer.ts` | `createInteractiveTui` (search styling, URL open, select-to-copy, mouse); `createInteractiveTuiReference` **dead** |
-| `tools.ts`, `detail.ts` | tool rows + the one render engine (diff/args/output) |
-| `diff.ts` | **dead** — word-level diff renderer (157 lines, no importer) |
-| `bash-execution.ts`, `bash-mode.ts` | bash card (`!`/`!!`) + pure parsing/context folding |
-| `history.ts` | session-log replay into rows + `treeEntries` (for `/tree`) |
-| `approval.ts`, `question.ts`, `interrupt.ts` | approval/question panels, Ctrl+C state machine |
-| `highlight.ts`, `stream-highlight.ts` | highlight.js grammar loader + incremental streaming highlighter |
-| `model-*.ts` (6) | selector, catalog adapter + refresh coordinator, cycle, search, picker flows |
-| `session-select.ts`, `session-selector.ts`, `session-selector-search.ts` | pre-TUI picker; live selector (search tiering parser exists but unused — `AUDIT.md` M3) |
-| `picker.ts`, `autocomplete.ts` | search picker, `@file` / `/command` completion |
-| `footer.ts`, `footer-data-provider.ts` | footer + git/provider/extension-status data |
-| `keybindings.ts`, `keybinding-hints.ts` | config (40 actions + legacy migration) + hint text |
-| `theme.ts`, `theme/theme.ts` | facade + tokens, controller, palettes, notification formatting |
-| `settings-selector.ts`, `settings-store.ts` | settings panel + persisted prefs |
-| `changelog.ts`, `show-changelog.ts`, `bug-report.ts`, `session-share.ts` | panels (session-share returns a placeholder URL — `AUDIT.md` M16) |
-| `clipboard.ts`, `external-editor.ts`, `open-url.ts`, `program-status.ts`, `tui-console.ts` | OS integration (OSC 7501, console capture) |
-| `cli-auth.ts`, `command-runner.ts` | CLI auth (terminal `AuthHost`) + ask/login/logout runners |
-| `extensions.ts` | widget registry + shortcut dispatch |
-| `ui_before_refactor.ts` | **dead** — 2,802-line pre-refactor backup (`@ts-nocheck`, self-documented) |
+
+| File                                                                                       | Role                                                                                                               |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `auth-flow.ts`                                                                             | login/logout flows (`AuthHost` interface, shared by the CLI)                                                       |
+| `presentation.ts`                                                                          | editor gutter, status panel, queue view, transcript, notifications; `StartupBanner`/`SecretInput` **dead**         |
+| `tui-renderer.ts`                                                                          | `createInteractiveTui` (search styling, URL open, select-to-copy, mouse); `createInteractiveTuiReference` **dead** |
+| `tools.ts`, `detail.ts`                                                                    | tool rows + the one render engine (diff/args/output)                                                               |
+| `diff.ts`                                                                                  | **dead** — word-level diff renderer (157 lines, no importer)                                                       |
+| `bash-execution.ts`, `bash-mode.ts`                                                        | bash card (`!`/`!!`) + pure parsing/context folding                                                                |
+| `history.ts`                                                                               | session-log replay into rows + `treeEntries` (for `/tree`)                                                         |
+| `approval.ts`, `question.ts`, `interrupt.ts`                                               | approval/question panels, Ctrl+C state machine                                                                     |
+| `highlight.ts`, `stream-highlight.ts`                                                      | highlight.js grammar loader + incremental streaming highlighter                                                    |
+| `model-*.ts` (6)                                                                           | selector, catalog adapter + refresh coordinator, cycle, search, picker flows                                       |
+| `session-select.ts`, `session-selector.ts`, `session-selector-search.ts`                   | pre-TUI picker; live selector (search tiering parser exists but unused — `AUDIT.md` M3)                            |
+| `picker.ts`, `autocomplete.ts`                                                             | search picker, `@file` / `/command` completion                                                                     |
+| `footer.ts`, `footer-data-provider.ts`                                                     | footer + git/provider/extension-status data                                                                        |
+| `keybindings.ts`, `keybinding-hints.ts`                                                    | config (40 actions + legacy migration) + hint text                                                                 |
+| `theme.ts`, `theme/theme.ts`                                                               | facade + tokens, controller, palettes, notification formatting                                                     |
+| `settings-selector.ts`, `settings-store.ts`                                                | settings panel + persisted prefs                                                                                   |
+| `changelog.ts`, `show-changelog.ts`, `bug-report.ts`, `session-share.ts`                   | panels (session-share returns a placeholder URL — `AUDIT.md` M16)                                                  |
+| `clipboard.ts`, `external-editor.ts`, `open-url.ts`, `program-status.ts`, `tui-console.ts` | OS integration (OSC 7501, console capture)                                                                         |
+| `cli-auth.ts`, `command-runner.ts`                                                         | CLI auth (terminal `AuthHost`) + ask/login/logout runners                                                          |
+| `extensions.ts`                                                                            | widget registry + shortcut dispatch                                                                                |
+| `ui_before_refactor.ts`                                                                    | **dead** — 2,802-line pre-refactor backup (`@ts-nocheck`, self-documented)                                         |
 
 ### Components (37)
+
 ```
 header · assistant-message · user-message · login-dialog · oauth-selector ·
 auth-url · provider-brand · status-indicator · status-container · dynamic-border ·
@@ -402,30 +416,34 @@ branch-summary-message · compaction-summary-message · index (barrel **(dead)**
 ```
 
 ### Theme (1)
+
 `theme/theme.ts` — consolidated (~498 lines): `THEME_TOKENS` registry, `Theme` class + proxy, `ThemeController`, palettes (`default`, `light`), notification formatting.
 
 ### Interactive Utils (5)
+
 `ansi.ts` (stripAnsi) · `format.ts` (`formatTokens` re-export) · `models-are-equal.ts` (modelsAreEqual) · `truncate.ts` (truncateTail) · `version.ts` (`packageVersion`).
 
 ---
 
 ## 20. Shared Utils (3)
+
 `format.ts` (formatDuration, formatTokens) · `limits.ts` (AccountLimits, parseLimits) · `stats.ts` (SessionStats, latestRequestStats).
 
 ---
 
 ## 20.1 Resolutions vs Original Plan
-| Plan said | Resolution |
-|-----------|------------|
-| `plugin.ts` in root **and** `runtime/` | Root (wiring entry) |
-| `runtime-events.ts` in root **and** `runtime/` | Root (contract) |
-| `history.ts` in both layers | `interactive-mode/` (renders rows) |
-| `stats.ts`/`limits.ts` in FE while BE imports them | `utils/` |
-| theme files flat in `interactive-mode/` | `interactive-mode/theme/` (name clash with `theme.ts`) |
-| `dsh-boot`/`deferred`/`plugin-patch`/`telemetry-patch` in FE | `runtime/` (no pi-tui; boot plane) |
-| `command-runner.ts` in `runtime/` | `interactive-mode/` (drives TUI auth for CLI commands) |
-| `@/` alias imports | relative imports (tsconfig NodeNext + the test resolve hook work with them) |
-| merge the two `session-selector-search.ts` | **open** — the ported tiered-search parser is still unused by the live selector |
+
+| Plan said                                                    | Resolution                                                                      |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `plugin.ts` in root **and** `runtime/`                       | Root (wiring entry)                                                             |
+| `runtime-events.ts` in root **and** `runtime/`               | Root (contract)                                                                 |
+| `history.ts` in both layers                                  | `interactive-mode/` (renders rows)                                              |
+| `stats.ts`/`limits.ts` in FE while BE imports them           | `utils/`                                                                        |
+| theme files flat in `interactive-mode/`                      | `interactive-mode/theme/` (name clash with `theme.ts`)                          |
+| `dsh-boot`/`deferred`/`plugin-patch`/`telemetry-patch` in FE | `runtime/` (no pi-tui; boot plane)                                              |
+| `command-runner.ts` in `runtime/`                            | `interactive-mode/` (drives TUI auth for CLI commands)                          |
+| `@/` alias imports                                           | relative imports (tsconfig NodeNext + the test resolve hook work with them)     |
+| merge the two `session-selector-search.ts`                   | **open** — the ported tiered-search parser is still unused by the live selector |
 
 ---
 
@@ -459,5 +477,4 @@ ls test/*.test.ts                     # 52
 
 ---
 
-*End of DSPI.md*  
-
+_End of DSPI.md_
