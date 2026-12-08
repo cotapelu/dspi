@@ -901,16 +901,19 @@ export async function runUI(
       void handleSubmit(ctx, payload.text);
     });
   };
-  // Panel openers come straight from ui-panels.ts -- no local wrappers.
+  // Panel openers come from ui-panels.ts. They take `ctx` as their first
+  // parameter, so each must be wrapped in a closure that passes it — a bare
+  // reference assigned here would be called with zero arguments and crash on
+  // `ctx.runtime` (the panel functions never see `this`).
   Object.assign(ctx, {
-    openScopedModelsPicker: openScopedModelsPickerPanel,
-    openConfigSelector: openConfigSelectorPanel,
-    openTreeSelector: openTreeSelectorPanel,
-    openTrustSelector: openTrustSelectorPanel,
-    openImportSession: openImportSessionPanel,
-    reloadResources: reloadResourcesPanel,
-    openSettingsSubmenu: openSettingsSubmenuPanel,
-    openShowImagesSelector: openShowImagesSelectorPanel,
+    openScopedModelsPicker: () => openScopedModelsPickerPanel(ctx),
+    openConfigSelector: () => openConfigSelectorPanel(ctx),
+    openTreeSelector: () => openTreeSelectorPanel(ctx),
+    openTrustSelector: () => openTrustSelectorPanel(ctx),
+    openImportSession: () => openImportSessionPanel(ctx),
+    reloadResources: () => reloadResourcesPanel(ctx),
+    openSettingsSubmenu: () => openSettingsSubmenuPanel(ctx),
+    openShowImagesSelector: () => openShowImagesSelectorPanel(ctx),
   });
   Object.assign(ctx, {
     update,
@@ -971,7 +974,11 @@ export async function runUI(
   // `instanceof`, and the theme/editor helpers wired here in the orchestrator.
   Object.assign(ctx, {
     handleSlashCommand,
-    executeTurn,
+    // `executeTurn` takes ctx as its first parameter (like the panel openers),
+    // so it must be wrapped too — a bare reference would shift `text` into the
+    // ctx slot the moment any caller reaches for ctx.executeTurn.
+    executeTurn: (...args: Parameters<typeof executeTurn>) =>
+      executeTurn(ctx, ...(args.slice(1) as [string, boolean, string | undefined])),
     select,
     footerSession,
     themeController,

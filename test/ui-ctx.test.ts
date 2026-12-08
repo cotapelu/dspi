@@ -201,12 +201,14 @@ test('submit applies a read-only command during a run immediately', async () => 
 });
 
 test('submit queues a mutating slash command during a run', async () => {
-  // /model, /cd, /file, /plan and friends change the live agent; they land on
+  // /cd, /file, /plan and friends change the live agent; they land on
   // an idle agent at a clean turn boundary instead.
+  // /model and /effort are now allowlisted (they open an overlay and the
+  // switch applies at the next LLM request via the light-path switchModel).
   const { ctx, calls } = mockCtx({ running: true });
-  await handleSubmit(ctx, '/model');
+  await handleSubmit(ctx, '/cd');
   assert.ok(
-    calls.some((c) => c === 'enqueue(["/model"])'),
+    calls.some((c) => c === 'enqueue(["/cd"])'),
     `not queued: ${calls.join(', ')}`,
   );
   assert.ok(
