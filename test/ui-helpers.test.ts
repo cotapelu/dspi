@@ -35,20 +35,55 @@ test('displayDirectory is the same shortening the footer and status rows use', (
 test('mid-turn gating: act-now commands, queueable commands, never a refusal', () => {
   // Reads and overlays only — a command joins this list when nothing it does
   // can be observed by the turn that is streaming right now.
-  const now = ['/status', '/settings', '/config', '/bug', '/copy', '/hotkeys', '/quit'];
+  const now = [
+    '/status',
+    '/settings',
+    '/config',
+    '/bug',
+    '/copy',
+    '/hotkeys',
+    '/quit',
+    // Model/effort selectors open an overlay immediately; the actual switch
+    // applies at the next LLM request via the light-path `switchModel`,
+    // so the current streaming turn is unaffected.
+    '/model',
+    '/effort',
+    '/effort high',
+    // Session metadata actions (archive/restore/pin/unpin): picker opens immediately;
+    // the actual mutation runs in runBusy and only touches session metadata in DB,
+    // which the running turn never observes.
+    '/archive',
+    '/restore',
+    '/pin',
+    '/unpin',
+    // Job management: independent of the running turn's session/agent.
+    '/ps',
+    '/stop',
+    // Project trust: picker opens immediately; actual trust mutation is deferred
+    // via enqueue to after the current turn (tools may check trust mid-stream).
+    '/trust',
+    // Session rename: input prompt + metadata mutation, turn doesn't observe.
+    '/rename',
+    '/name',
+    // Import session: input prompt + creates new session, doesn't affect current.
+    '/import',
+    // Goal DSP: submits prompt which queues behind running turn.
+    '/goaldsp',
+    // Reload: refreshes plugin packages; tools already resolved for current turn.
+    '/reload',
+    // Auth: changes credentials for next turn's auth check.
+    '/login',
+    '/logout',
+  ];
   for (const command of now) assert.equal(canRunDuringTurn(command), true, command);
-  // Commands that mutate the live agent (route/effort/cwd/attachments/plan
-  // mode) queue behind the running turn instead of applying underneath it.
+  // Commands that mutate the live agent (cwd/attachments/plan mode/session switch)
+  // queue behind the running turn instead of applying underneath it.
   const queue = [
     '/fork',
-    '/archive',
     '/compact',
     '/new',
     '/resume',
     '/clone',
-    '/model',
-    '/effort',
-    '/effort high',
     '/cd',
     '/file',
     '/permission',

@@ -82,7 +82,10 @@ export const APP_KEYBINDINGS = {
     defaultKeys: 'shift+ctrl+d',
     description: 'Delete multiple sessions',
   },
-  'app.models.save': { defaultKeys: 'ctrl+enter', description: 'Save model selection' },
+  // ctrl+enter is unreachable on most terminals (only a bare CR/Esc-delimited
+  // Enter arrives), which made saving a scoped-model selection impossible.
+  // ctrl+s matches app.thinking.save and is the same "save" key everywhere.
+  'app.models.save': { defaultKeys: 'ctrl+s', description: 'Save model selection' },
   'app.models.testConnection': { defaultKeys: 'ctrl+t', description: 'Test model connection' },
   'app.models.enableAll': { defaultKeys: 'ctrl+a', description: 'Enable all models' },
   'app.models.clearAll': { defaultKeys: 'ctrl+x', description: 'Clear all models' },

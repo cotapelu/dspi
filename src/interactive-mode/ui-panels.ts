@@ -229,27 +229,53 @@ export function openThemePicker(ctx: UIContext): void {
 
 /** Scoped-models picker: enable/disable models for Ctrl+P cycling. */
 export async function openScopedModelsPicker(ctx: UIContext): Promise<void> {
-  const { ScopedModelsSelectorComponent } = await import('./components/scoped-models-selector.ts');
-  const { catalogModels } = await import('./model-catalog-runtime.ts');
-  const authenticated = new Set<string>(
-    ctx.runtime
-      .authProviders()
-      .map((provider: import('../runtime/contract.ts').AuthProvider) => provider.value),
-  );
-  const models = catalogModels([...authenticated]);
-  const picker = new ScopedModelsSelectorComponent(
-    { allModels: models, enabledModelIds: null },
-    {
-      onChange: () => {},
-      onPersist: (enabledIds: string[] | null) =>
-        ctx.add(
-          'Scoped Models',
-          enabledIds === null ? 'All models enabled' : `Enabled: ${enabledIds?.length ?? 0} models`,
-        ),
-      onCancel: ctx.dismissPanel,
-    },
-  );
-  ctx.showPanel(picker);
+  try {
+    const { ScopedModelsSelectorComponent } =
+      await import('./components/scoped-models-selector.ts');
+    const { catalogModels } = await import('./model-catalog-runtime.ts');
+    const { readUiSettings, patchUiSettings } = await import('./settings-store.ts');
+    const authenticated = new Set<string>(
+      ctx.runtime
+        .authProviders()
+        .map((provider: import('../runtime/contract.ts').AuthProvider) => provider.value),
+    );
+    const models = catalogModels([...authenticated]);
+    if (models.length === 0) {
+      ctx.add('Scoped Models', 'No authenticated providers available. Run /login first.');
+      return;
+    }
+    // Load the saved selection. null (absent or explicit) means every model is
+    // in the Ctrl+P cycle; an explicit array narrows it.
+    const savedEnabledIds = readUiSettings().scopedModelIds ?? null;
+    const picker = new ScopedModelsSelectorComponent(
+      { allModels: models, enabledModelIds: savedEnabledIds },
+      {
+        onChange: () => {},
+        onPersist: (enabledIds: string[] | null) => {
+          // Merge into the raw document: a full read-modify-write through
+          // readUiSettings would drop fields this build does not know about.
+          const saved = patchUiSettings({ scopedModelIds: enabledIds });
+          if (saved === undefined) {
+            ctx.add('Error', 'Could not save the scoped-model selection.');
+            return;
+          }
+          ctx.add(
+            'Scoped Models',
+            enabledIds === null
+              ? 'All models enabled (saved)'
+              : `Enabled: ${saved.scopedModelIds?.length ?? 0} models (saved)`,
+          );
+        },
+        onCancel: ctx.dismissPanel,
+      },
+    );
+    ctx.showPanel(picker);
+  } catch (error) {
+    ctx.add(
+      'Error',
+      `Failed to open scoped models picker: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
 }
 
 /** Project trust selector: read and persist the directory trust decision. */
@@ -288,18 +314,13 @@ export async function openTrustSelector(ctx: UIContext): Promise<void> {
     projectTrusted,
     onSelect: (result) => {
       ctx.dismissPanel();
-      try {
-        const workspaceRegistry = ctx.runtime.ctx.get('workspaceRegistry') as
-          | { set: (cwd: string, val: { trusted: boolean }) => void }
-          | undefined;
-        workspaceRegistry?.set(cwd, { trusted: result.trusted });
-        ctx.add(
-          'Trust',
-          `Project ${result.trusted ? 'trusted' : 'untrusted'} (${result.updates ? 'persisted' : 'session-only'})`,
-        );
-      } catch (error) {
-        ctx.add('Error', error instanceof Error ? error.message : String(error));
-      }
+      // Defer the actual trust mutation to after the current turn completes,
+      // because the running turn may be executing tools that check trust.
+      ctx.enqueue(`/trust-apply ${result.trusted ? 'trust' : 'distrust'} ${cwd}`);
+      ctx.add(
+        'Trust',
+        `Project will be ${result.trusted ? 'trusted' : 'untrusted'} after this response`,
+      );
     },
     onCancel: ctx.dismissPanel,
   });

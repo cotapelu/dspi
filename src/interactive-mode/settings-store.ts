@@ -94,6 +94,10 @@ export interface UiSettings {
   // Warnings, Notices
   warnings?: Record<string, boolean>;
   notices?: Record<string, boolean>;
+
+  // Scoped Models (for Ctrl+P cycling)
+  /** Enabled model IDs for scoped model cycling. null = all enabled. */
+  scopedModelIds?: string[] | null;
 }
 
 /**
@@ -158,6 +162,7 @@ export function readUiSettings(configDir?: string): UiSettings {
       fullscreenWheelScrollLines?: unknown;
       warnings?: unknown;
       notices?: unknown;
+      scopedModelIds?: unknown;
     };
     const mode = doc.mermaidMode;
     const result: UiSettings = {
@@ -266,6 +271,14 @@ export function readUiSettings(configDir?: string): UiSettings {
     if (doc.notices && typeof doc.notices === 'object')
       result.notices = doc.notices as Record<string, boolean>;
 
+    // Scoped Models: null means "all enabled"; an array is an explicit set.
+    if (doc.scopedModelIds === null) result.scopedModelIds = null;
+    else if (
+      Array.isArray(doc.scopedModelIds) &&
+      doc.scopedModelIds.every((id) => typeof id === 'string')
+    )
+      result.scopedModelIds = doc.scopedModelIds as string[];
+
     return result;
   } catch {
     return { ...DEFAULT_UI_SETTINGS };
@@ -279,4 +292,40 @@ export function writeUiSettings(settings: UiSettings, configDir?: string): void 
     mkdirSync(join(path, '..'), { recursive: true });
     writeFileSync(path, `${JSON.stringify(settings, null, 2)}\n`);
   } catch {}
+}
+
+/**
+ * Merge a partial update into the persisted settings.
+ *
+ * A read-modify-write through `readUiSettings` would lose every field the
+ * whitelist does not know about (a setting a newer version added, or one this
+ * build ignores), so this works on the raw document instead.
+ */
+export function patchUiSettings(
+  patch: Partial<UiSettings>,
+  configDir?: string,
+): UiSettings | undefined {
+  const path = uiSettingsPath(configDir);
+  try {
+    let doc: Record<string, unknown> = {};
+    try {
+      const parsed: unknown = JSON.parse(readFileSync(path, 'utf-8'));
+      if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed))
+        doc = parsed as Record<string, unknown>;
+    } catch {
+      // Unreadable or absent file: start from a fresh document.
+    }
+    const next: Record<string, unknown> = { ...DEFAULT_UI_SETTINGS, ...doc };
+    for (const [key, value] of Object.entries(patch)) {
+      // An explicit null must be written to the file so that scopedModelIds
+      // === null (meaning "all enabled") round-trips instead of becoming
+      // undefined. Only delete if the value is explicitly undefined.
+      if (value === undefined) delete next[key];
+      else next[key] = value;
+    }
+    writeUiSettings(next as unknown as UiSettings, configDir);
+    return readUiSettings(configDir);
+  } catch {
+    return undefined;
+  }
 }

@@ -564,6 +564,23 @@ export async function handleSlashCommand(
     }, 'Error');
     return { handled: true, shouldReturn: true };
   }
+  // Internal deferred trust application (from /trust picker).
+  if (trimmed.startsWith('/trust-apply ')) {
+    const [, action, ...cwdParts] = trimmed.split(' ');
+    const cwd = cwdParts.join(' ');
+    if (action === 'trust' || action === 'distrust') {
+      try {
+        const workspaceRegistry = ctx.runtime.ctx.get('workspaceRegistry') as
+          | { set: (cwd: string, val: { trusted: boolean }) => void }
+          | undefined;
+        workspaceRegistry?.set(cwd, { trusted: action === 'trust' });
+        ctx.add('Trust', `Project ${action === 'trust' ? 'trusted' : 'untrusted'}`);
+      } catch (error) {
+        ctx.add('Error', error instanceof Error ? error.message : String(error));
+      }
+    }
+    return { handled: true, shouldReturn: true };
+  }
   if (trimmed === '/dsh') {
     ctx.add('dsh', 'Usage: /dsh <command> [arguments]');
     return { handled: true, shouldReturn: true };

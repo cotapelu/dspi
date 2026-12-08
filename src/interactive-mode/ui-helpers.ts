@@ -93,8 +93,38 @@ const MID_TURN_NOW_COMMANDS: ReadonlySet<string> = new Set([
   'changelog',
   'bug',
   'share',
+  // Session metadata actions (archive/restore/pin/unpin): picker opens immediately;
+  // the actual mutation runs in runBusy and only touches session metadata in DB,
+  // which the running turn never observes.
+  'archive',
+  'restore',
+  'pin',
+  'unpin',
+  // Job management: independent of the running turn's session/agent.
+  'ps',
+  'stop',
+  // Project trust: picker opens immediately; actual trust mutation is deferred
+  // via enqueue to after the current turn (tools may check trust mid-stream).
+  'trust',
   // RAM-only switches that steer the next turn, never the running one.
   'gndsp',
+  // Model/effort selectors: open overlay immediately; the actual switch applies
+  // at the next LLM request via the light-path `switchModel` (resume current
+  // session → `agent.model.select()`), so the current streaming turn is unaffected.
+  'model',
+  'effort',
+  // Session rename: input prompt + metadata mutation, turn doesn't observe.
+  'rename',
+  'name',
+  // Import session: input prompt + creates new session, doesn't affect current.
+  'import',
+  // Goal DSP: submits prompt which queues behind running turn.
+  'goaldsp',
+  // Reload: refreshes plugin packages; tools already resolved for current turn.
+  'reload',
+  // Auth: changes credentials for next turn's auth check.
+  'login',
+  'logout',
   // Explicit "stop everything now", issued on purpose while streaming.
   'quit',
 ]);
