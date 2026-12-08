@@ -229,6 +229,18 @@ function mergeConfig(patch: unknown, row: unknown): Record<string, unknown> {
 }
 
 /** Merge a row-level inject list with the plugin's own static dependencies. */
+/**
+ * Merge a row-level `inject` list into the plugin module's own static list.
+ *
+ * The row's names are written onto the module itself rather than spread into a
+ * fresh object: cordis accepts a class/function plugin directly, but
+ * `{ ...module }` copies only the module's *own* static fields and leaves
+ * `apply` behind on the prototype, so cordis is handed a plain object and
+ * answers "invalid plugin" (a shape error it reports as `received object`).
+ * `dsh-schedule` default-exports a service class whose row carries the app
+ * service in `inject`, and that is the one row in this profile a row-level
+ * list reaches — spreading it left `ctx.schedule` permanently unavailable.
+ */
 function withRowInject(module: Plugin, inject: unknown): Plugin {
   if (!Array.isArray(inject)) return module;
   const base = (module as { inject?: unknown }).inject;
@@ -236,7 +248,8 @@ function withRowInject(module: Plugin, inject: unknown): Plugin {
   for (const name of inject)
     if (typeof name === 'string' && !merged.includes(name)) merged.push(name);
   if (merged.length === 0) return module;
-  return { ...(module as object), inject: merged } as Plugin;
+  (module as { inject?: unknown }).inject = merged;
+  return module;
 }
 
 /** Services the interactive Runtime needs before it can open a session. */

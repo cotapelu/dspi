@@ -516,17 +516,17 @@ export class Runtime {
     });
   }
 
+  /**
+   * The session log store. No DSH package declares a `sessionManager`
+   * cordis key — `dsh-session-persistence` registers
+   * `sessionPersistence`, and that is the only real service here. The old
+   * two-step lookup always took the fallback branch, so the first read and
+   * its warning log are dropped rather than repeated for nothing.
+   */
   get sessionManager() {
-    const manager = this.ctx.get('sessionManager');
-    if (manager !== undefined) return manager;
     const persistence = this.ctx.get('sessionPersistence');
-    if (persistence !== undefined) {
-      this.ctx.logger?.warn(
-        'lazydsh: sessionManager unavailable, falling back to sessionPersistence',
-      );
-      return persistence;
-    }
-    throw new Error('lazydsh: neither sessionManager nor sessionPersistence is available');
+    if (persistence === undefined) throw new Error('lazydsh: sessionPersistence is not available');
+    return persistence;
   }
 
   get modelRuntime() {
@@ -686,9 +686,17 @@ export class Runtime {
     return svc as McpServerManager;
   }
 
-  /** Session reference resolver for cross-session references. */
+  /**
+   * Session reference resolver for cross-session references.
+   *
+   * `dsh-session-reference` declares the cordis key as
+   * `sessionReferenceResolver`, not `sessionReference` (see
+   * `lib/types/index.d.ts`). Cordis keys are the lookup contract, so a
+   * misspelling silently returns `undefined` and the getter below would
+   * report "not attached yet" forever.
+   */
   get sessionReference(): SessionReferenceResolver {
-    const svc = this.ctx.get('sessionReference');
+    const svc = this.ctx.get('sessionReferenceResolver');
     if (!svc)
       throw new Error('Session reference resolver unavailable; deferred plugins not attached yet');
     return svc as SessionReferenceResolver;
@@ -1150,10 +1158,22 @@ export class Runtime {
 
   // ===== Phase 3: Medium Priority services =====
 
-  /** LSP service for language server queries. */
+  /**
+   * LSP service for language server queries.
+   *
+   * Deliberately NOT part of this profile: `ctx.lsp` is registered by a
+   * *provider* (`@deepseek-ai/dsh-lsp-stdio`), and its `servers` config must
+   * name at least one real language-server executable — an empty dict is
+   * rejected at load, so there is no zero-config way to mount it. Waiting for
+   * it in `RUNTIME_SERVICE_NAMES` would block boot forever, so it stays lazy
+   * and this getter tells the caller why it will never appear.
+   */
   get lsp(): Lsp {
     const svc = this.ctx.get('lsp');
-    if (!svc) throw new Error('LSP service unavailable; deferred plugins not attached yet');
+    if (!svc)
+      throw new Error(
+        'LSP service not mounted: this profile has no dsh-lsp-stdio provider row (one needs a language-server command per workspace)',
+      );
     return svc as Lsp;
   }
 

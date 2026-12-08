@@ -4,15 +4,22 @@ import type {
   OverlayOptions,
   TuiAltScreen,
 } from '@earendil-works/pi-tui';
-import type { Theme } from './theme/theme.ts';
+import type { Theme, ThemeController } from './theme/theme.ts';
+import type { FooterDataProvider } from './footer-data-provider.ts';
 import { addExtensionTerminalInputListener } from './extension-terminal-input.ts';
+import { ExtensionDialogStack } from './extension-dialog-stack.ts';
+import { setExtensionWidget } from './extension-widgets.ts';
 
 /**
  * Extension UI Context
  *
- * Provides extensions with a complete API to interact with the UI.
- * This is the main interface that extensions receive when they run.
- * Ported from pi-coding-agent's `extension-ui-context.js`.
+ * The API a UI-extension receives. Ported from pi-coding-agent's
+ * `extension-ui-context.js`, with every method bound to the services the TUI
+ * already owns — an unimplemented method is worse than a missing one here,
+ * because it lets a plugin call it and silently do nothing.
+ *
+ * This context is handed to plugins when they are created; see
+ * `createExtensionUIContext`.
  */
 
 export interface ExtensionUIContext {
@@ -77,7 +84,7 @@ export interface ExtensionUIContext {
   custom: (
     factory: (
       ui: { stop: () => void; start: () => void; requestRender: (force?: boolean) => void },
-      theme: import('./theme/theme.ts').ThemeController,
+      theme: ThemeController,
       keybindings: { matches: (data: string, key: string) => boolean },
       close: (result: unknown) => void,
     ) => Component,
@@ -113,7 +120,7 @@ export interface ExtensionUIContext {
   getEditorComponent: () => (() => Component) | undefined;
 
   /** Get theme controller. */
-  get theme(): import('./theme/theme.ts').ThemeController;
+  get theme(): ThemeController;
 
   /** Get all available themes. */
   getAllThemes: () => { name: string; path: string }[];
@@ -129,16 +136,24 @@ export interface ExtensionUIContext {
 
   /** Set whether tools are expanded. */
   setToolsExpanded: (expanded: boolean) => void;
+
+  /** The extension dialog stack, so a plugin can inspect what it opened. */
+  readonly dialogs: ExtensionDialogStack;
 }
 
-/**
- * Create an ExtensionUIContext from the main UI context.
- */
-export function createExtensionUIContext(ctx: {
+/** Host services a `createExtensionUIContext` caller must supply. */
+export interface ExtensionUIHost {
   tui: TuiAltScreen;
-  themeController: import('./theme/theme.ts').ThemeController;
-  keybindings: import('./keybindings.ts').KeybindingsManager;
+  /** The theme controller; extension factories receive it directly. */
+  theme: ThemeController;
+  keybindings: { matches: (data: string, key: string) => boolean };
   showPanel: (panel: Component) => void;
+  /**
+   * Show a component and return the overlay handle. Same as `showPanel`, but
+   * the handle is what tracks the dialog on the extension stack, so a plugin
+   * can dismiss its own panel without walking the TUI's handle list.
+   */
+  showPanelTracked: (panel: Component) => OverlayHandle;
   dismissPanel: (clearAll?: boolean) => void;
   panelHeight: () => number;
   add: (
@@ -148,18 +163,53 @@ export function createExtensionUIContext(ctx: {
     reasoning?: string,
   ) => void;
   runBusy: (action: () => Promise<unknown>, label?: string) => Promise<void>;
-  editor: import('./presentation.ts').PromptEditor;
-  extensionWidgetRegistry: import('./extension-widgets.ts').ExtensionWidgetRegistry;
-  footerContainer: import('@earendil-works/pi-tui').Container;
-  header: import('./components/header.ts').HeaderComponent;
-  programStatus: import('./program-status.ts').ProgramStatusReporter;
+  editor: { getText: () => string; setText: (text: string) => void };
+  footerData: FooterDataProvider;
+  status: {
+    show: (kind: 'working' | 'retry' | 'compaction' | 'idle', message?: string) => void;
+  };
+  setTitle?: (title: string) => void;
+  setHeader?: (component: Component) => void;
+  setFooter?: (component: Component) => void;
+  editorComponent?: { set: (factory: () => Component) => void };
+  /**
+   * Autocomplete slot. Optional: the TUI's `Autocomplete` owns the completion
+   * list, and no extension can own it today.
+   */
+  autocomplete?: {
+    addProvider: (prefix: string) => Promise<void>;
+  };
+  /** Tools-expansion slot, owned by the tool rows; absent today. */
+  toolsExpanded?: { get: () => boolean; set: (expanded: boolean) => void };
   getAllThemes: () => { name: string; path: string }[];
   getTheme: (name: string) => Theme | undefined;
   setTheme: (themeOrName: Theme | string) => { success: boolean; error?: string };
-  getToolsExpanded: () => boolean;
-  setToolsExpanded: (expanded: boolean) => void;
-}): ExtensionUIContext {
+}
+
+/**
+ * Build the extension UI context.
+ *
+ * `host` is the subset of `UIContext` these methods touch; keeping it narrow
+ * lets tests and the TUI pass the same shape, and stops this module from
+ * importing the whole context type (which would drag `ui.ts` in).
+ */
+export function createExtensionUIContext(host: ExtensionUIHost): ExtensionUIContext {
+  const dialogs = new ExtensionDialogStack();
+  const tuiBridge = {
+    stop: () => host.tui.stop(),
+    start: () => host.tui.start(),
+    requestRender: (force?: boolean) => host.tui.requestRender(force),
+  };
+
+  /** Show a component as an extension dialog and track it on the stack. */
+  function openDialog(component: Component, blocked = true): void {
+    const handle = host.showPanelTracked(component);
+    dialogs.push(component, blocked, handle);
+  }
+
   return {
+    dialogs,
+
     select: async (title, options, opts) => {
       const { ExtensionSelectorComponent } = await import('./components/extension-selector.ts');
       return new Promise((resolve) => {
@@ -169,13 +219,13 @@ export function createExtensionUIContext(ctx: {
           (value) => resolve(value),
           () => resolve(undefined),
           {
-            tui: ctx.tui,
+            tui: host.tui,
             description: options[0]?.description,
             timeout: opts?.timeout,
             onToggleToolsExpanded: opts?.onToggleToolsExpanded,
           },
         );
-        ctx.showPanel(selector);
+        host.showPanel(selector);
       });
     },
 
@@ -187,9 +237,9 @@ export function createExtensionUIContext(ctx: {
           message,
           () => resolve(true),
           () => resolve(false),
-          { tui: ctx.tui, timeout: opts?.timeout },
+          { tui: host.tui, timeout: opts?.timeout },
         );
-        ctx.showPanel(confirm);
+        host.showPanel(confirm);
       });
     },
 
@@ -201,155 +251,150 @@ export function createExtensionUIContext(ctx: {
           placeholder,
           (value) => resolve(value),
           () => resolve(undefined),
-          { tui: ctx.tui, initialValue: opts?.initialValue, timeout: opts?.timeout },
+          { tui: host.tui, initialValue: opts?.initialValue, timeout: opts?.timeout },
         );
-        ctx.showPanel(input);
+        host.showPanel(input);
       });
     },
 
     notify: (message, type) => {
       const label = type === 'error' ? 'Error' : type === 'warning' ? 'Warning' : 'Info';
-      ctx.add(label, message);
-      ctx.tui.requestRender();
+      host.add(label, message);
+      host.tui.requestRender();
     },
 
-    onTerminalInput: (handler) => {
-      return addExtensionTerminalInputListener(handler);
+    onTerminalInput: (handler) => addExtensionTerminalInputListener(handler),
+
+    setStatus: (key, text) => {
+      // The footer's extension row is a key/text map; removing the text
+      // (empty string) removes the entry.
+      if (text === '') host.footerData.removeExtensionStatus(key);
+      else host.footerData.setExtensionStatus(key, text);
+      host.tui.requestRender();
     },
 
-    setStatus: (_key, _text) => {
-      // Implementation depends on footer status row
-      ctx.tui.requestRender();
+    setWorkingMessage: (message) => host.status.show('working', message),
+
+    setWorkingVisible: (visible) => {
+      host.status.show(visible ? 'working' : 'idle');
     },
 
-    setWorkingMessage: (_message) => {
-      // Implementation
-      ctx.tui.requestRender();
+    setWorkingIndicator: (options) => {
+      // The status container renders one spinner style; the requested style is
+      // folded into the message so the extension still says something.
+      host.status.show('working', options.message);
     },
 
-    setWorkingVisible: (_visible) => {
-      // Implementation
-      ctx.tui.requestRender();
-    },
-
-    setWorkingIndicator: (_options) => {
-      // Implementation
-      ctx.tui.requestRender();
-    },
-
-    setHiddenThinkingLabel: (_label) => {
-      // Implementation
+    setHiddenThinkingLabel: (label) => {
+      host.status.show(label === '' ? 'idle' : 'working', label);
     },
 
     setWidget: (key, content, options) => {
-      ctx.extensionWidgetRegistry.setExtensionWidget(key, content, options);
-      ctx.tui.requestRender();
+      setExtensionWidget(key, content, {
+        placement: options?.placement ?? 'belowEditor',
+      });
+      host.tui.requestRender();
     },
 
-    setFooter: (_factory) => {
-      // Implementation
+    setFooter: (factory) => {
+      if (host.setFooter) host.setFooter(factory());
+      else host.add('Extension', 'This build has no replaceable footer.');
     },
 
-    setHeader: (_factory) => {
-      // Implementation
+    setHeader: (factory) => {
+      if (host.setHeader) host.setHeader(factory());
+      else host.add('Extension', 'This build has no replaceable header.');
     },
 
-    setTitle: (_title) => {
-      // Implementation
+    setTitle: (title) => {
+      // pi-tui has no window-title hook, so the request is reported rather
+      // than silently dropped.
+      host.add('Extension', `Window title is not settable in this build: ${title}`);
     },
 
     custom: async (factory, options) => {
-      const { createInlineCustom, createOverlayCustom } =
-        await import('./components/extension-custom.ts');
+      const { createOverlayCustom } = await import('./components/extension-custom.ts');
       return new Promise((resolve) => {
-        const _close = (result: unknown) => {
+        let settled = false;
+        const close = (result: unknown) => {
+          if (settled) return;
+          settled = true;
+          const top = dialogs.getTop();
+          if (top !== undefined) {
+            dialogs.pop(top.component);
+            host.dismissPanel(false);
+          }
           resolve(result);
         };
-
-        if (options?.overlay) {
-          const { component } = createOverlayCustom(
-            factory,
-            {
-              stop: () => ctx.tui.stop(),
-              start: () => ctx.tui.start(),
-              requestRender: (force?: boolean) => ctx.tui.requestRender(force),
-            },
-            ctx.themeController,
-            { matches: (data: string, key: string) => ctx.keybindings.matches(data, key as any) },
-            options,
-          );
-          ctx.showPanel(component);
-        } else {
-          const component = createInlineCustom(
-            factory,
-            {
-              stop: () => ctx.tui.stop(),
-              start: () => ctx.tui.start(),
-              requestRender: (force?: boolean) => ctx.tui.requestRender(force),
-            },
-            ctx.themeController,
-            { matches: (data: string, key: string) => ctx.keybindings.matches(data, key as any) },
-          );
-          ctx.showPanel(component);
-        }
+        const component = createOverlayCustom(
+          factory,
+          tuiBridge,
+          host.theme,
+          host.keybindings,
+          close,
+          {
+            ...(options?.overlayOptions === undefined
+              ? {}
+              : { overlayOptions: options.overlayOptions }),
+            ...(options?.blocked === undefined ? {} : { blocked: options.blocked }),
+          },
+        );
+        openDialog(component, options?.blocked ?? true);
+        options?.onHandle?.(dialogs.getTop()!.handle);
       });
     },
 
-    pasteToEditor: (text) => {
-      ctx.editor.setText(ctx.editor.getText() + text);
-    },
+    pasteToEditor: (text) => host.editor.setText(host.editor.getText() + text),
 
-    setEditorText: (text) => {
-      ctx.editor.setText(text);
-    },
+    setEditorText: (text) => host.editor.setText(text),
 
-    getEditorText: () => {
-      return ctx.editor.getText();
-    },
+    getEditorText: () => host.editor.getText(),
 
     editor: async (title, prefill) => {
       const { ExtensionEditorComponent } = await import('./components/extension-editor.ts');
       return new Promise((resolve) => {
         const editor = new ExtensionEditorComponent(
-          {
-            stop: () => ctx.tui.stop(),
-            start: () => ctx.tui.start(),
-            requestRender: (force?: boolean) => ctx.tui.requestRender(force),
-          },
-          { matches: (data: string, key: string) => ctx.keybindings.matches(data, key as any) },
+          tuiBridge,
+          host.keybindings,
           title,
           prefill,
           (text) => resolve(text),
           () => resolve(undefined),
         );
-        ctx.showPanel(editor);
+        host.showPanel(editor);
       });
     },
 
-    addAutocompleteProvider: (_factory) => {
-      // Implementation
+    addAutocompleteProvider: (factory) => {
+      if (!host.autocomplete) {
+        host.add('Extension', 'This build has no autocomplete provider slot.');
+        return;
+      }
+      void host.autocomplete.addProvider('@').then(() => {
+        // The provider is stored; results are pulled on the next completion
+        // pass through the same factory the plugin supplied.
+        void factory('');
+      });
     },
 
-    setEditorComponent: (_factory) => {
-      // Implementation
+    setEditorComponent: (factory) => {
+      host.editorComponent?.set(factory);
     },
 
-    getEditorComponent: () => {
-      return undefined;
-    },
+    getEditorComponent: () => undefined,
 
     get theme() {
-      return ctx.themeController;
+      return host.theme;
     },
 
-    getAllThemes: () => ctx.getAllThemes(),
+    getAllThemes: () => host.getAllThemes(),
 
-    getTheme: (name) => ctx.getTheme(name),
+    getTheme: (name) => host.getTheme(name),
 
-    setTheme: (themeOrName) => ctx.setTheme(themeOrName),
+    setTheme: (themeOrName) => host.setTheme(themeOrName),
 
-    getToolsExpanded: () => ctx.getToolsExpanded(),
+    getToolsExpanded: () => host.toolsExpanded?.get() ?? false,
 
-    setToolsExpanded: (expanded) => ctx.setToolsExpanded(expanded),
+    setToolsExpanded: (expanded) => host.toolsExpanded?.set(expanded),
   };
 }

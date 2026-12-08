@@ -3,32 +3,122 @@
   "phases": [
     {
       "id": "phase-1",
-      "name": "Gates",
+      "name": "Audit",
       "tasks": [
         {
           "id": "task-1",
-          "content": "npm test (201+ tests) green",
+          "content": "Kiểm tra tổng quan repo: git log, cấu trúc thư mục",
           "status": "in_progress"
         },
         {
           "id": "task-2",
-          "content": "npm run check warning-free",
+          "content": "Phase 1: Runtime Critical (approval, compaction, userQuestions)",
           "status": "pending"
         },
         {
           "id": "task-3",
-          "content": "npm run build + dist smoke",
+          "content": "Phase 2: Runtime High (mcpManager, sessionReference, goals, actionCards, telemetry, pluginManager, tokenMeter, fs)",
           "status": "pending"
         },
         {
           "id": "task-4",
-          "content": "Conventional commits per batch",
+          "content": "Phase 3: Runtime Medium (lsp, schedule, sessionLogDeepSeek, computerUse, configEditor, pluginMarket, ptcRuntime)",
+          "status": "pending"
+        },
+        {
+          "id": "task-5",
+          "content": "Phase 4: Runtime Low",
+          "status": "pending"
+        },
+        {
+          "id": "task-6",
+          "content": "Phase 5: TUI Extension system",
+          "status": "pending"
+        },
+        {
+          "id": "task-7",
+          "content": "Phase 6: Crash recovery (crash-handler, terminal-lost, signal-handlers, program-resume, program-status)",
+          "status": "pending"
+        },
+        {
+          "id": "task-8",
+          "content": "Phase 7: Startup UI",
+          "status": "pending"
+        },
+        {
+          "id": "task-9",
+          "content": "Phase 8: Auth dialogs",
+          "status": "pending"
+        },
+        {
+          "id": "task-10",
+          "content": "Phase 9: Mode system (goal/vibe/loop)",
+          "status": "pending"
+        },
+        {
+          "id": "task-11",
+          "content": "Phase 10: HUD (todo/subagent)",
+          "status": "pending"
+        },
+        {
+          "id": "task-12",
+          "content": "Phase 11: Clipboard/paste",
+          "status": "pending"
+        },
+        {
+          "id": "task-13",
+          "content": "Phase 12: Session tree/clone/trust",
+          "status": "pending"
+        },
+        {
+          "id": "task-14",
+          "content": "Phase 13: Settings selector 50+",
+          "status": "pending"
+        },
+        {
+          "id": "task-15",
+          "content": "Phase 14: Queue manager",
+          "status": "pending"
+        },
+        {
+          "id": "task-16",
+          "content": "Phase 15: Signal handling",
+          "status": "pending"
+        },
+        {
+          "id": "task-17",
+          "content": "Phase 16: OSC terminal",
+          "status": "pending"
+        },
+        {
+          "id": "task-18",
+          "content": "Phase 17: Model UI",
+          "status": "pending"
+        },
+        {
+          "id": "task-19",
+          "content": "Phase 18: Commands (/compact, /export, /import, /tree, /trust, /clone)",
+          "status": "pending"
+        },
+        {
+          "id": "task-20",
+          "content": "Phase 19: Keybindings & settings persistence",
+          "status": "pending"
+        },
+        {
+          "id": "task-21",
+          "content": "Phase 20: Integration & Testing — build, tests",
+          "status": "pending"
+        },
+        {
+          "id": "task-22",
+          "content": "Tổng hợp báo cáo: đã làm gì / chưa làm gì",
           "status": "pending"
         }
       ]
     }
   ],
-  "nextTaskId": 5,
+  "nextTaskId": 23,
   "nextPhaseId": 2,
-  "updatedAt": "2026-12-05T09:46:01.706Z"
+  "updatedAt": "2026-12-08T01:18:26.930Z"
 }

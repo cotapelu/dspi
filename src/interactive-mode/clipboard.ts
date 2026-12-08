@@ -174,46 +174,98 @@ export async function readClipboardFilePaths(): Promise<string[] | null> {
   return null;
 }
 
-/** Handle clipboard paste - tries files, then image, then text. */
-export async function handleClipboardPaste(
-  editor: { setText: (text: string) => void; getText: () => string },
-  _ui: { add: (label: string, text: string) => void },
-): Promise<void> {
-  // 1. Try file paths
-  const paths = await readClipboardFilePaths();
-  if (paths && paths.length > 0) {
-    const text = paths.map((p) => `"${p}"`).join(' ');
-    editor.setText(`${editor.getText()} ${text}`.trim());
-    return;
-  }
-
-  // 2. Try image
-  const image = await readClipboardImage();
-  if (image) {
-    // Save image to temp file and insert path
-    const tmpDir = await mkdtemp(join(tmpdir(), 'lazydsh-paste-'));
-    const ext = image.mimeType === 'image/png' ? 'png' : 'jpg';
-    const filePath = join(tmpDir, `pasted-image-${Date.now()}.${ext}`);
-    const buffer = Buffer.from(image.data, 'base64');
-    await writeFile(filePath, buffer);
-    editor.setText(`${editor.getText()} "${filePath}"`.trim());
-    return;
-  }
-
-  // 3. Try text
-  const text = await readClipboardText();
-  if (text && text.trim()) {
-    editor.setText(`${editor.getText()} ${text}`.trim());
-    return;
-  }
+/** Minimal editor surface the paste handler needs. */
+export interface ClipboardPasteTarget {
+  getText(): string;
+  setText(text: string): void;
+  /** Preferred insertion point; falls back to appending to the full text. */
+  insertTextAtCursor?(text: string): void;
 }
 
-/** Handle right-click paste for focused component. */
-export async function handleRightClickPaste(_ui: {
-  editor: { setText: (text: string) => void; getText: () => string };
-}): Promise<void> {
-  // For now, just use a dummy UI object
-  await handleClipboardPaste({ setText: () => {}, getText: () => '' }, { add: () => {} });
+export interface ClipboardPasteHooks {
+  /**
+   * Attach an image as a first-class prompt attachment (same path as
+   * `/file <image>`). Without it the temp file path is inserted as text.
+   */
+  attachImage?: (path: string) => Promise<void>;
+  /** User-facing note, e.g. when the clipboard holds nothing usable. */
+  notify?: (message: string) => void;
+}
+
+export type ClipboardPasteResult = 'files' | 'image' | 'text' | 'empty';
+
+function insertText(target: ClipboardPasteTarget, text: string): void {
+  if (target.insertTextAtCursor) {
+    target.insertTextAtCursor(text);
+    return;
+  }
+  const current = target.getText();
+  target.setText(current ? `${current} ${text}` : text);
+}
+
+const IMAGE_EXTENSIONS: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
+
+/**
+ * Paste from the clipboard into the editor.
+ *
+ * Order: copied file paths → clipboard image (saved to a temp file and
+ * attached via `hooks.attachImage` when provided, otherwise inserted as a
+ * quoted path) → plain text inserted at the cursor.
+ */
+export async function handleClipboardPaste(
+  target: ClipboardPasteTarget,
+  hooks: ClipboardPasteHooks = {},
+): Promise<ClipboardPasteResult> {
+  // 1. File paths (e.g. files copied in a file manager)
+  const paths = await readClipboardFilePaths();
+  if (paths && paths.length > 0) {
+    insertText(target, paths.map((p) => `"${p}"`).join(' '));
+    return 'files';
+  }
+
+  // 2. Image
+  const image = await readClipboardImage();
+  if (image) {
+    const dir = await mkdtemp(join(tmpdir(), 'lazydsh-paste-'));
+    const ext = IMAGE_EXTENSIONS[image.mimeType] ?? 'png';
+    const filePath = join(dir, `pasted-image-${Date.now()}.${ext}`);
+    await writeFile(filePath, Buffer.from(image.data, 'base64'));
+    if (hooks.attachImage) {
+      try {
+        await hooks.attachImage(filePath);
+        return 'image';
+      } catch {
+        hooks.notify?.('Could not attach the image; inserting the temp file path instead');
+      }
+    }
+    insertText(target, `"${filePath}"`);
+    return 'image';
+  }
+
+  // 3. Text
+  const text = await readClipboardText();
+  if (text && text.trim()) {
+    insertText(target, text);
+    return 'text';
+  }
+  return 'empty';
+}
+
+/**
+ * Right-click paste: identical semantics to Ctrl+V paste. Takes the real
+ * editor target — the previous stub discarded it and pasted into nowhere.
+ */
+export async function handleRightClickPaste(
+  target: ClipboardPasteTarget,
+  hooks: ClipboardPasteHooks = {},
+): Promise<ClipboardPasteResult> {
+  return handleClipboardPaste(target, hooks);
 }
 
 /** Enhanced copy command with selection support. */
