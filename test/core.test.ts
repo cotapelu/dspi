@@ -43,32 +43,33 @@ test('terminal control sequences are removed from displayed text', () => {
   assert.equal(safeText('\x1b[2Jhello\x1b]52;c;YWJj\x07\n日本語\r'), 'hello\n日本語');
 });
 
-test('running turns allow inspection, pickers and external pages right now', () => {
+test('running turns allow pure reads and overlays right now, nothing that mutates the live turn', () => {
   for (const command of [
+    // Pure reads.
     '/status',
-    '/model',
+    '/status extra',
+    '/session',
+    '/copy',
+    '/hotkeys',
+    '/debug',
     '/ps',
     '/stop',
     '/stop bash-test',
-    '/session',
-    '/plan',
-    '/plan off',
-    '/permission',
-    '/effort high',
-    '/cd',
-    '/file example.ts',
     '/quit',
     // Overlay panels and external pages: they never touch the running session.
     '/settings',
     '/scoped-models',
-    '/changelog',
-    '/trust',
-    '/tree',
     '/config',
+    '/tree',
+    '/changelog',
     '/bug',
     '/share',
+    // RAM-only switch that steers the next turn, never the running one.
+    '/gndsp',
   ])
     assert.equal(canRunDuringTurn(command), true, command);
+  // Everything the streaming turn can still observe queues instead: it mutates
+  // the agent, the route, the cwd, the attachments or the workspace trust.
   for (const input of [
     'hello',
     '/new',
@@ -81,6 +82,18 @@ test('running turns allow inspection, pickers and external pages right now', () 
     '/pin',
     '/unpin',
     '/compact',
+    '/model',
+    '/effort',
+    '/effort high',
+    '/cd',
+    '/cd /tmp',
+    '/file',
+    '/file example.ts',
+    '/permission',
+    '/permission strict',
+    '/plan',
+    '/plan off',
+    '/trust',
     '/statusanything',
     '/mode',
     '/plan write a plan',
@@ -96,7 +109,7 @@ test('anything that cannot apply mid-turn queues — commands included, never re
   for (const input of ['/new', '/fork', '/archive', '/compact', '  /dsh status'])
     assert.equal(shouldQueueDuringTurn(input), true, input);
   // The act-now group and empty input still never queue.
-  for (const input of ['/status', '/model', '/settings', '', '   '])
+  for (const input of ['/status', '/copy', '/settings', '', '   '])
     assert.equal(shouldQueueDuringTurn(input), false, input);
 });
 

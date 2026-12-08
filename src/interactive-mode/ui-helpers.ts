@@ -60,20 +60,66 @@ export function answerNeedsNotice(options: {
   return finalResponse !== lastAssistant;
 }
 
-export function canRunDuringTurn(text: string) {
-  return (
-    /^\/plan(?:\s+off)?$/.test(text.trim()) ||
-    // Two groups:
-    //  - commands that only inspect or steer the live turn (`status`, `effort`,
-    //    `model`, `file`, `cd`, `permission`, `ps`, `stop`, `quit`);
-    //  - commands that only open an overlay panel or an external page
-    //    (`settings`, `scoped-models`, `changelog`, `trust`, `tree`, `config`,
-    //    `bug`, `share`) — they never touch the running session, so opening them
-    //    mid-turn is exactly the "act now" case the pickers already support.
-    /^\/(?:status|session|ps|stop|effort|permission|cd|file|quit|model|settings|scoped-models|changelog|trust|tree|config|bug|share|gndsp)(?:\s|$)/.test(
-      text.trim(),
-    )
-  );
+/**
+ * Commands whose effect is invisible to the turn that is streaming right now.
+ *
+ * Membership means one thing only: the command either **reads** state and
+ * prints it, or it **opens an overlay/external page** — it never changes the
+ * session, the agent, the route, the working directory, the staged
+ * attachments, or the workspace trust decision. Everything not listed here
+ * queues (`handleSlashCommand`), so the change lands on an idle agent at a
+ * clean turn boundary instead of mutating a turn that is mid-flight.
+ *
+ * Adding a command to this table is a correctness decision, not a
+ * convenience: read its handler first and ask "does this change anything the
+ * running turn can still observe?". When in doubt, leave it out — queueing
+ * merely defers, applying mid-turn corrupts.
+ */
+const MID_TURN_NOW_COMMANDS: ReadonlySet<string> = new Set([
+  // Pure reads: they print state and change nothing.
+  'status',
+  'session',
+  'copy',
+  'hotkeys',
+  'debug',
+  'ps',
+  'stop',
+  // Overlay panels and external pages: opening them does not touch the turn,
+  // and confirming them only changes UI-local settings.
+  'settings',
+  'scoped-models',
+  'config',
+  'tree',
+  'changelog',
+  'bug',
+  'share',
+  // RAM-only switches that steer the next turn, never the running one.
+  'gndsp',
+  // Explicit "stop everything now", issued on purpose while streaming.
+  'quit',
+]);
+
+/**
+ * Leading command name of `text` (without the slash, lower-cased), or
+ * `undefined` when the line is not a slash command.
+ */
+function commandName(text: string): string | undefined {
+  return /^\s*\/([^\s]+)/.exec(text)?.[1]?.toLowerCase();
+}
+
+/**
+ * Whether a slash command may apply immediately while a turn streams.
+ *
+ * Deliberately name-based and allow-listed: unknown/native commands (`/plan`,
+ * `/permission`, `/export`, …) fall through to `queue` by default. The old
+ * hand-written regex let `/plan`, `/permission`, `/cd`, `/file`, `/model` and
+ * `/effort <level>` mutate the live agent mid-turn, while read-only commands
+ * like `/copy` and `/hotkeys` were queued for no reason — one regex could not
+ * express the difference, so the table replaces it.
+ */
+export function canRunDuringTurn(text: string): boolean {
+  const name = commandName(text);
+  return name !== undefined && MID_TURN_NOW_COMMANDS.has(name);
 }
 
 /**

@@ -13,12 +13,7 @@ import { parseBashMode } from './bash-mode.ts';
 import { StatusPanel } from './presentation.ts';
 import { dim, success } from './theme.ts';
 import type { UIContext } from './ui-types.ts';
-import {
-  canRunDuringTurn,
-  isSlashCommand,
-  readFirstReadable,
-  shouldQueueDuringTurn,
-} from './ui-helpers.ts';
+import { isSlashCommand, readFirstReadable, shouldQueueDuringTurn } from './ui-helpers.ts';
 
 /** Persist UI settings to disk (fire-and-forget). */
 async function saveUiSettings(ctx: UIContext): Promise<void> {
@@ -48,16 +43,14 @@ export async function handleSlashCommand(
     return { handled: true, shouldReturn: true };
   }
 
-  // While a turn runs, a command either applies now (inspection, pickers,
-  // external pages) or is queued — it is never refused. A queued slash command
-  // is announced so the user knows it lands after this response.
-  if (ctx.running && !canRunDuringTurn(trimmed)) {
-    if (shouldQueueDuringTurn(trimmed)) {
-      ctx.enqueue(trimmed);
-      if (isSlashCommand(trimmed)) ctx.add('Queued', `${trimmed} — will run after this response`);
-      return { handled: true, shouldReturn: true };
-    }
-    ctx.add('Error', 'A response is running. Press Esc or Ctrl+C to stop it.');
+  // While a turn runs, a command either applies now (reads and overlays only —
+  // see `canRunDuringTurn`) or is queued — it is never refused. `handleSubmit`
+  // already gates plain prompts and bash mode before we get here; this second
+  // gate covers the re-dispatch paths (`/dsh <cmd>`, direct `ctx.` calls).
+  // The queued form is announced so the user knows it lands after this response.
+  if (ctx.running && shouldQueueDuringTurn(trimmed)) {
+    ctx.enqueue(trimmed);
+    if (isSlashCommand(trimmed)) ctx.add('Queued', `${trimmed} — will run after this response`);
     return { handled: true, shouldReturn: true };
   }
 
@@ -527,7 +520,8 @@ export async function handleSlashCommand(
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === '/status') {
-    ctx.busy = true;
+    // Read-only: no busy slot, no editor gate, no status-row clobber while a
+    // turn streams — the row simply appears when the stats read lands.
     ctx.update();
     let panel: import('./presentation.ts').StatusPanel | undefined;
     const showSnapshot = (next: import('../utils/stats.ts').SessionStats) => {
@@ -549,7 +543,6 @@ export async function handleSlashCommand(
         ctx.add('Error', error instanceof Error ? error.message : String(error));
       })
       .finally(() => {
-        ctx.busy = false;
         ctx.update();
       });
     return { handled: true, shouldReturn: true };

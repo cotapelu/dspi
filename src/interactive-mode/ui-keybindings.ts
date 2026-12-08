@@ -83,7 +83,7 @@ export function setupKeybindings(ctx: UIContext): void {
     if (kb.matches(data, 'app.clear')) {
       const action = ctrlCAction({
         draft: ctx.editor.getText().length > 0 || ctx.pendingFiles.length > 0,
-        active: ctx.running || ctx.busy,
+        active: ctx.running || ctx.busyDepth > 0,
       });
       if (action === 'clear') {
         ctx.editor.setText('');
@@ -99,7 +99,7 @@ export function setupKeybindings(ctx: UIContext): void {
     }
     if (kb.matches(data, 'app.interrupt') && !ctx.selecting) {
       if (ctx.decision) ctx.decision(null);
-      else if (ctx.busy || ctx.running) ctx.cancelTurn();
+      else if (ctx.busyDepth > 0 || ctx.running) ctx.cancelTurn();
       return { consume: true };
     }
     if (kb.matches(data, 'app.editor.external')) {

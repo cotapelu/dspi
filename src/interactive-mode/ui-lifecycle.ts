@@ -18,16 +18,15 @@ import { writeUiSettings } from './settings-store.ts';
  * touching the conversation.
  *
  * The card streams nothing until completion — the shell executor returns the
- * captured result in one shot. A turn already owns `busy`; restoring the
- * previous value keeps the editor's submit gate from reopening mid-turn.
+ * captured result in one shot. It takes one unit of the submit gate for its
+ * duration, like `runBusy`.
  */
 export async function runBash(ctx: UIContext, intent: BashIntent): Promise<void> {
   const { BashExecutionComponent } = await import('./bash-execution.ts');
   const card = new BashExecutionComponent(intent.command, ctx.tui, intent.excludeFromContext);
   ctx.transcript.addChild(card);
   ctx.scroll.scrollToEnd();
-  const previousBusy = ctx.busy;
-  ctx.busy = true;
+  ctx.busyDepth += 1;
   ctx.update();
   try {
     const result = await ctx.runtime.shell(intent.command, {
@@ -60,7 +59,7 @@ export async function runBash(ctx: UIContext, intent: BashIntent): Promise<void>
     card.setComplete(1, false, undefined, undefined);
     ctx.add('Bash', error instanceof Error ? error.message : String(error));
   } finally {
-    ctx.busy = previousBusy;
+    ctx.busyDepth = Math.max(0, ctx.busyDepth - 1);
     ctx.scroll.scrollToEnd();
     ctx.update();
   }
@@ -164,7 +163,7 @@ export async function openInitialSession(ctx: UIContext): Promise<void> {
  * the TUI under a live stream, so it waits for an idle editor.
  */
 export function suspendToBackground(ctx: UIContext): void {
-  if (ctx.busy || ctx.running) {
+  if (ctx.busyDepth > 0 || ctx.running) {
     ctx.add('Suspend', 'Wait for the current turn to finish before suspending.');
     return;
   }
@@ -186,10 +185,10 @@ export function suspendToBackground(ctx: UIContext): void {
  * switches would race the running request, so they are refused with a notice.
  */
 export async function cycleModel(ctx: UIContext, direction: 1 | -1): Promise<void> {
-  // `busy` alone let a mid-turn switch through: a streaming turn owns
-  // `running` (not `busy`), and switching the route while it streams races
+  // `busyDepth` alone let a mid-turn switch through: a streaming turn owns
+  // `running` (not the gate), and switching the route while it streams races
   // the live request. Same guard suspend uses.
-  if (ctx.busy || ctx.running) {
+  if (ctx.busyDepth > 0 || ctx.running) {
     ctx.add('Model', 'Wait for the current operation to finish before switching models.');
     return;
   }

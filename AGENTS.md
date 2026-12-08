@@ -11,7 +11,7 @@ wraps the Agent in a `Runtime` class for the TUI.
   `src/runtime/plugin-patch.ts`)
 - UI: `@earendil-works/pi-tui` (React-like component system)
 - Language: TypeScript ESM, Node ≥ 24.9, bundled by `vite-plus`
-- Suite: 211/211 · `npm run check` (format + lint + types) · `npm run build`
+- Suite: 231/231 · `npm run check` (format + lint + types) · `npm run build`
 
 ## Architecture (3 layers + contracts)
 
@@ -123,7 +123,7 @@ Events (`runtime-events.ts`): `session.event` (DSH events, incl. `llm/retry`,
 
 ```bash
 npm run check    # format + lint + types (must be warning-free)
-npm test         # vitest — 228 tests, 60 files
+npm test         # vitest — 231 tests, 60 files
 npm run build    # vite-plus bundle → dist/
 node dist/cli.mjs --version
 ```
@@ -176,9 +176,22 @@ node dist/cli.mjs --list    # providers/models without a session
 ## Status
 
 Core complete. ui.ts refactored from 2,802 lines to ~1089 lines across 8
-extracted modules with full type safety. All 228 tests pass, build clean.
+extracted modules with full type safety. All 231 tests pass, build clean.
 Remaining: theme creator UI (theme picker currently offers two built-in
 palettes: default and light).
+
+## Mid-turn submission policy
+
+While a turn streams, `canRunDuringTurn` (`interactive-mode/ui-helpers.ts`,
+a name-based allow-list) lets only **read-only and overlay** commands apply
+immediately — `/status`, `/copy`, `/hotkeys`, `/debug`, `/ps`, `/stop`,
+`/settings`, `/scoped-models`, `/config`, `/tree`, `/changelog`, `/bug`,
+`/share`, `/gndsp`, `/quit`. Everything else — plain prompts, bash mode, `/model`,
+`/effort`, `/cd`, `/file`, `/permission`, `/plan`, native dsh commands —
+queues (`enqueue` → `drainQueue`, one item per completed turn), so it lands on
+an idle agent at a clean turn boundary instead of mutating a turn mid-flight.
+`executeTurn` therefore always owns its turn, and `update()` never downgrades
+a running turn's status row to idle.
 
 ## Known corrections vs earlier docs
 

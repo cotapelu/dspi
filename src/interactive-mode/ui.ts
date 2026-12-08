@@ -326,7 +326,7 @@ export async function runUI(
     pendingFiles: [] as AdmittedPromptContentPart[],
     liveAssistant: undefined as AssistantMessageComponent | undefined,
     hideThinkingBlock: uiSettings.hideThinkingBlock ?? false,
-    busy: false,
+    busyDepth: 0,
     starting: false,
     startupFailed: false,
     checkingAuth: false,
@@ -407,14 +407,16 @@ export async function runUI(
   }
 
   async function runBusy(action: () => Promise<unknown>, label = 'Error') {
-    st.busy = true;
+    st.busyDepth += 1;
     update();
     try {
       await action();
     } catch (error) {
       add(label, error instanceof Error ? error.message : String(error));
     } finally {
-      st.busy = false;
+      // Depth, not a boolean: a command that finishes while another holds the
+      // gate must not reopen submission underneath it.
+      st.busyDepth = Math.max(0, st.busyDepth - 1);
       update();
     }
   }
@@ -424,18 +426,24 @@ export async function runUI(
     // Same shortening the footer and session list use (see `ui-helpers.ts`).
     const shownDirectory = displayDirectory(directory);
     const queued = queue.length ? ` · ${queue.length} queued` : '';
-    // The route/context line lives in the footer; the queue count rides the status area.
-    if (queued) {
+    const routeLine = `${st.route.provider}/${st.route.model ?? 'no model'} · ${shownDirectory}${queued}`;
+    // A streaming turn owns the status row and the program status: `update()`
+    // runs from every `runBusy`/`connect`/`enqueue` boundary, so writing the
+    // idle form unconditionally used to flip a live stream to "Ready" and the
+    // program status to idle — the assistant kept typing while the chrome
+    // claimed it had finished. The streaming loop already sets the precise row
+    // (working / thinking / retry / compaction), so while a turn runs this only
+    // restores the program status and never stamps over it.
+    if (st.running) {
+      programStatus.working();
+    } else if (queued) {
+      // The route/context line lives in the footer; the queue count rides the status area.
       statusContainer.show('idle', {
         message: `Ready · ${queue.length} queued`,
       });
-      programStatus.idle(
-        `${st.route.provider}/${st.route.model ?? 'no model'} · ${shownDirectory}${queued}`,
-      );
+      programStatus.idle(routeLine);
     } else {
-      programStatus.idle(
-        `${st.route.provider}/${st.route.model ?? 'no model'} · ${shownDirectory}`,
-      );
+      programStatus.idle(routeLine);
     }
     // Extension widgets may contribute a one-line footer status; a widget
     // without one (or one that stopped reporting) drops out of the row.
@@ -450,8 +458,11 @@ export async function runUI(
         footerDataProvider.removeExtensionStatus(widget.id);
       else footerDataProvider.setExtensionStatus(widget.id, text);
     }
-    editor.disableSubmit =
-      (st.busy || st.starting || st.startupFailed || st.stopping) && !st.decision;
+    // Submission gates live in `handleSubmit`, which reports why it refused (a
+    // transient operation is applying, the boot is still starting). Locking the
+    // editor itself on `busy` made Enter a no-op with zero feedback mid-stream,
+    // so only lifecycle gates belong here.
+    editor.disableSubmit = (st.starting || st.startupFailed || st.stopping) && !st.decision;
     tui.requestRender();
   }
 
@@ -533,7 +544,13 @@ export async function runUI(
     await runBashFlow(ctx, intent);
   }
 
-  /** Bash output waiting to be prepended to the next prompt (`!!` runs are skipped). */
+  /**
+   * Hold `text` until the running turn finishes, then drain it (one queued
+   * item per completed turn, from `executeTurn`'s finally). Queued lines are
+   * the single landing zone for everything submitted mid-turn: plain prompts,
+   * bash mode, slash commands and native dsh commands alike — the alternative
+   * (applying them against a live agent) is what corrupted turns before.
+   */
   function enqueue(text: string) {
     editor.addToHistory(text);
     editor.setText('');
@@ -618,8 +635,9 @@ export async function runUI(
 
   /**
    * Switch model/provider without rebuilding the transcript or dropping queued
-   * prompts/attachments. Used by `/model` so a model change applies at the
-   * next LLM step instead of wiping the live turn.
+   * prompts/attachments. Used by `/model` when the session is idle — mid-turn
+   * submissions queue first (see `canRunDuringTurn`), so a model change never
+   * races a streaming turn.
    */
   async function switchModel(nextRoute: Route, connection: ConnectOptions = {}) {
     await switchModelFlow(ctx, nextRoute, connection);
