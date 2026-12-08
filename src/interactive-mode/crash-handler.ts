@@ -1,29 +1,80 @@
-import type { TUI } from '@earendil-works/pi-tui';
-
 /**
- * Uncaught Exception Handler
+ * Crash & terminal-loss recovery.
  *
- * Handles uncaught exceptions and unhandled promise rejections,
- * gracefully shutting down the UI and recording the crash.
+ * One install call registers the nets that keep a crash from leaving the
+ * user's terminal in raw mode: uncaught exceptions, unhandled rejections, and
+ * stdio stream errors that mean the terminal itself is gone (SSH dropped,
+ * terminal emulator closed, tmux killed).
+ *
+ * Graceful quits (SIGINT/SIGTERM → stop()) are NOT handled here — those keep
+ * their existing path in ui.ts so in-flight writes can flush. This module is
+ * for the cases where the process is about to die anyway.
+ *
+ * Exit codes: 1 for crashes, 129 for terminal loss (128 + SIGHUP).
  */
-export function setupUncaughtCrashHandler(ui: TUI): void {
-  const handleCrash = (error: Error, type: 'uncaughtException' | 'unhandledRejection'): void => {
-    // Stop the UI to restore terminal state
-    ui.stop();
 
-    // Log the error
-    console.error(`${type}:`, error);
+import type { TUI } from '@earendil-works/pi-tui';
+import { isDeadTerminalError, TERMINAL_LOST_EXIT_CODE } from './terminal-lost.ts';
 
-    // Exit with error code
-    process.exit(1);
+export interface CrashHandlerOptions {
+  tui: TUI;
+  /** Injectable for tests; defaults to process.exit. */
+  exit?: (code: number) => void;
+  /** Injectable for tests; defaults to console.error. */
+  log?: (...args: unknown[]) => void;
+  /** Streams to watch for terminal-loss errors. Defaults to process stdio. */
+  streams?: readonly NodeJS.ReadStream[] | readonly NodeJS.WriteStream[];
+}
+
+/** Install the crash handlers. Returns an uninstaller (used by tests). */
+export function installCrashHandlers(options: CrashHandlerOptions): () => void {
+  const { tui } = options;
+  const exit = options.exit ?? ((code: number) => process.exit(code));
+  const log = options.log ?? ((...args: unknown[]) => console.error(...args));
+  const streams = options.streams ?? ([process.stdin, process.stdout, process.stderr] as const);
+
+  let stopping = false;
+  const shutdown = (code: number): void => {
+    if (stopping) return; // first crash wins; later ones must not re-enter
+    stopping = true;
+    try {
+      tui.stop(); // restore cooked mode / alt screen — must be synchronous
+    } catch {
+      // tui.stop() throwing must not prevent the exit
+    }
+    exit(code);
   };
 
-  process.prependListener('uncaughtException', (error: Error) => {
-    handleCrash(error, 'uncaughtException');
+  const onUncaughtException = (error: Error): void => {
+    log('lazydsh: uncaught exception:', error);
+    shutdown(1);
+  };
+  const onUnhandledRejection = (reason: unknown): void => {
+    log('lazydsh: unhandled rejection:', reason);
+    shutdown(1);
+  };
+
+  // A stream error is only ours to handle when it means the terminal is gone.
+  // EPIPE to a piped stdout, for example, is the reader going away — bash
+  // pipelines rely on the process dying quietly rather than dumping a trace.
+  const streamHandlers = streams.map((stream) => {
+    const handler = (error: NodeJS.ErrnoException): void => {
+      if (!isDeadTerminalError(error)) return;
+      log(`lazydsh: terminal lost (${error.code ?? error.message})`);
+      shutdown(TERMINAL_LOST_EXIT_CODE);
+    };
+    stream.on('error', handler);
+    return [stream, handler] as const;
   });
 
-  process.prependListener('unhandledRejection', (reason: unknown) => {
-    const error = reason instanceof Error ? reason : new Error(String(reason));
-    handleCrash(error, 'unhandledRejection');
-  });
+  process.prependListener('uncaughtException', onUncaughtException);
+  process.prependListener('unhandledRejection', onUnhandledRejection);
+
+  return () => {
+    process.removeListener('uncaughtException', onUncaughtException);
+    process.removeListener('unhandledRejection', onUnhandledRejection);
+    for (const [stream, handler] of streamHandlers) {
+      (stream as NodeJS.EventEmitter).removeListener('error', handler);
+    }
+  };
 }

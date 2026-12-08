@@ -21,6 +21,9 @@ import { createMermaidMarkdownTransformer } from './components/mermaid.ts';
 import { UserMessageComponent } from './components/user-message.ts';
 import { extensionWidgets, createExtensionWidgetContainer } from './extensions.ts';
 import { ProgramStatusReporter } from './program-status.ts';
+import { createProgramResumeReporter } from './program-resume.ts';
+import { installCrashHandlers } from './crash-handler.ts';
+import { handleClipboardPaste } from './clipboard.ts';
 import { StatusIndicatorContainer } from './components/status-container.ts';
 import { FooterComponent } from './footer.ts';
 import { createFooterDataProvider } from './footer-data-provider.ts';
@@ -64,7 +67,17 @@ import {
 } from './settings-store.ts';
 import { safeText, dim } from './theme.ts';
 import { theme as themeProxy } from './theme.ts';
-import { getMarkdownTheme } from './theme/theme.ts';
+import { getMarkdownTheme, setThemeByName, currentThemeName_ } from './theme/theme.ts';
+
+/**
+ * The two palettes this build ships. The theme creator UI is still missing
+ * (see AGENTS.md "Remaining"), so there is no user theme list to report —
+ * an extension asking for `getAllThemes()` gets exactly these two rather than
+ * a fabricated directory scan.
+ */
+function builtinThemeNames(): string[] {
+  return ['default', 'light'];
+}
 
 export const markdownTheme = getMarkdownTheme();
 
@@ -98,6 +111,8 @@ import { handleSubmit, executeTurn } from './ui-streaming.ts';
 // `goal-hook/continue`, which is what makes `ctx.on(...)` below type-safe.
 import type {} from '@lazydsh/plugin-goal-hook';
 import { handleSlashCommand as handleSlashCommandFlow } from './ui-commands.ts';
+import { createExtensionUIContext } from './extension-ui-context.ts';
+import type { Theme } from './theme/theme.ts';
 import {
   openThemePicker as openThemePickerPanel,
   openThinkingSelector as openThinkingSelectorPanel,
@@ -152,11 +167,22 @@ export async function runUI(
   runtime: Runtime,
   hooks: { afterFirstPaint?: () => Promise<void> } = {},
 ) {
+  // TUI-side preferences (~/.config/lazydsh/settings.json) — read early: the
+  // TUI options and editor are configured from them.
+  const uiSettings: UiSettings = readUiSettings();
   // The launcher always runs fullscreen; the alt-screen surface (search,
   // selection, URL support) is what the cast below exposes.
+  // Right-click paste needs the editor, which exists only after the TUI does;
+  // the indirection lets the alt screen call it once wired below.
+  let pasteFromClipboard: () => void = () => {};
   const tui = createInteractiveTui({
     tuiMode: 'fullscreen',
     mouse: true,
+    onRightClickPaste: () => pasteFromClipboard(),
+    // Wired settings — these three rows in the settings selector are live.
+    showHardwareCursor: uiSettings.showHardwareCursor,
+    fullscreenCopyOnSelect: uiSettings.fullscreenCopyOnSelect,
+    fullscreenWheelScrollLines: uiSettings.fullscreenWheelScrollLines,
   }) as TuiAltScreen;
   const header = new HeaderComponent();
   const transcript = new Transcript();
@@ -166,6 +192,8 @@ export async function runUI(
   const queue: { text: string; view: QueuedMessage }[] = [];
   const statusContainer = new StatusIndicatorContainer(tui);
   const programStatus = new ProgramStatusReporter(tui);
+  // OSC 7577: lets the terminal offer "resume this session" while we run.
+  const programResume = createProgramResumeReporter(tui);
 
   // Context footer: pwd/git branch • session name, then tokens, cache hit
   // rate, cost, context %, model and thinking level. Data comes from the
@@ -243,15 +271,31 @@ export async function runUI(
     selectList: { ...selectionTheme, noMatch: dim },
   };
   const editor = new PromptEditor(tui, editorTheme, {
-    autocompleteMaxVisible: 12,
+    autocompleteMaxVisible: uiSettings.autocompleteMaxVisible ?? 12,
+    ...(uiSettings.editorPaddingX === undefined ? {} : { paddingX: uiSettings.editorPaddingX }),
   });
+
+  // Ctrl+V / right-click paste: file paths, clipboard images (attached as
+  // first-class prompt attachments, same as `/file <image>`), or text.
+  pasteFromClipboard = () => {
+    void handleClipboardPaste(editor, {
+      attachImage: async (path) => {
+        try {
+          st.pendingFiles.push(await runtime.attach(path));
+          add('Attached', path);
+        } catch (error) {
+          add('Error', error instanceof Error ? error.message : String(error));
+        }
+      },
+      notify: (message) => add('Clipboard', message),
+    });
+  };
+  editor.onPasteImage = pasteFromClipboard;
 
   // Theme controller: applies theme, queries terminal colors (DA1), auto-syncs with terminal light/dark mode.
   // The persisted setting (name or "<light>/<dark>" pair) comes from
   // ~/.config/lazydsh/theme.json so a choice survives a restart.
   const themeSetting: string | undefined = readThemeSetting();
-  // TUI-side preferences (~/.config/lazydsh/settings.json).
-  const uiSettings: UiSettings = readUiSettings();
   mermaidMode.current = uiSettings.mermaidMode;
   const themeController = new ThemeController(tui, {
     getSettingsManager: () => ({ getThemeSetting: () => themeSetting }),
@@ -281,7 +325,7 @@ export async function runUI(
     stats: undefined as SessionStats | undefined,
     pendingFiles: [] as AdmittedPromptContentPart[],
     liveAssistant: undefined as AssistantMessageComponent | undefined,
-    hideThinkingBlock: false,
+    hideThinkingBlock: uiSettings.hideThinkingBlock ?? false,
     busy: false,
     starting: false,
     startupFailed: false,
@@ -808,6 +852,7 @@ export async function runUI(
     queue,
     statusContainer,
     programStatus,
+    programResume,
     footerDataProvider,
     footerContainer,
     footer,
@@ -924,6 +969,51 @@ export async function runUI(
     editInExternalEditor,
   });
 
+  // The extension UI context: the API a UI-extension receives. Built after the
+  // keybindings so factories can resolve keys; handed to a plugin through
+  // `ctx.extensionUi`, which is the seam `custom-plugins.json` extensions talk
+  // to the TUI through.
+  const extensionUi = createExtensionUIContext({
+    tui,
+    theme: themeController,
+    // pi-tui types `matches` on the manager as (string, Keybinding); the
+    // extension host only needs (string, string). Adapt at the boundary.
+    keybindings: {
+      matches: (data: string, key: string) =>
+        keybindings.matches(data, key as import('@earendil-works/pi-tui').Keybinding),
+    },
+    showPanel: (panel) => ctx.showPanel(panel),
+    showPanelTracked: (panel) => {
+      ctx.showPanel(panel);
+      return ctx.overlayHandles[ctx.overlayHandles.length - 1] as OverlayHandle;
+    },
+    dismissPanel: (clearAll?: boolean) => ctx.dismissPanel(clearAll),
+    panelHeight: () => ctx.panelHeight(),
+    add: (label, text, stop, reasoning) => ctx.add(label, text, stop, reasoning),
+    runBusy: (action, label) => ctx.runBusy(action, label),
+    editor,
+    footerData: footerDataProvider,
+    status: {
+      show: (kind, message) => {
+        if (kind === 'idle') statusContainer.show('idle');
+        else statusContainer.show(kind, message === undefined ? {} : { message });
+        tui.requestRender();
+      },
+    },
+    setFooter: (component) => {
+      footerContainer.clear();
+      footerContainer.addChild(component);
+      tui.requestRender();
+    },
+    getAllThemes: () => builtinThemeNames().map((name) => ({ name, path: name })),
+    getTheme: (name: string) => (name === currentThemeName_() ? themeProxy : undefined),
+    setTheme: (themeOrName: Theme | string) =>
+      typeof themeOrName === 'string'
+        ? setThemeByName(themeOrName)
+        : { success: false, error: 'Theme objects are not selectable in this build' },
+  });
+  Object.assign(ctx, { extensionUi });
+
   // Use extracted keybindings module
   setupKeybindings(ctx);
   const signalHandler = () => {
@@ -949,9 +1039,11 @@ export async function runUI(
     await openInitialSessionFlow(ctx);
   }
 
+  const uninstallCrashHandlers = installCrashHandlers({ tui });
   options.signal?.addEventListener('abort', signalHandler, { once: true });
   process.on('SIGINT', signalHandler);
   process.on('SIGTERM', signalHandler);
+  process.on('SIGHUP', signalHandler);
   let restoreConsole: (() => void) | undefined;
   try {
     // DSH provider plugins write diagnostics with console.warn/error. The TUI
@@ -961,6 +1053,7 @@ export async function runUI(
       dshCachePath({ dshHome: options.dshHome }, 'lazydsh', 'tui.log'),
     );
     tui.start();
+    programResume.report();
     update();
     // Initialize theme controller: applies theme, queries terminal colors (DA1)
     themeController.applyFromSettings();
@@ -974,20 +1067,23 @@ export async function runUI(
     await done;
   } finally {
     options.signal?.removeEventListener('abort', signalHandler);
-    process.off('SIGINT', signalHandler);
-    process.off('SIGTERM', signalHandler);
     st.decision?.(null);
     keybindings.dispose();
     themeController.dispose();
     footerDataProvider.dispose();
     stopHookBridge?.();
     themeController.disableAutoSync();
+    programResume.clear();
     tui.stop({ preserveScreen: true });
     try {
       await runtime.close();
     } finally {
       restoreConsole?.();
     }
+    uninstallCrashHandlers();
+    process.off('SIGINT', signalHandler);
+    process.off('SIGTERM', signalHandler);
+    process.off('SIGHUP', signalHandler);
     if (st.continuationId) console.log(continuationCommand(st.continuationId, initial.resumeArgs));
   }
 }

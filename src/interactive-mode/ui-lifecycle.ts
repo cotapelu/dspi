@@ -10,6 +10,7 @@ import type { BashIntent } from './bash-mode.ts';
 import { bashContextBlock } from './bash-mode.ts';
 import { SYSTEM_THEME } from './theme.ts';
 import type { UIContext } from './ui-types.ts';
+import { writeUiSettings } from './settings-store.ts';
 
 /**
  * Bash mode: `!cmd` runs locally through DSH's shell (the profile's sandbox
@@ -171,6 +172,7 @@ export function suspendToBackground(ctx: UIContext): void {
     process.off('SIGCONT', resumed);
     ctx.themeController.applyFromSettings();
     ctx.tui.start();
+    ctx.programResume?.reportAgain();
     ctx.update();
   };
   process.on('SIGCONT', resumed);
@@ -399,6 +401,9 @@ export async function cycleThinking(ctx: UIContext): Promise<void> {
 /** Ctrl+T: show or hide every reasoning block in the transcript (pi-style). */
 export function toggleThinkingBlockVisibility(ctx: UIContext): void {
   ctx.hideThinkingBlock = !ctx.hideThinkingBlock;
+  // Persist so the choice survives a restart.
+  ctx.uiSettings.hideThinkingBlock = ctx.hideThinkingBlock;
+  writeUiSettings(ctx.uiSettings);
   for (const child of ctx.transcript.children)
     if (child instanceof ctx.AssistantMessageComponent)
       child.setHideThinkingBlock(ctx.hideThinkingBlock);

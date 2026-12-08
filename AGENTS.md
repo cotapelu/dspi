@@ -33,7 +33,7 @@ src/
 │   ├── activities.ts, approvals.ts     #   ActivitySet, ApprovalGrants
 │   └── custom-providers/               #   kilo, ofm-kilo, ofm-opencode, ofm-provider
 ├── interactive-mode/                   # the TUI (imports contracts, utils, runtime)
-│   ├── ui.ts                           #   orchestration (~986 lines, down from 2802)
+│   ├── ui.ts                           #   orchestration (~1089 lines, down from 2802)
 │   ├── ui-types.ts                     #   UIState + UIContext type definitions
 │   ├── ui-helpers.ts                   #   pure helpers (safeRead, answerNeedsNotice, …)
 │   ├── ui-callbacks.ts                 #   DSH callbacks (onAuth, onApproval, onUserQuestion)
@@ -123,7 +123,7 @@ Events (`runtime-events.ts`): `session.event` (DSH events, incl. `llm/retry`,
 
 ```bash
 npm run check    # format + lint + types (must be warning-free)
-npm test         # vitest — 217 tests, 58 files
+npm test         # vitest — 228 tests, 60 files
 npm run build    # vite-plus bundle → dist/
 node dist/cli.mjs --version
 ```
@@ -175,14 +175,14 @@ node dist/cli.mjs --list    # providers/models without a session
 
 ## Status
 
-Core complete. ui.ts refactored from 2,802 lines to ~986 lines across 8
-extracted modules with full type safety. All 217 tests pass, build clean.
+Core complete. ui.ts refactored from 2,802 lines to ~1089 lines across 8
+extracted modules with full type safety. All 228 tests pass, build clean.
 Remaining: theme creator UI (theme picker currently offers two built-in
 palettes: default and light).
 
 ## Known corrections vs earlier docs
 
-- `ui.ts` is ~986 lines (not 953); `runtime.ts` is ~1,656 lines (not 1,622).
+- `ui.ts` is ~1089 lines; `runtime.ts` is ~2,000 lines (services for all DSH tiers added after the split).
 - `keybindings.json` carries 40 app actions (not 25).
 - `types.ts` was removed; the contract lives in `runtime/contract.ts`.
 - `theme-settings.ts` does not exist — persisted settings live in

@@ -1,6 +1,7 @@
 import { getAppKeybindings } from './keybindings.ts';
 import { ctrlCAction } from './interrupt.ts';
 import { extensionWidgets } from './extensions.ts';
+import { dispatchExtensionTerminalInput } from './extension-terminal-input.ts';
 import type { UIContext } from './ui-types.ts';
 
 /**
@@ -18,7 +19,14 @@ export function setupKeybindings(ctx: UIContext): void {
     // Extension widgets get the first look at input while no overlay is open:
     // a widget that claims the key consumes it before the app-level bindings,
     // which lets extensions add shortcuts without touching the key table.
-    if (!ctx.selecting && extensionWidgets.dispatchShortcut(data)) return { consume: true };
+    // Raw terminal-input listeners registered through the extension UI
+    // context (`onTerminalInput`) sit ahead of them: they are the extension
+    // equivalent of the widget hook and must not swallow the editor's keys
+    // once an overlay owns the screen.
+    if (!ctx.selecting) {
+      if (dispatchExtensionTerminalInput(data)) return { consume: true };
+      if (extensionWidgets.dispatchShortcut(data)) return { consume: true };
+    }
 
     // While an overlay owns the screen its keys win over the app-level ones
     if (ctx.selecting) {

@@ -37,6 +37,7 @@ import { QueuedMessage } from './presentation.ts';
 import { PromptEditor } from './presentation.ts';
 import { StatusIndicatorContainer } from './components/status-container.ts';
 import { ProgramStatusReporter } from './program-status.ts';
+import type { ProgramResumeReporter } from './program-resume.ts';
 import { FooterDataProvider } from './footer-data-provider.ts';
 import { FooterComponent } from './footer.ts';
 import { Container } from '@earendil-works/pi-tui';
@@ -181,6 +182,8 @@ export interface UIContext extends UIState {
   queue: { text: string; view: QueuedMessage }[];
   statusContainer: StatusIndicatorContainer;
   programStatus: ProgramStatusReporter;
+  /** OSC 7577 reporter; present once the TUI is up. Optional for tests. */
+  programResume?: ProgramResumeReporter;
   footerDataProvider: FooterDataProvider;
   footerContainer: Container;
   footer: FooterComponent | undefined;

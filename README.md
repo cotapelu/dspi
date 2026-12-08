@@ -225,7 +225,7 @@ src/
 ├── runtime/ (~60)                        # DSH bridge + two-phase boot + custom providers
 │   └── custom-providers/ofm-provider/   # free-lane transport port (partly unmounted)
 ├── interactive-mode/ (~101)              # the TUI
-│   ├── ui.ts (~986 lines) + 8 extracted ui-*.ts modules
+│   ├── ui.ts (~1089 lines) + 8 extracted ui-*.ts modules
 │   ├── components/ (37) · theme/ · utils/ (5)
 └── utils/ (3)                           # shared pure helpers
 ```
@@ -238,7 +238,7 @@ never imports the TUI (enforced by ESLint `no-restricted-imports`). Full map:
 
 ```bash
 npm run check    # format + lint + types (must be warning-free)
-npm test         # 217 tests, 58 files
+npm test         # 228 tests, 60 files
 npm run build    # vite-plus bundle → dist/
 node dist/cli.mjs --version
 ```
