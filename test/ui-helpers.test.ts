@@ -33,18 +33,27 @@ test('displayDirectory is the same shortening the footer and status rows use', (
 });
 
 test('mid-turn gating: act-now commands, queueable commands, never a refusal', () => {
-  const now = [
-    '/model',
-    '/status',
-    '/effort high',
-    '/settings',
-    '/tree',
-    '/config',
-    '/bug',
-    '/quit',
-  ];
+  // Reads and overlays only — a command joins this list when nothing it does
+  // can be observed by the turn that is streaming right now.
+  const now = ['/status', '/settings', '/config', '/bug', '/copy', '/hotkeys', '/quit'];
   for (const command of now) assert.equal(canRunDuringTurn(command), true, command);
-  const queue = ['/fork', '/archive', '/compact', '/new', '/resume', '/clone'];
+  // Commands that mutate the live agent (route/effort/cwd/attachments/plan
+  // mode) queue behind the running turn instead of applying underneath it.
+  const queue = [
+    '/fork',
+    '/archive',
+    '/compact',
+    '/new',
+    '/resume',
+    '/clone',
+    '/model',
+    '/effort',
+    '/effort high',
+    '/cd',
+    '/file',
+    '/permission',
+    '/plan',
+  ];
   for (const command of queue) {
     assert.equal(canRunDuringTurn(command), false, command);
     // Everything that cannot apply now is queued instead of rejected.

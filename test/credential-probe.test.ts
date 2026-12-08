@@ -18,7 +18,7 @@ test('one credential probe per plain prompt, not two', async () => {
     submittingQueued: false,
     closing: false,
     decision: undefined,
-    busy: false,
+    busyDepth: 0,
     running: false,
     stopping: false,
     starting: false,

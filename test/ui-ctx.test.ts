@@ -43,7 +43,7 @@ function mockCtx(overrides: Record<string, unknown> = {}) {
     submittingQueued: false,
     closing: false,
     decision: undefined,
-    busy: false,
+    busyDepth: 0,
     running: false,
     stopping: false,
     starting: false,
@@ -168,6 +168,50 @@ test('submit blocks a prompt when the provider has no credentials', async () => 
   assert.ok(
     calls.some((c) => c.includes('Not logged in to ofm-kilo')),
     `missing login notice: ${calls.join(', ')}`,
+  );
+});
+
+test('submit defers a plain prompt typed during a run to the queue', async () => {
+  // Regression: a plain prompt used to start a second `runtime.run` while the
+  // owner streamed — its listener stole the owner's deltas into a second
+  // assistant bubble and replaced the running request's abort controller.
+  const { ctx, calls } = mockCtx({ running: true });
+  await handleSubmit(ctx, 'keep going');
+  assert.ok(
+    calls.some((c) => c === 'enqueue(["keep going"])'),
+    `not queued: ${calls.join(', ')}`,
+  );
+  assert.ok(!calls.includes('executeTurn:keep going'), 'a second turn started mid-stream');
+});
+
+test('submit applies a read-only command during a run immediately', async () => {
+  const { ctx, calls } = mockCtx({
+    running: true,
+    handleSlashCommand: async (text: string) => {
+      calls.push(`handleSlashCommand:${text}`);
+      return { handled: true, shouldReturn: true };
+    },
+  });
+  await handleSubmit(ctx, '/status');
+  assert.deepEqual(
+    calls.filter((c) => c.startsWith('handleSlashCommand')),
+    ['handleSlashCommand:/status'],
+  );
+  assert.ok(!calls.some((c) => c.startsWith('enqueue')), 'read-only command was needlessly queued');
+});
+
+test('submit queues a mutating slash command during a run', async () => {
+  // /model, /cd, /file, /plan and friends change the live agent; they land on
+  // an idle agent at a clean turn boundary instead.
+  const { ctx, calls } = mockCtx({ running: true });
+  await handleSubmit(ctx, '/model');
+  assert.ok(
+    calls.some((c) => c === 'enqueue(["/model"])'),
+    `not queued: ${calls.join(', ')}`,
+  );
+  assert.ok(
+    !calls.some((c) => c.startsWith('handleSlashCommand')),
+    'the command was applied mid-turn',
   );
 });
 

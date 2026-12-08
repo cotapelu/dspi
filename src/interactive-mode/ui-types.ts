@@ -141,7 +141,15 @@ export interface UIState {
   pendingFiles: AdmittedPromptContentPart[];
   liveAssistant: AssistantMessageComponent | undefined;
   hideThinkingBlock: boolean;
-  busy: boolean;
+  /**
+   * How many transient operations (a command applying, a connect/switch, a
+   * bash run) currently hold the submit gate. A plain boolean was shared by
+   * three concurrent producers — `runBusy`, `connect`, `switchModel` — so the
+   * first one to finish cleared the flag for operations still in flight; a
+   * depth keeps the gate exact. Editor submission is refused while it is
+   * non-zero (with a visible notice), never silently swallowed.
+   */
+  busyDepth: number;
   starting: boolean;
   startupFailed: boolean;
   checkingAuth: boolean;

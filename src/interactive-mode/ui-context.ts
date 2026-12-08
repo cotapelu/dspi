@@ -3,7 +3,7 @@
  *
  * Why this exists: `{ ...st }` copies the *values* of the state object at that
  * instant. Reference-typed fields (components, arrays, Maps) still alias, so
- * they behaved correctly; every **primitive** field (`busy`, `running`,
+ * they behaved correctly; every **primitive** field (`busyDepth`, `running`,
  * `stats`, `bashContext`, …) became a private slot on `ctx`, and any
  * `ctx.stats = X` written by an extracted module landed in that dead slot while
  * the orchestrator kept reading `st.stats`. `/status` is the visible case: the
@@ -36,7 +36,7 @@ const UI_STATE_KEYS = [
   'pendingFiles',
   'liveAssistant',
   'hideThinkingBlock',
-  'busy',
+  'busyDepth',
   'starting',
   'startupFailed',
   'checkingAuth',

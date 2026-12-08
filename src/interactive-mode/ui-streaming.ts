@@ -2,6 +2,7 @@ import { AssistantMessageComponent } from './components/assistant-message.ts';
 import type { UIContext } from './ui-types.ts';
 import type { Runtime } from '../runtime/runtime.ts';
 import { eventText } from '../runtime-events.ts';
+import { isSlashCommand, shouldQueueDuringTurn } from './ui-helpers.ts';
 
 /**
  * Render one session-log event onto the timeline and status container.
@@ -160,7 +161,32 @@ export async function handleSubmit(
       });
     return;
   }
-  if (!fromQueue && (ctx.busy || ctx.starting)) return;
+  // A transient operation holds the submit gate — a queued command is
+  // applying, or the boot is still starting. The editor no longer locks
+  // itself on this (that made Enter silently dead mid-stream), so report why
+  // nothing was sent instead of dropping the submit without a trace.
+  if (!fromQueue && (ctx.busyDepth > 0 || ctx.starting)) {
+    ctx.add(
+      'Busy',
+      'Another operation is still applying — nothing was sent. Try again in a moment.',
+    );
+    return;
+  }
+  // Mid-turn, the running turn owns the session, the agent, the route, the
+  // working directory and the staged attachments. Everything submitted now —
+  // plain prompt, bash mode, slash command, native dsh command — is deferred
+  // to the queue so it lands on an idle agent at a clean turn boundary. Only
+  // the read-only/overlay group of `shouldQueueDuringTurn`'s counterpart
+  // (`canRunDuringTurn`) applies immediately.
+  //
+  // This replaces the old paths that let a plain prompt start a second,
+  // event-stealing `runtime.run` and let mutating commands (`/cd`, `/file`,
+  // `/model`, `/plan`, …) change the live agent underneath the stream.
+  if (!fromQueue && ctx.running && shouldQueueDuringTurn(text)) {
+    ctx.enqueue(text);
+    if (isSlashCommand(text)) ctx.add('Queued', `${text.trim()} — will run after this response`);
+    return;
+  }
   // Slash commands (and bash mode) are handled by the command module.
   const command = await ctx.handleSlashCommand(text);
   if (command.handled) return;
@@ -215,6 +241,12 @@ export async function handleSubmit(
  * - assistant text deltas
  * - tool execution updates (streaming args/results)
  * - session events (retry, compaction, branch summary, tool calls/results)
+ *
+ * Every turn is the owner. `handleSubmit` defers anything submitted while a
+ * turn runs to the queue, so `ctx.running` is false on entry — the old
+ * non-owner branch (a second `runtime.run` started mid-stream) rendered the
+ * owner's deltas into a second assistant bubble and replaced the running
+ * request's abort controller.
  */
 export async function executeTurn(
   ctx: UIContext,
@@ -222,12 +254,9 @@ export async function executeTurn(
   _fromQueue: boolean,
   _draft: string | undefined,
 ): Promise<void> {
-  const ownsTurn = !ctx.running;
-  if (ownsTurn) {
-    ctx.running = true;
-    ctx.statusContainer.show('working', { message: 'Working' });
-    ctx.programStatus.working();
-  } else ctx.busy = true;
+  ctx.running = true;
+  ctx.statusContainer.show('working', { message: 'Working' });
+  ctx.programStatus.working();
   ctx.update();
 
   void (async () => {
@@ -271,11 +300,18 @@ export async function executeTurn(
     try {
       const prompt = ctx.bashContext === '' ? text : `${ctx.bashContext}\n\n${text}`;
       ctx.bashContext = '';
+      // Attachments are consumed by the run that receives them, so hand the
+      // staged list over once and clear it up front. The old code cleared
+      // `ctx.pendingFiles` only after a *completed* run — a concurrent native
+      // command (which returns before its work is awaited) cleared the list the
+      // next turn was about to send, and file attachments made it throw
+      // "Attachments can only be sent with a message".
+      const attachments = ctx.pendingFiles;
+      ctx.pendingFiles = [];
       const result = await ctx.runtime.run(
         prompt,
         (notification: import('../runtime-events.ts').RuntimeEvent) => {
           if (
-            ownsTurn &&
             notification.method === 'assistant.reasoning' &&
             notification.params.sessionId === ctx.runtime.session?.id
           ) {
@@ -287,8 +323,7 @@ export async function executeTurn(
               currentAttemptId = notification.params.attemptId;
             }
             liveReasoning += notification.params.text;
-            if (ownsTurn && thinkingOnly)
-              ctx.statusContainer.show('working', { message: 'Thinking' });
+            if (thinkingOnly) ctx.statusContainer.show('working', { message: 'Thinking' });
             renderLive(true);
             ctx.tui.requestRender();
             return;
@@ -305,8 +340,7 @@ export async function executeTurn(
               currentAttemptId = notification.params.attemptId;
             }
             liveText += notification.params.text;
-            if (ownsTurn && thinkingOnly)
-              ctx.statusContainer.show('working', { message: 'Working' });
+            if (thinkingOnly) ctx.statusContainer.show('working', { message: 'Working' });
             thinkingOnly = false;
             streamedAnswer = true;
             renderLive(true);
@@ -378,8 +412,11 @@ export async function executeTurn(
       );
 
       if (result.finishReason === 'completed') {
-        ctx.pendingFiles = [];
         if (/^\/effort\s+\S/.test(text.trim())) await ctx.persistSelection();
+      } else if (attachments.length > 0) {
+        // The run never consumed them (rejected before admission, aborted):
+        // restore ahead of anything staged in the meantime so a retry keeps them.
+        ctx.pendingFiles = [...attachments, ...ctx.pendingFiles];
       }
       if (
         (await import('./ui-helpers.ts')).answerNeedsNotice({
@@ -415,14 +452,12 @@ export async function executeTurn(
     } catch (error) {
       if (!ctx.closing) ctx.add('Error', error instanceof Error ? error.message : String(error));
     } finally {
-      if (ownsTurn) {
-        liveAssistant = undefined;
-        ctx.running = false;
-        ctx.statusContainer.show('idle', { message: 'Ready' });
-        ctx.programStatus.done();
-      } else ctx.busy = false;
+      liveAssistant = undefined;
+      ctx.running = false;
+      ctx.statusContainer.show('idle', { message: 'Ready' });
+      ctx.programStatus.done();
       ctx.tui.requestRender();
-      if (ownsTurn && !ctx.closing) ctx.drainQueue();
+      if (!ctx.closing) ctx.drainQueue();
       if (!ctx.closing) await ctx.refreshStats();
     }
   })();

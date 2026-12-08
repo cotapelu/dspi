@@ -58,7 +58,7 @@ export async function connect(
   } = connection;
   ctx.pendingStartupConnection = undefined;
   ctx.bashContext = '';
-  ctx.busy = true;
+  ctx.busyDepth += 1;
   ctx.update();
   try {
     const id = await runtime.open(nextRoute, {
@@ -137,7 +137,7 @@ export async function connect(
         }`,
       );
   } finally {
-    ctx.busy = false;
+    ctx.busyDepth = Math.max(0, ctx.busyDepth - 1);
     if (!ctx.closing) ctx.update();
   }
 }
@@ -191,7 +191,7 @@ export async function switchModel(
     await connect(ctx, nextRoute, connection);
     return;
   }
-  ctx.busy = true;
+  ctx.busyDepth += 1;
   ctx.update();
   try {
     await runtime.open(nextRoute, { resume: targetSession });
@@ -213,7 +213,7 @@ export async function switchModel(
   } catch (error) {
     if (!ctx.closing) ctx.add('Error', error instanceof Error ? error.message : String(error));
   } finally {
-    ctx.busy = false;
+    ctx.busyDepth = Math.max(0, ctx.busyDepth - 1);
     if (!ctx.closing) ctx.update();
   }
 }

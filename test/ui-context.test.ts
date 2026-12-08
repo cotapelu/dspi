@@ -16,7 +16,7 @@ function sampleState(): UIState {
     pendingFiles: [],
     liveAssistant: undefined,
     hideThinkingBlock: false,
-    busy: false,
+    busyDepth: 0,
     starting: false,
     startupFailed: false,
     checkingAuth: false,
@@ -49,22 +49,22 @@ test('state fields alias the source object instead of snapshotting it', () => {
   assert.equal(state.stats?.model?.name, 'm');
   assert.equal(ctx.stats, state.stats);
   // And a write on the state must be visible through the context.
-  state.busy = true;
-  assert.equal(ctx.busy, true);
-  ctx.busy = false;
-  assert.equal(state.busy, false);
+  state.busyDepth = 1;
+  assert.equal(ctx.busyDepth, 1);
+  ctx.busyDepth = 0;
+  assert.equal(state.busyDepth, 0);
 });
 
 test('the regression this replaces: a spread copy made primitive writes land in a dead slot', () => {
   const state = sampleState();
   // What `{ ...st }` produced: a shallow copy, so primitives snapshotted.
   const spread = { ...state } as UIState;
-  spread.busy = true;
-  assert.equal(state.busy, false, 'the old copy never reached the live state');
+  spread.busyDepth = 1;
+  assert.equal(state.busyDepth, 0, 'the old copy never reached the live state');
   // The factory forwards, so the same write is authoritative.
   const ctx = createAliasedContext(state);
-  ctx.busy = true;
-  assert.equal(state.busy, true);
+  ctx.busyDepth = 1;
+  assert.equal(state.busyDepth, 1);
 });
 
 test('the st back-reference is the same object', () => {
