@@ -1,3 +1,8 @@
+---
+name: perf-verification
+description: Performance verification workflow for lazydsh - empirical evidence, before/after comparison, statistical significance
+---
+
 # Skill: Performance Verification Workflow (PROMPT 11)
 
 **Source:** Applied from Lauren's Prompt Craft (PROMPT 11) — "Don't trust AI's '40% faster' claims without evidence"

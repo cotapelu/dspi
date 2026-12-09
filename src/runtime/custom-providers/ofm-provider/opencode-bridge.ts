@@ -270,8 +270,12 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     );
   } finally {
     if (sessionID !== undefined) {
-      void sdk.session.interrupt({ sessionID }).catch(() => {});
-      void sdk.session.remove({ sessionID }).catch(() => {});
+      void sdk.session.interrupt({ sessionID }).catch((err: unknown) => {
+        console.error('Failed to interrupt session:', err);
+      });
+      void sdk.session.remove({ sessionID }).catch((err: unknown) => {
+        console.error('Failed to remove session:', err);
+      });
     }
     res.write('data: [DONE]\n\n');
     res.end();

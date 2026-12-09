@@ -27,7 +27,9 @@ export async function runCommand(runtime: Runtime, config: CommandOptions, signa
   let interactionError: Error | undefined;
   const stopForInteraction = (message: string) => {
     interactionError = new Error(message);
-    void runtime.cancel().catch(() => {});
+    void runtime.cancel().catch((err: unknown) => {
+      console.error('Failed to cancel runtime:', err);
+    });
   };
   try {
     await runtime.open(

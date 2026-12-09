@@ -1,3 +1,8 @@
+---
+name: delegation-template
+description: Standardized prompt template for delegating tasks to AI agents with clear completion criteria and evidence requirements
+---
+
 # Skill: Delegation Template (PROMPT 4)
 
 **Source:** Lauren's Prompt Craft — Standard command for delegating work to AI

@@ -1,3 +1,8 @@
+---
+name: streaming-flow-analysis
+description: Deep analysis of lazydsh streaming architecture - turn lifecycle, race conditions, slash commands, panel system, edge cases
+---
+
 # Skill: Streaming Flow Analysis (PROMPT 9)
 
 **Source:** Applied from Lauren's Prompt Craft (PROMPT 9) to lazydsh streaming architecture
@@ -70,7 +75,7 @@ IDLE ──(user submit)──▶ SUBMITTING ──(credentials ok)──▶ RUN
      ┌───────────────────────(error)─────────┘
      │
      ▼
-  IDLE (ctx.running = false)
+   IDLE (ctx.running = false)
 ```
 
 ---

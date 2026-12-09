@@ -205,7 +205,9 @@ export async function readHead(
       if (sniffBody(text) === 'sse') break;
     }
   } catch (error) {
-    await reader.cancel().catch(() => {});
+    await reader.cancel().catch((err: unknown) => {
+      console.error('Failed to cancel reader:', err);
+    });
     throw error;
   }
   return { reader, chunks, done, text, decoder };
@@ -249,7 +251,10 @@ export function replayStream(head: any) {
     },
     cancel(reason) {
       cancelled.value = true;
-      if (!head.done) head.reader.cancel(reason).catch(() => {});
+      if (!head.done)
+        head.reader.cancel(reason).catch((err: unknown) => {
+          console.error('Failed to cancel head reader:', err);
+        });
     },
   });
 }
@@ -264,7 +269,9 @@ export async function readRemainder(head: any) {
       if (row.value !== undefined) text += head.decoder.decode(row.value, { stream: true });
     }
   } catch (error) {
-    await head.reader.cancel().catch(() => {});
+    await head.reader.cancel().catch((err: unknown) => {
+      console.error('Failed to cancel head reader:', err);
+    });
     throw error;
   }
   return text + head.decoder.decode();
@@ -296,7 +303,9 @@ export function withIdleTimeout(
           new Promise<never>((_, reject) => {
             timer = setTimeout(
               () => {
-                reader.cancel().catch(() => {});
+                reader.cancel().catch((err: unknown) => {
+                  console.error('Failed to cancel reader on idle timeout:', err);
+                });
                 reject(
                   new Error(
                     `upstream stream went idle past ${ms}ms without a data frame; the turn was cut`,
@@ -322,7 +331,9 @@ export function withIdleTimeout(
       }
     },
     cancel(reason) {
-      reader.cancel(reason).catch(() => {});
+      reader.cancel(reason).catch((err: unknown) => {
+        console.error('Failed to cancel reader:', err);
+      });
     },
   });
 }

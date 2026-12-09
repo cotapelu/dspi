@@ -214,7 +214,9 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
   ctx.effect(() => async () => {
     removeReady();
     lifetime.abort();
-    await task?.catch(() => {});
+    await task?.catch((err: unknown) => {
+      console.error('Task failed during shutdown:', err);
+    });
     completion.resolve();
   });
 }

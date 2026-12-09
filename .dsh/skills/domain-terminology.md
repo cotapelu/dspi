@@ -1,3 +1,8 @@
+---
+name: domain-terminology
+description: Core domain vocabulary for lazydsh - DSH, Cordis, Runtime, TUI, boot process, streaming, panels, keybindings, themes, testing, performance, debugging terms
+---
+
 # Skill: Domain Terminology for lazydsh (PROMPT 1)
 
 **Source:** Applied from Lauren's Prompt Craft (PROMPT 1) — Learn domain terms to ask better questions

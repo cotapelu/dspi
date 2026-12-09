@@ -1,3 +1,8 @@
+---
+name: executable-agent-guides
+description: How lazydsh replaced prose AGENTS.md rules with executable ESLint rules, TypeScript types, and benchmarks
+---
+
 # Skill: Executable Agent Guides (Prose → Code)
 
 **Source:** Applied from Lauren's Prompt Craft (Principle 6 & 7) to lazydsh project
