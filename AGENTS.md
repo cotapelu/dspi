@@ -33,7 +33,7 @@ src/
 │   ├── activities.ts, approvals.ts     #   ActivitySet, ApprovalGrants
 │   └── custom-providers/               #   kilo, ofm-kilo, ofm-opencode, ofm-provider
 ├── interactive-mode/                   # the TUI (imports contracts, utils, runtime)
-│   ├── ui.ts                           #   orchestration (~1089 lines, down from 2802)
+│   ├── ui.ts                           #   orchestration (~1089 lines)
 │   ├── ui-types.ts                     #   UIState + UIContext type definitions
 │   ├── ui-helpers.ts                   #   pure helpers (safeRead, answerNeedsNotice, …)
 │   ├── ui-callbacks.ts                 #   DSH callbacks (onAuth, onApproval, onUserQuestion)
@@ -43,7 +43,7 @@ src/
 │   ├── ui-lifecycle.ts                 #   bash, boot, exit, stop, cancelTurn, external editor
 │   ├── ui-streaming.ts                 #   handleSubmit + executeTurn (streaming loop)
 │   ├── ui-commands.ts                  #   handleSlashCommand (35+ slash commands)
-│   ├── auth-flow.ts                    #   login/logout flows extracted from ui.ts
+│   ├── auth-flow.ts                    #   login/logout flows
 │   ├── presentation.ts                 #   editor/status/transcript primitives
 │   ├── tools.ts, detail.ts,            #   tool rows + the one render engine
 │   │   approval.ts, question.ts
@@ -56,10 +56,12 @@ src/
 └── utils/ (3)                          # shared pure: format (duration), limits, stats
 ```
 
-**Dependency rule:** `interactive-mode/` may import contracts, `utils/`,
-`runtime/`; `runtime/` imports contracts (`runtime/contract.ts`) and `utils/`
-only; `utils/` and the contracts import nothing local. Root files may
-reference both layers.
+**Dependency rule (enforced by ESLint `no-restricted-imports`):**
+
+- `interactive-mode/` may import contracts, `utils/`, `runtime/`
+- `runtime/` imports contracts (`runtime/contract.ts`) and `utils/` only
+- `utils/` and contracts import nothing local
+- Root files may reference both layers
 
 ## Boot: two phases
 
@@ -102,22 +104,24 @@ Events (`runtime-events.ts`): `session.event` (DSH events, incl. `llm/retry`,
 `compaction/start|end` → status rows), `assistant.delta`, `assistant.reasoning`,
 `tool_execution_start|update|end`.
 
-## Development Patterns
+## Development Patterns (enforced by ESLint + TypeScript)
 
 - **Provider-neutral tool UI**: tools declare render intent; the UI owns the
   pixels. `detail.ts` renders arguments/diffs/output for history rows and the
   approval panel — one engine, replay-safe.
 - **Overlay panels**: `showPanel(panel)` pushes an overlay handle; `dismissPanel(false)`
   pops one, `dismissPanel(true)` clears all. Async pickers fill items only while
-  `selecting` is true.
+  `selecting` is true. **Enforced: `panel-dismiss-in-finally` rule.**
 - **Theme tokens, never hardcoded ANSI**: `theme.fg("accent", …)`; `ThemedText`
   is unnecessary here because `TUI.invalidate()` cascades to every child.
 - **Immutability**: components cache by width; mutate through setters and call
   `tui.requestRender()`.
 - **Pure logic gets extracted and tested** (`interrupt.ts`, `model-cycle.ts`,
-  `settings-store.ts`, `theme-settings.ts`, `*_test.ts` beside them).
+  `settings-store.ts`, `*_test.ts` beside them).
 - **Type-safe context**: `UIState` and `UIContext` interfaces replace `ctx: any`
   for compile-time safety across all extracted modules.
+- **No sync I/O in async contexts**: **Enforced by `no-sync-io-in-async` rule.**
+- **Wrap standalone functions for `ctx` assignment**: **Enforced by `ctx-function-wrapper` rule.**
 
 ## Testing
 
@@ -143,20 +147,7 @@ covered by `test/runtime.test.ts` (real profile, temp home).
 | `$DSH_HOME/lazydsh-model.json`         | Last provider/model/effort                            |
 | `$DSH_HOME/cache/lazydsh/tui.log`      | Captured console output                               |
 
-## Common Pitfalls
-
-1. No hardcoded colors — theme tokens only.
-2. Don't block the event loop; the deferred bridge returns promises.
-3. Don't mutate components in place — setters + `requestRender()`.
-4. Panels: push/pop the overlay stack symmetrically; dismiss in `finally` for
-   promise-driven dialogs.
-5. Clean up timers (`picker.dispose()`, theme file watchers) on close.
-6. The runtime is a throwing proxy until the deferred plugins attach — use the
-   `safeRead`/`safe*` helpers during first paint.
-7. Extracted modules must wrap standalone functions when assigning to `ctx` so
-   `ctx` is passed correctly (e.g., `handleSlashCommand: (text) => handleSlashCommandFlow(ctx, text)`).
-
-## Performance Targets
+## Performance Targets (validated by `npm run bench:ci`)
 
 | Metric              | Target   | Measured |
 | ------------------- | -------- | -------- |
@@ -200,3 +191,22 @@ a running turn's status row to idle.
 - `types.ts` was removed; the contract lives in `runtime/contract.ts`.
 - `theme-settings.ts` does not exist — persisted settings live in
   `settings-store.ts`; theme setting in `theme/theme.ts`.
+
+---
+
+## ESLint Rules Reference (Source of Truth)
+
+The following rules **replace prose guidelines** in this document. They are the
+authoritative enforcement mechanism.
+
+| Rule                                 | Purpose                      | File                                                      |
+| ------------------------------------ | ---------------------------- | --------------------------------------------------------- |
+| `no-restricted-imports` (layering)   | Enforce 3-layer architecture | `eslint.config.mjs`                                       |
+| `@typescript-eslint/no-explicit-any` | Ban unsafe `any`             | `eslint.config.mjs`                                       |
+| `@typescript-eslint/no-unused-vars`  | Catch dead code              | `eslint.config.mjs`                                       |
+| `lazydsh/no-sync-io-in-async`        | Prevent event-loop blocking  | `eslint-plugin-lazydsh/rules/no-sync-io-in-async.ts`      |
+| `lazydsh/panel-dismiss-in-finally`   | Guarantee overlay cleanup    | `eslint-plugin-lazydsh/rules/panel-dismiss-in-finally.ts` |
+| `lazydsh/ctx-function-wrapper`       | Preserve `ctx` binding       | `eslint-plugin-lazydsh/rules/ctx-function-wrapper.ts`     |
+
+**To add a new architectural constraint:** Write an ESLint rule, not a prose rule.
+See `eslint-plugin-lazydsh/` for the plugin structure.

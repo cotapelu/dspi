@@ -1,0 +1,26 @@
+{
+  "name": "eslint-plugin-lazydsh",
+  "version": "0.0.1",
+  "description": "Custom ESLint rules for lazydsh",
+  "keywords": [
+    "eslint",
+    "eslint-plugin",
+    "lazydsh"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@typescript-eslint/utils": "^8.0.0",
+    "eslint": "^9.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^2.0.0"
+  },
+  "peerDependencies": {
+    "@typescript-eslint/utils": ">=8.0.0",
+    "eslint": ">=8.0.0"
+  }
+}

@@ -1,4 +1,5 @@
 import tseslint from 'typescript-eslint';
+import pluginLazydsh from './eslint-plugin-lazydsh/index.ts';
 
 export default tseslint.config(
   {
@@ -9,9 +10,16 @@ export default tseslint.config(
       'vendor/**',
       'lazydsh-ofm-**/',
       '**/lazydsh-ofm-*/**',
+      'eslint-plugin-lazydsh/**', // ignore plugin source itself
     ],
   },
   ...tseslint.config(
+    // Load custom lazydsh plugin
+    {
+      plugins: {
+        lazydsh: pluginLazydsh,
+      },
+    },
     {
       files: ['src/**/*.ts'],
       rules: {
@@ -39,6 +47,10 @@ export default tseslint.config(
         ],
         // No console.log in production code paths (allow in scripts/)
         'no-console': ['warn', { allow: ['warn', 'error'] }],
+        // Custom lazydsh rules (Principle 6: prose → executable checks)
+        'lazydsh/no-sync-io-in-async': 'error',
+        'lazydsh/panel-dismiss-in-finally': 'error',
+        'lazydsh/ctx-function-wrapper': 'error',
       },
     },
     {
@@ -79,6 +91,9 @@ export default tseslint.config(
       rules: {
         '@typescript-eslint/no-explicit-any': 'off',
         'no-console': 'off',
+        'lazydsh/no-sync-io-in-async': 'off',
+        'lazydsh/panel-dismiss-in-finally': 'off',
+        'lazydsh/ctx-function-wrapper': 'off',
       },
     },
   ),
