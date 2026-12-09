@@ -1,47 +1,24 @@
-# Evolution Roadmap (3–6 months)
-
-Auto-maintained per AUTO-CONTINUE.md §18.3. Baseline: 2026-12-05.
+# Evolution Roadmap (3-6 months)
 
 ## Current Trajectory
 
-- Suite: 217 tests / 59 files, `npm run check` warning-free, build clean.
-- Security: 34 → 27 audit advisories (19 removed in one dependency-hygiene pass);
-  0 secrets in tracked files/history; signal ownership and fetch-wrapper scoping fixed.
-- Bug findings from the last full-read audit: all 10 executed and closed.
-- Coverage: not yet measurable (tooling decision pending) — the next measurable
-  health-score input.
+- Health: 248 tests green, `npm run check` clean (272 files). Cycle 1 recovered a fully broken render path rather than adding capability, so the measurable health score moved up mostly via "no longer shipping nothing".
+- Key improvements needed: a profiler that can boot the real TUI (needs PTY), and honest naming of the existing benchmark.
 
-## Upcoming Refactors (priority order, effort in dev-days)
+## Upcoming Refactors
 
-1. **[R] `ui-commands.ts` + `ui-panels.ts`** (~1–2d): aggregate cyclomatic 228/241;
-   split the long slash-command chain and the panel openers behind a registry.
-2. **[R] `tree-selector.ts`** (~1d): 1,455 lines; split TreeList (data) from the
-   component and its help/label/search sub-views.
-3. **[R] `runtime.ts`** (~1–2d): 1,657 lines; extract the fetch-lane wrapper and
-   the provider-catalog bridge into their own modules.
-4. **[R] dead-code activation** (no deletion without user sign-off): unmounted
-   ofm-provider port (~5,760 lines: payload normalization, token-saver, SSE
-   guard, OpenCode SDK lane) → mount the lanes when the free routes need
-   robustness/cost-cutting; `config-selector.ts` (~996) → a real `/config`
-   settings UI (replacing the text-only notice); `diff.ts` (157) → raw-diff
-   renderer for tool output/approvals; `ui_before_refactor.ts` (~2,802) kept as
-   pre-refactor reference. Held as a ~25% feature reserve per user policy
-   (2026-12-06: unused code is kept and put to use, not removed).
+1. **`scripts/benchmark.mjs`** — replace the `--version` spawn with a PTY-driven launch so "Time to first frame" measures a frame. Effort: needs a PTY dependency (no `node-pty` in `package.json` today) or an instrumented in-process boot; the user has to approve adding a dependency (packages are not removed or swapped without approval).
+2. **`dist/cli.mjs` headless boot** — a non-interactive mode that boots the DSH runtime (agents, tools, sandboxes) and exits would make runtime memory measurable without a terminal. Currently only `ask` comes close, and it needs credentials.
+3. **Correct AGENTS.md's performance table** once (1) lands; remove or re-label the `~122 ms` row.
 
 ## Infrastructure Evolution
 
-- **Coverage gate**: install `@vitest/coverage-v8`, enforce ≥80% in `npm run check`.
-- **Lockfile convergence**: retire `pnpm-lock.yaml` (CI is npm) or move CI to
-  pnpm — one owner.
-- **`@opencode/sdk` major** (when a fixed release line exists): closes the last
-  27 advisories; requires migrating `ofm-opencode-sdk.ts` to the new client API.
-- **Release automation**: tag + push flow (currently manual, awaiting sign-off)
-  — `v0.2.43` is the next tag after the current unpushed batch.
+- Profiling: split pure parsing/formatting out of process orchestration (`scripts/lib/proc-rss.ts` is the pattern). Next: same treatment for the repeated-runs loop in `profile-memory.mjs`, which is still a 40-line inline `runCli`.
+- Metrics logging: this file, `AGENT_METRICS.md` and `AGENT_PROFILE.md` are written by the agent; they are append-mostly and must not be hand-edited to look better than the cycle actually was.
 
 ## Debt Reduction Plan
 
-- TODO/FIXME: already 0 in live src — hold the line (new TODOs need tickets).
-- Keybinding contracts: keep the `getAppKeybindings()` invariant under test
-  (done in cycle 4) so a future component cannot regress to the TUI manager.
-- Signal/fetch global ownership: single-owner rule now documented in both
-  modules; treat as a review checklist item for any new process-global.
+- Measurement lies: 2 outstanding (see AGENT_PROFILE). Target: 0 before any performance claim is quoted in docs again.
+- TODO/FIXME in `src/`: **0** (counted in Cycle 2 with `grep -rn "TODO|FIXME|XXX|HACK" src/`), so the “reduce TODOs ≥2/week” metric from §8.1 cannot be driven by `src/` — it has nothing to reduce. Do not invent TODO tickets to move this number.
+- **Coverage is unmeasurable, not low**: `npm run test:cov` fails with `MISSING DEPENDENCY @vitest/coverage-v8`. `vite.config.ts` declares `coverage.provider: 'v8'` and `package.json` declares no vitest devDependencies. Gate 8/27 of §10.3 is dead until the dependency is added, which needs user approval (packages are not added without sign-off). Any coverage percentage quoted anywhere in this repo's docs is currently a guess.
+- 46 `*Sync` call sites across 13 files in `src/` — **verified not a violation**: `eslint-plugin-lazydsh/rules/no-sync-io-in-async` flags sync I/O inside async contexts only, and `npm run check` is clean. They are startup config reads on purpose.
