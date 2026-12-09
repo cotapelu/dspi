@@ -59,9 +59,11 @@
     "lint:fix": "vp lint --fix",
     "fmt": "vp fmt",
     "staged": "vp staged",
-    "ci": "vp check && vp test --run && vp build",
+    "ci": "vp check && vp test --run && npm run build",
     "pretest": "vp pack",
     "gen-custom-kilo-models": "node scripts/generate-kilo-models.mjs",
+    "bench": "node scripts/benchmark.mjs",
+    "bench:ci": "npm run bench",
     "prepare": "husky"
   },
   "dependencies": {
