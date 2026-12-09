@@ -4,6 +4,23 @@ import type { Runtime } from '../runtime/runtime.ts';
 import { eventText } from '../runtime-events.ts';
 import { isSlashCommand, shouldQueueDuringTurn } from './ui-helpers.ts';
 
+const SESSION_EVENT_RENDER_INTERVAL_MS = 16;
+let sessionEventLastRenderTime = 0;
+
+/**
+ * Module-level render throttler for session events (outside executeTurn).
+ * Batches renders at ~60fps (16ms) to avoid excessive re-renders.
+ */
+function maybeRenderSessionEvent(ctx: UIContext): void {
+  const now = Date.now();
+  const timeSinceLastRender = now - sessionEventLastRenderTime;
+
+  if (timeSinceLastRender >= SESSION_EVENT_RENDER_INTERVAL_MS) {
+    sessionEventLastRenderTime = now;
+    ctx.tui.requestRender();
+  }
+}
+
 /**
  * Render one session-log event onto the timeline and status container.
  *
@@ -54,7 +71,7 @@ function renderSessionEvent(
             tokensBefore,
           }),
         );
-        ctx.tui.requestRender();
+        maybeRenderSessionEvent(ctx);
       }
     } else if (eventType === 'user/message') {
       // Plugin notices on the timeline. `MessageSource.kind` answers
@@ -76,7 +93,7 @@ function renderSessionEvent(
         source.summary.trim() !== ''
       ) {
         ctx.add(source.kind, source.summary);
-        ctx.tui.requestRender();
+        maybeRenderSessionEvent(ctx);
       }
     } else if (eventType === 'branch_summary') {
       ctx.transcript.addChild(
@@ -85,7 +102,7 @@ function renderSessionEvent(
             typeof data?.summary === 'string' ? data.summary : JSON.stringify(data?.summary ?? ''),
         }),
       );
-      ctx.tui.requestRender();
+      maybeRenderSessionEvent(ctx);
     } else if (eventType === 'tool/call') {
       const output = eventText(notification as never);
       if (output && output.kind === 'tool') {
@@ -268,6 +285,31 @@ export async function executeTurn(
     let streamedAnswer = false;
     let currentAttemptId: string | undefined;
 
+    // Throttled render: batch renders at ~60fps (16ms) to avoid excessive re-renders
+    let renderScheduled = false;
+    let lastRenderTime = 0;
+    const RENDER_INTERVAL_MS = 16; // ~60fps
+
+    const scheduleRender = (streaming: boolean, stopReason?: 'aborted' | 'length' | 'error') => {
+      const now = Date.now();
+      const timeSinceLastRender = now - lastRenderTime;
+
+      const doRender = () => {
+        lastRenderTime = Date.now();
+        renderScheduled = false;
+        ctx.tui.requestRender();
+      };
+
+      if (timeSinceLastRender >= RENDER_INTERVAL_MS || stopReason !== undefined) {
+        // Render immediately if enough time passed or final render
+        doRender();
+      } else if (!renderScheduled) {
+        // Schedule render for next frame
+        renderScheduled = true;
+        setTimeout(doRender, RENDER_INTERVAL_MS - timeSinceLastRender);
+      }
+    };
+
     const ensureLiveAssistant = () => {
       if (liveAssistant === undefined || !ctx.transcript.children.includes(liveAssistant)) {
         liveAssistant = new ctx.AssistantMessageComponent(
@@ -283,6 +325,7 @@ export async function executeTurn(
       return liveAssistant;
     };
 
+    // Legacy renderLive kept for final render compatibility
     const renderLive = (streaming: boolean, stopReason?: 'aborted' | 'length' | 'error') =>
       ensureLiveAssistant().updateContent(
         {
@@ -324,8 +367,7 @@ export async function executeTurn(
             }
             liveReasoning += notification.params.text;
             if (thinkingOnly) ctx.statusContainer.show('working', { message: 'Thinking' });
-            renderLive(true);
-            ctx.tui.requestRender();
+            scheduleRender(true);
             return;
           }
           if (
@@ -343,15 +385,14 @@ export async function executeTurn(
             if (thinkingOnly) ctx.statusContainer.show('working', { message: 'Working' });
             thinkingOnly = false;
             streamedAnswer = true;
-            renderLive(true);
-            ctx.tui.requestRender();
+            scheduleRender(true);
             return;
           }
           if (notification.method === 'tool_execution_update') {
             const { toolCallId, partialResult } = notification.params;
             const row = ctx.toolLog.findAny(toolCallId);
             if (!row) {
-              ctx.tui.requestRender();
+              scheduleRender(true);
               return;
             }
             if (partialResult?.args) {
@@ -375,7 +416,7 @@ export async function executeTurn(
                 );
               }
             }
-            ctx.tui.requestRender();
+            scheduleRender(true);
             return;
           }
           if (notification.method === 'tool_execution_start') {
@@ -386,11 +427,11 @@ export async function executeTurn(
             if (row instanceof ctx.ToolRow) {
               row.setRunning();
             }
-            ctx.tui.requestRender();
+            scheduleRender(true);
             return;
           }
           if (notification.method === 'tool_execution_end') {
-            ctx.tui.requestRender();
+            scheduleRender(false);
             return;
           }
           if (notification.method === 'session.event') {
