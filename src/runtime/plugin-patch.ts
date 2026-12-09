@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { resolveAgentsHome, resolveDshHome } from '@deepseek-ai/dsh-home-paths';
 import type { PluginOptions } from '../plugin.ts';
 
 /**
@@ -66,6 +67,19 @@ export function profilePatch(appService: string) {
         // Low priority.
         { id: 'plugin-recommendations', name: '@deepseek-ai/dsh-plugin-recommendations' },
         { id: 'office-kit', name: '@deepseek-ai/dsh-office-kit' },
+        // Skills: the agent skill registry, a filesystem provider, and the tool
+        // wrapper so the Runtime can expose `skills` to the TUI.
+        { id: 'skill', name: '@deepseek-ai/dsh-skill' },
+        {
+          id: 'skill-filesystem',
+          name: '@deepseek-ai/dsh-skill-filesystem',
+          config: {
+            dshHome: resolveDshHome(),
+            agentsHome: resolveAgentsHome(),
+            bundledSkillDir: '',
+          },
+        },
+        { id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' },
       ],
     },
   ];

@@ -2767,10 +2767,13 @@ export class Runtime {
       let commandText: string | undefined;
       let commandError = false;
       const leading = commandInput ? /^\s*\/([^\s]+)/.exec(text)?.[1] : undefined;
+      // Handle /skill:name invocation: extract skill name after "skill:" prefix
+      const skillName = leading?.startsWith('skill:') ? leading.slice('skill:'.length) : leading;
+      const isSkillInvocation = skillName !== undefined && skillName !== leading;
       const skill =
-        leading && !resolveCommand(leading, ctx.commands.list(agent))
+        skillName && leading && !resolveCommand(leading, ctx.commands.list(agent))
           ? (await ctx.get('skills')?.list({ scope: agent, cwd: await this.cd(), signal }))?.some(
-              (skill) => skill.name === leading && skill.invocation.userInvocable,
+              (s) => s.name === skillName && s.invocation.userInvocable,
             )
           : false;
       if (commandInput && !skill) {
@@ -2799,6 +2802,21 @@ export class Runtime {
         if (!execution) throw new Error('Command unavailable.');
         commandText = execution.result.text;
         commandError = execution.result.kind === 'error';
+      } else if (isSkillInvocation && skillName) {
+        // Skill invocation: load and inject skill content
+        const skillDef = await ctx
+          .get('skills')
+          ?.get(skillName, { scope: agent, cwd: await this.cd(), signal });
+        if (skillDef) {
+          agent.followup(
+            createUserMessage({
+              content: [{ type: 'text', text: skillDef.content }, ...attachments],
+              source: { kind: 'user' },
+            }),
+          );
+        } else {
+          throw new Error(`Skill not found: ${skillName}`);
+        }
       } else {
         const provider = agent.model.current()?.provider;
         if (provider !== undefined && !(await this.hasCredentials(provider, signal)))

@@ -1,3 +1,4 @@
+.agents/
 packages/*/lib/
 tmp/
 vendor/

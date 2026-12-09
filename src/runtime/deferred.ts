@@ -18,6 +18,11 @@ export const DEFERRED_ENTRY_IDS: readonly string[] = [
   // Telemetry: only the feedback exporter consumes it.
   'otel',
   'session-telemetry-otel',
+  // Skill registry and its filesystem provider: mount after first paint so the
+  // shell isn't blocked by skill discovery. The `skills` service must be ready
+  // before `tool-skill` activates; Cordis resolves that dependency ordering.
+  'skill',
+  'skill-filesystem',
   // Remote API transport: the terminal UI does not expose an HTTP endpoint.
   'typert',
   'typert-loader',
