@@ -181,7 +181,9 @@ async function readTunneledResponse(proc: ReturnType<typeof spawn>): Promise<Res
       })();
     },
     cancel() {
-      iterator.return?.(undefined).catch(() => {});
+      iterator.return?.(undefined).catch((err: unknown) => {
+        console.error('Failed to return iterator:', err);
+      });
     },
   });
   return new Response(body, {
@@ -234,7 +236,9 @@ export async function bunFetch(input: any, init?: any): Promise<Response> {
       .then((t) =>
         process.stderr.write(`[ofm-http] status=${response.status} body=${t.slice(0, 500)}\n`),
       )
-      .catch(() => {});
+      .catch((err: unknown) => {
+        console.error('Failed to log error response:', err);
+      });
   }
   return response;
 }

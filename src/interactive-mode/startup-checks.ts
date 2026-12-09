@@ -1,6 +1,20 @@
 import type { Runtime } from '../runtime/runtime.ts';
 import type { TUI } from '@earendil-works/pi-tui';
 import { packageVersion } from './utils/version.ts';
+import { execFile } from 'node:child_process';
+
+function execFileAsync(
+  command: string,
+  args: string[],
+  options?: { encoding?: BufferEncoding },
+): Promise<{ stdout: string; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    execFile(command, args, { encoding: options?.encoding ?? 'utf8' }, (error, stdout, stderr) => {
+      if (error) reject(error);
+      else resolve({ stdout, stderr });
+    });
+  });
+}
 
 export interface Release {
   version: string;
@@ -70,9 +84,10 @@ export async function checkTmuxKeyboardSetup(): Promise<string | undefined> {
 
   // Check if extended keys are enabled
   try {
-    const { execSync } = await import('node:child_process');
-    const output = execSync('tmux show-options -g extended-keys', { encoding: 'utf8' });
-    if (!output.includes('on')) {
+    const { stdout } = await execFileAsync('tmux', ['show-options', '-g', 'extended-keys'], {
+      encoding: 'utf8',
+    });
+    if (!stdout.includes('on')) {
       return 'tmux extended-keys is not enabled. Run: tmux set -g extended-keys on';
     }
   } catch {
@@ -90,8 +105,7 @@ export async function ensureToolsAvailable(ui: TUI): Promise<void> {
 
   for (const tool of tools) {
     try {
-      const { execSync } = await import('node:child_process');
-      execSync(`which ${tool}`, { stdio: 'ignore' });
+      await execFileAsync('which', [tool]);
     } catch {
       missing.push(tool);
     }

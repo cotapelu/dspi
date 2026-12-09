@@ -2368,7 +2368,9 @@ export class Runtime {
             signal,
             interaction: {
               notify: (notice) => {
-                void onAuth?.('lazydsh/auth-notice', { ...notice }).catch(() => {});
+                void onAuth?.('lazydsh/auth-notice', { ...notice }).catch((err: unknown) => {
+                  console.error('Failed to send auth notice:', err);
+                });
               },
               prompt: (question) =>
                 prompt(

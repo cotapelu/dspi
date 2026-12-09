@@ -8,6 +8,7 @@
 
 export { DynamicBorder } from './dynamic-border.ts';
 export { BorderedLoader } from './bordered-loader.ts';
+export { BasePanel, type BasePanelOptions, createBasePanel } from './base-panel.ts';
 export {
   OSC133_ZONE_START,
   OSC133_ZONE_END,

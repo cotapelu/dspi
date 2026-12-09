@@ -1,3 +1,8 @@
+---
+name: empirical-debugging
+description: Evidence-based debugging workflow for lazydsh - reproduce first, read actual code, verify with evidence, not guesses
+---
+
 # Skill: Empirical Debugging Workflow (PROMPT 3)
 
 **Source:** Applied from Lauren's Prompt Craft (PROMPT 3) — "Be empirical: verify with evidence, not guesses"

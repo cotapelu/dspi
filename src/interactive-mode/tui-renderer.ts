@@ -30,7 +30,11 @@ export function narrowedUi(host: TuiHost): TUI {
 /** Open a URL in the platform browser without invoking a shell. */
 function openBrowser(target: string): void {
   // Delegate to the "open" package, which is already a dependency.
-  void import('open').then(({ default: open }) => open(target)).catch(() => {});
+  void import('open')
+    .then(({ default: open }) => open(target))
+    .catch((err: unknown) => {
+      console.error('Failed to open browser:', err);
+    });
 }
 
 export interface InteractiveTuiOptions {

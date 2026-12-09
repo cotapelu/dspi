@@ -204,6 +204,7 @@ export function streamOpencodeSdk(
       // Fire the turn; it returns immediately and streams via events.
       void sdkClient.session.prompt({ sessionID, text: promptText }).catch((error: unknown) => {
         failed = error instanceof Error ? error.message : String(error);
+        console.error('Prompt failed:', error);
       });
 
       for await (const event of events) {
@@ -348,7 +349,9 @@ export function streamOpencodeSdk(
 
       subscribeController.abort();
       // Stop any trailing background work on the session so it does not run tools.
-      void sdkClient.session.interrupt({ sessionID }).catch(() => {});
+      void sdkClient.session.interrupt({ sessionID }).catch((err: unknown) => {
+        console.error('Failed to interrupt session:', err);
+      });
 
       if (signal?.aborted) {
         message.stopReason = 'aborted';
