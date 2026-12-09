@@ -8,6 +8,13 @@
 
 export { DynamicBorder } from './dynamic-border.ts';
 export { BorderedLoader } from './bordered-loader.ts';
+export {
+  OSC133_ZONE_START,
+  OSC133_ZONE_END,
+  OSC133_ZONE_FINAL,
+  OSC7577_RESUME,
+  OSC7501_STATUS,
+} from './osc.ts';
 export { truncateToVisualLines, displayWidth, lineCount } from './visual-truncate.ts';
 export { ModelSelectorComponent } from '../model-selector.ts';
 export { SessionSelector, SessionSelectorHeader, formatAge } from '../session-selector.ts';

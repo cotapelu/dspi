@@ -54,6 +54,11 @@ export const DEFERRED_ENTRY_IDS: readonly string[] = [
   'tool-subagent-fork',
   'tool-agent-team',
   'present',
+  // Extra plugins from pluginPatch (plugin-patch.ts) that must also be deferred
+  // so they load after core services (skills, pluginManager, remoteAccess) are ready.
+  'action-cards',
+  'plugin-market',
+  'plugin-recommendations',
 ];
 
 interface EntryState {

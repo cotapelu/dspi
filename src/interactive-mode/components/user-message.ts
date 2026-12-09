@@ -9,10 +9,7 @@
 import { Box, Container, Markdown } from '@earendil-works/pi-tui';
 import { getMarkdownTheme, theme } from '../theme/theme.ts';
 import { createMarkdownTransform, type MarkdownTransformers } from './markdown-transform.ts';
-
-const OSC133_ZONE_START = '\x1b]133;A\x07';
-const OSC133_ZONE_END = '\x1b]133;B\x07';
-const OSC133_ZONE_FINAL = '\x1b]133;C\x07';
+import { OSC133_ZONE_START, OSC133_ZONE_END, OSC133_ZONE_FINAL } from './osc.ts';
 
 /** Horizontal inset of the card, so a message reads as a block, not a wall of text. */
 const MESSAGE_PADDING_X = 2;

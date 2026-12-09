@@ -44,6 +44,10 @@ test('full deferral selects every enabled row except the launcher', () => {
     { id: 'plugin-manager', name: '@deepseek-ai/dsh-plugin-manager', disabled: expression },
     { id: 'tool-bash', name: '@deepseek-ai/dsh-tool-bash', disabled: expression },
     { id: 'tool-pwsh', name: '@deepseek-ai/dsh-tool-pwsh', disabled: expression },
+    // Extra plugins from pluginPatch (plugin-patch.ts) that must also be deferred
+    { id: 'action-cards', name: '@deepseek-ai/dsh-action-cards' },
+    { id: 'plugin-market', name: '@deepseek-ai/dsh-plugin-market' },
+    { id: 'plugin-recommendations', name: '@deepseek-ai/dsh-plugin-recommendations' },
   ];
   const selected = selectAllDeferredPlugins(entries);
   assert.deepEqual(
@@ -52,6 +56,9 @@ test('full deferral selects every enabled row except the launcher', () => {
       'llm',
       'plugin-manager',
       'schedule',
+      'action-cards',
+      'plugin-market',
+      'plugin-recommendations',
       process.platform === 'win32' ? 'tool-pwsh' : 'tool-bash',
     ].sort(),
   );
