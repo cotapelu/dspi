@@ -406,6 +406,35 @@ export async function runUI(
     );
   }
 
+  async function refreshSkillCommands(): Promise<void> {
+    if (!runtime.session) return;
+    try {
+      const items = await runtime.references('skill:', new AbortController().signal);
+      const skillCommands = items
+        .filter(
+          (item): item is { value: string; label: string; description?: string } =>
+            item.value.startsWith('/') && item.label.startsWith('@skill:'),
+        )
+        .map((item) => ({
+          name: 'skill:' + item.value.slice(1),
+          description: item.description ?? '',
+          argumentHint: undefined,
+        }));
+      if (skillCommands.length > 0) {
+        const existingNames = new Set(st.commands.map((c) => c.name));
+        const newCommands = skillCommands.filter((c) => !existingNames.has(c.name));
+        if (newCommands.length > 0) {
+          st.commands = [...st.commands, ...newCommands].sort((a, b) =>
+            a.name.localeCompare(b.name),
+          );
+          setAutocomplete();
+        }
+      }
+    } catch {
+      // Ignore errors - skills are optional
+    }
+  }
+
   async function runBusy(action: () => Promise<unknown>, label = 'Error') {
     st.busyDepth += 1;
     update();
@@ -896,6 +925,16 @@ export async function runUI(
   let stopHookBridge: (() => void) | undefined;
   const startHookBridge = () => {
     if (stopHookBridge !== undefined) return;
+    // On a deferred boot the runtime handed to the shell starts as a
+    // pending-runtime proxy whose `context` is `undefined` until the deferred
+    // plugins attach — reading `.on` off it crashes the whole shell over a
+    // timing detail the user cannot see. That happens exactly when the boot
+    // step failed (its error is already surfaced as a row by
+    // `runAfterFirstPaint`, which sets `startupFailed`), so return quietly
+    // instead: the same step re-runs on the next submitted prompt, and a
+    // successful run — the only one with a real Runtime — installs the bridge.
+    const context: unknown = runtime.context;
+    if (context === undefined || context === null) return;
     stopHookBridge = runtime.context.on('goal-hook/continue', (payload) => {
       if (!ctx.goalHookEnabled || st.closing || st.stopping || st.decision || st.starting) return;
       void handleSubmit(ctx, payload.text);
@@ -1088,7 +1127,11 @@ export async function runUI(
     // theme immediately and let colors arrive asynchronously.
     void themeController.waitForTerminalColors();
 
-    if (!st.startupFailed) await openInitialSession();
+    if (!st.startupFailed) {
+      await openInitialSession();
+      // Skills are now loaded; add them to the slash command menu.
+      await refreshSkillCommands();
+    }
     await done;
   } finally {
     options.signal?.removeEventListener('abort', signalHandler);
