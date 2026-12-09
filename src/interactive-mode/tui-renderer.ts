@@ -49,6 +49,9 @@ export interface InteractiveTuiOptions {
   fullscreenWheelScrollLines?: number | 'auto';
 }
 
+/** Default wheel scroll lines in fullscreen mode. Override via options.fullscreenWheelScrollLines or settings.json. */
+export const DEFAULT_FULLSCREEN_WHEEL_SCROLL_LINES = 1;
+
 /**
  * Creates the interactive TUI for the requested mode. Fullscreen gets the
  * alt-screen renderer with transcript search, selection copy, and URL support.
@@ -72,7 +75,7 @@ export function createInteractiveTui(options: InteractiveTuiOptions = {}): TUI {
       openUrl: openBrowser,
       onRightClickPaste: options.onRightClickPaste,
       copyOnSelect: options.fullscreenCopyOnSelect,
-      wheelScrollLines: options.fullscreenWheelScrollLines ?? 'auto',
+      wheelScrollLines: options.fullscreenWheelScrollLines ?? DEFAULT_FULLSCREEN_WHEEL_SCROLL_LINES,
       copySelection: async (text: string) => {
         try {
           const { copyToClipboard } = await import('./clipboard.ts');

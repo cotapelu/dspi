@@ -96,5 +96,11 @@ export default tseslint.config(
         'lazydsh/ctx-function-wrapper': 'off',
       },
     },
+    {
+      files: ['src/runtime/custom-providers/ofm-provider/**/*.ts'],
+      rules: {
+        '@typescript-eslint/no-explicit-any': 'off',
+      },
+    },
   ),
 );
