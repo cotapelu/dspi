@@ -367,6 +367,7 @@ export async function executeTurn(
             }
             liveReasoning += notification.params.text;
             if (thinkingOnly) ctx.statusContainer.show('working', { message: 'Thinking' });
+            renderLive(true);
             scheduleRender(true);
             return;
           }
@@ -385,6 +386,7 @@ export async function executeTurn(
             if (thinkingOnly) ctx.statusContainer.show('working', { message: 'Working' });
             thinkingOnly = false;
             streamedAnswer = true;
+            renderLive(true);
             scheduleRender(true);
             return;
           }
@@ -416,6 +418,7 @@ export async function executeTurn(
                 );
               }
             }
+            if (liveAssistant !== undefined) renderLive(true);
             scheduleRender(true);
             return;
           }
@@ -427,10 +430,12 @@ export async function executeTurn(
             if (row instanceof ctx.ToolRow) {
               row.setRunning();
             }
+            if (liveAssistant !== undefined) renderLive(true);
             scheduleRender(true);
             return;
           }
           if (notification.method === 'tool_execution_end') {
+            if (liveAssistant !== undefined) renderLive(true);
             scheduleRender(false);
             return;
           }
