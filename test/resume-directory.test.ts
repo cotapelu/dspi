@@ -28,7 +28,7 @@ test('resume directory choices expose the session and current directories', () =
 });
 
 test('sameDirectory resolves relative and symlinked paths', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'lazydsh-resume-directory-'));
+  const root = await mkdtemp(join(tmpdir(), 'dspi-resume-directory-'));
   try {
     const directory = join(root, 'project');
     await mkdir(directory);

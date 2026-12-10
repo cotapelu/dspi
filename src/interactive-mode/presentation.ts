@@ -38,18 +38,19 @@ const whale = [
 export class StartupBanner implements Component {
   invalidate() {}
   render(width: number): string[] {
-    const toolDescription = 'A lazier terminal UI for DeepSeek Harness.';
+    const toolDescription =
+      'TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code.';
 
     if (width < Math.max(64, visibleWidth(toolDescription) + 30))
       return new Text(
-        `\n${whale.map((line) => accent(line)).join('\n')}\n\nlazydsh · ${dim(toolDescription)} `,
+        `\n${whale.map((line) => accent(line)).join('\n')}\n\ndspi · ${dim(toolDescription)} `,
         0,
         0,
       ).render(width);
     return [
       '',
       ...whale.map((line, index) => {
-        const label = index === 2 ? 'lazydsh' : index === 3 ? dim(toolDescription) : '';
+        const label = index === 2 ? 'dspi' : index === 3 ? dim(toolDescription) : '';
         return `  ${accent(line.padEnd(28))}${label}`;
       }),
       '',

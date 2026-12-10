@@ -1,18 +1,18 @@
-# lazydsh
+# dspi
 
-[![CI](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml/badge.svg)](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml)
+[![CI](https://github.com/cotapelu/dspi/actions/workflows/ci.yml/badge.svg)](https://github.com/cotapelu/dspi/actions/workflows/ci.yml)
 
 English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-A lazier terminal UI for DeepSeek Harness.
+TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code.
 
 ![demo](assets/demo.png)
 
 ## Overview
 
-lazydsh is a TUI powered by [DeepSeek Harness](https://deepseek.com/en/harness/) as its backend. It contains only the essential features for handling DeepSeek Harness in a TUI, making it lightweight compared to other DSH TUI clients.
+dspi is a TUI powered by [DeepSeek Harness](https://deepseek.com/en/harness/) as its backend. It contains only the essential features for handling DeepSeek Harness in a TUI, making it lightweight compared to other DSH TUI clients.
 
-It is **not** a DSH plugin: lazydsh boots the DSH profile inside its own process, so it runs on plain Node without a full DSH installation and never couples to a host's version.
+It is **not** a DSH plugin: dspi boots the DSH profile inside its own process, so it runs on plain Node without a full DSH installation and never couples to a host's version.
 
 ## Features
 
@@ -50,13 +50,13 @@ Node.js 24.9.0 or higher.
 
 ```sh
 # Install latest release (no npm needed)
-curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash
 
 # Or install a specific version
-curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.42
+curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash -s v0.2.42
 ```
 
-This downloads the pre-built `dist.tar.gz` from GitHub Releases and installs to `~/.local/bin/lazydsh`.
+This downloads the pre-built `dist.tar.gz` from GitHub Releases and installs to `~/.local/bin/dspi`.
 
 > **Note**: Add `~/.local/bin` to your PATH if not already:
 >
@@ -67,12 +67,12 @@ This downloads the pre-built `dist.tar.gz` from GitHub Releases and installs to 
 ## Usage
 
 ```sh
-lazydsh                     # interactive TUI
-lazydsh ask [prompt]        # one noninteractive request (stdin allowed)
-lazydsh resume [session-id] # continue a saved conversation
-lazydsh login [provider]    # OAuth or API key
-lazydsh logout [provider]   # remove saved credentials
-lazydsh upgrade             # self-update
+dspi                     # interactive TUI
+dspi ask [prompt]        # one noninteractive request (stdin allowed)
+dspi resume [session-id] # continue a saved conversation
+dspi login [provider]    # OAuth or API key
+dspi logout [provider]   # remove saved credentials
+dspi upgrade             # self-update
 ```
 
 Flags: `--provider`, `--model`, `--effort`, `--permission`, `--cwd`, `--home`,
@@ -80,7 +80,7 @@ Flags: `--provider`, `--model`, `--effort`, `--permission`, `--cwd`, `--home`,
 
 ## Keybindings
 
-Configurable in `~/.config/lazydsh/keybindings.json` (hot-reloaded). Some actions
+Configurable in `~/.config/dspi/keybindings.json` (hot-reloaded). Some actions
 are unbound by default — map them yourself:
 
 | Action             | Default                         | Description                                                           |
@@ -140,14 +140,14 @@ Session picker: `↑/↓` move · `Enter` resume · `Esc` back · `Space` multi-
 | `/settings` `/scoped-models` `/config` `/tree` | Panels                                         |
 | `/trust` `/import` `/reload` `/changelog`      | Panels                                         |
 | `/bug` `/share` `/copy` `/hotkeys` `/debug`    | Utilities                                      |
-| `/quit`                                        | Exit lazydsh                                   |
+| `/quit`                                        | Exit dspi                                      |
 
 Unknown `/commands` fall through to DSH's native registry (profile plugins can add more).
 
 ## Themes
 
 Semantic tokens, live reload, and the selection persists in
-`~/.config/lazydsh/theme.json`. Built-in palettes: **default** and **light**.
+`~/.config/dspi/theme.json`. Built-in palettes: **default** and **light**.
 
 - `/settings` → Appearance → Theme — picker with live preview
 - `/theme`-equivalent picker also offers an **auto (follow terminal)** row that
@@ -186,17 +186,17 @@ widgetRegistry.register({
 
 ## Configuration files
 
-| File                                 | Purpose                                                |
-| ------------------------------------ | ------------------------------------------------------ |
-| `~/.config/lazydsh/keybindings.json` | Custom keybindings (hot-reloaded)                      |
-| `~/.config/lazydsh/theme.json`       | Selected theme (`{"theme":"light"}` or `"light/dark"`) |
-| `~/.config/lazydsh/settings.json`    | UI prefs (`confirmExit`, mermaid, images)              |
-| `$DSH_HOME/lazydsh-model.json`       | Last provider/model/effort                             |
-| `$DSH_HOME/cache/lazydsh/tui.log`    | Captured console output                                |
+| File                              | Purpose                                                |
+| --------------------------------- | ------------------------------------------------------ |
+| `~/.config/dspi/keybindings.json` | Custom keybindings (hot-reloaded)                      |
+| `~/.config/dspi/theme.json`       | Selected theme (`{"theme":"light"}` or `"light/dark"`) |
+| `~/.config/dspi/settings.json`    | UI prefs (`confirmExit`, mermaid, images)              |
+| `$DSH_HOME/dspi-model.json`       | Last provider/model/effort                             |
+| `$DSH_HOME/cache/dspi/tui.log`    | Captured console output                                |
 
 ## Providers
 
-DeepSeek is the default route. `lazydsh --list` prints the exact catalog — 50+ providers including every pi-ai provider plus custom routes (OpenRouter, Azure, Bedrock, Cerebras, Cloudflare, Fireworks, Groq, HuggingFace, Mistral, Moonshot, NVIDIA, OpenAI, Qwen, Together, Vercel, xAI, Xiaomi, Z.ai, and more).
+DeepSeek is the default route. `dspi --list` prints the exact catalog — 50+ providers including every pi-ai provider plus custom routes (OpenRouter, Azure, Bedrock, Cerebras, Cloudflare, Fireworks, Groq, HuggingFace, Mistral, Moonshot, NVIDIA, OpenAI, Qwen, Together, Vercel, xAI, Xiaomi, Z.ai, and more).
 
 Key built-in routes:
 
@@ -210,7 +210,7 @@ Key built-in routes:
 | Anthropic         | `anthropic`                     | API key, OAuth           |
 | Google (+Vertex)  | `google`, `google-vertex`       | API key                  |
 | OpenCode          | `opencode-go`, `opencode`       | API key                  |
-| …and 40+ more     | run `lazydsh --list`            | varies                   |
+| …and 40+ more     | run `dspi --list`               | varies                   |
 
 The two free lanes (`ofm-kilo`, `ofm-opencode`) serve third-party free tiers: their prompts may be logged by upstream providers and the OpenCode lane meters per session/IP — see the one-time notice shown when they first appear.
 
@@ -288,7 +288,7 @@ This project builds upon and incorporates code from the following open-source pr
 - [pi-mono](https://github.com) by Mario Zechner
 - [oh-my-pi](https://github.com) by Can Bölük & Stencil Labs, Inc.
 - [deepseek-harness (dsh)](https://github.com) by DeepSeek
-- [lazydsh](https://github.com) by Yusuke Nakada
+- [dspi](https://github.com) by Yusuke Nakada
 - [senpi](https://github.com) by Yeongyu Kim
 - [dsh-our-free-model](https://github.com) by Ebony-Vinyl
 - [oh-my-claudecode](https://github.com) by Yeachan Heo

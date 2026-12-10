@@ -1,5 +1,5 @@
 /**
- * Centralized constants for lazydsh.
+ * Centralized constants for dspi.
  * Replaces magic numbers scattered across the codebase.
  */
 
@@ -177,8 +177,7 @@ export const TOOL_DIFF_REMOVED = '#cc3333';
 // ============================================================================
 
 /** GitHub API URL for releases */
-export const GITHUB_RELEASES_API =
-  'https://api.github.com/repos/deepseek-ai/lazydsh/releases/latest';
+export const GITHUB_RELEASES_API = 'https://api.github.com/repos/deepseek-ai/dspi/releases/latest';
 
 /** GitHub Accept header for v3 API */
 export const GITHUB_ACCEPT_HEADER = 'application/vnd.github.v3+json';

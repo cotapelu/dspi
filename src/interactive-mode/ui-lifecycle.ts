@@ -88,7 +88,7 @@ export async function runAfterFirstPaint(
     });
     ctx.tui.requestRender();
   };
-  process.on('lazydsh:boot-progress', onBootProgress);
+  process.on('dspi:boot-progress', onBootProgress);
   ctx.tui.renderNow();
   try {
     await hooks.afterFirstPaint();
@@ -98,7 +98,7 @@ export async function runAfterFirstPaint(
     ctx.add('Error', error instanceof Error ? error.message : String(error));
     ctx.add('Boot', 'Press Enter to retry, or /quit to exit.');
   } finally {
-    process.off('lazydsh:boot-progress', onBootProgress);
+    process.off('dspi:boot-progress', onBootProgress);
     ctx.starting = false;
     ctx.statusContainer.show('idle', {
       message: ctx.startupFailed ? 'Startup failed · Enter to retry' : 'Ready',
@@ -240,7 +240,7 @@ export function dequeueToEditor(ctx: UIContext): void {
  */
 export async function requestExit(ctx: UIContext): Promise<void> {
   if (ctx.uiSettings.confirmExit) {
-    const answer = await ctx.ask('Exit lazydsh? (y/n)');
+    const answer = await ctx.ask('Exit dspi? (y/n)');
     if (answer === null || !/^y/i.test(answer.trim())) {
       ctx.update();
       return;

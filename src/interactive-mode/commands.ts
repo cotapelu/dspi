@@ -40,7 +40,7 @@ const localCommands: SlashCommand[] = [
     name: 'status',
     description: 'Show model, usage, account, and settings',
   },
-  { name: 'quit', description: 'Exit lazydsh' },
+  { name: 'quit', description: 'Exit dspi' },
   { name: 'bug', argumentHint: '[description]', description: 'Report a bug with crash details' },
   {
     name: 'share',

@@ -36,31 +36,29 @@ export async function upgradePlan(packageRoot: string, query = output): Promise<
     );
   if (installed.includes(`${sep}_npx${sep}`) || installed.includes(`${sep}bunx-`))
     throw new Error(
-      'Temporary installs cannot upgrade themselves. Run npx lazydsh@latest or bunx lazydsh@latest instead.',
+      'Temporary installs cannot upgrade themselves. Run npx dspi@latest or bunx dspi@latest instead.',
     );
   const nodeModules = dirname(installed);
   const prefix = dirname(nodeModules);
   const installation = basename(prefix) === 'lib' ? dirname(prefix) : prefix;
   const vpPackage = dirname(installation);
   if (
-    basename(installed) === 'lazydsh' &&
+    basename(installed) === 'dspi' &&
     basename(nodeModules) === 'node_modules' &&
-    basename(vpPackage) === 'lazydsh' &&
+    basename(vpPackage) === 'dspi' &&
     basename(dirname(vpPackage)) === 'packages'
   ) {
     try {
       const packages: unknown = JSON.parse(
-        await query('vp', ['list', '--global', 'lazydsh', '--json']),
+        await query('vp', ['list', '--global', 'dspi', '--json']),
       );
       if (
         Array.isArray(packages) &&
-        packages.some(
-          (item) => item?.name === 'lazydsh' && item?.installId === basename(installation),
-        )
+        packages.some((item) => item?.name === 'dspi' && item?.installId === basename(installation))
       )
         return {
           manager: 'vp',
-          args: ['update', '--global', '--latest', 'lazydsh'],
+          args: ['update', '--global', '--latest', 'dspi'],
           cwd: dirname(vpPackage),
         };
     } catch {
@@ -74,7 +72,7 @@ export async function upgradePlan(packageRoot: string, query = output): Promise<
   }
   const matches = async (root: string) => {
     try {
-      return (await realpath(join(root, 'node_modules', 'lazydsh'))) === installed;
+      return (await realpath(join(root, 'node_modules', 'dspi'))) === installed;
     } catch {
       return false;
     }
@@ -84,10 +82,10 @@ export async function upgradePlan(packageRoot: string, query = output): Promise<
     cwd,
     args:
       manager === 'npm'
-        ? ['install', '--global', 'lazydsh@latest']
+        ? ['install', '--global', 'dspi@latest']
         : manager === 'bun'
-          ? ['update', '--global', '--latest', 'lazydsh']
-          : ['add', '--global', 'lazydsh@latest'],
+          ? ['update', '--global', '--latest', 'dspi']
+          : ['add', '--global', 'dspi@latest'],
   });
   const bunRoot =
     process.env.BUN_INSTALL_GLOBAL_DIR ??
@@ -121,11 +119,11 @@ export async function upgradePlan(packageRoot: string, query = output): Promise<
   const manifest = JSON.parse(await readFile(join(project, 'package.json'), 'utf8'));
   if (
     ![manifest.dependencies, manifest.devDependencies, manifest.optionalDependencies].some(
-      (group) => group && Object.hasOwn(group, 'lazydsh'),
+      (group) => group && Object.hasOwn(group, 'dspi'),
     )
   )
     throw new Error(
-      'Could not identify the original installation. Reinstall lazydsh using the original package manager.',
+      'Could not identify the original installation. Reinstall dspi using the original package manager.',
     );
   let manager: Manager | undefined;
   const declared =
@@ -158,13 +156,13 @@ export async function upgradePlan(packageRoot: string, query = output): Promise<
       'Could not determine the original package manager from packageManager or a single lockfile.',
     );
   if (manager === 'bun')
-    return { manager, args: ['update', '--latest', 'lazydsh'], cwd: resolve(project) };
+    return { manager, args: ['update', '--latest', 'dspi'], cwd: resolve(project) };
   const args = manager === 'npm' ? ['install'] : ['add'];
-  if (manifest.devDependencies?.lazydsh)
+  if (manifest.devDependencies?.dspi)
     args.push(manager === 'npm' || manager === 'pnpm' ? '--save-dev' : '--dev');
-  else if (manifest.optionalDependencies?.lazydsh)
+  else if (manifest.optionalDependencies?.dspi)
     args.push(manager === 'npm' ? '--save-optional' : '--optional');
-  args.push('lazydsh@latest');
+  args.push('dspi@latest');
   return { manager, args, cwd: resolve(project) };
 }
 

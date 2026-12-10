@@ -10,4 +10,4 @@ dist/
 .vite/
 *.cpuprofile
 # Temp OFM test profiles
-lazydsh-ofm-*/
+dspi-ofm-*/

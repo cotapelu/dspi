@@ -141,16 +141,16 @@ After completing, AI must show:
 
 ---
 
-## For lazydsh Specifics
+## For dspi Specifics
 
-When delegating lazydsh tasks, also include:
+When delegating dspi tasks, also include:
 
 ```markdown
-**Bối cảnh lazydsh:**
+**Bối cảnh dspi:**
 
 - File liên quan: [src/interactive-mode/...]
 - Patterns hiện tại: [DynamicBorder, theme tokens, ctx functions]
-- Rules bắt buộc: [ESLint lazydsh/* rules, no-sync-io-in-async, panel-dismiss-in-finally, ctx-function-wrapper]
+- Rules bắt buộc: [ESLint dspi/* rules, no-sync-io-in-async, panel-dismiss-in-finally, ctx-function-wrapper]
 - Test command: `npm run check && npm test && npm run bench`
 ```
 

@@ -92,7 +92,7 @@ test.concurrent('subcommand help', async () => {
   for (const command of ['ask', 'resume', 'login', 'logout', 'upgrade']) {
     const result = await cli(executable, [command, '--help']);
     assert.equal(result.code, 0, result.stderr);
-    assert.match(result.stdout, new RegExp(`Usage:\\n  lazydsh ${command}`));
+    assert.match(result.stdout, new RegExp(`Usage:\\n  dspi ${command}`));
     assert.match(result.stdout, /Flags:/);
     assert.doesNotMatch(result.stdout, /Examples:|Notes:/);
     assert.doesNotMatch(result.stdout, /Commands:/);
@@ -108,7 +108,7 @@ test.concurrent('subcommand help', async () => {
 });
 
 test.concurrent('ask, stdin, authentication and logout', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'lazydsh-cli-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dspi-cli-'));
   try {
     const patch = join(directory, 'patch.json');
     const preload = join(directory, 'mock.mjs');
@@ -122,7 +122,7 @@ test.concurrent('ask, stdin, authentication and logout', async () => {
             providers: {
               'opencode-go': {
                 api: 'openai-completions',
-                baseURL: 'https://lazydsh-test.invalid/v1',
+                baseURL: 'https://dspi-test.invalid/v1',
                 models: [{ id: 'test-model', contextWindow: 131072, maxTokens: 4096 }],
               },
             },
@@ -136,7 +136,7 @@ test.concurrent('ask, stdin, authentication and logout', async () => {
       import {writeFile} from 'node:fs/promises';
       globalThis.fetch=async(input,init)=>{
         const request=new Request(input,init);
-        if(!request.url.startsWith('https://lazydsh-test.invalid/')) throw new Error('Unexpected network request');
+        if(!request.url.startsWith('https://dspi-test.invalid/')) throw new Error('Unexpected network request');
         await writeFile(${JSON.stringify(bodyFile)},await request.text());
         if(process.env.TEST_UNAUTHORIZED) return new Response('Unauthorized',{status:401});
         const chunks=[{choices:[{index:0,delta:{role:'assistant',content:'Plain answer.'},finish_reason:null}]},{choices:[{index:0,delta:{},finish_reason:'stop'}],usage:{prompt_tokens:10,completion_tokens:4,total_tokens:14}}];
@@ -177,7 +177,7 @@ test.concurrent('ask, stdin, authentication and logout', async () => {
     });
     assert.equal(failed.code, 1);
     assert.equal(failed.stdout, '');
-    assert.match(failed.stderr, /lazydsh login opencode-go/);
+    assert.match(failed.stderr, /dspi login opencode-go/);
     const logout = await cli(
       executable,
       ['logout', 'opencode-go', '--home', join(directory, 'home')],

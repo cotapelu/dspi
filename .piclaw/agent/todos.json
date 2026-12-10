@@ -3,7 +3,7 @@
   "phases": [
     {
       "id": "phase-1",
-      "name": "Fix lazydsh Memory Leaks",
+      "name": "Fix dspi Memory Leaks",
       "tasks": [
         {
           "id": "task-1",

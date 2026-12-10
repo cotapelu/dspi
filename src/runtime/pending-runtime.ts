@@ -36,7 +36,7 @@ export function createPendingRuntime(): PendingRuntime {
       if (property === 'context') return undefined;
       if (property === 'then') return undefined;
       return () => {
-        throw new Error('lazydsh is still starting');
+        throw new Error('dspi is still starting');
       };
     },
   });

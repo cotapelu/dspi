@@ -19,7 +19,7 @@ async function nativeTest(
   patches: object[] = [],
   preload?: string,
 ) {
-  const directory = await mkdtemp(join(tmpdir(), 'lazydsh-native-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dspi-native-'));
   const patch = join(directory, 'patch.json');
   const driver = join(directory, 'driver.mjs');
   try {
@@ -27,7 +27,7 @@ async function nativeTest(
       patch,
       JSON.stringify([
         ...providerPatch(),
-        ...profilePatch('lazydshTest'),
+        ...profilePatch('dspiTest'),
         { insert: [{ name: resolve('test/fixtures/native-runtime.ts') }] },
         ...patches,
       ]),
@@ -44,9 +44,9 @@ async function nativeTest(
       import { historyRows } from ${JSON.stringify(moduleUrl('src/interactive-mode/history.ts'))};
       const directory = ${JSON.stringify(directory)};
       ${preload ?? 'globalThis.fetch = async () => { throw new Error("Network disabled in test"); };'}
-      ensureProfile("lazydsh", ["@deepseek-ai/dsh-base"]);
-      const {ctx, shutdown} = await runProfile({profile:"lazydsh",patchFiles:[${JSON.stringify(patch)}],args:[],environment:loadLayeredEnv("test")});
-      const runtime = ctx.get("lazydshTest");
+      ensureProfile("dspi", ["@deepseek-ai/dsh-base"]);
+      const {ctx, shutdown} = await runProfile({profile:"dspi",patchFiles:[${JSON.stringify(patch)}],args:[],environment:loadLayeredEnv("test")});
+      const runtime = ctx.get("dspiTest");
       try { ${body}; console.log("native-ok"); }
       catch(error) { process.exitCode = 1; console.error(error); }
       finally { await shutdown.shutdown(process.exitCode ? 1 : 0); }
@@ -143,7 +143,7 @@ test.concurrent('streaming, authentication and history', async () => {
         providers: {
           'opencode-go': {
             api: 'openai-completions',
-            baseURL: 'https://lazydsh-test.invalid/v1',
+            baseURL: 'https://dspi-test.invalid/v1',
 
             models: ['test-model', 'test-model-2'].map((id) => ({
               id,
@@ -280,7 +280,7 @@ test.concurrent('streaming, authentication and history', async () => {
     globalThis.fetch=async(input,init)=>{
       const request=new Request(input,init);
       if(request.url==="https://opencode.ai/zen/go/v1/usage") return Response.json({usage:{rolling:{percent:25,resetsAt:"2026-11-15T00:00:00Z"}}});
-      assert.ok(request.url.startsWith("https://lazydsh-test.invalid/"),request.url);
+      assert.ok(request.url.startsWith("https://dspi-test.invalid/"),request.url);
       const body=JSON.parse(await request.text()); requests.push(body);
       assert.ok(request.headers.get("user-agent"));
       assert.ok(request.headers.get("x-opencode-session"),"missing OpenCode session header");
@@ -401,7 +401,7 @@ test.concurrent('sending without credentials asks for /login', async () => {
     await assert.rejects(runtime.run("hello"), /Not logged in to opencode-go.*\\/login opencode-go/);
     await assert.rejects(
       runtime.run("hello", undefined, [], {authenticate:false}),
-      /lazydsh login opencode-go/,
+      /dspi login opencode-go/,
     );
     assert.equal((await runtime.history()).filter(event => event.type === "user/message").length, 0);
     await runtime.authenticate(undefined, {provider:"opencode-go",onAuth:async(_method,params)=>
@@ -446,7 +446,7 @@ test.concurrent('approval remembers an always-allow grant for the session', asyn
         providers: {
           'opencode-go': {
             api: 'openai-completions',
-            baseURL: 'https://lazydsh-test.invalid/v1',
+            baseURL: 'https://dspi-test.invalid/v1',
             models: [{ id: 'test-model', contextWindow: 131072, maxTokens: 4096 }],
           },
         },
@@ -479,7 +479,7 @@ test.concurrent('approval remembers an always-allow grant for the session', asyn
     process.env.OPENCODE_API_KEY="test-only";
     globalThis.fetch=async(input,init)=>{
       const request=new Request(input,init);
-      assert.ok(request.url.startsWith("https://lazydsh-test.invalid/"),request.url);
+      assert.ok(request.url.startsWith("https://dspi-test.invalid/"),request.url);
       const chunks=[
         {choices:[{index:0,delta:{content:"ok"},finish_reason:null}]},
         {choices:[{index:0,delta:{},finish_reason:"stop"}],usage:{prompt_tokens:10,completion_tokens:4,total_tokens:14}},

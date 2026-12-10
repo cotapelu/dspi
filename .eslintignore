@@ -1,6 +1,6 @@
 # Ignore temporary OFM driver files generated during tests
-lazydsh-ofm-*/driver.mjs
-lazydsh-ofm-*/patch.json
+dspi-ofm-*/driver.mjs
+dspi-ofm-*/patch.json
 
 # Ignore build output
 dist/

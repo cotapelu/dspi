@@ -1,4 +1,4 @@
-# TODO.md — lazydsh work plan
+# TODO.md — dspi work plan
 
 **Rewritten**: 2026-12-08 (third pass, after executing the plan). Companion docs:
 `RUNTIME-NEED.md` (service audit, what boots and what doesn't), `TUI-NEED.md` (TUI gap

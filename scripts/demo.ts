@@ -25,12 +25,12 @@ const tui = new TuiAltScreen(new ProcessTerminal(), false, undefined, {
   scrollToEndIndicator: () => dim('↓ latest'),
 });
 const transcript = new Transcript();
-transcript.addChild(new SentMessage('Briefly explain the architecture of lazydsh.'));
+transcript.addChild(new SentMessage('Briefly explain the architecture of dspi.'));
 transcript.addChild(new ToolRow('✓ read src/ui.ts'));
 transcript.addChild(new ToolRow('✓ read src/runtime.ts'));
 transcript.addChild(
   new Markdown(
-    'lazydsh is a standalone terminal UI for **DeepSeek Harness**.\n\n- **UI** — renders the chat and handles input using pi-tui.\n- **Runtime** — connects the UI to agents, sessions, tools, and providers.\n- **Boot** — starts the DeepSeek Harness services used by the app.',
+    'dspi is a TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code.\n\n- **UI** — renders the chat and handles input using pi-tui.\n- **Runtime** — connects the UI to agents, sessions, tools, and providers.\n- **Boot** — starts the DeepSeek Harness services used by the app.',
     2,
     1,
     markdownTheme,
@@ -41,7 +41,7 @@ const editor = new PromptEditor(tui, {
   selectList: { ...selectionTheme, noMatch: dim },
 });
 editor.setText('How are sessions managed?');
-const status = new Text(dim('deepseek-official · deepseek-flash · ~/projects/lazydsh'), 2, 1);
+const status = new Text(dim('deepseek-official · deepseek-flash · ~/projects/dspi'), 2, 1);
 
 const history = new Container();
 history.addChild(new StartupBanner());

@@ -2,7 +2,7 @@
  * Keybindings
  *
  * pi-tui owns the key table and the matching engine (`TUI_KEYBINDINGS`,
- * `KeybindingsManager`). lazydsh only adds its own app actions on top, reads an
+ * `KeybindingsManager`). dspi only adds its own app actions on top, reads an
  * optional user config, and keeps it in sync with the file. Ported from
  * pi-coding-agent's `core/keybindings.ts`.
  */
@@ -15,7 +15,7 @@ import {
 } from '@earendil-works/pi-tui';
 import { existsSync, readFileSync, unwatchFile, watchFile } from 'node:fs';
 import { join } from 'node:path';
-import { lazydshConfigDir } from './theme.ts';
+import { dspiConfigDir } from './theme.ts';
 
 const windowsKeybindings =
   process.platform === 'win32' ||
@@ -24,7 +24,7 @@ const windowsKeybindings =
 /** Build a key list with `KeyId` inference, so `as const` stays available for `keyof typeof`. */
 const keys = (...ids: KeyId[]): KeyId[] => ids;
 
-/** lazydsh's own actions. Keys are `app.*`; tui.* stays pi-tui's. */
+/** dspi's own actions. Keys are `app.*`; tui.* stays pi-tui's. */
 export const APP_KEYBINDINGS = {
   'app.interrupt': { defaultKeys: 'escape', description: 'Cancel or abort' },
   'app.clear': { defaultKeys: 'ctrl+c', description: 'Clear editor' },
@@ -284,7 +284,7 @@ function loadRawConfig(path: string): Record<string, unknown> | undefined {
 }
 
 export function keybindingsConfigPath(configDir?: string): string {
-  return join(configDir ?? lazydshConfigDir(), 'keybindings.json');
+  return join(configDir ?? dspiConfigDir(), 'keybindings.json');
 }
 
 let sharedManager: KeybindingsManager | undefined;

@@ -213,7 +213,7 @@ test("provider config patches merge under the row's own providers", async () => 
 
 // ── Bug 10/11/12: theme resolution ──────────────────────────────────────────
 
-test('every config file resolves through the same lazydsh root', async () => {
+test('every config file resolves through the same dspi root', async () => {
   const { uiSettingsPath } = await import('../src/interactive-mode/settings-store.ts');
   const { keybindingsConfigPath } = await import('../src/interactive-mode/keybindings.ts');
 
@@ -221,7 +221,7 @@ test('every config file resolves through the same lazydsh root', async () => {
   const previous = process.env.XDG_CONFIG_HOME;
   process.env.XDG_CONFIG_HOME = home + '/xdg-config';
   try {
-    const root = home + '/xdg-config/lazydsh';
+    const root = home + '/xdg-config/dspi';
     assert.equal(uiSettingsPath(), root + '/settings.json');
     assert.equal(keybindingsConfigPath(), root + '/keybindings.json');
   } finally {

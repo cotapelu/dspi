@@ -85,7 +85,7 @@ test('the footer shows cwd, session name, and provider count context', () => {
 });
 
 test('a git spawn error clears the branch instead of crashing', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'lazydsh-footer-git-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dspi-footer-git-'));
   await mkdir(join(directory, '.git'), { recursive: true });
   await writeFile(join(directory, '.git', 'HEAD'), 'ref: refs/heads/main\n');
   const provider = createFooterDataProvider(directory);

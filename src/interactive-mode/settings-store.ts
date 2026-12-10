@@ -8,7 +8,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { lazydshConfigDir } from './theme.ts';
+import { dspiConfigDir } from './theme.ts';
 
 /** When Mermaid code blocks render as Unicode diagrams. */
 export type MermaidMode = 'off' | 'final' | 'streaming';
@@ -114,9 +114,9 @@ export const DEFAULT_UI_SETTINGS: UiSettings = {
   mermaidMode: 'streaming',
 };
 
-/** `$XDG_CONFIG_HOME/lazydsh/settings.json` (default `~/.config/lazydsh/settings.json`). */
+/** `$XDG_CONFIG_HOME/dspi/settings.json` (default `~/.config/dspi/settings.json`). */
 export function uiSettingsPath(configDir?: string): string {
-  return join(configDir ?? lazydshConfigDir(), 'settings.json');
+  return join(configDir ?? dspiConfigDir(), 'settings.json');
 }
 
 /** Read the persisted preferences, falling back per-field on anything unreadable. */

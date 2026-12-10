@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Memory profiling for lazydsh.
+ * Memory profiling for dspi.
  *
  * WHAT THIS MEASURES — read before trusting a number:
  *

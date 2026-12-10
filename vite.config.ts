@@ -32,10 +32,7 @@ export default defineConfig({
     printWidth: 100,
   },
   lint: {
-    ignorePatterns: [
-      'src/runtime/custom-providers/ofm-provider/test/**',
-      'eslint-plugin-lazydsh/**',
-    ],
+    ignorePatterns: ['src/runtime/custom-providers/ofm-provider/test/**', 'eslint-plugin-dspi/**'],
     options: { typeAware: true, typeCheck: true },
   },
   staged: {

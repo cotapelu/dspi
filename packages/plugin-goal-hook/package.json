@@ -1,8 +1,8 @@
 {
-  "name": "@lazydsh/plugin-goal-hook",
+  "name": "@dspi/plugin-goal-hook",
   "version": "0.1.0",
   "private": true,
-  "description": "DSH lifecycle hooks for lazydsh (phase 3 custom plugin)",
+  "description": "DSH lifecycle hooks for dspi (phase 3 custom plugin)",
   "files": [
     "lib/index.js",
     "lib/index.d.ts",

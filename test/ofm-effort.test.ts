@@ -12,7 +12,7 @@ const executable = process.execPath;
 const moduleUrl = (path: string) => pathToFileURL(resolve(path)).href;
 
 test('ofm effort', async () => {
-  const directory = await mkdtemp(join(process.cwd(), 'lazydsh-ofm-'));
+  const directory = await mkdtemp(join(process.cwd(), 'dspi-ofm-'));
   try {
     void directory;
     const patch = join(directory, 'patch.json');
@@ -21,7 +21,7 @@ test('ofm effort', async () => {
       patch,
       JSON.stringify([
         ...providerPatch(),
-        ...profilePatch('lazydshTest'),
+        ...profilePatch('dspiTest'),
         { insert: [{ name: resolve('test/fixtures/native-runtime.ts') }] },
       ]),
     );
@@ -32,9 +32,9 @@ test('ofm effort', async () => {
       import { loadLayeredEnv } from ${JSON.stringify(import.meta.resolve('@deepseek-ai/dsh-app-boot'))};
       const directory = ${JSON.stringify(directory)};
       globalThis.fetch = async () => { throw new Error("Network disabled in test"); };
-      ensureProfile("lazydsh", ["@deepseek-ai/dsh-base"]);
-      const {ctx, shutdown} = await runProfile({profile:"lazydsh",patchFiles:[${JSON.stringify(patch)}],args:[],environment:loadLayeredEnv("test")});
-      const runtime = ctx.get("lazydshTest");
+      ensureProfile("dspi", ["@deepseek-ai/dsh-base"]);
+      const {ctx, shutdown} = await runProfile({profile:"dspi",patchFiles:[${JSON.stringify(patch)}],args:[],environment:loadLayeredEnv("test")});
+      const runtime = ctx.get("dspiTest");
       await runtime.open({provider:"ofm-kilo",model:"reflection/beam-free"}, {});
       const e = await runtime.efforts();
       console.log("efforts=", JSON.stringify(e));

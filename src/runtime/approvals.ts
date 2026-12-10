@@ -11,7 +11,7 @@
 
 import type { ApprovalOutcome } from './contract.ts';
 
-/** Tool names the user told lazydsh to always allow, per runtime. */
+/** Tool names the user told dspi to always allow, per runtime. */
 export class ApprovalGrants {
   private readonly granted = new Set<string>();
 

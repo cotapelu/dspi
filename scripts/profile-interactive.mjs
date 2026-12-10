@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Interactive-mode memory profiling for lazydsh.
+ * Interactive-mode memory profiling for dspi.
  *
  * WHAT THIS DOES:
  *   Runs the real TUI attached to *your* terminal (`stdio: 'inherit'`) and

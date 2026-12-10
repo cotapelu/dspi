@@ -31,7 +31,7 @@ export async function editInExternalEditor(options: {
   content: string;
   command: string;
 }): Promise<ExternalEditorResult> {
-  const directory = mkdtempSync(join(tmpdir(), 'lazydsh-editor-'));
+  const directory = mkdtempSync(join(tmpdir(), 'dspi-editor-'));
   const filePath = join(directory, 'prompt.md');
   try {
     writeFileSync(filePath, options.content, 'utf-8');

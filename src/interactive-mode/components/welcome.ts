@@ -61,7 +61,7 @@ export class WelcomeComponent extends Container {
     this.addChild(new Spacer(1));
 
     // Title
-    this.addChild(new Text(accent('Welcome to lazydsh!'), 0, 0));
+    this.addChild(new Text(accent('Welcome to dspi!'), 0, 0));
     this.addChild(new Spacer(1));
 
     // Version info

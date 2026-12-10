@@ -46,11 +46,11 @@ export function installCrashHandlers(options: CrashHandlerOptions): () => void {
   };
 
   const onUncaughtException = (error: Error): void => {
-    log('lazydsh: uncaught exception:', error);
+    log('dspi: uncaught exception:', error);
     shutdown(1);
   };
   const onUnhandledRejection = (reason: unknown): void => {
-    log('lazydsh: unhandled rejection:', reason);
+    log('dspi: unhandled rejection:', reason);
     shutdown(1);
   };
 
@@ -60,7 +60,7 @@ export function installCrashHandlers(options: CrashHandlerOptions): () => void {
   const streamHandlers = streams.map((stream) => {
     const handler = (error: NodeJS.ErrnoException): void => {
       if (!isDeadTerminalError(error)) return;
-      log(`lazydsh: terminal lost (${error.code ?? error.message})`);
+      log(`dspi: terminal lost (${error.code ?? error.message})`);
       shutdown(TERMINAL_LOST_EXIT_CODE);
     };
     stream.on('error', handler);

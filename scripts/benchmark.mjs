@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Performance benchmarks for lazydsh
+ * Performance benchmarks for dspi
  * Run with: npm run bench
  * CI check with: npm run bench:ci
  */
@@ -110,7 +110,7 @@ const BENCHMARKS = [
 ];
 
 async function runBenchmarks() {
-  console.log('🏃 Running lazydsh performance benchmarks...\n');
+  console.log('🏃 Running dspi performance benchmarks...\n');
   console.log('='.repeat(60));
 
   const results = [];

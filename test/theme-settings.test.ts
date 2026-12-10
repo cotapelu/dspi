@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { readThemeSetting, writeThemeSetting } from '../src/interactive-mode/theme/theme.ts';
 
 test('a written setting round-trips through a fresh read', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'lazydsh-theme-settings-'));
+  const dir = mkdtempSync(join(tmpdir(), 'dspi-theme-settings-'));
   const originalEnv = process.env.XDG_CONFIG_HOME;
   process.env.XDG_CONFIG_HOME = dir;
   try {
@@ -18,7 +18,7 @@ test('a written setting round-trips through a fresh read', () => {
 });
 
 test('the auto pair persists verbatim for the controller to parse', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'lazydsh-theme-settings-'));
+  const dir = mkdtempSync(join(tmpdir(), 'dspi-theme-settings-'));
   const originalEnv = process.env.XDG_CONFIG_HOME;
   process.env.XDG_CONFIG_HOME = dir;
   try {
@@ -30,17 +30,17 @@ test('the auto pair persists verbatim for the controller to parse', () => {
 });
 
 test('missing, malformed, or empty documents fall back to undefined', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'lazydsh-theme-settings-'));
+  const dir = mkdtempSync(join(tmpdir(), 'dspi-theme-settings-'));
   const originalEnv = process.env.XDG_CONFIG_HOME;
   process.env.XDG_CONFIG_HOME = dir;
   try {
     assert.equal(readThemeSetting(), undefined); // no file yet
-    mkdirSync(join(dir, 'lazydsh'), { recursive: true });
-    writeFileSync(join(dir, 'lazydsh', 'theme.json'), '{ not json');
+    mkdirSync(join(dir, 'dspi'), { recursive: true });
+    writeFileSync(join(dir, 'dspi', 'theme.json'), '{ not json');
     assert.equal(readThemeSetting(), undefined);
-    writeFileSync(join(dir, 'lazydsh', 'theme.json'), JSON.stringify({ theme: '   ' }));
+    writeFileSync(join(dir, 'dspi', 'theme.json'), JSON.stringify({ theme: '   ' }));
     assert.equal(readThemeSetting(), undefined);
-    writeFileSync(join(dir, 'lazydsh', 'theme.json'), JSON.stringify({ theme: 42 }));
+    writeFileSync(join(dir, 'dspi', 'theme.json'), JSON.stringify({ theme: 42 }));
     assert.equal(readThemeSetting(), undefined);
   } finally {
     process.env.XDG_CONFIG_HOME = originalEnv;
@@ -48,7 +48,7 @@ test('missing, malformed, or empty documents fall back to undefined', () => {
 });
 
 test('writing creates the config directory and never throws on a dead path', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'lazydsh-theme-settings-'));
+  const dir = mkdtempSync(join(tmpdir(), 'dspi-theme-settings-'));
   const originalEnv = process.env.XDG_CONFIG_HOME;
   process.env.XDG_CONFIG_HOME = dir;
   try {

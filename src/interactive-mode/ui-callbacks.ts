@@ -23,7 +23,7 @@ export function createCallbacks(ctx: UIContext): Callbacks {
       const message = typeof params.message === 'string' ? params.message : 'Login';
 
       // OAuth notices carry a URL and an optional device code
-      if (method === 'lazydsh/auth-notice') {
+      if (method === 'dspi/auth-notice') {
         void openAuthUrl(params.url);
         const dialog = new LoginDialog(
           {

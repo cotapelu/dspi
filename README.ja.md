@@ -1,18 +1,18 @@
-# lazydsh
+# dspi
 
-[![CI](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml/badge.svg)](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml)
+[![CI](https://github.com/cotapelu/dspi/actions/workflows/ci.yml/badge.svg)](https://github.com/cotapelu/dspi/actions/workflows/ci.yml)
 
 [English](README.md) | [简体中文](README.zh-CN.md) | 日本語
 
-A lazier terminal UI for DeepSeek Harness.
+TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code.
 
 ![demo](assets/demo.png)
 
 ## 概要
 
-lazydshは[DeepSeek Harness](https://deepseek.com/en/harness/)をバックエンドに動作するTUIです。DeepSeek HarnessをTUIで扱うための最小限の機能のみを搭載し、他のDSH向けTUIと比較して軽量に動作します。
+dspiは[DeepSeek Harness](https://deepseek.com/en/harness/)をバックエンドに動作するTUIです。DeepSeek HarnessをTUIで扱うための最小限の機能のみを搭載し、他のDSH向けTUIと比較して軽量に動作します。
 
-lazydshはDSHのプラグイン**ではありません。**DSHのプロファイルを自分のプロセス内で起動するため、完全なDSHをインストールしなくてもプレーンなNodeで動作し、ホストのバージョンに結合しません。
+dspiはDSHのプラグイン**ではありません。**DSHのプロファイルを自分のプロセス内で起動するため、完全なDSHをインストールしなくてもプレーンなNodeで動作し、ホストのバージョンに結合しません。
 
 ## 特徴
 
@@ -50,13 +50,13 @@ Node.js 24.9.0以上が必要です。
 
 ```sh
 # 最新版をインストール（npm不要）
-curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash
 
 # 特定バージョンを指定してインストール
-curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.42
+curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash -s v0.2.42
 ```
 
-GitHub Releasesから事前ビルド済みの `dist.tar.gz` をダウンロードし、`~/.local/bin/lazydsh` にインストールします。
+GitHub Releasesから事前ビルド済みの `dist.tar.gz` をダウンロードし、`~/.local/bin/dspi` にインストールします。
 
 > **注意**: `~/.local/bin` がPATHに含まれていない場合は追加してください：
 >
@@ -67,12 +67,12 @@ GitHub Releasesから事前ビルド済みの `dist.tar.gz` をダウンロー�
 ## 使い方
 
 ```sh
-lazydsh                     # インタラクティブTUI
-lazydsh ask [prompt]        # 非インタラクティブに1リクエスト（stdin可）
-lazydsh resume [session-id] # 保存された会話を継続
-lazydsh login [provider]    # OAuthまたはAPIキーでログイン
-lazydsh logout [provider]   # 保存済みの資格情報を削除
-lazydsh upgrade             # 最新版に自己更新
+dspi                     # インタラクティブTUI
+dspi ask [prompt]        # 非インタラクティブに1リクエスト（stdin可）
+dspi resume [session-id] # 保存された会話を継続
+dspi login [provider]    # OAuthまたはAPIキーでログイン
+dspi logout [provider]   # 保存済みの資格情報を削除
+dspi upgrade             # 最新版に自己更新
 ```
 
 フラグ: `--provider`、`--model`、`--effort`、`--permission`、`--cwd`、`--home`、
@@ -80,7 +80,7 @@ lazydsh upgrade             # 最新版に自己更新
 
 ## キーバインド
 
-`~/.config/lazydsh/keybindings.json` で設定可能（ホットリロード）。一部のアクションは既定未割り当てです：
+`~/.config/dspi/keybindings.json` で設定可能（ホットリロード）。一部のアクションは既定未割り当てです：
 
 | アクション            | 既定                           | 説明                                                         |
 | --------------------- | ------------------------------ | ------------------------------------------------------------ |
@@ -139,13 +139,13 @@ lazydsh upgrade             # 最新版に自己更新
 | `/settings` `/scoped-models` `/config` `/tree` | パネル                                       |
 | `/trust` `/import` `/reload` `/changelog`      | パネル                                       |
 | `/bug` `/share` `/copy` `/hotkeys` `/debug`    | ユーティリティ                               |
-| `/quit`                                        | lazydshを終了                                |
+| `/quit`                                        | dspiを終了                                   |
 
 未知の `/コマンド` はDSHのネイティブレジストリにフォールスルーします（プロファイルのプラグインが追加可能）。
 
 ## テーマ
 
-セマンティックトークン、ライブリロード、選択は `~/.config/lazydsh/theme.json` に永続化されます。組み込みパレットは **default** と **light** の2つです。
+セマンティックトークン、ライブリロード、選択は `~/.config/dspi/theme.json` に永続化されます。組み込みパレットは **default** と **light** の2つです。
 
 - `/settings` → Appearance → Theme — ライブプレビュー付きピッカー
 - ピッカーの **auto (follow terminal)** 行は `<light>/<dark>` ペアを永続化しますが、現在はスタブです（既知の制限を参照）
@@ -180,17 +180,17 @@ widgetRegistry.register({
 
 ## 設定ファイル
 
-| ファイル                             | 目的                                     |
-| ------------------------------------ | ---------------------------------------- |
-| `~/.config/lazydsh/keybindings.json` | カスタムキーバインド（ホットリロード）   |
-| `~/.config/lazydsh/theme.json`       | 選択中のテーマ（`{"theme":"light"}` 等） |
-| `~/.config/lazydsh/settings.json`    | UI設定（`confirmExit`、mermaid、画像）   |
-| `$DSH_HOME/lazydsh-model.json`       | 最後のプロバイダ/モデル/effort           |
-| `$DSH_HOME/cache/lazydsh/tui.log`    | コンソール出力のキャプチャ               |
+| ファイル                          | 目的                                     |
+| --------------------------------- | ---------------------------------------- |
+| `~/.config/dspi/keybindings.json` | カスタムキーバインド（ホットリロード）   |
+| `~/.config/dspi/theme.json`       | 選択中のテーマ（`{"theme":"light"}` 等） |
+| `~/.config/dspi/settings.json`    | UI設定（`confirmExit`、mermaid、画像）   |
+| `$DSH_HOME/dspi-model.json`       | 最後のプロバイダ/モデル/effort           |
+| `$DSH_HOME/cache/dspi/tui.log`    | コンソール出力のキャプチャ               |
 
 ## プロバイダ
 
-DeepSeekがデフォルトルートです。`lazydsh --list` で正確なカタログを表示します — 50以上のプロバイダ、pi-aiの全プロバイダに加えカスタムルートもあります（OpenRouter、Azure、Bedrock、Cerebras、Cloudflare、Fireworks、Groq、HuggingFace、Mistral、Moonshot、NVIDIA、OpenAI、Qwen、Together、Vercel、xAI、Xiaomi、Z.ai など）。
+DeepSeekがデフォルトルートです。`dspi --list` で正確なカタログを表示します — 50以上のプロバイダ、pi-aiの全プロバイダに加えカスタムルートもあります（OpenRouter、Azure、Bedrock、Cerebras、Cloudflare、Fireworks、Groq、HuggingFace、Mistral、Moonshot、NVIDIA、OpenAI、Qwen、Together、Vercel、xAI、Xiaomi、Z.ai など）。
 
 主な内蔵ルート：
 
@@ -204,7 +204,7 @@ DeepSeekがデフォルトルートです。`lazydsh --list` で正確なカタ�
 | Anthropic         | `anthropic`                     | APIキー、OAuth               |
 | Google（+Vertex） | `google`, `google-vertex`       | APIキー                      |
 | OpenCode          | `opencode-go`, `opencode`       | APIキー                      |
-| …その他40+        | `lazydsh --list`を参照          | さまざま                     |
+| …その他40+        | `dspi --list`を参照             | さまざま                     |
 
 2つの無料レーン（`ofm-kilo`、`ofm-opencode`）はサードパーティの無料ティアを利用します。上流プロバイダがプロンプトをログに記録する場合があり、OpenCodeレーンはセッション/IP単位でメータリングされます。初回出現時に一度だけ通知を表示します。
 
@@ -268,7 +268,7 @@ node dist/cli.mjs --version
 - [pi-mono](https://github.com) by Mario Zechner
 - [oh-my-pi](https://github.com) by Can Bölük & Stencil Labs, Inc.
 - [deepseek-harness (dsh)](https://github.com) by DeepSeek
-- [lazydsh](https://github.com) by Yusuke Nakada
+- [dspi](https://github.com) by Yusuke Nakada
 - [senpi](https://github.com) by Yeongyu Kim
 - [dsh-our-free-model](https://github.com) by Ebony-Vinyl
 - [oh-my-claudecode](https://github.com) by Yeachan Heo

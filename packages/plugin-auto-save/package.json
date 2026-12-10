@@ -1,5 +1,5 @@
 {
-  "name": "@lazydsh/plugin-auto-save",
+  "name": "@dspi/plugin-auto-save",
   "version": "0.1.0",
   "private": true,
   "description": "Example custom plugin: auto-save session on turn end",

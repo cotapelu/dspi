@@ -1,6 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis';
 import { Runtime } from '../../src/runtime/runtime.ts';
-export const name = 'lazydsh-test';
+export const name = 'dspi-test';
 export const inject = [
   'agents',
   'llm',
@@ -19,11 +19,11 @@ export const inject = [
 ];
 declare module '@deepseek-ai/cordis' {
   interface Context {
-    lazydshTest: Runtime;
+    dspiTest: Runtime;
   }
 }
 export function apply(ctx: Context) {
   const runtime = new Runtime(ctx, { cwd: process.env.TEST_WORKSPACE ?? process.cwd() });
-  ctx.provide('lazydshTest', runtime);
+  ctx.provide('dspiTest', runtime);
   ctx.effect(() => () => runtime.close());
 }

@@ -4,7 +4,7 @@
  * The interactive model selector was ported against pi-coding-agent's
  * `ModelRuntime` surface (`getAvailableSnapshot` / `getModel` / `refresh`),
  * which the DSH `llm` service does not expose. This adapter presents
- * lazydsh's own catalog (the same one `--list` and `/model` validate
+ * dspi's own catalog (the same one `--list` and `/model` validate
  * against) in that shape, so the selector runs unchanged.
  */
 

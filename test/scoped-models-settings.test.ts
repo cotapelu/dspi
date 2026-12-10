@@ -22,7 +22,7 @@ import { ScopedModelsSelectorComponent } from '../src/interactive-mode/component
  * the array returned undefined and every restart came back as "all enabled".
  */
 
-const tempDir = async (): Promise<string> => await mkdtemp(join(tmpdir(), 'lazydsh-scoped-'));
+const tempDir = async (): Promise<string> => await mkdtemp(join(tmpdir(), 'dspi-scoped-'));
 
 test('the save key is reachable on a terminal that only reports plain keys', () => {
   const kb = getAppKeybindings();

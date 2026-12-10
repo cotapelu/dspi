@@ -38,7 +38,7 @@ test('startup whale stays within narrow and wide terminal widths using DeepSeek 
     );
     assert.ok(lines.join('\n').includes('\x1b[38;2;77;107;254m'));
   }
-  assert.match(banner.render(80).join('\n'), /lazydsh/);
+  assert.match(banner.render(80).join('\n'), /dspi/);
 });
 
 test('shell prompt removes only editor borders, preserving multiline input and cursor', () => {

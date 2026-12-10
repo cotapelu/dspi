@@ -24,7 +24,7 @@ function restoreConsole(original: ReturnType<typeof currentConsole>) {
 }
 
 test('TUI console capture logs diagnostics and restores the console', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'lazydsh-console-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dspi-console-'));
   const original = currentConsole();
   let restore: (() => void) | undefined;
   try {
@@ -48,7 +48,7 @@ test('TUI console capture logs diagnostics and restores the console', async () =
 });
 
 test('TUI console capture never writes over the screen when the log is unavailable', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'lazydsh-console-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dspi-console-'));
   const original = currentConsole();
   let restore: (() => void) | undefined;
   try {

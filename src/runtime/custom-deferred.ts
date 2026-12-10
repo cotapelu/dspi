@@ -1,16 +1,16 @@
 /**
- * Custom (user-written) plugin activation for lazydsh.
+ * Custom (user-written) plugin activation for dspi.
  *
  * Phase 3 of the boot sequence: runs after DSH core deferred plugins are
  * mounted. Reads plugin definitions from a user config file so you can add
- * new plugins without touching lazydsh source code.
+ * new plugins without touching dspi source code.
  *
- * Config file: `~/.config/lazydsh/custom-plugins.json` (or override via env
+ * Config file: `~/.config/dspi/custom-plugins.json` (or override via env
  * `LAZYDSH_CUSTOM_PLUGINS`).
  *
  * Config shape:
  * [
- *   { "id": "goal-hook", "name": "@lazydsh/plugin-goal-hook", "enabled": true, "config": { ... } },
+ *   { "id": "goal-hook", "name": "@dspi/plugin-goal-hook", "enabled": true, "config": { ... } },
  *   { "id": "my-plugin",   "name": "@myorg/some-plugin",   "enabled": true, "config": { ... } }
  * ]
  */
@@ -37,7 +37,7 @@ export interface CustomPluginEntry {
 async function resolveConfigPath(): Promise<string | undefined> {
   const candidates = [
     process.env.LAZYDSH_CUSTOM_PLUGINS,
-    join(homedir(), '.config', 'lazydsh', 'custom-plugins.json'),
+    join(homedir(), '.config', 'dspi', 'custom-plugins.json'),
     join(PROJECT_ROOT, 'config', 'custom-plugins.json'),
     join(process.cwd(), 'config', 'custom-plugins.json'),
   ];
@@ -74,7 +74,7 @@ export async function loadCustomPlugins(configPath?: string): Promise<CustomPlug
       .filter((entry) => entry.enabled !== false) // default: enabled = true
       .map((entry) => ({
         id: String(entry.id),
-        name: String(entry.name ?? `@lazydsh/plugin-${String(entry.id)}`),
+        name: String(entry.name ?? `@dspi/plugin-${String(entry.id)}`),
         config: entry.config,
         inject: entry.inject,
       }));
@@ -148,7 +148,7 @@ export async function activateCustomPlugins(
 
   results.forEach((result, index) => {
     if (result.status === 'rejected') {
-      ctx.logger.warn(`lazydsh: custom plugin ${plugins[index].id} failed`, result.reason);
+      ctx.logger.warn(`dspi: custom plugin ${plugins[index].id} failed`, result.reason);
     }
   });
 }

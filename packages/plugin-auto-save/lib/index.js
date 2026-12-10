@@ -1,14 +1,14 @@
 /**
- * @lazydsh/plugin-auto-save — Example custom plugin
+ * @dspi/plugin-auto-save — Example custom plugin
  *
- * Demonstrates how to add a new plugin without touching lazydsh source code.
+ * Demonstrates how to add a new plugin without touching dspi source code.
  * Just register it in config/custom-plugins.json.
  *
  * Note: plugins log through `ctx.logger`, never `console.log` — the TUI owns
- * the terminal and captures `ctx.logger` into `$DSH_HOME/cache/lazydsh/tui.log`,
+ * the terminal and captures `ctx.logger` into `$DSH_HOME/cache/dspi/tui.log`,
  * while raw `console.*` corrupts the chat area.
  *
- * @module @lazydsh/plugin-auto-save
+ * @module @dspi/plugin-auto-save
  */
 export const name = 'auto-save';
 export function apply(ctx, config = {}) {

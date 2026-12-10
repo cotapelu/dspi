@@ -1,13 +1,13 @@
 # DSPI.md — Complete Development Reference
 
 **Generated**: 2026-12-07  
-**Scope**: Complete architecture, patterns, file map, and runtime API for lazydsh
+**Scope**: Complete architecture, patterns, file map, and runtime API for dspi
 
 ---
 
 ## 1. Project Overview
 
-**lazydsh** is a standalone TUI client for **DeepSeek Harness (DSH)** — a headless Cordis-based agent platform. It is **not** a DSH plugin: it boots the DSH `@deepseek-ai/dsh-base` profile (~101 plugin rows) inside its own process and wraps the Agent in a `Runtime` class for the TUI.
+**dspi** is a standalone TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code. It is **not** a DSH plugin: it boots the DSH `@deepseek-ai/dsh-base` profile (~101 plugin rows) inside its own process and wraps the Agent in a `Runtime` class for the TUI.
 
 | Aspect   | Detail                                                                                |
 | -------- | ------------------------------------------------------------------------------------- |
@@ -32,7 +32,7 @@ src/
 │   │   plugin-patch.ts, telemetry-patch.ts
 │   ├── catalog.ts, provider.ts         #   provider/model table
 │   ├── native-commands.ts              #   DSH /export, /effort registration
-│   ├── preferences.ts                  #   $DSH_HOME/lazydsh-model.json
+│   ├── preferences.ts                  #   $DSH_HOME/dspi-model.json
 │   ├── pending-runtime.ts, upgrade.ts
 │   ├── provider-catalog.ts             #   shared provider catalog
 │   ├── activities.ts, approvals.ts     #   ActivitySet, ApprovalGrants
@@ -189,14 +189,14 @@ Unit tests cover pure helpers and components (status container, selectors, theme
 
 ## 10. Configuration Files
 
-| File                                   | Purpose                                               |
-| -------------------------------------- | ----------------------------------------------------- |
-| `~/.config/lazydsh/keybindings.json`   | 40 actions, hot-reloaded                              |
-| `~/.config/lazydsh/theme.json`         | Selected theme (`{"theme":"dark"}` or `"light/dark"`) |
-| `~/.config/lazydsh/themes/<name>.json` | User themes (documented, not implemented)             |
-| `~/.config/lazydsh/settings.json`      | UI prefs (`confirmExit`, mermaid, images)             |
-| `$DSH_HOME/lazydsh-model.json`         | Last provider/model/effort                            |
-| `$DSH_HOME/cache/lazydsh/tui.log`      | Captured console output                               |
+| File                                | Purpose                                               |
+| ----------------------------------- | ----------------------------------------------------- |
+| `~/.config/dspi/keybindings.json`   | 40 actions, hot-reloaded                              |
+| `~/.config/dspi/theme.json`         | Selected theme (`{"theme":"dark"}` or `"light/dark"`) |
+| `~/.config/dspi/themes/<name>.json` | User themes (documented, not implemented)             |
+| `~/.config/dspi/settings.json`      | UI prefs (`confirmExit`, mermaid, images)             |
+| `$DSH_HOME/dspi-model.json`         | Last provider/model/effort                            |
+| `$DSH_HOME/cache/dspi/tui.log`      | Captured console output                               |
 
 ---
 
@@ -238,8 +238,8 @@ The TUI never holds credentials: `authorization`/`credentials` services resolve 
 
 - **Widgets**: `extensionWidgets.register({ id, name, component, position, priority, status?, handleShortcut? })` — `status()` feeds the footer row; `handleShortcut(data)` gets first look at input.
 - **Slash commands**: handled in `ui-commands.ts` `handleSlashCommand`; unknown `/x` falls through to DSH's native command registry (profile patches may add more); `/dsh <cmd>` forces the native path.
-- **Keybindings**: edit `~/.config/lazydsh/keybindings.json`; hot reload; legacy names migrate automatically.
-- **Themes**: two built-in palettes (`default`, `light`); user themes (`~/.config/lazydsh/themes/*.json`) are documented but not implemented.
+- **Keybindings**: edit `~/.config/dspi/keybindings.json`; hot reload; legacy names migrate automatically.
+- **Themes**: two built-in palettes (`default`, `light`); user themes (`~/.config/dspi/themes/*.json`) are documented but not implemented.
 
 ---
 
@@ -260,8 +260,8 @@ The TUI never holds credentials: `authorization`/`credentials` services resolve 
 
 - **Widgets**: `extensionWidgets.register({ id, name, component, position, priority, status?, handleShortcut? })` — `status()` feeds the footer row; `handleShortcut(data)` gets first look at input.
 - **Slash commands**: handled in `ui-commands.ts` `handleSlashCommand`; unknown `/x` falls through to DSH's native command registry (profile patches may add more); `/dsh <cmd>` forces the native path.
-- **Keybindings**: edit `~/.config/lazydsh/keybindings.json`; hot reload; legacy names migrate automatically.
-- **Themes**: two built-in palettes (`default`, `light`); user themes (`~/.config/lazydsh/themes/*.json`) are documented but not implemented.
+- **Keybindings**: edit `~/.config/dspi/keybindings.json`; hot reload; legacy names migrate automatically.
+- **Themes**: two built-in palettes (`default`, `light`); user themes (`~/.config/dspi/themes/*.json`) are documented but not implemented.
 
 ---
 
@@ -318,7 +318,7 @@ See `AUDIT.md` (v3, §2/§3) for the verified list. Highlights:
 | `catalog.ts`          | providers + models table, route validation, provider patch                                            |
 | `provider.ts`         | provider id normalization                                                                             |
 | `native-commands.ts`  | registers DSH-native commands (`/export`, `/effort`)                                                  |
-| `preferences.ts`      | `$DSH_HOME/lazydsh-model.json`                                                                        |
+| `preferences.ts`      | `$DSH_HOME/dspi-model.json`                                                                           |
 | `pending-runtime.ts`  | throwing proxy before the deferred plugins attach                                                     |
 | `upgrade.ts`          | self-upgrade (npm/pnpm/yarn/bun/vp)                                                                   |
 | `provider-catalog.ts` | shared re-export: `builtinProviders`, `getBuiltinModels`, `getBuiltinProviders`                       |
@@ -450,9 +450,9 @@ branch-summary-message · compaction-summary-message · index (barrel **(dead)**
 ## 21. Debugging
 
 ```bash
-DEBUG=lazydsh:* npm start   # plugin logs
+DEBUG=dspi:* npm start   # plugin logs
 node dist/cli.mjs --list    # providers/models without a session
-# Runtime diagnostics: ~/.dsh/cache/lazydsh/tui.log (console capture)
+# Runtime diagnostics: ~/.dsh/cache/dspi/tui.log (console capture)
 ```
 
 ---

@@ -15,7 +15,7 @@ export async function generateShareLink(
 
   // For now, return a placeholder share URL
   // In production, this would upload the session to a sharing service
-  const shareUrl = `https://share.lazydsh.dev/#${targetSessionId}?v=${packageVersion()}`;
+  const shareUrl = `https://share.dspi.dev/#${targetSessionId}?v=${packageVersion()}`;
 
   return shareUrl;
 }

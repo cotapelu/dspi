@@ -22,7 +22,7 @@ export {
   THEME_TOKENS,
   currentThemeName_,
   setTheme,
-  lazydshConfigDir,
+  dspiConfigDir,
 } from './theme/theme.ts';
 
 import { fg as fgColors, theme as activeTheme } from './theme/theme.ts';

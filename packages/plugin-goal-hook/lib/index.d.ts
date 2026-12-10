@@ -1,9 +1,9 @@
 /**
- * @lazydsh/plugin-goal-hook — Cordis plugin chuẩn DSH
+ * @dspi/plugin-goal-hook — Cordis plugin chuẩn DSH
  *
  * Lắng nghe `turn/end` và đề xuất một lượt tiếp theo bằng cách phát event
  * `goal-hook/continue` mang một chuỗi văn bản duy nhất (`text`). UI của
- * lazydsh là người nhận event và quyết định cách trình bày: hiện tại nó gửi
+ * dspi là người nhận event và quyết định cách trình bày: hiện tại nó gửi
  * `text` qua `handleSubmit` y như người dùng nhập từ ô input và ấn Enter —
  * có dòng `You`, rồi tới lượt stream bình thường. Việc render thuộc consumer,
  * nên plugin không tự vẽ gì.
@@ -15,7 +15,7 @@
  * Event phải emit từ `ctx.root` chứ không phải ctx của plugin — xem chú thích
  * tại chỗ emit, vì Cordis giữ listener table theo từng context.
  *
- * @module @lazydsh/plugin-goal-hook
+ * @module @dspi/plugin-goal-hook
  */
 import type { Context } from '@deepseek-ai/cordis';
 /** Stable loader identity. */

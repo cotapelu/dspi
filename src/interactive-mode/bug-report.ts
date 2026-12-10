@@ -9,7 +9,7 @@ export async function reportBug(
   description: string,
 ): Promise<string> {
   const lines: string[] = [
-    `## lazydsh Bug Report`,
+    `## dspi Bug Report`,
     ``,
     `**Version:** ${packageVersion()}`,
     `**Node:** ${process.version}`,
@@ -42,10 +42,10 @@ export async function reportBug(
     `- COLORTERM: ${process.env.COLORTERM ?? 'unknown'}`,
     ``,
     `---`,
-    `*This issue was filed automatically via \`/bug\` in lazydsh.*`,
+    `*This issue was filed automatically via \`/bug\` in dspi.*`,
   );
   const body = lines.join('\n');
-  const url = `https://github.com/cotapelu/lazydsh/issues/new?template=bug_report.yml&title=${encodeURIComponent(
+  const url = `https://github.com/cotapelu/dspi/issues/new?template=bug_report.yml&title=${encodeURIComponent(
     `[Bug] ${description?.slice(0, 50) || 'Bug report'}`,
   )}&body=${encodeURIComponent(body)}`;
   const { default: open } = await import('open');

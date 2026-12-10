@@ -74,7 +74,7 @@ const SERVICE_KEYS = [
  */
 
 async function nativeServices(executable: string, body: string) {
-  const directory = await mkdtemp(join(tmpdir(), 'lazydsh-services-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dspi-services-'));
   const patch = join(directory, 'patch.json');
   const driver = join(directory, 'driver.mjs');
   try {
@@ -82,14 +82,14 @@ async function nativeServices(executable: string, body: string) {
       patch,
       JSON.stringify([
         ...providerPatch(),
-        ...profilePatch('lazydshTest'),
-        // Id `lazydsh` with no `command` in its config is what puts runProfile
+        ...profilePatch('dspiTest'),
+        // Id `dspi` with no `command` in its config is what puts runProfile
         // on the interactive (`fullDefer`) path — only the launcher mounts at
         // boot and every other row activates through activateDeferredPlugins,
         // which is the path a real TUI session takes.
         {
           insert: [
-            { id: 'lazydsh', name: moduleUrl('test/fixtures/services-runtime.ts'), config: {} },
+            { id: 'dspi', name: moduleUrl('test/fixtures/services-runtime.ts'), config: {} },
           ],
         },
       ]),
@@ -105,11 +105,11 @@ async function nativeServices(executable: string, body: string) {
       import { activateDeferredPlugins, waitForRuntimeServices } from ${JSON.stringify(moduleUrl('src/runtime/deferred.ts'))};
       const directory = ${JSON.stringify(directory)};
       globalThis.fetch = async () => { throw new Error("Network disabled in test"); };
-      ensureProfile("lazydsh", ["@deepseek-ai/dsh-base"]);
+      ensureProfile("dspi", ["@deepseek-ai/dsh-base"]);
       const {ctx, shutdown} = await runProfile({
-        profile:"lazydsh", patchFiles:[${JSON.stringify(patch)}], args:[], environment:(await import(${JSON.stringify(moduleUrl('node_modules/@deepseek-ai/dsh-app-boot/lib/index.js'))})).loadLayeredEnv("test")
+        profile:"dspi", patchFiles:[${JSON.stringify(patch)}], args:[], environment:(await import(${JSON.stringify(moduleUrl('node_modules/@deepseek-ai/dsh-app-boot/lib/index.js'))})).loadLayeredEnv("test")
       });
-      const plan = ctx.get("lazydshDeferred");
+      const plan = ctx.get("dspiDeferred");
       assert.equal(plan.full, true, "expected the interactive fullDefer path");
       const packages = ctx.get('pluginPackages');
       await packages.refresh();

@@ -24,7 +24,7 @@ test('the theme row hands activation to the launcher instead of cycling placehol
   const shown = plain(component);
   // The launcher-injected current theme replaces the compiled-in default.
   assert.match(shown, /dark/);
-  assert.doesNotMatch(shown, /lazydsh \(default\)/);
+  assert.doesNotMatch(shown, /dspi \(default\)/);
   component.handleInput('\r');
   assert.deepEqual(activated, ['theme']);
   // A launcher-handled row must not flip its placeholder value.

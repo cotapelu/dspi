@@ -34,7 +34,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '0.1.0',
     date: '2024-12-01',
     changes: [
-      'Initial release of lazydsh',
+      'Initial release of dspi',
       'Core TUI layout with header, transcript, pending queue, status, editor, footer',
       'Tool execution cards with expandable output',
       'Bash execution streaming with ANSI support',
@@ -79,7 +79,7 @@ export class ChangelogComponent extends Container {
 
     if (this.expanded) {
       // Full changelog
-      this.addChild(new Text(accent('lazydsh Changelog'), 0, 0));
+      this.addChild(new Text(accent('dspi Changelog'), 0, 0));
       this.addChild(new Spacer(1));
 
       for (const entry of CHANGELOG) {
@@ -92,7 +92,7 @@ export class ChangelogComponent extends Container {
     } else {
       // Collapsed - just show latest version
       const latest = CHANGELOG[0];
-      this.addChild(new Text(`${accent('lazydsh Changelog')} ${dim(`v${latest.version}`)}`, 0, 0));
+      this.addChild(new Text(`${accent('dspi Changelog')} ${dim(`v${latest.version}`)}`, 0, 0));
       this.addChild(new Text(dim(`  ${latest.changes.length} changes • ${latest.date}`), 0, 0));
     }
 

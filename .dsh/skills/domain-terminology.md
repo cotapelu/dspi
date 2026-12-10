@@ -1,9 +1,9 @@
 ---
 name: domain-terminology
-description: Core domain vocabulary for lazydsh - DSH, Cordis, Runtime, TUI, boot process, streaming, panels, keybindings, themes, testing, performance, debugging terms
+description: Core domain vocabulary for dspi - DSH, Cordis, Runtime, TUI, boot process, streaming, panels, keybindings, themes, testing, performance, debugging terms
 ---
 
-# Skill: Domain Terminology for lazydsh (PROMPT 1)
+# Skill: Domain Terminology for dspi (PROMPT 1)
 
 **Source:** Applied from Lauren's Prompt Craft (PROMPT 1) — Learn domain terms to ask better questions
 
@@ -27,7 +27,7 @@ New contributors (human or AI) need domain vocabulary to:
 | **Cordis**     | Plugin framework DSH is built on (like a DI container + event bus)     | `runtime/dsh-boot.ts`   |
 | **Profile**    | DSH configuration: list of plugins + config (`@deepseek-ai/dsh-base`)  | `cli.ts`, `dsh-boot.ts` |
 | **Plugin Row** | Single plugin entry in profile (~101 in base profile)                  | `deferred.ts`           |
-| **Runtime**    | lazydsh's bridge class wrapping DSH Agent → TUI API                    | `runtime/runtime.ts`    |
+| **Runtime**    | dspi's bridge class wrapping DSH Agent → TUI API                       | `runtime/runtime.ts`    |
 | **TUI**        | Text User Interface — `@earendil-works/pi-tui` (React-like components) | `interactive-mode/`     |
 | **pi-tui**     | Terminal UI library with component system, keybindings, overlays       | `ui.ts`, `components/`  |
 | **Session**    | DSH conversation with history, model, route, working dir               | `runtime/contract.ts`   |
@@ -100,7 +100,7 @@ New contributors (human or AI) need domain vocabulary to:
 | **canRunDuringTurn**      | Allowlist: commands that execute mid-stream (reads + overlays) |
 | **shouldQueueDuringTurn** | Complement: commands that must queue (mutating)                |
 | **enqueue/drainQueue**    | Queue mutating commands for post-turn execution                |
-| **KeybindingsManager**    | Hot-reloads `~/.config/lazydsh/keybindings.json`               |
+| **KeybindingsManager**    | Hot-reloads `~/.config/dspi/keybindings.json`                  |
 
 ---
 
@@ -140,13 +140,13 @@ New contributors (human or AI) need domain vocabulary to:
 
 ## Debugging Terms
 
-| Command                        | Purpose                          |
-| ------------------------------ | -------------------------------- |
-| `DEBUG=lazydsh:* npm start`    | Plugin logs                      |
-| `node dist/cli.mjs --list`     | Providers/models without session |
-| `~/.dsh/cache/lazydsh/tui.log` | Captured console output          |
-| `npm run check`                | Format + lint + types            |
-| `npm run bench`                | 6 performance benchmarks         |
+| Command                     | Purpose                          |
+| --------------------------- | -------------------------------- |
+| `DEBUG=dspi:* npm start`    | Plugin logs                      |
+| `node dist/cli.mjs --list`  | Providers/models without session |
+| `~/.dsh/cache/dspi/tui.log` | Captured console output          |
+| `npm run check`             | Format + lint + types            |
+| `npm run bench`             | 6 performance benchmarks         |
 
 ---
 

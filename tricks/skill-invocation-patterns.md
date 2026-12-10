@@ -1,4 +1,4 @@
-# Skill Invocation Patterns in lazydsh
+# Skill Invocation Patterns in dspi
 
 > **Comprehensive Reference** - All patterns for injecting content into LLM conversation with proper UI display.
 > Use this as the single source of truth for any content-injection feature.
@@ -540,5 +540,5 @@ export interface SkillInvokedEvent {
 
 ---
 
-_Generated from lazydsh codebase analysis - Dec 2024_
+_Generated from dspi codebase analysis - Dec 2024_
 _Keep this updated as patterns evolve_
