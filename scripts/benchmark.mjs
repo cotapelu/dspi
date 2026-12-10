@@ -16,7 +16,9 @@ const PROJECT_ROOT = join(__dirname, '..');
 
 const BENCHMARKS = [
   {
-    name: 'Time to first frame (cold start)',
+    // Measures process start for `--version`, which src/cli.ts returns from
+    // before importing the runtime. It is NOT a TUI frame time — no PTY here.
+    name: 'CLI cold start (--version exit)',
     run: async () => {
       const start = performance.now();
       const child = spawn('node', ['dist/cli.mjs', '--version'], {
@@ -30,7 +32,7 @@ const BENCHMARKS = [
     target: 500,
   },
   {
-    name: 'Time to first frame (warm start)',
+    name: 'CLI warm start (--version exit)',
     run: async () => {
       const warmChild = spawn('node', ['dist/cli.mjs', '--version'], {
         cwd: PROJECT_ROOT,

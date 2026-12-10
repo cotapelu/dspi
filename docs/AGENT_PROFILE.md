@@ -16,5 +16,5 @@
 
 ## Recurring Debt
 
-- **Measurement lie** (count: 2): `scripts/benchmark.mjs` ("time to first frame" = `--version` spawn) and the AGENTS.md performance table that quotes it. Both still standing as of Cycle 2.
+- **Measurement lie** (count: 2 → 1 half-fixed): Cycle 3 relabeled `scripts/benchmark.mjs`'s two rows from "Time to first frame" to "CLI cold/warm start (--version exit)" and rewrote the AGENTS.md table to say what is measured and what is a bare target. The remaining half: no benchmark measures a TUI frame at all, so "Idle frame <16ms" / "Streaming frame <33ms" are targets with no measurement behind them until a PTY harness exists (§4.7/§15.1 dependency approval).
 - **Un-testable scripts** (count: 2 → 0): `scripts/profile-*.mjs` had no entry in the vitest harness; Cycle 1 extracted the pure helpers into `scripts/lib/proc-rss.ts` so they can be covered.

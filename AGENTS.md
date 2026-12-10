@@ -147,14 +147,14 @@ covered by `test/runtime.test.ts` (real profile, temp home).
 | `$DSH_HOME/lazydsh-model.json`         | Last provider/model/effort                            |
 | `$DSH_HOME/cache/lazydsh/tui.log`      | Captured console output                               |
 
-## Performance Targets (validated by `npm run bench:ci`)
+## Performance Targets
 
-| Metric              | Target   | Measured |
-| ------------------- | -------- | -------- |
-| Time to first frame | < 500 ms | ~122 ms  |
-| Idle frame          | < 16 ms  | ~2 ms    |
-| Streaming frame     | < 33 ms  | ~5 ms    |
-| Memory (idle)       | < 100 MB | ~80 MB   |
+| Metric             | Target   | Measured                             |
+| ------------------ | -------- | ------------------------------------ |
+| CLI cold start     | < 500 ms | ~140 ms (`npm run bench:ci`)         |
+| Idle frame         | < 16 ms  | target only — not measured by a test |
+| Streaming frame    | < 33 ms  | target only — not measured by a test |
+| Memory (idle/peak) | < 100 MB | ~60–64 MB (`npm run profile:memory`) |
 
 ## Debugging
 

@@ -32,3 +32,19 @@
   - **Regression in this cycle**: the first refactor spread `...summarizeSamples()` into the run object, but consumers read `rssPeakBytes` while the helper emits `peakBytes`. Every field became `undefined`, and `formatBytes(undefined)` printed `n/a` — the script silently degraded instead of failing. Caught by running the script, not by tests. Fixed with explicit field mapping, plus `reportRun`/`main` now mark a zero-sample run ❌ and set `process.exitCode = 1`, so `n/a` cannot be mistaken for a passing profile.
 - **Verification**: `npm run check` clean (272 files) · `npm test` 63 files / 252 tests · `npm run build` pass · script re-run: 100 runs, failed 0, peak RSS 60.09–63.80 MB, exit 0
 - **Untested by design, stated not claimed**: the `process.exitCode = 1` branch for zero-sample runs is not exercised by any test (would need a child that never publishes `/proc`); `summarizeSamples([])` and `formatBytes(undefined)` are.
+
+## [2026-12-09 19:10] Cycle 3 - Task: stop the benchmark from lying (relabel only, no dependency added)
+
+- **Type**: Docs/measurement correctness
+- **Priority**: MEDIUM (documented lie, zero code risk)
+- **Duration**: ~10 min
+- **Status**: ✅ Success (label half). The frame-measurement half is still blocked on dependency approval.
+- **Test Delta**: +0 (no code paths changed — two strings in a benchmark list and one table in AGENTS.md)
+- **Coverage Delta**: unmeasurable (unchanged since Cycle 1; `npm run test:cov` still fails on `@vitest/coverage-v8`)
+- **Performance**: measured this cycle with `node scripts/benchmark.mjs` — CLI cold start 146ms, warm 139ms, tsc 2056ms, eslint 2967ms, **vitest 126137ms (target was 90000 — FAIL)**, **vite build 96605ms (target was 30000 — FAIL)**. The two failures are stale targets, recorded in EVOLUTION.md rather than silently edited down.
+- **Security**: none
+- **Notes**:
+  - Root cause of the lie (same as Cycle 1's note, now closed by relabel): `scripts/benchmark.mjs` named its `--version` spawn "Time to first frame (cold/warm start)". `src/cli.ts` returns the version string before importing the runtime, so the number was never a frame. Renamed both rows to "CLI cold/warm start (--version exit)" with a comment saying why it is not a frame. No behavior change: same spawn, same targets.
+  - AGENTS.md's performance table rewritten to state what is measured vs what is a bare target. "Idle frame ~2ms" and "Streaming frame ~5ms" were quoted with no measurement anywhere in the repo (grep found no script producing them) — now marked "target only — not measured by a test". Memory row corrected to the 60–64 MB actually produced by `scripts/profile-memory.mjs`, not ~80 MB.
+  - Not done, deliberately: a real first-frame measurement needs a PTY (`node-pty` is not a dependency) or an instrumented in-process boot. Adding a package needs user sign-off (§4.7/§15.1, policy 2026-12-06).
+- **Verification**: `npm run check` pass · `npm test` 252/252 · `npm run build` pass · `node scripts/benchmark.mjs` re-run after the edit (output quoted above)
