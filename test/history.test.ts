@@ -84,11 +84,11 @@ test('saved history restores prompts, replies and collapsed tool results in orde
 test('continuation indents the command and highlights its quoted session ID', () => {
   assert.equal(
     stripVTControlCharacters(continuationCommand('session-id')),
-    'Continue session with:\n  lazydsh resume session-id',
+    'Continue session with:\n  dspi resume session-id',
   );
   assert.equal(
     stripVTControlCharacters(continuationCommand('session-id', ['--home', '/path with spaces'])),
-    "Continue session with:\n  lazydsh resume session-id --home '/path with spaces'",
+    "Continue session with:\n  dspi resume session-id --home '/path with spaces'",
   );
   assert.ok(continuationCommand('session-id').includes(accent('session-id')));
   assert.ok(continuationCommand("session'id").includes(accent("'session'\\''id'")));

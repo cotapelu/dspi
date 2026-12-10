@@ -35,7 +35,7 @@ import {
   type DeferredPlan,
 } from './deferred.ts';
 
-const NAME = 'lazydsh';
+const NAME = 'dspi';
 const PROCESS_SHUTDOWN_TIMEOUT_MS = 5_000;
 
 export const INSTALL_ANCHOR = fileURLToPath(new URL('../../package.json', import.meta.url));
@@ -182,7 +182,7 @@ export async function runProfile(options: RunProfileOptions) {
       process.env.DSH_TELEMETRY_DISABLED,
     );
     const entries = composeEntries([patches]);
-    const appEntry = entries.find((entry) => entry.id === 'lazydsh');
+    const appEntry = entries.find((entry) => entry.id === 'dspi');
     const appConfig = appEntry?.config ?? {};
     const interactive = appEntry !== undefined && appConfig.command === undefined;
     // Signal ownership — ONE owner per signal. The interactive TUI installs
@@ -248,7 +248,7 @@ export async function runProfile(options: RunProfileOptions) {
       app = hostCtx;
       hostCtx.provide('profileContext', profileContext);
       hostCtx.provide(DSH_LAUNCH_ENVIRONMENT_KEY, options.environment);
-      hostCtx.provide('lazydshDeferred', plan);
+      hostCtx.provide('dspiDeferred', plan);
       await hostCtx.plugin(PluginPackages, { resolution });
       provideCmdline(hostCtx, {
         args: options.args,

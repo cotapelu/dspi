@@ -1,7 +1,7 @@
 /**
  * CLI authentication
  *
- * `lazydsh login` / `lazydsh logout` reuse the TUI's auth flows
+ * `dspi login` / `dspi logout` reuse the TUI's auth flows
  * (`auth-flow.ts`) but run without a TUI: transcript notices become stdout
  * lines, and the login dialogs become stdin prompts. This module is the
  * terminal implementation of `AuthHost` plus those prompts, so both entry
@@ -125,7 +125,7 @@ async function cliOnAuth(
   const message = typeof params.message === 'string' ? params.message : 'Login';
   // OAuth notices carry a URL and an optional device code: show them, open the
   // browser, and let the flow continue (the answer is not read here).
-  if (method === 'lazydsh/auth-notice') {
+  if (method === 'dspi/auth-notice') {
     const url = typeof params.url === 'string' ? params.url : undefined;
     const code = typeof params.code === 'string' ? params.code : undefined;
     output(`${safeText([message, url, code].filter(Boolean).join('\n'))}\n`);

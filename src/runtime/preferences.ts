@@ -6,10 +6,7 @@ import type { Route } from './contract.ts';
 export type SavedRoute = Route & { effort?: string };
 
 export function preferencesPath(home?: string) {
-  return join(
-    resolve(home ?? process.env.DSH_HOME ?? join(homedir(), '.dsh')),
-    'lazydsh-model.json',
-  );
+  return join(resolve(home ?? process.env.DSH_HOME ?? join(homedir(), '.dsh')), 'dspi-model.json');
 }
 export async function loadModel(path: string): Promise<SavedRoute | undefined> {
   try {

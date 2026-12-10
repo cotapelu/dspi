@@ -1,8 +1,8 @@
-# AGENTS.md — Agent Development Guide for lazydsh
+# AGENTS.md — Agent Development Guide for dspi
 
 ## Overview
 
-lazydsh is a standalone TUI client for **DeepSeek Harness (DSH)** — a headless
+dspi is a standalone TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code.
 Cordis-based agent platform. It is **not** a DSH plugin: it boots the DSH
 `@deepseek-ai/dsh-base` profile (~101 plugin rows) inside its own process and
 wraps the Agent in a `Runtime` class for the TUI.
@@ -27,7 +27,7 @@ src/
 │   │   plugin-patch.ts, telemetry-patch.ts
 │   ├── catalog.ts, provider.ts         #   provider/model table
 │   ├── native-commands.ts              #   DSH /export, /effort registration
-│   ├── preferences.ts                  #   $DSH_HOME/lazydsh-model.json
+│   ├── preferences.ts                  #   $DSH_HOME/dspi-model.json
 │   ├── pending-runtime.ts, upgrade.ts
 │   ├── provider-catalog.ts             #   shared provider catalog
 │   ├── activities.ts, approvals.ts     #   ActivitySet, ApprovalGrants
@@ -66,7 +66,7 @@ src/
 ## Boot: two phases
 
 1. `cli.ts` writes a temp patch file (provider patch + app plugin patch), then
-   `ensureProfile("lazydsh", ["@deepseek-ai/dsh-base"])` and `runProfile`.
+   `ensureProfile("dspi", ["@deepseek-ai/dsh-base"])` and `runProfile`.
 2. `dsh-boot.ts` mounts **only the launcher plugin** first → first paint
    (< 500 ms), then activates the remaining rows via `activateDeferredPlugins`
    and waits for the 14 `RUNTIME_SERVICE_NAMES` services.
@@ -138,14 +138,14 @@ covered by `test/runtime.test.ts` (real profile, temp home).
 
 ## Configuration Files
 
-| File                                   | Purpose                                               |
-| -------------------------------------- | ----------------------------------------------------- |
-| `~/.config/lazydsh/keybindings.json`   | 40 actions, hot-reloaded                              |
-| `~/.config/lazydsh/theme.json`         | Selected theme (`{"theme":"dark"}` or `"light/dark"`) |
-| `~/.config/lazydsh/themes/<name>.json` | User themes (documented, not implemented)             |
-| `~/.config/lazydsh/settings.json`      | UI prefs (`confirmExit`, mermaid, images)             |
-| `$DSH_HOME/lazydsh-model.json`         | Last provider/model/effort                            |
-| `$DSH_HOME/cache/lazydsh/tui.log`      | Captured console output                               |
+| File                                | Purpose                                               |
+| ----------------------------------- | ----------------------------------------------------- |
+| `~/.config/dspi/keybindings.json`   | 40 actions, hot-reloaded                              |
+| `~/.config/dspi/theme.json`         | Selected theme (`{"theme":"dark"}` or `"light/dark"`) |
+| `~/.config/dspi/themes/<name>.json` | User themes (documented, not implemented)             |
+| `~/.config/dspi/settings.json`      | UI prefs (`confirmExit`, mermaid, images)             |
+| `$DSH_HOME/dspi-model.json`         | Last provider/model/effort                            |
+| `$DSH_HOME/cache/dspi/tui.log`      | Captured console output                               |
 
 ## Performance Targets
 
@@ -159,9 +159,9 @@ covered by `test/runtime.test.ts` (real profile, temp home).
 ## Debugging
 
 ```bash
-DEBUG=lazydsh:* npm start   # plugin logs
+DEBUG=dspi:* npm start   # plugin logs
 node dist/cli.mjs --list    # providers/models without a session
-# Runtime diagnostics: ~/.dsh/cache/lazydsh/tui.log (console capture)
+# Runtime diagnostics: ~/.dsh/cache/dspi/tui.log (console capture)
 ```
 
 ## Status
@@ -199,14 +199,14 @@ a running turn's status row to idle.
 The following rules **replace prose guidelines** in this document. They are the
 authoritative enforcement mechanism.
 
-| Rule                                 | Purpose                      | File                                                      |
-| ------------------------------------ | ---------------------------- | --------------------------------------------------------- |
-| `no-restricted-imports` (layering)   | Enforce 3-layer architecture | `eslint.config.mjs`                                       |
-| `@typescript-eslint/no-explicit-any` | Ban unsafe `any`             | `eslint.config.mjs`                                       |
-| `@typescript-eslint/no-unused-vars`  | Catch dead code              | `eslint.config.mjs`                                       |
-| `lazydsh/no-sync-io-in-async`        | Prevent event-loop blocking  | `eslint-plugin-lazydsh/rules/no-sync-io-in-async.ts`      |
-| `lazydsh/panel-dismiss-in-finally`   | Guarantee overlay cleanup    | `eslint-plugin-lazydsh/rules/panel-dismiss-in-finally.ts` |
-| `lazydsh/ctx-function-wrapper`       | Preserve `ctx` binding       | `eslint-plugin-lazydsh/rules/ctx-function-wrapper.ts`     |
+| Rule                                 | Purpose                      | File                                                   |
+| ------------------------------------ | ---------------------------- | ------------------------------------------------------ |
+| `no-restricted-imports` (layering)   | Enforce 3-layer architecture | `eslint.config.mjs`                                    |
+| `@typescript-eslint/no-explicit-any` | Ban unsafe `any`             | `eslint.config.mjs`                                    |
+| `@typescript-eslint/no-unused-vars`  | Catch dead code              | `eslint.config.mjs`                                    |
+| `dspi/no-sync-io-in-async`           | Prevent event-loop blocking  | `eslint-plugin-dspi/rules/no-sync-io-in-async.ts`      |
+| `dspi/panel-dismiss-in-finally`      | Guarantee overlay cleanup    | `eslint-plugin-dspi/rules/panel-dismiss-in-finally.ts` |
+| `dspi/ctx-function-wrapper`          | Preserve `ctx` binding       | `eslint-plugin-dspi/rules/ctx-function-wrapper.ts`     |
 
 **To add a new architectural constraint:** Write an ESLint rule, not a prose rule.
-See `eslint-plugin-lazydsh/` for the plugin structure.
+See `eslint-plugin-dspi/` for the plugin structure.

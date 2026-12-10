@@ -1,7 +1,7 @@
 /**
  * Custom Editor Component
  *
- * Editor that handles app-level keybindings for lazydsh.
+ * Editor that handles app-level keybindings for dspi.
  * Ported from pi-coding-agent's CustomEditor.
  */
 

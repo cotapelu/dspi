@@ -37,9 +37,9 @@ test('deferred selection respects disabled rows and platform expressions', () =>
 test('full deferral selects every enabled row except the launcher', () => {
   const expression = { js: 'process.platform' };
   const entries = [
-    { id: 'lazydsh', name: './plugin.ts' },
+    { id: 'dspi', name: './plugin.ts' },
     { id: 'llm', name: '@deepseek-ai/dsh-llm' },
-    { id: 'schedule', name: '@deepseek-ai/dsh-schedule', inject: ['lazydshApp'] },
+    { id: 'schedule', name: '@deepseek-ai/dsh-schedule', inject: ['dspiApp'] },
     { id: 'otel', name: '@deepseek-ai/dsh-otel', disabled: true },
     { id: 'plugin-manager', name: '@deepseek-ai/dsh-plugin-manager', disabled: expression },
     { id: 'tool-bash', name: '@deepseek-ai/dsh-tool-bash', disabled: expression },
@@ -62,7 +62,7 @@ test('full deferral selects every enabled row except the launcher', () => {
       process.platform === 'win32' ? 'tool-pwsh' : 'tool-bash',
     ].sort(),
   );
-  assert.deepEqual(selected.find((plugin) => plugin.id === 'schedule')?.inject, ['lazydshApp']);
+  assert.deepEqual(selected.find((plugin) => plugin.id === 'schedule')?.inject, ['dspiApp']);
 });
 
 test('deferred config patches leave user-provided values in control', () => {

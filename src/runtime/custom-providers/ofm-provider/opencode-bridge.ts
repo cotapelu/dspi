@@ -2,10 +2,10 @@
  * OpenCode free-tier bridge: a tiny local OpenAI-compatible HTTP shim in front
  * of the OpenCode *background service* (the same one the CLI drives).
  *
- * lazydsh reaches LLMs through dsh-llm-pi-ai, whose configured routes may only
+ * dspi reaches LLMs through dsh-llm-pi-ai, whose configured routes may only
  * name a *built-in* wire protocol (`openai-completions`, …). That table cannot
  * carry a custom session/agent turn, so this shim is the seam: it speaks plain
- * OpenAI Chat-Completions (streaming SSE) to lazydsh, and behind that it drives
+ * OpenAI Chat-Completions (streaming SSE) to dspi, and behind that it drives
  * an OpenCode `build`-agent session against the running service.
  *
  * The whole point of the indirection is the free-tier gate (see the notes on
@@ -47,7 +47,7 @@ const TURN_TIMEOUT_MS = Number(process.env.OFM_OPENCODE_SDK_TURN_TIMEOUT_MS ?? 3
 /** Read the request body up to this many bytes. */
 const MAX_BODY_BYTES = 16 * 1024 * 1024;
 
-/** The OpenAI base lazydsh should point its `ofm-opencode-sdk` route at. */
+/** The OpenAI base dspi should point its `ofm-opencode-sdk` route at. */
 export const BRIDGE_BASE_URL = `http://127.0.0.1:${BRIDGE_PORT}/v1`;
 
 const execAsync = promisify(exec);

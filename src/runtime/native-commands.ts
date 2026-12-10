@@ -56,7 +56,7 @@ export function registerCommands(ctx: Context) {
           return { kind: 'success', text: `Exported ${path}` };
         },
       }),
-    'lazydsh: export',
+    'dspi: export',
   );
 
   ctx.effect(
@@ -88,6 +88,6 @@ export function registerCommands(ctx: Context) {
           return { kind: 'success', text: `Effort set to ${level}` };
         },
       }),
-    'lazydsh: effort',
+    'dspi: effort',
   );
 }

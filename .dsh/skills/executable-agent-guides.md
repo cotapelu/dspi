@@ -1,11 +1,11 @@
 ---
 name: executable-agent-guides
-description: How lazydsh replaced prose AGENTS.md rules with executable ESLint rules, TypeScript types, and benchmarks
+description: How dspi replaced prose AGENTS.md rules with executable ESLint rules, TypeScript types, and benchmarks
 ---
 
 # Skill: Executable Agent Guides (Prose → Code)
 
-**Source:** Applied from Lauren's Prompt Craft (Principle 6 & 7) to lazydsh project
+**Source:** Applied from Lauren's Prompt Craft (Principle 6 & 7) to dspi project
 
 ---
 
@@ -28,7 +28,7 @@ These were **unenforceable**, **forgettable**, and **inconsistent** across agent
 
 Replace prose rules with **executable checks** (ESLint rules, TypeScript types, benchmarks).
 
-### 1. Custom ESLint Plugin: `eslint-plugin-lazydsh`
+### 1. Custom ESLint Plugin: `eslint-plugin-dspi`
 
 | Rule                       | Replaces Prose               | Enforcement                                                 |
 | -------------------------- | ---------------------------- | ----------------------------------------------------------- |
@@ -36,7 +36,7 @@ Replace prose rules with **executable checks** (ESLint rules, TypeScript types, 
 | `panel-dismiss-in-finally` | "Panels: dismiss in finally" | Error if `showPanel` lacks `dismissPanel` in `finally`      |
 | `ctx-function-wrapper`     | "Wrap functions for ctx"     | Error on bare function refs assigned to `ctx.xxx`           |
 
-**Location:** `eslint-plugin-lazydsh/rules/`
+**Location:** `eslint-plugin-dspi/rules/`
 
 **Integration:** `eslint.config.mjs` loads plugin, enables rules for `src/**/*.ts`
 
@@ -85,7 +85,7 @@ Agents must not use `console.log` in production code.
 **NEW way (do this):**
 
 ```typescript
-// eslint-plugin-lazydsh/rules/no-console-in-prod.ts
+// eslint-plugin-dspi/rules/no-console-in-prod.ts
 export default {
   meta: { type: 'problem', ... },
   create(context) { ... }
@@ -94,7 +94,7 @@ export default {
 
 ```javascript
 // eslint.config.mjs
-'lazydsh/no-console-in-prod': 'error',
+'dspi/no-console-in-prod': 'error',
 ```
 
 **Why:** Catches violations at edit time, works in any IDE, no human memory required.
@@ -130,7 +130,7 @@ npm run build    # Clean build
 ## Files Created/Modified
 
 ```
-eslint-plugin-lazydsh/
+eslint-plugin-dspi/
 ├── index.ts
 ├── package.json
 ├── rules/
@@ -154,8 +154,8 @@ AGENTS.md                  # Rewritten: contracts + rules reference
 
 When you see a prose rule in AGENTS.md that should be enforceable:
 
-1. Write an ESLint rule in `eslint-plugin-lazydsh/rules/`
-2. Add test in `eslint-plugin-lazydsh/rules/*.test.ts`
+1. Write an ESLint rule in `eslint-plugin-dspi/rules/`
+2. Add test in `eslint-plugin-dspi/rules/*.test.ts`
 3. Register in `eslint.config.mjs`
 4. Remove prose from AGENTS.md
 5. Run `npm run check` to verify

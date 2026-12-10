@@ -1,11 +1,11 @@
 {
-  "name": "eslint-plugin-lazydsh",
+  "name": "eslint-plugin-dspi",
   "version": "0.0.1",
-  "description": "Custom ESLint rules for lazydsh",
+  "description": "Custom ESLint rules for dspi",
   "keywords": [
+    "dspi",
     "eslint",
-    "eslint-plugin",
-    "lazydsh"
+    "eslint-plugin"
   ],
   "license": "MIT",
   "type": "module",

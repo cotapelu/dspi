@@ -1,7 +1,7 @@
 [
   {
     "id": "goal-hook",
-    "name": "@lazydsh/plugin-goal-hook",
+    "name": "@dspi/plugin-goal-hook",
     "enabled": true,
     "config": {
       "logTurnEnd": true

@@ -525,7 +525,7 @@ export class Runtime {
    */
   get sessionManager() {
     const persistence = this.ctx.get('sessionPersistence');
-    if (persistence === undefined) throw new Error('lazydsh: sessionPersistence is not available');
+    if (persistence === undefined) throw new Error('dspi: sessionPersistence is not available');
     return persistence;
   }
 
@@ -1978,7 +1978,7 @@ export class Runtime {
     if (!job) throw new Error('Job not found in this session.');
     const registry = this.ctx.get('jobs')!;
     const owner = job.owner ? SessionId(job.owner) : this.agent.session.id;
-    if (stop) return registry.kill(JobId(id), owner, 'Stopped from lazydsh');
+    if (stop) return registry.kill(JobId(id), owner, 'Stopped from dspi');
     const output = registry.readAt(JobId(id), 0, owner);
     const text = output.chunks.map((chunk) => chunk.text).join('');
     return {
@@ -2249,7 +2249,7 @@ export class Runtime {
   /**
    * Log in to a provider.
    *
-   * Explicit requests (`/login` and `lazydsh login`) refuse to replace a
+   * Explicit requests (`/login` and `dspi login`) refuse to replace a
    * working login. Automatic recovery from an expired token passes
    * `reauthenticate: true` so it is never blocked.
    *
@@ -2303,7 +2303,7 @@ export class Runtime {
           }
         : { ...params, message };
       if (params.kind === 'select' && cursor < selections.length) return selections[cursor++];
-      const answer = await onAuth?.('lazydsh/auth-prompt', display, promptSignal);
+      const answer = await onAuth?.('dspi/auth-prompt', display, promptSignal);
       promptSignal?.throwIfAborted();
       if (typeof answer !== 'string' || !answer.trim()) {
         // Nothing to unwind means the human declined the login itself; one
@@ -2368,7 +2368,7 @@ export class Runtime {
             signal,
             interaction: {
               notify: (notice) => {
-                void onAuth?.('lazydsh/auth-notice', { ...notice }).catch((err: unknown) => {
+                void onAuth?.('dspi/auth-notice', { ...notice }).catch((err: unknown) => {
                   console.error('Failed to send auth notice:', err);
                 });
               },
@@ -2755,7 +2755,7 @@ export class Runtime {
             this.authFailed = true;
             if (options.authenticate === false)
               throw new Error(
-                `Login required. Run lazydsh login ${agent.model.current()!.provider} in a terminal first.`,
+                `Login required. Run dspi login ${agent.model.current()!.provider} in a terminal first.`,
               );
             retriedAuth = true;
             await this.authenticate(request.signal, {
@@ -2824,7 +2824,7 @@ export class Runtime {
         if (provider !== undefined && !(await this.hasCredentials(provider, signal)))
           throw new Error(
             options.authenticate === false
-              ? `Login required. Run lazydsh login ${provider} in a terminal first.`
+              ? `Login required. Run dspi login ${provider} in a terminal first.`
               : `Not logged in to ${provider}. Run /login ${provider}.`,
           );
         agent.followup(

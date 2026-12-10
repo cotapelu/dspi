@@ -9,7 +9,7 @@
 import { formatProgramStatus, type ProgramStatus } from '@earendil-works/pi-tui';
 import type { TUI } from '@earendil-works/pi-tui';
 
-const APP = 'lazydsh';
+const APP = 'dspi';
 
 /** No-op on terminals without status support: writes are plain text writes. */
 export class ProgramStatusReporter {

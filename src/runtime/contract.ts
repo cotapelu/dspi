@@ -1,5 +1,5 @@
 /**
- * lazydsh CONTRACT — the types that cross the FE/BE boundary.
+ * dspi CONTRACT — the types that cross the FE/BE boundary.
  *
  * The interactive-mode layer (TUI) and the runtime layer (DSH bridge) both
  * import from here, so neither imports the other for types. Logic lives in
@@ -230,7 +230,7 @@ export type ApprovalRequest = {
 /**
  * What the UI decided for one approval request.
  *
- * `allowed-always` is lazydsh's own extension: DSH's approval seam has no
+ * `allowed-always` is dspi's own extension: DSH's approval seam has no
  * persistent grant (see `ApprovalOutcome` in `@deepseek-ai/dsh-user-approval`),
  * so the runtime remembers the tool name for the session and answers every
  * later request with `allowed-once`.
@@ -268,7 +268,7 @@ export type RunOptions = {
   authenticate?: boolean;
 };
 
-/** The narrow TUI surface lazydsh's components and loaders actually consume. */
+/** The narrow TUI surface dspi's components and loaders actually consume. */
 export interface TuiHost {
   requestRender(force?: boolean): void;
 }

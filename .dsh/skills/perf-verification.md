@@ -1,6 +1,6 @@
 ---
 name: perf-verification
-description: Performance verification workflow for lazydsh - empirical evidence, before/after comparison, statistical significance
+description: Performance verification workflow for dspi - empirical evidence, before/after comparison, statistical significance
 ---
 
 # Skill: Performance Verification Workflow (PROMPT 11)
@@ -20,7 +20,7 @@ Verify performance claims with **empirical evidence**:
 
 ---
 
-## lazydsh Benchmark Suite
+## dspi Benchmark Suite
 
 ```bash
 npm run bench

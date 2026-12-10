@@ -97,12 +97,12 @@ let workerPath: string | undefined;
 function workerFile(): string {
   if (workerPath !== undefined && existsSync(workerPath)) return workerPath;
   try {
-    const dir = join(tmpdir(), 'lazydsh-ofm');
+    const dir = join(tmpdir(), 'dspi-ofm');
     mkdirSync(dir, { recursive: true });
     workerPath = join(dir, 'ofm-bun-worker.mjs');
     writeFileSync(workerPath, WORKER_SOURCE, { mode: 0o600 });
   } catch {
-    const dir = mkdtempSync(join(tmpdir(), 'lazydsh-ofm-'));
+    const dir = mkdtempSync(join(tmpdir(), 'dspi-ofm-'));
     workerPath = join(dir, 'ofm-bun-worker.mjs');
     writeFileSync(workerPath, WORKER_SOURCE);
   }

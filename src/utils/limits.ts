@@ -210,7 +210,7 @@ export async function readLimits(
   const headers: Record<string, string> = {
     Authorization: `Bearer ${key}`,
     Accept: 'application/json',
-    'User-Agent': 'lazydsh/0.1.0',
+    'User-Agent': 'dspi/0.1.0',
   };
   if (provider === 'openai-codex' && typeof grant.accountId === 'string')
     headers['ChatGPT-Account-Id'] = grant.accountId;

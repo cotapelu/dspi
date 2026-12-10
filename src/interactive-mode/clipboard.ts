@@ -232,7 +232,7 @@ export async function handleClipboardPaste(
   // 2. Image
   const image = await readClipboardImage();
   if (image) {
-    const dir = await mkdtemp(join(tmpdir(), 'lazydsh-paste-'));
+    const dir = await mkdtemp(join(tmpdir(), 'dspi-paste-'));
     const ext = IMAGE_EXTENSIONS[image.mimeType] ?? 'png';
     const filePath = join(dir, `pasted-image-${Date.now()}.${ext}`);
     await writeFile(filePath, Buffer.from(image.data, 'base64'));

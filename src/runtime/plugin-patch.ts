@@ -87,11 +87,11 @@ export function profilePatch(appService: string) {
 
 export function pluginPatch(config: PluginOptions = {}) {
   return [
-    ...profilePatch('lazydshApp'),
+    ...profilePatch('dspiApp'),
     {
       insert: [
         {
-          id: 'lazydsh',
+          id: 'dspi',
           name: pluginEntryPath(),
           config,
         },

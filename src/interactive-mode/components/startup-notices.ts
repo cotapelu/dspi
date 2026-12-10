@@ -22,7 +22,7 @@ export interface ExtensionChangelogUpdate {
 }
 
 const DEFAULT_CHANGELOG = `
-## lazydsh Changelog
+## dspi Changelog
 
 ### v0.2.0
 - Added /bug command for reporting issues with crash details
@@ -39,7 +39,7 @@ const DEFAULT_CHANGELOG = `
 - Added Keybinding hints throughout UI
 
 ### v0.1.0
-- Initial release of lazydsh
+- Initial release of dspi
 - Core TUI layout with header, transcript, pending queue, status, editor, footer
 - Tool execution cards with expandable output
 - Bash execution streaming with ANSI support
@@ -83,7 +83,7 @@ export class StartupNoticesComponent extends Container {
     this.addChild(new Spacer(1));
 
     // Version info
-    this.addChild(new Text(dim(`lazydsh v${this.version}`), 0, 0));
+    this.addChild(new Text(dim(`dspi v${this.version}`), 0, 0));
     this.addChild(new Spacer(1));
 
     // Changelog section

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# lazydsh installer - install from GitHub Releases (no npm required)
-# Usage: curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash
-#        curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.40
+# dspi installer - install from GitHub Releases (no npm required)
+# Usage: curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash
+#        curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash -s v0.2.40
 
 set -euo pipefail
 
-REPO="cotapelu/lazydsh"
+REPO="cotapelu/dspi"
 INSTALL_DIR="${HOME}/.local/bin"
 VERSION="${1:-latest}"
 
@@ -15,9 +15,9 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-log() { echo -e "${GREEN}[lazydsh]${NC} $*"; }
-warn() { echo -e "${YELLOW}[lazydsh]${NC} $*"; }
-err() { echo -e "${RED}[lazydsh]${NC} $*" >&2; }
+log() { echo -e "${GREEN}[dspi]${NC} $*"; }
+warn() { echo -e "${YELLOW}[dspi]${NC} $*"; }
+err() { echo -e "${RED}[dspi]${NC} $*" >&2; }
 
 # Check Node.js >= 24
 check_node() {
@@ -41,7 +41,7 @@ get_latest_version() {
 }
 
 # Download and extract
-install_lazydsh() {
+install_dspi() {
   local tag="$1"
   local url="https://github.com/${REPO}/releases/download/${tag}/dist.tar.gz"
   local tmpdir
@@ -69,14 +69,14 @@ install_lazydsh() {
   cp -r "${tmpdir}/dist"/* "$INSTALL_DIR/"
   chmod +x "$INSTALL_DIR/cli.mjs"
 
-  # Create lazydsh wrapper script
-  cat > "$INSTALL_DIR/lazydsh" <<'EOF'
+  # Create dspi wrapper script
+  cat > "$INSTALL_DIR/dspi" <<'EOF'
 #!/usr/bin/env bash
 exec node "$HOME/.local/bin/cli.mjs" "$@"
 EOF
-  chmod +x "$INSTALL_DIR/lazydsh"
+  chmod +x "$INSTALL_DIR/dspi"
 
-  log "Installed to ${INSTALL_DIR}/lazydsh"
+  log "Installed to ${INSTALL_DIR}/dspi"
 }
 
 # Main
@@ -89,7 +89,7 @@ main() {
     log "Latest version: ${VERSION}"
   fi
 
-  install_lazydsh "$VERSION"
+  install_dspi "$VERSION"
 
   # PATH check
   if [[ ":$PATH:" != *":$INSTALL_DIR:"* ]]; then
@@ -98,7 +98,7 @@ main() {
     echo "  # Or add to ~/.bashrc / ~/.zshrc"
   fi
 
-  log "Done! Run: lazydsh --help"
+  log "Done! Run: dspi --help"
 }
 
 main "$@"

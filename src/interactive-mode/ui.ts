@@ -109,7 +109,7 @@ import { createCallbacks } from './ui-callbacks.ts';
 import { handleSubmit, executeTurn } from './ui-streaming.ts';
 // Importing the hook's type augments cordis' `Events` with
 // `goal-hook/continue`, which is what makes `ctx.on(...)` below type-safe.
-import type {} from '@lazydsh/plugin-goal-hook';
+import type {} from '@dspi/plugin-goal-hook';
 import { handleSlashCommand as handleSlashCommandFlow } from './ui-commands.ts';
 import { createExtensionUIContext } from './extension-ui-context.ts';
 import type { Theme } from './theme/theme.ts';
@@ -167,7 +167,7 @@ export async function runUI(
   runtime: Runtime,
   hooks: { afterFirstPaint?: () => Promise<void> } = {},
 ) {
-  // TUI-side preferences (~/.config/lazydsh/settings.json) — read early: the
+  // TUI-side preferences (~/.config/dspi/settings.json) — read early: the
   // TUI options and editor are configured from them.
   const uiSettings: UiSettings = readUiSettings();
   // The launcher always runs fullscreen; the alt-screen surface (search,
@@ -294,7 +294,7 @@ export async function runUI(
 
   // Theme controller: applies theme, queries terminal colors (DA1), auto-syncs with terminal light/dark mode.
   // The persisted setting (name or "<light>/<dark>" pair) comes from
-  // ~/.config/lazydsh/theme.json so a choice survives a restart.
+  // ~/.config/dspi/theme.json so a choice survives a restart.
   const themeSetting: string | undefined = readThemeSetting();
   mermaidMode.current = uiSettings.mermaidMode;
   const themeController = new ThemeController(tui, {
@@ -1113,9 +1113,7 @@ export async function runUI(
     // DSH provider plugins write diagnostics with console.warn/error. The TUI
     // owns the terminal, so capture those lines in a log instead of letting
     // them corrupt the chat area.
-    restoreConsole = captureConsole(
-      dshCachePath({ dshHome: options.dshHome }, 'lazydsh', 'tui.log'),
-    );
+    restoreConsole = captureConsole(dshCachePath({ dshHome: options.dshHome }, 'dspi', 'tui.log'));
     tui.start();
     programResume.report();
     update();

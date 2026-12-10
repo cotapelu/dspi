@@ -78,7 +78,7 @@ export interface DeferredPlan {
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
-    lazydshDeferred: DeferredPlan;
+    dspiDeferred: DeferredPlan;
   }
 }
 
@@ -155,7 +155,7 @@ function expressionEnabled(id: string): boolean {
  */
 export function canDeferEveryRow(entries: readonly EntryState[]): boolean {
   for (const entry of entries) {
-    if (entry.id === 'lazydsh') continue;
+    if (entry.id === 'dspi') continue;
     if (entry.group === true) return false;
     if (typeof entry.name !== 'string') return false;
     if (
@@ -181,7 +181,7 @@ export function selectAllDeferredPlugins(
 ): DeferredPlugin[] {
   const selected: DeferredPlugin[] = [];
   for (const entry of entries) {
-    if (entry.id === 'lazydsh' || entry.group === true) continue;
+    if (entry.id === 'dspi' || entry.group === true) continue;
     if (typeof entry.name !== 'string') continue;
     if (entry.disabled === true) continue;
     if (
@@ -290,7 +290,7 @@ export async function waitForRuntimeServices(ctx: Context, timeoutMs = 15_000): 
     const missing = RUNTIME_SERVICE_NAMES.filter((name) => ctx.get(name) === undefined);
     if (missing.length === 0) return;
     if (Date.now() >= deadline)
-      throw new Error(`lazydsh: services did not start: ${missing.join(', ')}`);
+      throw new Error(`dspi: services did not start: ${missing.join(', ')}`);
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
 }
@@ -342,6 +342,6 @@ export async function activateDeferredPlugins(
   );
   results.forEach((result, index) => {
     if (result.status === 'rejected')
-      ctx.logger.warn(`lazydsh: deferred plugin ${plugins[index].id} did not start`, result.reason);
+      ctx.logger.warn(`dspi: deferred plugin ${plugins[index].id} did not start`, result.reason);
   });
 }

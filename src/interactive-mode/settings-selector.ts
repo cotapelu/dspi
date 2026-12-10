@@ -8,7 +8,7 @@ import { packageVersion } from './utils/version.ts';
 /**
  * Settings categories.
  *
- * The first five are the original lazydsh tabs (General, Appearance,
+ * The first five are the original dspi tabs (General, Appearance,
  * Keybindings, Extensions, About); the rest carry the wider pi-coding-agent
  * preference surface. Keeping the originals first preserves the tab order
  * (and therefore the key sequences) the existing tests rely on.
@@ -324,7 +324,7 @@ export class SettingsSelectorComponent extends Container {
       {
         key: 'version',
         label: 'Version',
-        description: 'lazydsh version information',
+        description: 'dspi version information',
         category: 'about',
         type: 'info',
         value: options.version ?? packageVersion(),
@@ -332,7 +332,7 @@ export class SettingsSelectorComponent extends Container {
       {
         key: 'github',
         label: 'GitHub repository',
-        description: 'Open lazydsh on GitHub',
+        description: 'Open dspi on GitHub',
         category: 'about',
         type: 'info',
       },
@@ -756,6 +756,6 @@ export class SettingsSelectorComponent extends Container {
 
   private async openGitHub(): Promise<void> {
     const { default: open } = await import('open');
-    await open('https://github.com/cotapelu/lazydsh');
+    await open('https://github.com/cotapelu/dspi');
   }
 }

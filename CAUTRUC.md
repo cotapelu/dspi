@@ -1,4 +1,4 @@
-# CAUTRUC.md — lazydsh File Map (3 layers + contracts)
+# CAUTRUC.md — dspi File Map (3 layers + contracts)
 
 **Status: CURRENT (2026-12-07)** — verified against the working tree after the
 full-read session: ~169 `.ts` files in `src/` (root 3 · runtime/ 62 ·
@@ -44,7 +44,7 @@ Enforced by `eslint.config.mjs` `no-restricted-imports` for `runtime/**` and
 | `catalog.ts`          | providers + models table, route validation, provider patch                                            |
 | `provider.ts`         | provider id normalization                                                                             |
 | `native-commands.ts`  | registers DSH-native commands (`/export`, `/effort`)                                                  |
-| `preferences.ts`      | `$DSH_HOME/lazydsh-model.json`                                                                        |
+| `preferences.ts`      | `$DSH_HOME/dspi-model.json`                                                                           |
 | `pending-runtime.ts`  | throwing proxy before the deferred plugins attach                                                     |
 | `upgrade.ts`          | self-upgrade (npm/pnpm/yarn/bun/vp)                                                                   |
 | `provider-catalog.ts` | shared re-export: `builtinProviders`, `getBuiltinModels`, `getBuiltinProviders`                       |

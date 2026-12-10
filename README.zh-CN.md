@@ -1,18 +1,18 @@
-# lazydsh
+# dspi
 
-[![CI](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml/badge.svg)](https://github.com/cotapelu/lazydsh/actions/workflows/ci.yml)
+[![CI](https://github.com/cotapelu/dspi/actions/workflows/ci.yml/badge.svg)](https://github.com/cotapelu/dspi/actions/workflows/ci.yml)
 
 [English](README.md) | [日本語](README.ja.md) | 简体中文
 
-A lazier terminal UI for DeepSeek Harness.
+TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code.
 
 ![demo](assets/demo.png)
 
 ## 简介
 
-lazydsh 是一个以 [DeepSeek Harness](https://deepseek.com/en/harness/) 作为后端的 TUI 客户端。它仅包含在 TUI 中操作 DeepSeek Harness 所需的最小功能，与其他 DSH TUI 客户端相比运行更加轻量。
+dspi 是一个以 [DeepSeek Harness](https://deepseek.com/en/harness/) 作为后端的 TUI 客户端。它仅包含在 TUI 中操作 DeepSeek Harness 所需的最小功能，与其他 DSH TUI 客户端相比运行更加轻量。
 
-lazydsh **不是** DSH 插件：它在自己的进程内启动 DSH 配置文件，因此无需安装完整的 DSH 即可在纯 Node 上运行，也不会与宿主版本耦合。
+dspi **不是** DSH 插件：它在自己的进程内启动 DSH 配置文件，因此无需安装完整的 DSH 即可在纯 Node 上运行，也不会与宿主版本耦合。
 
 ## 特性
 
@@ -50,13 +50,13 @@ lazydsh **不是** DSH 插件：它在自己的进程内启动 DSH 配置文件�
 
 ```sh
 # 安装最新版（无需 npm）
-curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash
 
 # 或安装指定版本
-curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | bash -s v0.2.42
+curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash -s v0.2.42
 ```
 
-从 GitHub Releases 下载预构建的 `dist.tar.gz` 并安装到 `~/.local/bin/lazydsh`。
+从 GitHub Releases 下载预构建的 `dist.tar.gz` 并安装到 `~/.local/bin/dspi`。
 
 > **注意**：若 PATH 中没有 `~/.local/bin`，请添加：
 >
@@ -67,12 +67,12 @@ curl -fsSL https://raw.githubusercontent.com/cotapelu/lazydsh/main/install.sh | 
 ## 用法
 
 ```sh
-lazydsh                     # 交互式 TUI
-lazydsh ask [prompt]        # 单次非交互请求（支持 stdin）
-lazydsh resume [session-id] # 继续已保存的会话
-lazydsh login [provider]    # 通过 OAuth 或 API key 登录
-lazydsh logout [provider]   # 删除已保存的供应商凭据
-lazydsh upgrade             # 自我更新
+dspi                     # 交互式 TUI
+dspi ask [prompt]        # 单次非交互请求（支持 stdin）
+dspi resume [session-id] # 继续已保存的会话
+dspi login [provider]    # 通过 OAuth 或 API key 登录
+dspi logout [provider]   # 删除已保存的供应商凭据
+dspi upgrade             # 自我更新
 ```
 
 参数：`--provider`、`--model`、`--effort`、`--permission`、`--cwd`、`--home`、
@@ -80,7 +80,7 @@ lazydsh upgrade             # 自我更新
 
 ## 按键绑定
 
-在 `~/.config/lazydsh/keybindings.json` 中配置（热重载）。部分动作默认未绑定：
+在 `~/.config/dspi/keybindings.json` 中配置（热重载）。部分动作默认未绑定：
 
 | 动作         | 默认值                         | 说明                                       |
 | ------------ | ------------------------------ | ------------------------------------------ |
@@ -139,13 +139,13 @@ lazydsh upgrade             # 自我更新
 | `/settings` `/scoped-models` `/config` `/tree` | 面板                                |
 | `/trust` `/import` `/reload` `/changelog`      | 面板                                |
 | `/bug` `/share` `/copy` `/hotkeys` `/debug`    | 工具                                |
-| `/quit`                                        | 退出 lazydsh                        |
+| `/quit`                                        | 退出 dspi                           |
 
 未知的 `/命令` 会转交 DSH 的原生命令注册表（配置文件插件可添加更多）。
 
 ## 主题
 
-语义化 token、实时重载，选择持久化于 `~/.config/lazydsh/theme.json`。内置调色板：**default** 与 **light**。
+语义化 token、实时重载，选择持久化于 `~/.config/dspi/theme.json`。内置调色板：**default** 与 **light**。
 
 - `/settings` → Appearance → Theme — 带实时预览的选择器
 - 选择器中的 **auto (follow terminal)** 行会持久化 `<light>/<dark>` 配对 — 目前为桩实现（见已知限制）
@@ -180,17 +180,17 @@ widgetRegistry.register({
 
 ## 配置文件
 
-| 文件                                 | 用途                                    |
-| ------------------------------------ | --------------------------------------- |
-| `~/.config/lazydsh/keybindings.json` | 自定义按键绑定（热重载）                |
-| `~/.config/lazydsh/theme.json`       | 选中的主题（`{"theme":"light"}` 等）    |
-| `~/.config/lazydsh/settings.json`    | UI 偏好（`confirmExit`、mermaid、图片） |
-| `$DSH_HOME/lazydsh-model.json`       | 上次的供应商/模型/effort                |
-| `$DSH_HOME/cache/lazydsh/tui.log`    | 捕获的控制台输出                        |
+| 文件                              | 用途                                    |
+| --------------------------------- | --------------------------------------- |
+| `~/.config/dspi/keybindings.json` | 自定义按键绑定（热重载）                |
+| `~/.config/dspi/theme.json`       | 选中的主题（`{"theme":"light"}` 等）    |
+| `~/.config/dspi/settings.json`    | UI 偏好（`confirmExit`、mermaid、图片） |
+| `$DSH_HOME/dspi-model.json`       | 上次的供应商/模型/effort                |
+| `$DSH_HOME/cache/dspi/tui.log`    | 捕获的控制台输出                        |
 
 ## 供应商
 
-DeepSeek 为默认路由。`lazydsh --list` 打印准确的目录 — 包含 50+ 供应商，涵盖所有 pi-ai 供应商及自定义路由（OpenRouter、Azure、Bedrock、Cerebras、Cloudflare、Fireworks、Groq、HuggingFace、Mistral、Moonshot、NVIDIA、OpenAI、Qwen、Together、Vercel、xAI、Xiaomi、Z.ai 等）。
+DeepSeek 为默认路由。`dspi --list` 打印准确的目录 — 包含 50+ 供应商，涵盖所有 pi-ai 供应商及自定义路由（OpenRouter、Azure、Bedrock、Cerebras、Cloudflare、Fireworks、Groq、HuggingFace、Mistral、Moonshot、NVIDIA、OpenAI、Qwen、Together、Vercel、xAI、Xiaomi、Z.ai 等）。
 
 主要内置路由：
 
@@ -204,7 +204,7 @@ DeepSeek 为默认路由。`lazydsh --list` 打印准确的目录 — 包含 50+
 | Anthropic         | `anthropic`                     | API 密钥、OAuth    |
 | Google（+Vertex） | `google`, `google-vertex`       | API 密钥           |
 | OpenCode          | `opencode-go`, `opencode`       | API 密钥           |
-| …还有 40+         | 运行 `lazydsh --list`           | 各不相同           |
+| …还有 40+         | 运行 `dspi --list`              | 各不相同           |
 
 两个免费通道（`ofm-kilo`、`ofm-opencode`）使用第三方免费层：其提示词可能被上游供应商记录用于改进服务，且 OpenCode 通道按会话/IP 计量 — 首次出现时会显示一次性通知。
 
@@ -268,7 +268,7 @@ node dist/cli.mjs --version
 - [pi-mono](https://github.com) by Mario Zechner
 - [oh-my-pi](https://github.com) by Can Bölük & Stencil Labs, Inc.
 - [deepseek-harness (dsh)](https://github.com) by DeepSeek
-- [lazydsh](https://github.com) by Yusuke Nakada
+- [dspi](https://github.com) by Yusuke Nakada
 - [senpi](https://github.com) by Yeongyu Kim
 - [dsh-our-free-model](https://github.com) by Ebony-Vinyl
 - [oh-my-claudecode](https://github.com) by Yeachan Heo

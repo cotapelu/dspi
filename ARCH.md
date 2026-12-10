@@ -1,4 +1,4 @@
-# ARCH.md — lazydsh Architecture
+# ARCH.md — dspi Architecture
 
 ## System Overview
 
@@ -134,13 +134,13 @@ idle ("Ready · N queued").
 
 ## Configuration
 
-| File                                 | Owner                          |
-| ------------------------------------ | ------------------------------ |
-| `~/.config/lazydsh/keybindings.json` | 40 actions, hot reload         |
-| `~/.config/lazydsh/theme.json`       | selected theme / auto pair     |
-| `~/.config/lazydsh/settings.json`    | `confirmExit`, mermaid, images |
-| `$DSH_HOME/lazydsh-model.json`       | model preference               |
-| `$DSH_HOME/cache/lazydsh/tui.log`    | console capture                |
+| File                              | Owner                          |
+| --------------------------------- | ------------------------------ |
+| `~/.config/dspi/keybindings.json` | 40 actions, hot reload         |
+| `~/.config/dspi/theme.json`       | selected theme / auto pair     |
+| `~/.config/dspi/settings.json`    | `confirmExit`, mermaid, images |
+| `$DSH_HOME/dspi-model.json`       | model preference               |
+| `$DSH_HOME/cache/dspi/tui.log`    | console capture                |
 
 DSH's own configuration (credentials, permission presets, sandbox policy)
 belongs to the profile: `$DSH_HOME` storage, `settings`, env vars.
@@ -169,10 +169,10 @@ Proxy: `installProxyFromEnvironment`.
 - **Slash commands**: handled in `ui-commands.ts` `handleSlashCommand`; unknown
   `/x` falls through to DSH's native command registry (profile patches may add
   more); `/dsh <cmd>` forces the native path.
-- **Keybindings**: edit `~/.config/lazydsh/keybindings.json`; hot reload;
+- **Keybindings**: edit `~/.config/dspi/keybindings.json`; hot reload;
   legacy names migrate automatically.
 - **Themes**: two built-in palettes (`default`, `light`); user themes
-  (`~/.config/lazydsh/themes/*.json`) are documented but not implemented.
+  (`~/.config/dspi/themes/*.json`) are documented but not implemented.
 
 ## Known gaps
 

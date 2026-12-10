@@ -11,14 +11,14 @@ export const rules = {
 export const configs = {
   recommended: {
     plugins: {
-      lazydsh: {
+      dspi: {
         rules,
       },
     },
     rules: {
-      'lazydsh/no-sync-io-in-async': 'error',
-      'lazydsh/panel-dismiss-in-finally': 'error',
-      'lazydsh/ctx-function-wrapper': 'error',
+      'dspi/no-sync-io-in-async': 'error',
+      'dspi/panel-dismiss-in-finally': 'error',
+      'dspi/ctx-function-wrapper': 'error',
     },
   },
 };

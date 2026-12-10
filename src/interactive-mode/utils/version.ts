@@ -22,7 +22,7 @@ export function packageVersion(): string {
           name?: string;
           version?: unknown;
         };
-        if (manifest.name === 'lazydsh' && typeof manifest.version === 'string') {
+        if (manifest.name === 'dspi' && typeof manifest.version === 'string') {
           cached = manifest.version;
           break;
         }

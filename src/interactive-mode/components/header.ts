@@ -72,7 +72,7 @@ function compactInstructions(): string {
 function onboarding(): string {
   return theme.fg(
     'dim',
-    'lazydsh is a TUI for DeepSeek Harness. Ask it how to use or extend lazydsh.',
+    'dspi is a standalone TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code.',
   );
 }
 

@@ -121,7 +121,7 @@ test('a settled run never echoes an answer it already streamed', () => {
 test('safe readers absorb a Runtime that throws before the deferred rows attach', () => {
   const throwing = {
     get session(): never {
-      throw new Error('lazydsh is still starting');
+      throw new Error('dspi is still starting');
     },
   } as any;
   assert.equal(safeSessionId(throwing), '');
@@ -169,14 +169,14 @@ test('session records map onto the selector view model, defaulting the directory
 });
 
 test('config paths honour XDG_CONFIG_HOME so every settings file shares one root', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'lazydsh-helpers-'));
+  const dir = mkdtempSync(join(tmpdir(), 'dspi-helpers-'));
   const previous = process.env.XDG_CONFIG_HOME;
   process.env.XDG_CONFIG_HOME = dir;
   try {
     const { uiSettingsPath } = await import('../src/interactive-mode/settings-store.ts');
     const { keybindingsConfigPath } = await import('../src/interactive-mode/keybindings.ts');
-    assert.equal(uiSettingsPath(), join(dir, 'lazydsh', 'settings.json'));
-    assert.equal(keybindingsConfigPath(), join(dir, 'lazydsh', 'keybindings.json'));
+    assert.equal(uiSettingsPath(), join(dir, 'dspi', 'settings.json'));
+    assert.equal(keybindingsConfigPath(), join(dir, 'dspi', 'keybindings.json'));
   } finally {
     if (previous === undefined) delete process.env.XDG_CONFIG_HOME;
     else process.env.XDG_CONFIG_HOME = previous;

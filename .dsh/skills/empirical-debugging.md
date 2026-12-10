@@ -1,6 +1,6 @@
 ---
 name: empirical-debugging
-description: Evidence-based debugging workflow for lazydsh - reproduce first, read actual code, verify with evidence, not guesses
+description: Evidence-based debugging workflow for dspi - reproduce first, read actual code, verify with evidence, not guesses
 ---
 
 # Skill: Empirical Debugging Workflow (PROMPT 3)
@@ -11,7 +11,7 @@ description: Evidence-based debugging workflow for lazydsh - reproduce first, re
 
 ## Purpose
 
-When onboarding to lazydsh or debugging unfamiliar issues:
+When onboarding to dspi or debugging unfamiliar issues:
 
 - **Don't guess** — check actual files, logs, data
 - **Reproduce first** — then analyze
@@ -29,10 +29,10 @@ npm run build && node dist/cli.mjs
 # ... reproduce issue ...
 
 # 2. Capture logs
-DEBUG=lazydsh:* npm start 2>&1 | tee debug.log
+DEBUG=dspi:* npm start 2>&1 | tee debug.log
 
 # 3. Check tui.log (captured console from provider plugins)
-cat ~/.dsh/cache/lazydsh/tui.log
+cat ~/.dsh/cache/dspi/tui.log
 ```
 
 ### Step 2: Read Actual Code (Not Memory)
@@ -69,7 +69,7 @@ debugger; // in VS Code / Chrome DevTools
 
 ---
 
-## lazydsh-Specific Debugging
+## dspi-Specific Debugging
 
 ### Boot Issues
 
@@ -78,7 +78,7 @@ debugger; // in VS Code / Chrome DevTools
 node dist/cli.mjs --list
 
 # Debug deferred plugin activation
-DEBUG=lazydsh:boot npm start
+DEBUG=dspi:boot npm start
 
 # Check service readiness
 # In code: ctx.runtime.commands(), ctx.runtime.llm(), etc.
@@ -88,7 +88,7 @@ DEBUG=lazydsh:boot npm start
 
 ```bash
 # Enable event logging
-DEBUG=lazydsh:stream npm start
+DEBUG=dspi:stream npm start
 
 # Check session events
 # In code: notification.method === 'session.event'
@@ -129,7 +129,7 @@ Before claiming a fix:
 
 ---
 
-## Common lazydsh Debugging Patterns
+## Common dspi Debugging Patterns
 
 ### Pattern: "It works on my machine"
 

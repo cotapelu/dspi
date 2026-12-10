@@ -28,14 +28,11 @@ export interface Release {
  */
 export async function checkForNewVersion(currentVersion: string): Promise<Release | undefined> {
   try {
-    const response = await fetch(
-      'https://api.github.com/repos/deepseek-ai/lazydsh/releases/latest',
-      {
-        headers: {
-          Accept: 'application/vnd.github.v3+json',
-        },
+    const response = await fetch('https://api.github.com/repos/deepseek-ai/dspi/releases/latest', {
+      headers: {
+        Accept: 'application/vnd.github.v3+json',
       },
-    );
+    });
     if (!response.ok) return undefined;
 
     const release = await response.json();

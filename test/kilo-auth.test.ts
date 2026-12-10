@@ -13,14 +13,14 @@ const executable = process.execPath;
 const moduleUrl = (path: string) => pathToFileURL(resolve(path)).href;
 
 test('kilo auth', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'lazydsh-kiloauth-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dspi-kiloauth-'));
   const patch = join(directory, 'patch.json');
   const driver = join(directory, 'driver.mjs');
   await writeFile(
     patch,
     JSON.stringify([
       ...providerPatch(),
-      ...profilePatch('lazydshTest'),
+      ...profilePatch('dspiTest'),
       { insert: [{ name: resolve('test/fixtures/native-runtime.ts') }] },
     ]),
   );
@@ -31,9 +31,9 @@ test('kilo auth', async () => {
     import { loadLayeredEnv } from ${JSON.stringify(import.meta.resolve('@deepseek-ai/dsh-app-boot'))};
     const directory = ${JSON.stringify(directory)};
     globalThis.fetch = async () => { throw new Error("Network disabled in test"); };
-    ensureProfile("lazydsh", ["@deepseek-ai/dsh-base"]);
-    const {ctx, shutdown} = await runProfile({profile:"lazydsh",patchFiles:[${JSON.stringify(patch)}],args:[],environment:loadLayeredEnv("test")});
-    const runtime = ctx.get("lazydshTest");
+    ensureProfile("dspi", ["@deepseek-ai/dsh-base"]);
+    const {ctx, shutdown} = await runProfile({profile:"dspi",patchFiles:[${JSON.stringify(patch)}],args:[],environment:loadLayeredEnv("test")});
+    const runtime = ctx.get("dspiTest");
     await runtime.open({provider:"kilo",model:"qwen/qwen3.5-397b-a17b"}, { onAuth: async () => "test-kilo-key" });
     await runtime.authenticate(undefined, { provider: "kilo", onAuth: async () => "test-kilo-key" });
     console.log("source=", JSON.stringify(await runtime.credentialSource("kilo")));

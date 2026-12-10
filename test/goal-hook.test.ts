@@ -1,5 +1,5 @@
 /**
- * Integration test: does `@lazydsh/plugin-goal-hook` actually run inside a
+ * Integration test: does `@dspi/plugin-goal-hook` actually run inside a
  * real DSH profile, and does it drive the model the way the UI does?
  *
  * The plugin is a *policy* only: it observes `turn/end` and emits
@@ -41,7 +41,7 @@ const LLM_PATCH = {
     providers: {
       'opencode-go': {
         api: 'openai-completions',
-        baseURL: 'https://lazydsh-test.invalid/v1',
+        baseURL: 'https://dspi-test.invalid/v1',
         models: [{ id: 'test-model', contextWindow: 131072, maxTokens: 4096 }],
       },
     },
@@ -79,7 +79,7 @@ const MOCK_FETCH = `
 async function nativeTest(body: string, patches: object[] = []): Promise<string> {
   // The temp directory is returned so the caller can read the verdict; it is
   // NOT removed here (a removal would race the read).
-  const directory = await mkdtemp(join(tmpdir(), 'lazydsh-goalhook-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dspi-goalhook-'));
   const patch = join(directory, 'patch.json');
   const driver = join(directory, 'driver.mjs');
   const resultFile = join(directory, 'result.json');
@@ -87,7 +87,7 @@ async function nativeTest(body: string, patches: object[] = []): Promise<string>
     patch,
     JSON.stringify([
       ...providerPatch(),
-      ...profilePatch('lazydshTest'),
+      ...profilePatch('dspiTest'),
       { insert: [{ name: resolve('test/fixtures/native-runtime.ts') }] },
       LLM_PATCH,
       ...patches,
@@ -108,9 +108,9 @@ async function nativeTest(body: string, patches: object[] = []): Promise<string>
         await writeFile(resultFile, JSON.stringify(value));
         process.exit(0);
       };
-      ensureProfile("lazydsh", ["@deepseek-ai/dsh-base"]);
-      const {ctx, shutdown} = await runProfile({profile:"lazydsh",patchFiles:[${JSON.stringify(patch)}],args:[],environment:loadLayeredEnv("test")});
-      const runtime = ctx.get("lazydshTest");
+      ensureProfile("dspi", ["@deepseek-ai/dsh-base"]);
+      const {ctx, shutdown} = await runProfile({profile:"dspi",patchFiles:[${JSON.stringify(patch)}],args:[],environment:loadLayeredEnv("test")});
+      const runtime = ctx.get("dspiTest");
       globalThis.__callbacks = ${JSON.stringify(callbacks)};
       try { await (async () => { ${body} })(); console.log("native-ok"); }
       catch(error) { await globalThis.__finish({ error: String(error) }).catch(() => {}); }

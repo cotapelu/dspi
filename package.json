@@ -1,7 +1,7 @@
 {
-  "name": "lazydsh",
+  "name": "dspi",
   "version": "0.2.48",
-  "description": "A lazier terminal UI for DeepSeek Harness.",
+  "description": "TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code.",
   "keywords": [
     "agent",
     "cli",
@@ -10,20 +10,19 @@
     "harness",
     "tui"
   ],
-  "homepage": "https://github.com/cotapelu/lazydsh#readme",
+  "homepage": "https://github.com/cotapelu/dspi#readme",
   "bugs": {
-    "url": "https://github.com/cotapelu/lazydsh/issues"
+    "url": "https://github.com/cotapelu/dspi/issues"
   },
   "license": "MIT",
   "author": "cotapelu",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/cotapelu/lazydsh.git"
+    "url": "git+https://github.com/cotapelu/dspi.git"
   },
   "bin": {
     "dspi": "dist/cli.mjs",
-    "dspio": "dist/cli.mjs",
-    "lazydsh": "dist/cli.mjs"
+    "dspio": "dist/cli.mjs"
   },
   "workspaces": [
     "packages/*"

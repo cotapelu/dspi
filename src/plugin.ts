@@ -14,7 +14,7 @@ import { createPendingRuntime } from './runtime/pending-runtime.ts';
 import { loadModel, preferencesPath } from './runtime/preferences.ts';
 import { resolve } from 'node:path';
 
-export const name = 'lazydsh';
+export const name = 'dspi';
 // The shell must be paintable before the core plugins exist; service
 // readiness is awaited explicitly once the deferred plugins have loaded.
 export const inject = ['appReady', 'appExit'];
@@ -37,7 +37,7 @@ export interface PluginOptions {
 }
 declare module '@deepseek-ai/cordis' {
   interface Context {
-    lazydshApp: { done: Promise<void> };
+    dspiApp: { done: Promise<void> };
   }
 }
 /**
@@ -67,14 +67,14 @@ async function createRuntime(
     await fiber.dispose();
     throw error;
   }
-  if (runtime === undefined) throw new Error('lazydsh: Runtime did not start');
+  if (runtime === undefined) throw new Error('dspi: Runtime did not start');
   return runtime;
 }
 
 export function apply(ctx: Context, config: PluginOptions = {}) {
   const lifetime = new AbortController();
   const completion = Promise.withResolvers<void>();
-  ctx.provide('lazydshApp', { done: completion.promise });
+  ctx.provide('dspiApp', { done: completion.promise });
   let task: Promise<void> | undefined;
   const start = async () => {
     const saved =
@@ -94,7 +94,7 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
       dshHome: config.home,
       signal: lifetime.signal,
     };
-    const plan = ctx.get('lazydshDeferred') as DeferredPlan | undefined;
+    const plan = ctx.get('dspiDeferred') as DeferredPlan | undefined;
     const fullDefer = plan?.full === true;
     const pending = fullDefer ? createPendingRuntime() : undefined;
     if (pending === undefined) await waitForRuntimeServices(ctx);
@@ -102,14 +102,14 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
     if (config.command) {
       if (config.command === 'ask') {
         // A single-shot run must end with the model's answer: an auto-continue
-        // hook (e.g. @lazydsh/plugin-goal-hook) would keep the driver alive
+        // hook (e.g. @dspi/plugin-goal-hook) would keep the driver alive
         // past that answer, so the command would never return. Interactive
         // sessions still mount every custom plugin after first paint.
       } else {
         // Phase 3 for non-interactive modes: the TUI's `afterFirstPaint` never
         // runs here, so mount the user's custom plugins directly.
         await activateCustomPlugins(ctx, (loaded, total, id) => {
-          process.emit('lazydsh:boot-progress', loaded, total, id);
+          process.emit('dspi:boot-progress', loaded, total, id);
         });
       }
       const { runCommand } = await import('./interactive-mode/command-runner.ts');
@@ -157,32 +157,31 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
               rows = applyDeferredPatches(rows, catalog.providerPatch());
             }
             const packages = ctx.get('pluginPackages') as { refresh(): Promise<void> } | undefined;
-            if (packages === undefined)
-              throw new Error('lazydsh: package resolution is unavailable');
+            if (packages === undefined) throw new Error('dspi: package resolution is unavailable');
             await packages.refresh();
             await activateDeferredPlugins(ctx, rows, (loaded, total, id) => {
-              process.emit('lazydsh:boot-progress', loaded, total, id);
+              process.emit('dspi:boot-progress', loaded, total, id);
             });
             await waitForRuntimeServices(ctx);
             await activateCustomPlugins(ctx, (loaded, total, id) => {
-              process.emit('lazydsh:boot-progress', loaded, total, id);
+              process.emit('dspi:boot-progress', loaded, total, id);
             });
             pending.attach(await createRuntime(ctx, options, effort));
           }
         : deferred.length > 0
           ? async () => {
               await activateDeferredPlugins(ctx, deferred, (loaded, total, id) => {
-                process.emit('lazydsh:boot-progress', loaded, total, id);
+                process.emit('dspi:boot-progress', loaded, total, id);
               });
               await waitForRuntimeServices(ctx);
               await activateCustomPlugins(ctx, (loaded, total, id) => {
-                process.emit('lazydsh:boot-progress', loaded, total, id);
+                process.emit('dspi:boot-progress', loaded, total, id);
               });
             }
           : async () => {
               await waitForRuntimeServices(ctx);
               await activateCustomPlugins(ctx, (loaded, total, id) => {
-                process.emit('lazydsh:boot-progress', loaded, total, id);
+                process.emit('dspi:boot-progress', loaded, total, id);
               });
             };
     await runUI(

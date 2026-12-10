@@ -106,7 +106,7 @@ function getGroupLabel(metadata: ResolvedResourceMetadata, agentDir: string): st
         ? `User (${formatBaseDir(metadata.baseDir)})`
         : `Project (${formatBaseDir(metadata.baseDir)})`;
     }
-    return metadata.scope === 'user' ? `User (${formatBaseDir(agentDir)})` : 'Project (.lazydsh/)';
+    return metadata.scope === 'user' ? `User (${formatBaseDir(agentDir)})` : 'Project (.dspi/)';
   }
   return metadata.scope === 'user' ? 'User settings' : 'Project settings';
 }
@@ -274,8 +274,8 @@ class ConfigSelectorHeader {
     const spacing = Math.max(1, width - visibleWidth(title) - visibleWidth(hint));
     const scopeHint =
       this.writeScope === 'project'
-        ? theme.fg('muted', `.lazydsh/settings.json · inherited global resources are dimmed`)
-        : theme.fg('muted', `~/.config/lazydsh/agent/settings.json`);
+        ? theme.fg('muted', `.dspi/settings.json · inherited global resources are dimmed`)
+        : theme.fg('muted', `~/.config/dspi/agent/settings.json`);
     return [
       truncateToWidth(`${title}${' '.repeat(spacing)}${hint}`, width, ''),
       truncateToWidth(scopeHint, width, ''),

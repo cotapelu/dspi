@@ -1,5 +1,5 @@
 import tseslint from 'typescript-eslint';
-import pluginLazydsh from './eslint-plugin-lazydsh/index.ts';
+import pluginLazydsh from './eslint-plugin-dspi/index.ts';
 
 export default tseslint.config(
   {
@@ -8,16 +8,16 @@ export default tseslint.config(
       'node_modules/**',
       '.piclaw/**',
       'vendor/**',
-      'lazydsh-ofm-**/',
-      '**/lazydsh-ofm-*/**',
-      'eslint-plugin-lazydsh/**', // ignore plugin source itself
+      'dspi-ofm-**/',
+      '**/dspi-ofm-*/**',
+      'eslint-plugin-dspi/**', // ignore plugin source itself
     ],
   },
   ...tseslint.config(
-    // Load custom lazydsh plugin
+    // Load custom dspi plugin
     {
       plugins: {
-        lazydsh: pluginLazydsh,
+        dspi: pluginLazydsh,
       },
     },
     {
@@ -47,10 +47,10 @@ export default tseslint.config(
         ],
         // No console.log in production code paths (allow in scripts/)
         'no-console': ['warn', { allow: ['warn', 'error'] }],
-        // Custom lazydsh rules (Principle 6: prose → executable checks)
-        'lazydsh/no-sync-io-in-async': 'error',
-        'lazydsh/panel-dismiss-in-finally': 'error',
-        'lazydsh/ctx-function-wrapper': 'error',
+        // Custom dspi rules (Principle 6: prose → executable checks)
+        'dspi/no-sync-io-in-async': 'error',
+        'dspi/panel-dismiss-in-finally': 'error',
+        'dspi/ctx-function-wrapper': 'error',
       },
     },
     {
@@ -91,9 +91,9 @@ export default tseslint.config(
       rules: {
         '@typescript-eslint/no-explicit-any': 'off',
         'no-console': 'off',
-        'lazydsh/no-sync-io-in-async': 'off',
-        'lazydsh/panel-dismiss-in-finally': 'off',
-        'lazydsh/ctx-function-wrapper': 'off',
+        'dspi/no-sync-io-in-async': 'off',
+        'dspi/panel-dismiss-in-finally': 'off',
+        'dspi/ctx-function-wrapper': 'off',
       },
     },
     {

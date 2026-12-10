@@ -129,13 +129,13 @@ const BUILTIN_COLORS: Record<string, string> = {
 // Config Paths
 // ──────────────────────────────────────────────────────────────────────
 
-export function lazydshConfigDir(): string {
+export function dspiConfigDir(): string {
   const root = process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config');
-  return join(root, 'lazydsh');
+  return join(root, 'dspi');
 }
 
 function themeSettingPath(): string {
-  return join(lazydshConfigDir(), 'theme.json');
+  return join(dspiConfigDir(), 'theme.json');
 }
 
 // ──────────────────────────────────────────────────────────────────────

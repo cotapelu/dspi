@@ -261,6 +261,6 @@ type TreeEntryShape = {
 export function continuationCommand(sessionId: string, args: string[] = []) {
   const quote = (value: string) =>
     /^[a-zA-Z0-9_./:=+-]+$/.test(value) ? value : "'" + value.replaceAll("'", "'\\''") + "'";
-  const command = ['lazydsh', 'resume', accent(quote(sessionId)), ...args.map(quote)].join(' ');
+  const command = ['dspi', 'resume', accent(quote(sessionId)), ...args.map(quote)].join(' ');
   return `${dim('Continue session with:')}\n  ${command}`;
 }

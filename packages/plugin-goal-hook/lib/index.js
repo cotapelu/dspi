@@ -1,9 +1,9 @@
 /**
- * @lazydsh/plugin-goal-hook — Cordis plugin chuẩn DSH
+ * @dspi/plugin-goal-hook — Cordis plugin chuẩn DSH
  *
  * Lắng nghe `turn/end` và đề xuất một lượt tiếp theo bằng cách phát event
  * `goal-hook/continue` mang một chuỗi văn bản duy nhất (`text`). UI của
- * lazydsh là người nhận event và quyết định cách trình bày: hiện tại nó gửi
+ * dspi là người nhận event và quyết định cách trình bày: hiện tại nó gửi
  * `text` qua `handleSubmit` y như người dùng nhập từ ô input và ấn Enter —
  * có dòng `You`, rồi tới lượt stream bình thường. Việc render thuộc consumer,
  * nên plugin không tự vẽ gì.
@@ -15,7 +15,7 @@
  * Event phải emit từ `ctx.root` chứ không phải ctx của plugin — xem chú thích
  * tại chỗ emit, vì Cordis giữ listener table theo từng context.
  *
- * @module @lazydsh/plugin-goal-hook
+ * @module @dspi/plugin-goal-hook
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -66,7 +66,7 @@ export function apply(ctx, config = {}) {
         // Emit from the ROOT context, not this plugin's own one.
         //
         // Cordis keeps its listener table per context: an event emitted here reaches
-        // only listeners registered on this same context. lazydsh subscribes on the
+        // only listeners registered on this same context. dspi subscribes on the
         // Runtime's context, which is a sibling of this plugin's, so a local emit
         // drops the proposal on the floor and the hook appears to do nothing at all.
         // `root` is the common ancestor both inherit from, so a root emit reaches

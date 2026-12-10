@@ -37,9 +37,7 @@ export async function runCommand(runtime: Runtime, config: CommandOptions, signa
       {
         resume: config.resume,
         onAuth: async () => {
-          throw new Error(
-            `Login required. Run lazydsh login ${config.provider} in a terminal first.`,
-          );
+          throw new Error(`Login required. Run dspi login ${config.provider} in a terminal first.`);
         },
         onApproval: async () => {
           stopForInteraction(

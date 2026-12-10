@@ -23,7 +23,7 @@ function compileCacheDirectory(): string | undefined {
       : process.platform === 'win32'
         ? (process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local'))
         : join(homedir(), '.cache'));
-  return join(root, 'lazydsh', 'node-compile-cache');
+  return join(root, 'dspi', 'node-compile-cache');
 }
 
 try {
@@ -58,19 +58,19 @@ const flagHelp: Record<string, string> = {
   help: row('-h, --help', 'Show help'),
 };
 
-const help = `${bold('lazydsh')} — A lazier terminal UI for DeepSeek Harness.
+const help = `${bold('dspi')} — TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code.
 
 ${heading('Usage:')}
-  ${bold('lazydsh')} [flags]
-  ${bold('lazydsh <command>')} [arguments] [flags]
-  echo "prompt" | ${bold('lazydsh ask')} [flags]
+  ${bold('dspi')} [flags]
+  ${bold('dspi <command>')} [arguments] [flags]
+  echo "prompt" | ${bold('dspi ask')} [flags]
 
 ${heading('Commands:')}
 ${row('ask [prompt]', 'Run one noninteractive request')}
 ${row('resume [session-id]', 'Continue a saved conversation')}
 ${row('login [provider]', 'Log in with OAuth or an API key')}
 ${row('logout [provider]', 'Remove saved provider credentials')}
-${row('upgrade', 'Update lazydsh to the latest version')}
+${row('upgrade', 'Update dspi to the latest version')}
 
 ${heading('Flags:')}
 ${Object.values(flagHelp).join('\n')}
@@ -113,17 +113,17 @@ function commandHelp(command: string): string {
       flags: authFlags,
     },
     upgrade: {
-      description: 'Update lazydsh to the latest version.',
+      description: 'Update dspi to the latest version.',
       usage: 'upgrade',
       flags: [],
     },
   };
   const page = pages[command];
   return [
-    `${bold('lazydsh ' + command)} — ${page.description}`,
+    `${bold('dspi ' + command)} — ${page.description}`,
     '',
     heading('Usage:'),
-    `  ${bold('lazydsh')} ${page.usage}`,
+    `  ${bold('dspi')} ${page.usage}`,
     ...(page.argument ? ['', heading('Arguments:'), row(...page.argument)] : []),
     '',
     heading('Flags:'),
@@ -152,16 +152,16 @@ async function main() {
   const command = positionals[0];
   const args = positionals.slice(1);
   if (command !== undefined && !['ask', 'resume', 'login', 'logout', 'upgrade'].includes(command))
-    throw new Error(`Unknown command: ${command}. Run lazydsh --help for available commands.`);
+    throw new Error(`Unknown command: ${command}. Run dspi --help for available commands.`);
   if (values.help) return console.log(command ? commandHelp(command) : help);
-  if (values.version) return console.log(`lazydsh ${packageVersion()}`);
+  if (values.version) return console.log(`dspi ${packageVersion()}`);
   if (command === 'resume' && args.length > 1)
-    throw new Error('resume accepts at most one session ID. Run lazydsh resume --help.');
+    throw new Error('resume accepts at most one session ID. Run dspi resume --help.');
   if (command === 'resume' && args.length === 1 && !args[0].trim())
-    throw new Error('Session ID must not be empty. Run lazydsh resume --help.');
+    throw new Error('Session ID must not be empty. Run dspi resume --help.');
   if (command === 'login' || command === 'logout') {
     if (args.length > 1)
-      throw new Error(`${command} accepts at most one provider. Run lazydsh ${command} --help.`);
+      throw new Error(`${command} accepts at most one provider. Run dspi ${command} --help.`);
     if (args.length && !args[0].trim()) throw new Error('Provider must not be empty.');
   }
   if (command === 'upgrade') {
@@ -250,7 +250,7 @@ async function main() {
     import('./runtime/plugin-patch.ts'),
   ]);
   const tmpRoot = process.env.TMPDIR ?? '/tmp';
-  const directory = await mkdtemp(join(tmpRoot, 'lazydsh-'));
+  const directory = await mkdtemp(join(tmpRoot, 'dspi-'));
   try {
     const patch = join(directory, 'providers.json');
     const resumeArgs = [
@@ -281,16 +281,16 @@ async function main() {
     );
     const patches = [patch, ...values.patch.map((path) => resolve(path))];
     if (values.home) process.env.DSH_HOME = resolve(values.home);
-    ensureProfile('lazydsh', ['@deepseek-ai/dsh-base']);
+    ensureProfile('dspi', ['@deepseek-ai/dsh-base']);
     const { ctx, shutdown } = await runProfile({
-      environment: loadLayeredEnv('lazydsh'),
-      profile: 'lazydsh',
+      environment: loadLayeredEnv('dspi'),
+      profile: 'dspi',
       patchFiles: patches,
       args: [],
     });
     try {
-      const app = ctx.get('lazydshApp');
-      if (!app) throw new Error('lazydsh plugin did not start.');
+      const app = ctx.get('dspiApp');
+      if (!app) throw new Error('dspi plugin did not start.');
       await app.done;
     } finally {
       await shutdown.shutdown(process.exitCode ? Number(process.exitCode) : 0);

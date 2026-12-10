@@ -11,13 +11,13 @@ import {
 } from '../src/interactive-mode/settings-store.ts';
 
 test('preferences round-trip through a fresh read', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'lazydsh-ui-settings-'));
+  const dir = mkdtempSync(join(tmpdir(), 'dspi-ui-settings-'));
   writeUiSettings({ confirmExit: true, mermaidMode: 'streaming' }, dir);
   assert.deepEqual(readUiSettings(dir), { confirmExit: true, mermaidMode: 'streaming' });
 });
 
 test('missing or malformed files fall back to the defaults', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'lazydsh-ui-settings-'));
+  const dir = mkdtempSync(join(tmpdir(), 'dspi-ui-settings-'));
   assert.deepEqual(readUiSettings(dir), DEFAULT_UI_SETTINGS);
   writeFileSync(uiSettingsPath(dir), '{ broken');
   assert.deepEqual(readUiSettings(dir), DEFAULT_UI_SETTINGS);
@@ -28,7 +28,7 @@ test('missing or malformed files fall back to the defaults', () => {
 });
 
 test('a failed write stays silent and keeps the settings unchanged', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'lazydsh-ui-settings-'));
+  const dir = mkdtempSync(join(tmpdir(), 'dspi-ui-settings-'));
   const blocker = join(dir, 'file');
   writeFileSync(blocker, '');
   assert.doesNotThrow(() =>

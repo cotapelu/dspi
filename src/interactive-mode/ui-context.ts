@@ -90,6 +90,6 @@ export function createAliasedContext(state: UIState): AliasedContext {
   });
   const missing = UI_STATE_KEYS.filter((key) => !(key in ctx));
   if (missing.length > 0)
-    throw new Error(`lazydsh: context is missing state fields: ${missing.join(', ')}`);
+    throw new Error(`dspi: context is missing state fields: ${missing.join(', ')}`);
   return ctx as unknown as AliasedContext;
 }

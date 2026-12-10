@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { loadModel, saveModel } from '../src/runtime/preferences.ts';
 
 test('model preference survives reload and ignores malformed preferences', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'lazydsh-preference-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dspi-preference-'));
   const path = join(directory, 'nested', 'model.json');
   try {
     assert.equal(await loadModel(path), undefined);
