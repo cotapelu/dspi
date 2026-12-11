@@ -11,3 +11,7 @@ dist/
 *.cpuprofile
 # Temp OFM test profiles
 dspi-ofm-*/
+
+# Lockfiles
+package-lock.json
+pnpm-lock.yaml
