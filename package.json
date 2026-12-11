@@ -1,6 +1,6 @@
 {
   "name": "dspi",
-  "version": "0.2.48",
+  "version": "0.2.49",
   "description": "TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code.",
   "keywords": [
     "agent",
