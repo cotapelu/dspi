@@ -102,7 +102,7 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
     if (config.command) {
       if (config.command === 'ask') {
         // A single-shot run must end with the model's answer: an auto-continue
-        // hook (e.g. @dspi/plugin-goal-hook) would keep the driver alive
+        // auto-continue hook would keep the driver alive
         // past that answer, so the command would never return. Interactive
         // sessions still mount every custom plugin after first paint.
       } else {

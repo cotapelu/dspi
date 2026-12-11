@@ -37,6 +37,8 @@ function sampleState(): UIState {
     uiSettings: { confirmExit: false, mermaidMode: 'streaming' },
     themeSetting: undefined,
     lastAssistant: undefined,
+    gndspOn: false,
+    gndspTimer: undefined,
   };
 }
 

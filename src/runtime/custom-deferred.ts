@@ -10,7 +10,7 @@
  *
  * Config shape:
  * [
- *   { "id": "goal-hook", "name": "@dspi/plugin-goal-hook", "enabled": true, "config": { ... } },
+ *   { "id": "my-plugin", "name": "@myorg/my-plugin", "enabled": true, "config": { ... } },
  *   { "id": "my-plugin",   "name": "@myorg/some-plugin",   "enabled": true, "config": { ... } }
  * ]
  */

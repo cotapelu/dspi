@@ -3,7 +3,7 @@ import { normalizeProvider } from '../runtime/provider.ts';
 import { join } from 'node:path';
 import { cwd } from 'node:process';
 
-import { handleSubmit } from './ui-streaming.ts';
+import { handleSubmit, toggleGndsp } from './ui-streaming.ts';
 
 import { reportBug } from './bug-report.ts';
 
@@ -288,6 +288,16 @@ export async function handleSlashCommand(
   }
   if (trimmed === '/import') {
     void ctx.openImportSession();
+    return { handled: true, shouldReturn: true };
+  }
+  if (trimmed === '/gndsp') {
+    const on = toggleGndsp(ctx);
+    ctx.add(
+      'Goal',
+      on
+        ? 'Auto-continue on — after each completed turn, GNDSP.md is submitted as a prompt 45s later.'
+        : 'Auto-continue off.',
+    );
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === '/goaldsp') {

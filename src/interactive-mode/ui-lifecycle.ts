@@ -11,6 +11,7 @@ import { bashContextBlock } from './bash-mode.ts';
 import { SYSTEM_THEME } from './theme.ts';
 import type { UIContext } from './ui-types.ts';
 import { writeUiSettings } from './settings-store.ts';
+import { clearGndspTimer } from './ui-streaming.ts';
 
 /**
  * Bash mode: `!cmd` runs locally through DSH's shell (the profile's sandbox
@@ -257,6 +258,7 @@ export async function requestExit(ctx: UIContext): Promise<void> {
 export async function stop(ctx: UIContext): Promise<void> {
   if (ctx.closing) return;
   ctx.closing = true;
+  clearGndspTimer(ctx);
   ctx.decision?.(null);
   ctx.selecting = false;
   ctx.update();
@@ -274,6 +276,7 @@ export async function stop(ctx: UIContext): Promise<void> {
 export function cancelTurn(ctx: UIContext): void {
   if (ctx.stopping) return;
   const queued = ctx.queue.length;
+  clearGndspTimer(ctx);
   ctx.stopping = true;
   // The retry indicator renders its own countdown text, so "Stopping" needs
   // the working row; using retry here showed a bogus "Retrying (1/3)".

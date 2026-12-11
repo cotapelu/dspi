@@ -174,6 +174,13 @@ export interface UIState {
   uiSettings: UiSettings;
   themeSetting: string | undefined;
   lastAssistant: string | undefined;
+  /**
+   * `/gndsp` auto-continue: after a completed turn, wait `gndspTimer` and
+   * submit the GNDSP file as a user message — the same path as `/goaldsp`.
+   * Per-session flag; never persisted, armed only while the agent is idle.
+   */
+  gndspOn: boolean;
+  gndspTimer: ReturnType<typeof setTimeout> | undefined;
 }
 
 /**

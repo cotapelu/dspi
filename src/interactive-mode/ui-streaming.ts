@@ -2,7 +2,65 @@ import { AssistantMessageComponent } from './components/assistant-message.ts';
 import type { UIContext } from './ui-types.ts';
 import type { Runtime } from '../runtime/runtime.ts';
 import { eventText } from '../runtime-events.ts';
-import { isSlashCommand, shouldQueueDuringTurn } from './ui-helpers.ts';
+import { isSlashCommand, readFirstReadable, shouldQueueDuringTurn } from './ui-helpers.ts';
+import { join } from 'node:path';
+
+/** Idle delay before `/gndsp` fires the next continuation prompt. */
+export const GNDSP_DELAY_MS = 45_000;
+
+/** Cancel a pending auto-continue (user typed, pressed Escape/Ctrl+C, or exited). */
+export function clearGndspTimer(ctx: UIContext): void {
+  if (ctx.gndspTimer !== undefined) {
+    clearTimeout(ctx.gndspTimer);
+    ctx.gndspTimer = undefined;
+  }
+}
+
+/**
+ * Arm the auto-continue timer after a completed turn. The timer submits the
+ * GNDSP file exactly like `/goaldsp` does: the content is read when the timer
+ * fires (not at arm time), so editing the file takes effect on the next round.
+ */
+function armGndsp(ctx: UIContext): void {
+  clearGndspTimer(ctx);
+  ctx.gndspTimer = setTimeout(() => fireGndsp(ctx), GNDSP_DELAY_MS);
+}
+
+function fireGndsp(ctx: UIContext): void {
+  ctx.gndspTimer = undefined;
+  if (ctx.closing || ctx.stopping || ctx.running) return;
+  const content = readFirstReadable([
+    join(ctx.options.cwd, 'GNDSP.md'),
+    join(ctx.options.cwd, 'AUTO-CONTINUE.md'),
+  ]);
+  if (content === undefined) {
+    ctx.add(
+      'Goal',
+      'Auto-continue is on but GNDSP.md (or AUTO-CONTINUE.md) is missing — skipping this round.',
+    );
+    return;
+  }
+  if (content.startsWith('/')) {
+    ctx.add('Goal', 'GNDSP file must not start with "/" — it would run as a slash command.');
+    return;
+  }
+  void handleSubmit(ctx, content);
+}
+
+/**
+ * Toggle `/gndsp`. Returns the new state. Enabling while the agent is idle
+ * arms the timer immediately (nothing else will re-arm it otherwise);
+ * enabling mid-turn arms once that turn completes (see the executeTurn tail).
+ */
+export function toggleGndsp(ctx: UIContext): boolean {
+  ctx.gndspOn = !ctx.gndspOn;
+  if (!ctx.gndspOn) {
+    clearGndspTimer(ctx);
+    return false;
+  }
+  if (!ctx.running) armGndsp(ctx);
+  return true;
+}
 
 const SESSION_EVENT_RENDER_INTERVAL_MS = 16;
 let sessionEventLastRenderTime = 0;
@@ -142,6 +200,7 @@ export async function handleSubmit(
 ): Promise<void> {
   const fromQueue = ctx.submittingQueued;
   if (ctx.closing) return;
+  clearGndspTimer(ctx);
   if (ctx.decision) {
     ctx.decision(text);
     return;
@@ -277,6 +336,7 @@ export async function executeTurn(
   ctx.update();
 
   void (async () => {
+    let turnReason: string | undefined;
     let lastAssistant: string | undefined = ctx.lastAssistant;
     let liveAssistant: AssistantMessageComponent | undefined = undefined;
     let liveText = '';
@@ -457,6 +517,7 @@ export async function executeTurn(
         ctx.pendingFiles,
       );
 
+      turnReason = result.finishReason;
       if (result.finishReason === 'completed') {
         if (/^\/effort\s+\S/.test(text.trim())) await ctx.persistSelection();
       } else if (attachments.length > 0) {
@@ -503,6 +564,7 @@ export async function executeTurn(
       ctx.statusContainer.show('idle', { message: 'Ready' });
       ctx.programStatus.done();
       ctx.tui.requestRender();
+      if (ctx.gndspOn && !ctx.closing && turnReason === 'completed') armGndsp(ctx);
       if (!ctx.closing) ctx.drainQueue();
       if (!ctx.closing) await ctx.refreshStats();
     }

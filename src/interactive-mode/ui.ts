@@ -107,9 +107,7 @@ import type { UIContext, FooterEntry } from './ui-types.ts';
 import { setupKeybindings } from './ui-keybindings.ts';
 import { createCallbacks } from './ui-callbacks.ts';
 import { handleSubmit, executeTurn } from './ui-streaming.ts';
-// Importing the hook's type augments cordis' `Events` with
-// `goal-hook/continue`, which is what makes `ctx.on(...)` below type-safe.
-import type {} from '@dspi/plugin-goal-hook';
+
 import { handleSlashCommand as handleSlashCommandFlow } from './ui-commands.ts';
 import { createExtensionUIContext } from './extension-ui-context.ts';
 import type { Theme } from './theme/theme.ts';
@@ -351,6 +349,8 @@ export async function runUI(
     uiSettings,
     themeSetting,
     lastAssistant: undefined as string | undefined,
+    gndspOn: false,
+    gndspTimer: undefined as ReturnType<typeof setTimeout> | undefined,
   };
 
   /** Options for {@link connect} — keeps the signature to a single route argument. */
@@ -910,35 +910,6 @@ export async function runUI(
     editorTheme,
   });
   Object.assign(ctx, { runtime, options, initial });
-  // Auto-continue hook bridge. A plugin proposes the next turn through
-  // `goal-hook/continue` carrying a single `text` string; this UI is what
-  // actually runs it, submitted exactly like a prompt the user typed.
-  // Submitting through `handleSubmit` means the continuation reuses the whole
-  // streaming path — assistant deltas, tool rows, status transitions — instead
-  // of a second renderer that would draw the same event twice. It only stands
-  // aside while a human is doing something else: see the guard inside.
-  //
-  // Installed from `runAfterFirstPaint`, not here: on a deferred boot `runtime`
-  // is still the throwing pending-runtime proxy at this point, and reading
-  // `runtime.context` off it fails before the real instance exists.
-  let stopHookBridge: (() => void) | undefined;
-  const startHookBridge = () => {
-    if (stopHookBridge !== undefined) return;
-    // On a deferred boot the runtime handed to the shell starts as a
-    // pending-runtime proxy whose `context` is `undefined` until the deferred
-    // plugins attach — reading `.on` off it crashes the whole shell over a
-    // timing detail the user cannot see. That happens exactly when the boot
-    // step failed (its error is already surfaced as a row by
-    // `runAfterFirstPaint`, which sets `startupFailed`), so return quietly
-    // instead: the same step re-runs on the next submitted prompt, and a
-    // successful run — the only one with a real Runtime — installs the bridge.
-    const context: unknown = runtime.context;
-    if (context === undefined || context === null) return;
-    stopHookBridge = runtime.context.on('goal-hook/continue', (payload) => {
-      if (st.closing || st.stopping || st.decision || st.starting) return;
-      void handleSubmit(ctx, payload.text);
-    });
-  };
   // Panel openers come from ui-panels.ts. They take `ctx` as their first
   // parameter, so each must be wrapped in a closure that passes it — a bare
   // reference assigned here would be called with zero arguments and crash on
@@ -1093,8 +1064,6 @@ export async function runUI(
    */
   async function runAfterFirstPaint(): Promise<void> {
     await runAfterFirstPaintFlow(ctx, hooks);
-    // The real Runtime is attached by now, so plugin events can be bridged.
-    startHookBridge();
   }
 
   /** Open the first session after a successful (or recovered) boot. */
@@ -1136,7 +1105,6 @@ export async function runUI(
     keybindings.dispose();
     themeController.dispose();
     footerDataProvider.dispose();
-    stopHookBridge?.();
     themeController.disableAutoSync();
     programResume.clear();
     tui.stop({ preserveScreen: true });

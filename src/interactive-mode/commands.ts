@@ -60,6 +60,7 @@ const localCommands: SlashCommand[] = [
   { name: 'import', description: 'Import session from JSONL file' },
   { name: 'reload', description: 'Reload plugin packages' },
   { name: 'goaldsp', description: 'Read the goal file and send it as a prompt' },
+  { name: 'gndsp', description: 'Toggle auto-continue (reads GNDSP.md every idle turn)' },
 ];
 
 const nativeCommands = [
@@ -140,6 +141,7 @@ const preferredOrder = [
   'import',
   'reload',
   'goaldsp',
+  'gndsp',
   'dsh',
 ];
 

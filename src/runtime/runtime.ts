@@ -481,7 +481,7 @@ export class Runtime {
 
   /**
    * The owning cordis context, so consumers can subscribe to harness events
-   * (e.g. a plugin's `goal-hook/continue`) instead of the runtime having to
+   * (for example a custom plugin) instead of the runtime having to
    * expose one method per event family.
    */
   get context(): Context {
