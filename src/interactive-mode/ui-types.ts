@@ -174,7 +174,6 @@ export interface UIState {
   uiSettings: UiSettings;
   themeSetting: string | undefined;
   lastAssistant: string | undefined;
-  goalHookEnabled: boolean;
 }
 
 /**

@@ -59,7 +59,6 @@ const localCommands: SlashCommand[] = [
   { name: 'trust', description: 'Set project trust (sandbox permissions)' },
   { name: 'import', description: 'Import session from JSONL file' },
   { name: 'reload', description: 'Reload plugin packages' },
-  { name: 'gndsp', description: 'Toggle goal-hook on/off' },
   { name: 'goaldsp', description: 'Read the goal file and send it as a prompt' },
 ];
 
@@ -140,7 +139,6 @@ const preferredOrder = [
   'trust',
   'import',
   'reload',
-  'gndsp',
   'goaldsp',
   'dsh',
 ];

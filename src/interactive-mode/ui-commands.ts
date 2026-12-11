@@ -11,7 +11,6 @@ import { generateShareLink } from './session-share.ts';
 
 import { parseBashMode } from './bash-mode.ts';
 import { StatusPanel } from './presentation.ts';
-import { dim, success } from './theme.ts';
 import type { UIContext } from './ui-types.ts';
 import { isSlashCommand, readFirstReadable, shouldQueueDuringTurn } from './ui-helpers.ts';
 
@@ -289,11 +288,6 @@ export async function handleSlashCommand(
   }
   if (trimmed === '/import') {
     void ctx.openImportSession();
-    return { handled: true, shouldReturn: true };
-  }
-  if (trimmed === '/gndsp') {
-    ctx.goalHookEnabled = !ctx.goalHookEnabled;
-    ctx.add('Goal Hook', ctx.goalHookEnabled ? success('● on') : dim('○ off'));
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === '/goaldsp') {

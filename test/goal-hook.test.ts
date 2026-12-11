@@ -8,13 +8,14 @@
  *
  *   1. Mounted the way `src/runtime/custom-deferred.ts` mounts it, the plugin
  *      really receives `turn/end` — without that nothing else can happen.
- *   2. A completed turn emits exactly one proposal, with the two texts kept
- *      apart and shaped by the configured mode.
- *   3. An aborted turn (Ctrl+C) emits nothing, so cancelling can never be
- *      overridden by the plugin.
- *   4. Acting on the proposal through `handleSubmit(..., { silent: true })` —
- * what the UI does — drives a real second turn that reaches the LLM, while no
- *      `You` row is echoed for it.
+ *   2. A completed turn emits exactly one proposal after the configured idle
+ *      delay, with the text shaped by the configured template.
+ *   3. Endings outside `continueOn` emit nothing, so a policy the operator
+ *      narrowed cannot be overridden by the plugin.
+ *   4. Acting on the proposal drives a real second turn that reaches the LLM,
+ *      carrying the hook instruction into its context window. The proposal
+ *      lands after the idle delay, i.e. once the driving turn has unwound —
+ *      which is what makes the bridge safe to act on directly.
  *
  * Everything runs against the real `@deepseek-ai/dsh-base` profile in a temp
  * home with a mocked provider, so no network is touched.
@@ -160,13 +161,16 @@ test.concurrent('the hook is mounted and receives turn/end', async () => {
   const directory = await nativeTest(
     `
     const goalHook = await import(${JSON.stringify(moduleUrl('packages/plugin-goal-hook/lib/index.js'))});
-    await ctx.root.plugin(goalHook, { enabled: true, logTurnEnd: true, mode: 'llm+ui' });
+    await ctx.root.plugin(goalHook, { enabled: true, armed: true, logTurnEnd: true, continueDelayMs: 60 });
     const route = {provider:"opencode-go",model:"test-model"};
     await runtime.open(route, globalThis.__callbacks);
     globalThis.__requests.length = 0;
     let turnEnds = 0;
     ctx.on('session/event', (_session, event) => { if (event.type === 'turn/end') turnEnds++; });
     await runtime.run("Say hello.");
+    // The hook proposes after its idle delay; give it that window so a
+    // self-driving hook (if one existed) would have spent a second call.
+    await new Promise(resolve => setTimeout(resolve, 250));
     await globalThis.__finish({ turnEnds, requests: globalThis.__requests.length });
     `,
     [{ name: 'goal-hook' }],
@@ -188,7 +192,9 @@ test.concurrent('a completed turn emits one proposal with two distinct texts', a
     const goalHook = await import(${JSON.stringify(moduleUrl('packages/plugin-goal-hook/lib/index.js'))});
     await ctx.root.plugin(goalHook, {
       enabled: true,
+      armed: true,
       logTurnEnd: false,
+      continueDelayMs: 60,
       text: 'MODEL TEXT turn \${turn} reason \${reason}',
     });
     const route = {provider:"opencode-go",model:"test-model"};
@@ -197,6 +203,9 @@ test.concurrent('a completed turn emits one proposal with two distinct texts', a
     runtime.context.on('goal-hook/continue', (payload) => proposals.push(payload));
     globalThis.__requests.length = 0;
     await runtime.run("Say hello.");
+    // The proposal is deliberately not immediate: it lands once the agent has
+    // stayed idle for the configured delay.
+    await new Promise(resolve => setTimeout(resolve, 250));
     await globalThis.__finish({ proposals, requests: globalThis.__requests.length });
     `,
     [{ name: 'goal-hook' }],
@@ -216,7 +225,7 @@ test.concurrent('an aborted turn emits no proposal', async () => {
   const directory = await nativeTest(
     `
     const goalHook = await import(${JSON.stringify(moduleUrl('packages/plugin-goal-hook/lib/index.js'))});
-    await ctx.root.plugin(goalHook, { enabled: true, mode: 'llm+ui' });
+    await ctx.root.plugin(goalHook, { enabled: true, armed: true, continueDelayMs: 60 });
     const route = {provider:"opencode-go",model:"test-model"};
     await runtime.open(route, globalThis.__callbacks);
     const proposals = [];
@@ -253,37 +262,89 @@ test.concurrent('an aborted turn emits no proposal', async () => {
   );
 });
 
-test.concurrent('a proposal arriving mid-turn is acted on, not dropped', async () => {
-  // Regression test for the bridge that made the hook look inert. A proposal is
-  // emitted while the submit that produced the turn has not unwound yet — so
-  // `st.running` (and the agent's own status) is still true at that instant.
-  // The bridge that guarded on `running` therefore dropped every proposal the
-  // hook ever made: no continuation, no LLM call, nothing on screen. This
-  // reproduces that exact timing and asserts the continuation still happens.
+test('the plugin command is discoverable and dispatches through DSH', async () => {
+  // The regression that made /gndsp invisible: custom plugins mount after the
+  // first session opens, so the menu snapshotted at connect time predates them.
+  // This pins both halves the app relies on — the command is in the registry
+  // the app reads, and the registry announces the change so the menu can be
+  // rebuilt.
+  const directory = await nativeTest(
+    `
+    const goalHook = await import(${JSON.stringify(moduleUrl('packages/plugin-goal-hook/lib/index.js'))});
+    // Mount exactly the way src/runtime/custom-deferred.ts does: spread the
+    // module and merge the inject list before handing it to root.plugin. A
+    // namespace spread must still carry apply, or cordis rejects the plugin
+    // as an invalid shape and the command never registers.
+    const merged = { ...goalHook, inject: [...(goalHook.inject ?? [])] };
+    // No armed option: the hook must stay quiet until gndsp turns it on.
+    await ctx.root.plugin(merged, { enabled: true, continueDelayMs: 60 });
+    const route = {provider:"opencode-go",model:"test-model"};
+    await runtime.open(route, globalThis.__callbacks);
+    const before = (await runtime.commands()).map(command => command.name);
+    const proposals = [];
+    runtime.context.on('goal-hook/continue', (payload) => proposals.push(payload));
+    globalThis.__requests.length = 0;
+    // Pass 1: mounted but not armed — a completed turn must propose nothing.
+    await runtime.run("Say hello.");
+    await new Promise(resolve => setTimeout(resolve, 250));
+    const silent = proposals.length;
+    // Pass 2: gndsp on really arms it, which is the observable proof the
+    // command dispatches through DSH rather than a private app handle.
+    await runtime.run('/gndsp on');
+    await runtime.run("Say hello.");
+    await new Promise(resolve => setTimeout(resolve, 250));
+    const after = (await runtime.commands()).map(command => command.name);
+    await globalThis.__finish({
+      before,
+      after,
+      silent,
+      proposals,
+    });
+    `,
+    [{ name: 'goal-hook' }],
+  );
+  const result = await verdict(directory);
+  assert.equal(result.error, undefined, String(result.error));
+  const after = result.after as string[];
+  assert.ok(
+    after.includes('gndsp'),
+    `gndsp must be in the registry the app reads: ${after.join(', ')}`,
+  );
+  // The registry the app reads carries the command, and dispatching it really
+  // arms the hook — so the command works end to end through DSH, not just
+  // through a private handle the app happens to own.
+  assert.equal(result.silent, 0, 'a freshly mounted, un-armed hook must stay silent');
+  assert.ok(
+    (result.proposals as unknown[]).length >= 1,
+    '/gndsp on must arm the hook so a completed turn proposes again',
+  );
+});
+
+test('a proposal is acted on and drives a second turn', async () => {
+  // The end-to-end contract: a completed turn produces a proposal after the
+  // idle delay, and a consumer acting on it the way the UI does drives a real
+  // second turn that carries the instruction into its context window.
+  //
+  // The premise is pinned too: because the hook waits for the agent to stay
+  // idle, the proposal necessarily arrives after the driving submit unwound —
+  // so the consumer can act on it immediately without racing a live turn.
   const directory = await nativeTest(
     `
     const goalHook = await import(${JSON.stringify(moduleUrl('packages/plugin-goal-hook/lib/index.js'))});
     await ctx.root.plugin(goalHook, {
       enabled: true,
+      armed: true,
       logTurnEnd: false,
+      continueDelayMs: 60,
       text: 'CONTINUE INSTRUCTION',
     });
     const route = {provider:"opencode-go",model:"test-model"};
     await runtime.open(route, globalThis.__callbacks);
     globalThis.__requests.length = 0;
-    // Mirror executeTurn's lifetime: the "running" flag is set before the turn
-    // starts and cleared only after the submit call unwinds, which is exactly
-    // the window the proposal arrives in. The flip is driven by the submit
-    // settling, not by a wall-clock timer: under a loaded CI machine a
-    // 400 ms timer could expire before the (fast) mocked turn even emitted
-    // its proposal, and the premise assertion flipped to 'after-unwind'
-    // nondeterministically.
-    let running = true;
     const arrival = [];
     let acted = 0;
     const notices = [];
     runtime.context.on('goal-hook/continue', (payload) => {
-      arrival.push(running ? 'while-running' : 'after-unwind');
       const statusAtArrival = String(ctx.agents.get(runtime.session.id)?.status);
       arrival.push(statusAtArrival);
       if (acted >= 1) return;
@@ -291,12 +352,9 @@ test.concurrent('a proposal arriving mid-turn is acted on, not dropped', async (
       notices.push(payload.text);
       void runtime.run(payload.text);
     });
-    const submitted = runtime.run("Say hello.");
-    // executeTurn's finally would clear this once the submit unwinds; awaiting
-    // the submit keeps the mid-turn window open exactly as long as the turn.
-    await submitted;
-    running = false;
-    await new Promise(resolve => setTimeout(resolve, 300));
+    await runtime.run("Say hello.");
+    // Wait for the idle delay to elapse and the continuation to settle.
+    await new Promise(resolve => setTimeout(resolve, 600));
     const second = globalThis.__requests[1] ? JSON.parse(globalThis.__requests[1].body) : {};
     await globalThis.__finish({
       arrival,
@@ -310,14 +368,16 @@ test.concurrent('a proposal arriving mid-turn is acted on, not dropped', async (
   );
   const result = await verdict(directory);
   assert.equal(result.error, undefined, String(result.error));
-  // First pin the premise: the proposal really does arrive mid-turn.
-  assert.deepEqual(
-    (result.arrival as unknown[]).slice(0, 2),
-    ['while-running', 'running'],
-    'a proposal is emitted while the driving turn is still live',
+  // Premise: the agent is idle when the proposal arrives. Later arrivals come
+  // from the continuation turn ending in its own right — every one of them is
+  // idle too, so only the first is pinned here.
+  assert.equal(
+    (result.arrival as unknown[])[0],
+    'idle',
+    'a proposal arrives once the agent is idle',
   );
-  // Then the contract that follows from it.
-  assert.equal(result.acted, 1, 'the proposal must be acted on despite arriving mid-turn');
+  // Contract: the proposal is acted on and drives a second turn.
+  assert.equal(result.acted, 1, 'the proposal must be acted on');
   assert.deepEqual(result.notices, ['CONTINUE INSTRUCTION']);
   assert.equal(result.requests, 2, 'the proposal must drive a second LLM call');
   assert.equal(

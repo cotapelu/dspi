@@ -2,10 +2,7 @@
   {
     "id": "goal-hook",
     "name": "@dspi/plugin-goal-hook",
-    "enabled": true,
-    "config": {
-      "logTurnEnd": true
-    }
+    "enabled": true
   },
   {
     "id": "auto-save",
