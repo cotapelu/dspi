@@ -351,6 +351,9 @@ export class Runtime {
   private handle?: AgentHandle;
   private callbacks: Callbacks = {};
   private closing?: Promise<void>;
+  /** Permanent listeners that receive every DSH session event (all 63 types),
+   * not just those inside a single `run()` turn. */
+  private readonly sessionEventListeners = new Set<(event: SessionEvent) => void>();
   private activity?: AbortController;
   /**
    * Every AbortController whose work belongs to this runtime: the running turn
@@ -435,6 +438,20 @@ export class Runtime {
         );
       return result;
     });
+    // Forward every DSH session event (all 63 types) to permanent listeners,
+    // not just those inside a single `run()` turn. Only forward events for the
+    // current session and its subagents, matching run()'s filtering logic.
+    ctx.on('session/event', (session: Session, event: SessionEvent) => {
+      const subject = ctx.agents.get(session.id);
+      if (session !== this.handle?.agent?.session && (!subject || !this.owns(subject))) return;
+      this.sessionEventListeners.forEach((listener) => {
+        try {
+          listener(event);
+        } catch (e) {
+          console.error('Error in session event listener:', e);
+        }
+      });
+    });
   }
   get session(): Session | undefined {
     return this.handle?.agent.session;
@@ -500,6 +517,17 @@ export class Runtime {
     this.toolEventListeners.get(event)!.add(listener);
     return () => {
       this.toolEventListeners.get(event)?.delete(listener);
+    };
+  }
+
+  /** Register a permanent listener for every DSH session event (all 63 types).
+   * Unlike `run()`'s `onEvent`, this fires outside of any single turn — useful
+   * for UI that needs to observe session events while idle or between turns.
+   * Returns an unsubscribe function. */
+  onSessionEvent(listener: (event: SessionEvent) => void): () => void {
+    this.sessionEventListeners.add(listener);
+    return () => {
+      this.sessionEventListeners.delete(listener);
     };
   }
 
@@ -2889,6 +2917,8 @@ export class Runtime {
     } catch {
       // Best-effort: a half-initialized handle must not block close.
     }
+    // Clear permanent session event listeners to avoid memory leaks.
+    this.sessionEventListeners.clear();
     this.abortActivities();
     this.activity?.abort();
     this.closing = handle.dispose();
