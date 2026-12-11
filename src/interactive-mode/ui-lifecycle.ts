@@ -221,16 +221,20 @@ export async function cycleModel(ctx: UIContext, direction: 1 | -1): Promise<voi
   );
 }
 
-/** Alt+Up: pull the oldest queued message back into the editor. */
+/** Alt+Up: pull all queued messages back into the editor as one block. */
 export function dequeueToEditor(ctx: UIContext): void {
   if (!ctx.queue.length) {
     ctx.add('Queue', 'No queued messages.');
     return;
   }
-  const restored = ctx.queue.shift()!;
-  ctx.queueView.removeChild(restored.view);
+  const restored = ctx.queue.map((item) => {
+    ctx.queueView.removeChild(item.view);
+    return item.text;
+  });
+  ctx.queue.length = 0;
   const draft = ctx.editor.getText();
-  ctx.editor.setText(draft ? `${draft}\n${restored.text}` : restored.text);
+  const block = restored.join('\n\n');
+  ctx.editor.setText(draft ? `${draft}\n\n${block}` : block);
   ctx.update();
 }
 
