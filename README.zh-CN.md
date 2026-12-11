@@ -6,8 +6,6 @@
 
 TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code.
 
-![demo](assets/demo.png)
-
 ## 简介
 
 dspi 是一个以 [DeepSeek Harness](https://deepseek.com/en/harness/) 作为后端的 TUI 客户端。它仅包含在 TUI 中操作 DeepSeek Harness 所需的最小功能，与其他 DSH TUI 客户端相比运行更加轻量。
