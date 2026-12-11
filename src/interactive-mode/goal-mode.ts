@@ -21,7 +21,6 @@ export interface GoalModeState {
   paused: boolean;
   goal?: Goal;
   mode: 'active' | 'paused' | 'exiting';
-  continuationTimer?: NodeJS.Timeout;
 }
 
 export class GoalMode {
@@ -33,7 +32,7 @@ export class GoalMode {
   private runtime: Runtime;
   private tui: TUI;
   private continuationCallback?: () => void;
-  private continuationTimer?: NodeJS.Timeout;
+  private sessionEventUnsubscribe?: () => void;
 
   constructor(runtime: Runtime, tui: TUI) {
     this.runtime = runtime;
@@ -137,44 +136,42 @@ export class GoalMode {
     };
   }
 
-  /** Schedule the next goal continuation after a turn completes. */
+  /** Schedule the next goal continuation after a turn completes.
+   * Uses idle session event monitoring to detect when the agent becomes idle. */
   private scheduleGoalContinuation(): void {
     this.clearContinuation();
     if (!this.state.enabled || this.state.paused) return;
 
     this.continuationCallback = () => {
-      if (this.state.enabled && !this.state.paused && this.state.goal) {
-        this.state.goal.currentRound++;
-        this.state.goal.updatedAt = Date.now();
+      if (!this.state.enabled || this.state.paused || !this.state.goal) return;
 
-        // Check if max rounds reached
-        if (
-          this.state.goal.maxRounds &&
-          this.state.goal.currentRound >= this.state.goal.maxRounds
-        ) {
-          this.complete();
-          return;
-        }
+      this.state.goal.currentRound++;
+      this.state.goal.updatedAt = Date.now();
 
-        // Schedule next continuation
-        this.continuationTimer = setTimeout(() => {
-          this.continuationCallback?.();
-        }, 100);
+      // Check if max rounds reached
+      if (this.state.goal.maxRounds && this.state.goal.currentRound >= this.state.goal.maxRounds) {
+        this.complete();
+        return;
       }
+
+      // Re-schedule for next idle
+      this.scheduleGoalContinuation();
     };
+
+    // Subscribe to session events to detect when agent becomes idle
+    this.sessionEventUnsubscribe = this.runtime.onSessionEvent((event) => {
+      // Trigger continuation when a turn ends and we're not already running
+      if (event.type === 'turn/end' && this.continuationCallback) {
+        this.continuationCallback();
+      }
+    });
   }
 
-  /** Cancel any scheduled continuation. */
-  #cancelGoalContinuation(): void {
-    if (this.continuationTimer) {
-      clearTimeout(this.continuationTimer);
-      this.continuationTimer = undefined;
-    }
-    this.continuationCallback = undefined;
-  }
-
+  /** Cancel any scheduled continuation and unsubscribe from session events. */
   private clearContinuation(): void {
-    this.#cancelGoalContinuation();
+    this.sessionEventUnsubscribe?.();
+    this.sessionEventUnsubscribe = undefined;
+    this.continuationCallback = undefined;
   }
 
   /** Render goal status for the status bar. */
