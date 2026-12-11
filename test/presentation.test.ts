@@ -127,21 +127,21 @@ test('queued messages use a gray prompt rail and gray text', () => {
   assert.equal(lines[0].trimEnd(), '  ┃ follow up on @src/main.ts');
 });
 
-test('queued prompts stack below the transcript with one blank row between', () => {
+test('queued prompts render as one horizontal line', () => {
   const queue = new QueueView();
   assert.deepEqual(queue.render(80), []);
   queue.addChild(new QueuedMessage('first'));
   queue.addChild(new QueuedMessage('second'));
   const lines = queue.render(80).map((line) => stripVTControlCharacters(line).trimEnd());
-  assert.deepEqual(lines, ['  ┃ first', '', '  ┃ second', '']);
+  assert.deepEqual(lines, ['  ┃ first ·   ┃ second']);
   queue.removeChild(queue.children[0]!);
   assert.deepEqual(
     queue.render(80).map((line) => stripVTControlCharacters(line).trimEnd()),
-    ['  ┃ second', ''],
+    ['  ┃ second'],
   );
 });
 
-test('the transcript keeps rows in order with one blank between them', () => {
+test('the transcript keeps rows in order', () => {
   const transcript = new Transcript();
   transcript.addChild(new SentMessage('hello'));
   transcript.addChild(
@@ -150,9 +150,8 @@ test('the transcript keeps rows in order with one blank between them', () => {
   transcript.addChild(new Notification('Model', 'provider / model'));
   const lines = transcript.render(80).map(stripVTControlCharacters);
   const answer = lines.findIndex((line) => line.includes('answer'));
-  assert.equal(lines[answer - 1].trim(), '');
   assert.match(lines[answer - 2], /hello/);
-  assert.equal(lines.at(-1), '');
+  assert.notEqual(lines.at(-1), '');
   assert.deepEqual(
     transcript.children.map((item) => item.constructor.name),
     ['SentMessage', 'AssistantMessageComponent', 'Notification'],

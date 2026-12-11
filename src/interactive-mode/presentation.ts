@@ -1,6 +1,7 @@
 import { extractAnsiCode } from '@earendil-works/pi-tui/dist/utils.js';
 import { stripVTControlCharacters } from 'node:util';
 import { CustomEditor } from './components/custom-editor.ts';
+import { truncateToVisualLines } from './components/visual-truncate.ts';
 import { accent, dim, fg, gray, safeText, formatNotification, success, error } from './theme.ts';
 import { formatStats, type SessionStats } from '../utils/stats.ts';
 import {
@@ -83,7 +84,7 @@ export class Transcript extends Container {
     const lines = renderStack(this.children, width);
     const blank = (line: string) => !stripVTControlCharacters(line).trim();
     while (lines.length && blank(lines.at(-1)!)) lines.pop();
-    return lines.length ? [...lines, ''] : [];
+    return lines;
   }
 }
 
@@ -108,11 +109,20 @@ function renderStack(children: readonly Component[], width: number): string[] {
 // Pending prompts wait below the transcript until the running turn finishes.
 export class QueueView extends Container {
   override render(width: number): string[] {
-    const lines = renderStack(this.children, width);
     const blank = (line: string) => !stripVTControlCharacters(line).trim();
-    while (lines.length && blank(lines[0])) lines.shift();
-    while (lines.length && blank(lines.at(-1)!)) lines.pop();
-    return lines.length ? [...lines, ''] : [];
+    const parts: string[] = [];
+    for (const child of this.children) {
+      const childLines = child.render(width);
+      const firstNonBlank = childLines.find((line) => !blank(line));
+      if (firstNonBlank === undefined) continue;
+      const trimmed = (
+        truncateToVisualLines(firstNonBlank, 1, width).visualLines[0] ?? ''
+      ).trimEnd();
+      if (!blank(trimmed)) parts.push(trimmed);
+    }
+    if (parts.length === 0) return [];
+    // Ghép tất cả lệnh chờ thành 1 hàng ngang, cách nhau bởi ' · '
+    return [parts.join(' · ')];
   }
 }
 
