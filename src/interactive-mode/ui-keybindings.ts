@@ -1,5 +1,6 @@
 import { getAppKeybindings } from './keybindings.ts';
 import { ctrlCAction } from './interrupt.ts';
+import { dequeueToEditor } from './ui-lifecycle.ts';
 import { extensionWidgets } from './extensions.ts';
 import { dispatchExtensionTerminalInput } from './extension-terminal-input.ts';
 import type { UIContext } from './ui-types.ts';
@@ -81,6 +82,12 @@ export function setupKeybindings(ctx: UIContext): void {
       return { consume: true };
     }
     if (kb.matches(data, 'app.clear')) {
+      if (ctx.queue.length > 0) {
+        // Restore all queued messages to the editor before exiting,
+        // so nothing is lost when the user aborts with pending input.
+        dequeueToEditor(ctx);
+        return { consume: true };
+      }
       const action = ctrlCAction({
         draft: ctx.editor.getText().length > 0 || ctx.pendingFiles.length > 0,
         active: ctx.running || ctx.busyDepth > 0,
@@ -98,8 +105,15 @@ export function setupKeybindings(ctx: UIContext): void {
       return { consume: true };
     }
     if (kb.matches(data, 'app.interrupt') && !ctx.selecting) {
-      if (ctx.decision) ctx.decision(null);
-      else if (ctx.busyDepth > 0 || ctx.running) ctx.cancelTurn();
+      if (ctx.decision) {
+        ctx.decision(null);
+      } else if (ctx.queue.length > 0) {
+        // Restore all queued messages to the editor before interrupting,
+        // so nothing is lost when the user aborts mid-turn.
+        dequeueToEditor(ctx);
+      } else if (ctx.busyDepth > 0 || ctx.running) {
+        ctx.cancelTurn();
+      }
       return { consume: true };
     }
     if (kb.matches(data, 'app.editor.external')) {
