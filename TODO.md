@@ -12,7 +12,7 @@ analysis). Both were rewritten the same day and are the source of truth for
 ## State of the repo (2026-12-11)
 
 - `npm run check` — clean (337 files formatted, 289 files no lint/type errors)
-- `npm test` — **400 passed / 73 test files**
+- `npm test` — **402 passed / 73 test files**
 - `npm run build` — OK (40 files, 857.76 kB) with 5 INEFFECTIVE_DYNAMIC_IMPORT warnings
 - Dead code from the 2026-12 wave: ~2,600 lines remain, catalogued below in §Open work
 
@@ -191,7 +191,7 @@ The 2026-12 wave shipped a complete extension API that nothing could reach. Now 
 ## Commands
 
 ```bash
-npm test          # 400 tests — must stay green
+npm test          # 402 tests — must stay green
 npm run check     # format + lint + types — must stay clean
 npm run build     # vp pack
 ```

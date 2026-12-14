@@ -11,7 +11,7 @@ wraps the Agent in a `Runtime` class for the TUI.
   `src/runtime/plugin-patch.ts`)
 - UI: `@earendil-works/pi-tui` (React-like component system)
 - Language: TypeScript ESM, Node ≥ 24.9, bundled by `vite-plus`
-- Suite: 400/400 · `npm run check` (format + lint + types) · `npm run build`
+- Suite: 402/402 · `npm run check` (format + lint + types) · `npm run build`
 
 ## Architecture (3 layers + contracts)
 
@@ -130,7 +130,7 @@ Events (`runtime-events.ts`): `session.event` (DSH events, incl. `llm/retry`,
 
 ```bash
 npm run check    # format + lint + types (must be warning-free)
-npm test         # vitest — 400 tests, 73 files
+npm test         # vitest — 402 tests, 73 files
 npm run build    # vite-plus bundle → dist/
 node dist/cli.mjs --version
 ```
@@ -170,7 +170,7 @@ node dist/cli.mjs --list    # providers/models without a session
 ## Status
 
 Core complete. ui.ts refactored from 2,802 lines to ~1089 lines across 8
-extracted modules with full type safety. All 400 tests pass, build clean.
+extracted modules with full type safety. All 402 tests pass, build clean.
 Also in place: the hook foundation (`hook-host.ts` / `hook-manifest.ts`) that
 custom plugins declare through, and the runtime-level loop and vibe drivers.
 Remaining: theme creator UI (theme picker currently offers two built-in
