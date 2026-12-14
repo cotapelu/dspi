@@ -46,17 +46,51 @@ DeepSeek plus every pi-ai provider (OpenAI, Anthropic, Google, OpenCode, …) ou
 
 Node.js 24.9.0 or higher.
 
+Every release publishes two artifacts on [GitHub Releases](https://github.com/cotapelu/dspi/releases):
+
+| File | Install with | Needs npm? |
+| ---- | ------------ | ---------- |
+| `dist.tar.gz` | `install.sh` (or extract and run by hand) | No |
+| `dspi-<version>.tgz` | `npm install -g` | Yes |
+
+### Option 1 — `install.sh` (no npm required)
+
 ```sh
-# Install latest release (no npm needed)
+# Install latest release
 curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash
 
 # Or install a specific version
-curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash -s v0.2.42
+curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash -s v0.2.50
 ```
 
 This downloads the pre-built `dist.tar.gz` from GitHub Releases and installs to `~/.local/bin/dspi`.
 
-> **Note**: Add `~/.local/bin` to your PATH if not already:
+### Option 2 — `npm install`
+
+Download `dspi-<version>.tgz` from [the latest release](https://github.com/cotapelu/dspi/releases/latest), then:
+
+```sh
+# Install the tarball globally
+npm install -g ./dspi-0.2.50.tgz
+
+# Or install it from a direct release link
+npm install -g https://github.com/cotapelu/dspi/releases/download/v0.2.50/dspi-0.2.50.tgz
+```
+
+> The package is **not** published to the npm registry, so the direct tarball link is the
+> only npm source. Run `npm install -g dspi` will fail.
+
+### Option 3 — manual, straight from the tarball
+
+```sh
+mkdir -p ~/dspi && tar -xzf dist.tar.gz -C ~/dspi
+node ~/dspi/cli.mjs --help
+```
+
+`dist.tar.gz` contains the bundled output only — no `node_modules`, no build step.
+
+> **Note**: With option 1 or 3, add `~/.local/bin` (or wherever you unpacked) to your PATH if
+> not already:
 >
 > ```sh
 > export PATH="$PATH:$HOME/.local/bin"
