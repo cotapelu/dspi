@@ -44,56 +44,62 @@ DeepSeek plus every pi-ai provider (OpenAI, Anthropic, Google, OpenCode, …) ou
 
 ## Installation
 
-Node.js 24.9.0 or higher.
+Node.js 24.9.0 or higher, plus npm.
 
 Every release publishes two artifacts on [GitHub Releases](https://github.com/cotapelu/dspi/releases):
 
-| File                 | Install with                              | Needs npm? |
-| -------------------- | ----------------------------------------- | ---------- |
-| `dist.tar.gz`        | `install.sh` (or extract and run by hand) | No         |
-| `dspi-<version>.tgz` | `npm install -g`                          | Yes        |
+| File                 | What it is                                             | How to install   |
+| -------------------- | ------------------------------------------------------ | ---------------- |
+| `dspi-<version>.tgz` | the npm package (metadata, `dist/`, README, LICENSE)   | `npm install -g` |
+| `dist.tar.gz`        | the bundled `dist/` folder alone, for inspection/debug | not a package    |
 
-### Option 1 — `install.sh` (no npm required)
+> **npm is required.** `dist/` imports its runtime dependencies — `@earendil-works/pi-tui`,
+> the DSH plugin packages, and native modules such as `sherpa-onnx` and `web-tree-sitter`.
+> Those resolve through `node_modules`, and the native binaries cannot be bundled into a
+> single file, so a bare `dist/` directory is not runnable on its own.
+
+### Option 1 — one-liner installer (recommended)
 
 ```sh
-# Install latest release
+# Install the latest release
 curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash
 
 # Or install a specific version
 curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash -s v0.2.50
 ```
 
-This downloads the pre-built `dist.tar.gz` from GitHub Releases and installs to `~/.local/bin/dspi`.
+The script resolves the release tag, downloads the matching `.tgz`, and runs
+`npm install -g` for you.
 
-### Option 2 — `npm install`
-
-Download `dspi-<version>.tgz` from [the latest release](https://github.com/cotapelu/dspi/releases/latest), then:
+### Option 2 — `npm install` directly
 
 ```sh
-# Install the tarball globally
-npm install -g ./dspi-0.2.50.tgz
-
-# Or install it from a direct release link
+# Install from a direct release link (no download step needed)
 npm install -g https://github.com/cotapelu/dspi/releases/download/v0.2.50/dspi-0.2.50.tgz
+
+# Or download first, then install
+curl -fsSLO https://github.com/cotapelu/dspi/releases/download/v0.2.50/dspi-0.2.50.tgz
+npm install -g ./dspi-0.2.50.tgz
 ```
 
-> The package is **not** published to the npm registry, so the direct tarball link is the
-> only npm source. Running `npm install -g dspi` will fail.
+> The package is **not** published to the npm registry, so a release tarball is the only
+> npm source. Running `npm install -g dspi` will fail.
 
-### Option 3 — manual, straight from the tarball
+### Option 3 — build from source
 
 ```sh
-mkdir -p ~/dspi && tar -xzf dist.tar.gz -C ~/dspi
-node ~/dspi/cli.mjs --help
+git clone https://github.com/cotapelu/dspi.git
+cd dspi
+npm ci
+npm run build
+npm link        # or: node dist/cli.mjs
 ```
 
-`dist.tar.gz` contains the bundled output only — no `node_modules`, no build step.
-
-> **Note**: With option 1 or 3, add `~/.local/bin` (or wherever you unpacked) to your PATH if
-> not already:
+> **Note**: If `dspi` is not found after installing, npm's global `bin` directory is not on
+> your PATH:
 >
 > ```sh
-> export PATH="$PATH:$HOME/.local/bin"
+> export PATH="$PATH:$(npm prefix -g)/bin"
 > ```
 
 ## Usage

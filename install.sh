@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
-# dspi installer - install from GitHub Releases (no npm required)
+# dspi installer - one-liner install from GitHub Releases
 # Usage: curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash
-#        curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash -s v0.2.40
+#        curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash -s v0.2.50
+#
+# dspi ships as an npm package tarball. The bundled dist/ still imports its
+# runtime dependencies (pi-tui, the DSH plugins, and native modules such as
+# sherpa-onnx and web-tree-sitter), so npm is required to resolve them — the
+# script installs the published tarball globally instead of copying dist/ into
+# a bin directory, which would leave those imports unresolved.
 
 set -euo pipefail
 
 REPO="cotapelu/dspi"
-INSTALL_DIR="${HOME}/.local/bin"
 VERSION="${1:-latest}"
 
 # Colors
@@ -19,8 +24,9 @@ log() { echo -e "${GREEN}[dspi]${NC} $*"; }
 warn() { echo -e "${YELLOW}[dspi]${NC} $*"; }
 err() { echo -e "${RED}[dspi]${NC} $*" >&2; }
 
-# Check Node.js >= 24
-check_node() {
+# Node.js >= 24 and npm are both required: the bundle imports its runtime
+# dependencies, and only npm can resolve them.
+check_prerequisites() {
   if ! command -v node >/dev/null; then
     err "Node.js not found. Please install Node.js >= 24 first."
     exit 1
@@ -31,71 +37,60 @@ check_node() {
     err "Node.js >= 24 required, found v${major}. Please upgrade."
     exit 1
   fi
-  log "Node.js $(node -v) OK"
+  if ! command -v npm >/dev/null; then
+    err "npm not found. dspi imports its runtime dependencies, so npm is required."
+    exit 1
+  fi
+  log "Node.js $(node -v) and npm $(npm -v) OK"
 }
 
-# Get latest release version from GitHub API
+# Resolve "latest" to a concrete tag through the GitHub API.
 get_latest_version() {
   curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" \
     | grep '"tag_name":' | head -1 | sed 's/.*"tag_name": "\([^"]*\)".*/\1/'
 }
 
-# Download and extract
 install_dspi() {
   local tag="$1"
-  local url="https://github.com/${REPO}/releases/download/${tag}/dist.tar.gz"
-  local tmpdir
-  tmpdir=$(mktemp -d)
-  trap 'rm -rf "$tmpdir"' EXIT
+  # The tarball is named after the version without the leading "v".
+  local semver="${tag#v}"
+  local url="https://github.com/${REPO}/releases/download/${tag}/dspi-${semver}.tgz"
 
-  log "Downloading ${tag} from ${url}"
-  if ! curl -fsSL "$url" -o "${tmpdir}/dist.tar.gz"; then
-    err "Download failed. Check if release ${tag} exists."
+  log "Installing dspi ${tag} from ${url}"
+  if ! curl -fsSL "$url" -o "/tmp/dspi-${semver}.tgz"; then
+    err "Download failed. Check that release ${tag} exists and ships dspi-${semver}.tgz."
     exit 1
   fi
 
-  log "Extracting..."
-  mkdir -p "${tmpdir}/dist"
-  tar -xzf "${tmpdir}/dist.tar.gz" -C "${tmpdir}/dist"
+  npm install -g "/tmp/dspi-${semver}.tgz"
+  rm -f "/tmp/dspi-${semver}.tgz"
 
-  # Verify cli.mjs exists
-  if [[ ! -f "${tmpdir}/dist/cli.mjs" ]]; then
-    err "Invalid release package: cli.mjs not found"
-    exit 1
-  fi
-
-  # Install to ~/.local/bin
-  mkdir -p "$INSTALL_DIR"
-  cp -r "${tmpdir}/dist"/* "$INSTALL_DIR/"
-  chmod +x "$INSTALL_DIR/cli.mjs"
-
-  # Create dspi wrapper script
-  cat > "$INSTALL_DIR/dspi" <<'EOF'
-#!/usr/bin/env bash
-exec node "$HOME/.local/bin/cli.mjs" "$@"
-EOF
-  chmod +x "$INSTALL_DIR/dspi"
-
-  log "Installed to ${INSTALL_DIR}/dspi"
+  log "Installed dspi ${tag}"
 }
 
-# Main
+# main
 main() {
-  check_node
+  check_prerequisites
 
   if [[ "$VERSION" == "latest" ]]; then
     log "Fetching latest release..."
     VERSION=$(get_latest_version)
+    if [[ -z "$VERSION" ]]; then
+      err "Could not read the latest release tag from the GitHub API."
+      err "Pass an explicit version instead: install.sh v0.2.50"
+      exit 1
+    fi
     log "Latest version: ${VERSION}"
   fi
 
   install_dspi "$VERSION"
 
-  # PATH check
-  if [[ ":$PATH:" != *":$INSTALL_DIR:"* ]]; then
-    warn "Add ${INSTALL_DIR} to your PATH:"
-    echo "  export PATH=\"\$PATH:${INSTALL_DIR}\""
-    echo "  # Or add to ~/.bashrc / ~/.zshrc"
+  # npm links the binary into its global prefix; warn when that is not on PATH.
+  local bindir
+  bindir=$(npm prefix -g 2>/dev/null)/bin || true
+  if [[ -n "${bindir}" && ":$PATH:" != *":$bindir:"* ]]; then
+    warn "npm's global bin directory is not on your PATH:"
+    echo "  export PATH=\"\$PATH:${bindir}\""
   fi
 
   log "Done! Run: dspi --help"
