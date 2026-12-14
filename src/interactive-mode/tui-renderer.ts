@@ -12,6 +12,7 @@ import { ProcessTerminal, TuiAltScreen, TuiMainScreen, type TUI } from '@earendi
 import { keyDisplayText } from './keybinding-hints.ts';
 import type { TuiHost } from '../runtime/contract.ts';
 import { theme } from './theme.ts';
+import { copyToClipboard } from './clipboard.ts';
 
 /**
  * Narrow a {@link TuiHost} for pi-tui components typed against the full `TUI`.
@@ -78,7 +79,6 @@ export function createInteractiveTui(options: InteractiveTuiOptions = {}): TUI {
       wheelScrollLines: options.fullscreenWheelScrollLines ?? DEFAULT_FULLSCREEN_WHEEL_SCROLL_LINES,
       copySelection: async (text: string) => {
         try {
-          const { copyToClipboard } = await import('./clipboard.ts');
           await copyToClipboard(text);
           return true;
         } catch (error) {

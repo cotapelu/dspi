@@ -63,7 +63,8 @@
     "gen-custom-kilo-models": "node scripts/generate-kilo-models.mjs",
     "bench": "node scripts/benchmark.mjs",
     "bench:ci": "npm run bench",
-    "prepare": "husky"
+    "prepare": "husky",
+    "gen:hooks-doc": "node scripts/gen-hooks-doc.mjs"
   },
   "dependencies": {
     "@code-yeongyu/senpi": "^2026.11.21-2",

@@ -15,6 +15,7 @@
  * @module pi-extension/bun-fetch.js
  */
 import { spawn } from 'node:child_process';
+import { withTimeout, withRetry } from '../../../utils/resilience.js';
 import { existsSync, mkdirSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
@@ -197,50 +198,61 @@ async function readTunneledResponse(proc: ReturnType<typeof spawn>): Promise<Res
 export async function bunFetch(input: any, init?: any): Promise<Response> {
   const bun = findBun();
   if (bun === undefined) return fetch(input, init); // graceful degradation (Node TLS → 429)
-  const url = typeof input === 'string' ? input : input?.url;
-  const method = init?.method ?? (typeof input === 'object' ? input.method : undefined) ?? 'POST';
-  let rawText: string | null = null;
-  const raw = init?.body;
-  if (raw !== undefined && raw !== null)
-    rawText = typeof raw === 'string' ? raw : Buffer.from(raw).toString('utf8');
-  const shaped = o2aShape(rawText);
-  // The worker decodes the body from base64; send it that way (JSON → base64),
-  // otherwise the raw JSON is base64-decoded into garbage and the gateway 400s.
-  const request = {
-    method,
-    url,
-    headers: shaped.headers,
-    redirect: init?.redirect ?? 'error',
-    body: shaped.body === null ? null : Buffer.from(shaped.body, 'utf8').toString('base64'),
-  };
-  if (process.env.OFM_DEBUG_SHAPE === '1') {
-    process.stderr.write(`[ofm-http] -> ${url} ${method}\n`);
-  }
-  const proc = spawn(bun, [workerFile()], { stdio: ['pipe', 'pipe', 'pipe'] });
-  let workerErr: string | undefined;
-  proc.stderr?.on('data', (chunk: Buffer) => {
-    workerErr ??= chunk.toString();
-  });
-  proc.stdin?.end(Buffer.from(JSON.stringify(request), 'utf8'));
-  let response: Response;
-  try {
-    response = await readTunneledResponse(proc);
-  } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : String(error);
-    throw new Error(`bun worker failed: ${msg}${workerErr ? ` — ${workerErr}` : ''}`);
-  }
-  if (response.status >= 400 && process.env.OFM_DEBUG_SHAPE === '1') {
-    const cloned = response.clone();
-    cloned
-      .text()
-      .then((t) =>
-        process.stderr.write(`[ofm-http] status=${response.status} body=${t.slice(0, 500)}\n`),
-      )
-      .catch((err: unknown) => {
-        console.error('Failed to log error response:', err);
+
+  // The actual worker execution with retry logic
+  return withRetry(
+    async () => {
+      const url = typeof input === 'string' ? input : input?.url;
+      const method =
+        init?.method ?? (typeof input === 'object' ? input.method : undefined) ?? 'POST';
+      let rawText: string | null = null;
+      const raw = init?.body;
+      if (raw !== undefined && raw !== null)
+        rawText = typeof raw === 'string' ? raw : Buffer.from(raw).toString('utf8');
+      const shaped = o2aShape(rawText);
+      // The worker decodes the body from base64; send it that way (JSON → base64),
+      // otherwise the raw JSON is base64-decoded into garbage and the gateway 400s.
+      const request = {
+        method,
+        url,
+        headers: shaped.headers,
+        redirect: init?.redirect ?? 'error',
+        body: shaped.body === null ? null : Buffer.from(shaped.body, 'utf8').toString('base64'),
+      };
+      if (process.env.OFM_DEBUG_SHAPE === '1') {
+        process.stderr.write(`[ofm-http] -> ${url} ${method}\n`);
+      }
+      const proc = spawn(bun, [workerFile()], { stdio: ['pipe', 'pipe', 'pipe'] });
+      let workerErr: string | undefined;
+      proc.stderr?.on('data', (chunk: Buffer) => {
+        workerErr ??= chunk.toString();
       });
-  }
-  return response;
+      proc.stdin?.end(Buffer.from(JSON.stringify(request), 'utf8'));
+      let response: Response;
+      try {
+        response = await withTimeout(readTunneledResponse(proc), {
+          timeoutMs: 120000,
+          message: 'Bun worker request timed out after 120s: ' + url,
+        });
+      } catch (error: unknown) {
+        const msg = error instanceof Error ? error.message : String(error);
+        throw new Error(`bun worker failed: ${msg}${workerErr ? ` — ${workerErr}` : ''}`);
+      }
+      if (response.status >= 400 && process.env.OFM_DEBUG_SHAPE === '1') {
+        const cloned = response.clone();
+        cloned
+          .text()
+          .then((t) =>
+            process.stderr.write(`[ofm-http] status=${response.status} body=${t.slice(0, 500)}\n`),
+          )
+          .catch((err: unknown) => {
+            console.error('Failed to log error response:', err);
+          });
+      }
+      return response;
+    },
+    { maxAttempts: 3, baseDelayMs: 1000 },
+  );
 }
 
 /**

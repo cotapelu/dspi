@@ -3,6 +3,7 @@
     "id": "auto-save",
     "name": "@dspi/plugin-auto-save",
     "enabled": true,
+    "ui": true,
     "config": {
       "intervalMs": 300000
     }

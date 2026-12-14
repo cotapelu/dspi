@@ -17,6 +17,7 @@
 
 import type { Context, Plugin } from '@deepseek-ai/cordis';
 import { interpolate } from '@deepseek-ai/cordis-plugin-loader';
+import type { HookGrant } from './hook-manifest.ts';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -29,6 +30,10 @@ export interface CustomPluginEntry {
   id: string;
   name: string;
   enabled?: boolean;
+  /** When true, the extension UI context is passed to the plugin config so it can show dialogs/widgets. */
+  ui?: boolean;
+  /** When true, the hook host is passed so the plugin can declare a HookManifest. */
+  hooks?: boolean;
   config?: unknown;
   inject?: unknown;
 }
@@ -75,6 +80,9 @@ export async function loadCustomPlugins(configPath?: string): Promise<CustomPlug
       .map((entry) => ({
         id: String(entry.id),
         name: String(entry.name ?? `@dspi/plugin-${String(entry.id)}`),
+        enabled: entry.enabled,
+        ui: entry.ui === true,
+        hooks: entry.hooks === true,
         config: entry.config,
         inject: entry.inject,
       }));
@@ -111,10 +119,15 @@ async function withinTimeout<T>(promise: PromiseLike<T>, id: string): Promise<T>
  * This function does NOT know any plugin name in advance — it reads the
  * config file and mounts whatever is listed there.
  */
+/** Minimal grant surface a host must expose to be handed to a plugin. */
+type HookGrantLike = HookGrant;
+
 export async function activateCustomPlugins(
   ctx: Context,
   onProgress?: (loaded: number, total: number, id: string) => void,
   configPath?: string,
+  extensionUi?: unknown,
+  hookHost?: { grant: (id: string, manifest: never) => HookGrantLike },
 ): Promise<void> {
   const plugins = await loadCustomPlugins(configPath);
   if (plugins.length === 0) return;
@@ -140,7 +153,26 @@ export async function activateCustomPlugins(
       const pluginModule =
         merged.length > 0 ? ({ ...(base as object), inject: merged } as Plugin) : base;
 
-      await withinTimeout(root.plugin(pluginModule, interpolate(root, plugin.config)), plugin.id);
+      // Plugins opting in with `"ui": true` receive the extension UI context
+      // in their config so they can show dialogs, widgets, notifications, etc.
+      const baseConfig = plugin.config ?? {};
+      const pluginConfig =
+        plugin.ui && extensionUi !== undefined
+          ? { ...(baseConfig as Record<string, unknown>), extensionUi }
+          : baseConfig;
+
+      // Plugins opting in with `"hooks": true` receive the hook host, so a
+      // plugin can declare the whole DSH extension surface from one manifest
+      // instead of hand-wiring `ctx.on` for every event it wants.
+      const pluginConfigWithHooks =
+        plugin.hooks === true && hookHost !== undefined
+          ? { ...(pluginConfig as Record<string, unknown>), hookHost }
+          : pluginConfig;
+
+      await withinTimeout(
+        root.plugin(pluginModule, interpolate(root, pluginConfigWithHooks)),
+        plugin.id,
+      );
       loaded += 1;
       onProgress?.(loaded, total, plugin.id);
     }),

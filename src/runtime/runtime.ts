@@ -11,6 +11,12 @@ import {
 import { createUserMessage } from '@deepseek-ai/dsh-llm/message';
 import { bunFetch, shouldTunnel } from './custom-providers/ofm-provider/bun-fetch.js';
 import type { ReasoningEffortId, TokenUsage, ToolCallId } from '@deepseek-ai/dsh-llm';
+import { LoopMode } from './loop-mode.ts';
+import type { LoopConfig, LoopStatus } from './loop-mode.ts';
+import { HookHost } from './hook-host.ts';
+import { VibeMode } from './vibe-mode.ts';
+import type { VibeLevel } from './vibe-mode.ts';
+import type { HookGrant, HookManifest } from './hook-manifest.ts';
 import { credentialRef, credentialKey, type CredentialInfo } from '@deepseek-ai/dsh-credentials';
 import { AuthorizationDeclinedError } from '@deepseek-ai/dsh-authorization';
 import { UserQuestionError } from '@deepseek-ai/dsh-user-questions';
@@ -379,10 +385,36 @@ export class Runtime {
   private readonly approvalGrants = new ApprovalGrants();
   /** OpenCode session id per DSH conversation, so the four matching session headers are stable across a conversation. */
   private readonly ofmOpencodeSessionIds = new Map<string, string>();
+  /**
+   * Automatic same-session continuation. The driver is event-driven (see
+   * `./loop-mode.ts`) and holds no turn authority of its own — it only declares
+   * a manifest; the host below wires it.
+   */
+  private readonly loopMode: LoopMode;
+  /**
+   * The vibe profile: a system-prompt context that grants the agent latitude
+   * to delegate, present only while armed (see `./vibe-mode.ts`).
+   */
+  private readonly vibeMode: VibeMode;
+  /**
+   * One facade over DSH's entire extension surface (see `./hook-host.ts`).
+   *
+   * Built-in features such as loop mode hold their grant here, and so does
+   * every custom plugin — so a plugin's hooks are revoked by the same close
+   * that stops the runtime, with no separate bookkeeping to drift.
+   */
+  /** The one facade over DSH's extension surface. Public so plugin loaders can hand it to custom plugins. */
+  readonly hooks: HookHost;
   authFailed = false;
   constructor(ctx: Context, options: RuntimeOptions = {}) {
     this.ctx = ctx;
     this.options = options;
+    this.hooks = new HookHost(ctx);
+    this.loopMode = new LoopMode(ctx);
+    this.hooks.grant('dspi.loop-mode', this.loopMode.manifest());
+    // The vibe profile installs its prompt context on first arming, not here:
+    // `systemPrompt` is a Phase 2 service and is not injected yet.
+    this.vibeMode = new VibeMode(ctx);
     registerCommands(ctx);
     ctx.on('approval/request', async (request, next) => {
       if (!this.owns(request.agent)) return next();
@@ -852,6 +884,71 @@ export class Runtime {
   /** Clear current goal. */
   clearGoal(ref: GoalRef): GoalRef {
     return this.goals.clear(this.agent, ref);
+  }
+
+  // ===== Loop mode wrapper methods =====
+
+  /** Arm the automatic continuation loop for the current agent. */
+  startLoop(config: LoopConfig = {}): void {
+    this.loopMode.start(this.agent, config);
+  }
+
+  /** Stop the loop for the current agent and withdraw any pending round. */
+  stopLoop(): void {
+    this.loopMode.stop(this.agent);
+  }
+
+  /** Read the loop's live status for the current agent. */
+  loopStatus(): LoopStatus {
+    return this.loopMode.status(this.agent);
+  }
+
+  // ===== Vibe mode wrapper methods =====
+
+  /** Arm the vibe profile for the current agent. */
+  startVibe(level: VibeLevel = 'build'): void {
+    this.vibeMode.start(this.agent, level);
+  }
+
+  /** Stop the vibe profile for the current agent. */
+  stopVibe(): void {
+    this.vibeMode.stop(this.agent);
+  }
+
+  /** Read the vibe profile's live status for the current agent. */
+  vibeStatus(): { enabled: boolean; level: VibeLevel } {
+    return this.vibeMode.status(this.agent);
+  }
+
+  // ===== Hook host wrapper methods =====
+
+  /**
+   * Grant one plugin's hook manifest and return its handle.
+   *
+   * This is the single door a custom plugin walks through: whatever the
+   * manifest declares — events across all four dispatch modes, tools, prompt
+   * sections, projections, providers, commands, cards, service registrations —
+   * is wired here and revoked by `dispose()` on the returned handle, or by
+   * {@link revokeHooks} when the runtime shuts down.
+   */
+  grantHooks(id: string, manifest: HookManifest): HookGrant {
+    return this.hooks.grant(id, manifest);
+  }
+
+  /** Revoke one plugin's grant, undoing everything it registered. */
+  revokeHooks(id: string): void {
+    this.hooks.revoke(id);
+  }
+
+  /** Audit trail of live grants, for `/debug` and `docs/HOOKS.md`. */
+  hookAudit(): readonly {
+    id: string;
+    events: readonly string[];
+    registrations: readonly string[];
+    rawContext: boolean;
+    at: number;
+  }[] {
+    return this.hooks.auditTrail();
   }
 
   // ===== Action Cards wrapper methods =====
@@ -2889,6 +2986,13 @@ export class Runtime {
     } catch {
       // Best-effort: a half-initialized handle must not block close.
     }
+    // A closing runtime must not arm or queue another continuation round, and
+    // every granted hook — built-in or plugin — is revoked with it.
+    if (this.handle !== undefined) {
+      this.loopMode.stop(this.handle.agent);
+      this.vibeMode.stop(this.handle.agent);
+    }
+    this.hooks.dispose();
     this.abortActivities();
     this.activity?.abort();
     this.closing = handle.dispose();

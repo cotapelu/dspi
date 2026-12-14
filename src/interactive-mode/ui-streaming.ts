@@ -4,6 +4,7 @@ import type { Runtime } from '../runtime/runtime.ts';
 import { eventText } from '../runtime-events.ts';
 import { isSlashCommand, readFirstReadable, shouldQueueDuringTurn } from './ui-helpers.ts';
 import { join } from 'node:path';
+import { logger, metrics } from '../utils/index.js';
 
 /** Idle delay before `/gndsp` fires the next continuation prompt. */
 export const GNDSP_DELAY_MS = 45_000;
@@ -330,6 +331,12 @@ export async function executeTurn(
   _fromQueue: boolean,
   _draft: string | undefined,
 ): Promise<void> {
+  const turnId = `turn-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const turnStart = Date.now();
+
+  logger.info('Turn started', { turnId, textLength: text.length, fromQueue: _fromQueue });
+  metrics.increment('turns_started_total');
+
   ctx.running = true;
   ctx.statusContainer.show('working', { message: 'Working' });
   ctx.programStatus.working();
@@ -557,8 +564,14 @@ export async function executeTurn(
         liveAssistant = undefined;
       }
     } catch (error) {
-      if (!ctx.closing) ctx.add('Error', error instanceof Error ? error.message : String(error));
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      if (!ctx.closing) ctx.add('Error', errorMessage);
+      logger.error('Turn error', { turnId, error: errorMessage });
+      metrics.increment('turns_error_total', {
+        errorType: error instanceof Error ? error.name : 'unknown',
+      });
     } finally {
+      const turnDuration = Date.now() - turnStart;
       liveAssistant = undefined;
       ctx.running = false;
       ctx.statusContainer.show('idle', { message: 'Ready' });
@@ -567,6 +580,15 @@ export async function executeTurn(
       if (ctx.gndspOn && !ctx.closing && turnReason === 'completed') armGndsp(ctx);
       if (!ctx.closing) ctx.drainQueue();
       if (!ctx.closing) await ctx.refreshStats();
+
+      logger.info('Turn completed', {
+        turnId,
+        durationMs: turnDuration,
+        turnReason: turnReason ?? 'unknown',
+        hasError: turnReason === 'error' || turnReason === 'aborted',
+      });
+      metrics.increment('turns_completed_total', { reason: turnReason ?? 'unknown' });
+      metrics.histogram('turn_duration_ms', turnDuration);
     }
   })();
 }

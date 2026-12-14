@@ -17,7 +17,53 @@ import { isSlashCommand, readFirstReadable, shouldQueueDuringTurn } from './ui-h
 /** Persist UI settings to disk (fire-and-forget). */
 async function saveUiSettings(ctx: UIContext): Promise<void> {
   const { writeUiSettings } = await import('./settings-store.ts');
-  writeUiSettings(ctx.uiSettings);
+  await writeUiSettings(ctx.uiSettings);
+}
+
+/** One of the three vibe levels, or `undefined` for anything else. */
+function parseVibeLevel(token: string): 'explore' | 'build' | 'anything' | undefined {
+  return token === 'explore' || token === 'build' || token === 'anything' ? token : undefined;
+}
+
+/**
+ * Parse `/loop` arguments into a loop configuration.
+ *
+ * Two independent budgets: a bare integer is a round count (`20`), and a
+ * number with an `s`/`m`/`h` suffix is a wall-clock duration (`5m`). Either
+ * order is accepted and either may be omitted. Returns `undefined` for
+ * anything else, so the caller can print usage instead of guessing.
+ */
+export function parseLoopArgs(
+  args: string,
+): { maxIterations?: number; maxDurationMs?: number } | undefined {
+  let maxIterations: number | undefined;
+  let maxDurationMs: number | undefined;
+  for (const token of args.split(/\s+/)) {
+    const rounds = /^(\d+)$/.exec(token);
+    if (rounds !== null) {
+      if (maxIterations !== undefined) return undefined;
+      const value = Number(rounds[1]);
+      if (!Number.isSafeInteger(value) || value < 1) return undefined;
+      maxIterations = value;
+      continue;
+    }
+    const duration = /^(\d+)(s|m|h)$/.exec(token);
+    if (duration !== null) {
+      if (maxDurationMs !== undefined) return undefined;
+      const value = Number(duration[1]);
+      if (!Number.isSafeInteger(value) || value < 1) return undefined;
+      const unit = duration[2];
+      maxDurationMs =
+        unit === 's' ? value * 1_000 : unit === 'm' ? value * 60_000 : value * 3_600_000;
+      continue;
+    }
+    return undefined;
+  }
+  if (maxIterations === undefined && maxDurationMs === undefined) return undefined;
+  return {
+    ...(maxIterations === undefined ? {} : { maxIterations }),
+    ...(maxDurationMs === undefined ? {} : { maxDurationMs }),
+  };
 }
 
 /**
@@ -298,6 +344,77 @@ export async function handleSlashCommand(
         ? 'Auto-continue on — after each completed turn, GNDSP.md is submitted as a prompt 45s later.'
         : 'Auto-continue off.',
     );
+    return { handled: true, shouldReturn: true };
+  }
+  // `/loop`, `/loop 20`, `/loop 20 5m`, `/loop off`. The round budget and the
+  // wall-clock budget are independent and either may be omitted.
+  if (trimmed === '/vibe' || trimmed.startsWith('/vibe ')) {
+    const vibeArgs = trimmed.slice(5).trim();
+    if (vibeArgs === '' || vibeArgs === 'status') {
+      const vibe = ctx.runtime.vibeStatus();
+      ctx.add('Vibe', vibe.enabled ? `On — level ${vibe.level}.` : 'Off.');
+      return { handled: true, shouldReturn: true };
+    }
+    if (vibeArgs === 'off' || vibeArgs === 'stop') {
+      ctx.runtime.stopVibe();
+      ctx.add('Vibe', 'Off.');
+      return { handled: true, shouldReturn: true };
+    }
+    const level = parseVibeLevel(vibeArgs);
+    if (level !== undefined) {
+      ctx.uiSettings.vibeLevel = level;
+      await saveUiSettings(ctx);
+      ctx.runtime.startVibe(level);
+      ctx.add('Vibe', `On — level ${level}.`);
+      return { handled: true, shouldReturn: true };
+    }
+    // A bare `/vibe on` re-arms the level the user last asked for.
+    if (vibeArgs === 'on') {
+      const level = ctx.uiSettings.vibeLevel ?? 'build';
+      ctx.runtime.startVibe(level);
+      ctx.add('Vibe', `On — level ${level}.`);
+      return { handled: true, shouldReturn: true };
+    }
+    ctx.add('Vibe', 'Usage: /vibe explore | build | anything | on | off.');
+    return { handled: true, shouldReturn: true };
+  }
+  if (trimmed === '/loop' || trimmed.startsWith('/loop ')) {
+    const args = trimmed.slice(5).trim();
+    if (args === '' || args === 'status') {
+      const status = ctx.runtime.loopStatus();
+      ctx.add(
+        'Loop',
+        status.enabled
+          ? `On — round ${status.iteration}${status.maxIterations === undefined ? '' : `/${status.maxIterations}`}${status.active ? ' (round queued)' : ''}.`
+          : 'Off.',
+      );
+      return { handled: true, shouldReturn: true };
+    }
+    if (args === 'off' || args === 'stop') {
+      ctx.runtime.stopLoop();
+      ctx.add('Loop', 'Off.');
+      return { handled: true, shouldReturn: true };
+    }
+    if (args === 'config' || args === 'setup') {
+      // The budget panel asks through the same `ctx.ask` seam `/import` uses, so
+      // it works during boot recovery and mid-turn alike.
+      void ctx.openLoopPanel();
+      return { handled: true, shouldReturn: true };
+    }
+    const config = parseLoopArgs(args);
+    if (config === undefined) {
+      ctx.add(
+        'Loop',
+        'Usage: /loop [rounds] [duration] — e.g. `/loop 20 5m`, `/loop 10`, `/loop 5m`, off.',
+      );
+      return { handled: true, shouldReturn: true };
+    }
+    ctx.runtime.startLoop(config);
+    const parts: string[] = [];
+    if (config.maxIterations !== undefined) parts.push(`${config.maxIterations} rounds`);
+    if (config.maxDurationMs !== undefined)
+      parts.push(`${Math.round(config.maxDurationMs / 1000)}s`);
+    ctx.add('Loop', `On — ${parts.join(' or ') === '' ? 'unbounded' : parts.join(' or ')}.`);
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === '/goaldsp') {

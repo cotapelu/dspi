@@ -3,42 +3,32 @@
   "phases": [
     {
       "id": "phase-1",
-      "name": "Fix dspi Memory Leaks",
+      "name": "Deep diff audit",
       "tasks": [
         {
           "id": "task-1",
-          "content": "Fix ToolLog - add MAX_ENTRIES cap (tools.ts)",
+          "content": "Đối chiếu 2 file bị xoá với file mới ở runtime/",
           "status": "completed"
         },
         {
           "id": "task-2",
-          "content": "Fix Transcript - add virtualization max visible messages (presentation.ts)",
+          "content": "Rút trích dòng bị xoá trong settings-store / clipboard / startup-checks / ui-panels",
           "status": "in_progress"
         },
         {
           "id": "task-3",
-          "content": "Fix Runtime.messageCounts - add LRU max 100 (runtime.ts)",
+          "content": "Kiểm tra ofm-provider, plugin.ts, plugin-auto-save, tests, docs",
           "status": "pending"
         },
         {
           "id": "task-4",
-          "content": "Fix BlockLedger - add max committed blocks (assistant-message.ts)",
-          "status": "pending"
-        },
-        {
-          "id": "task-5",
-          "content": "Fix IncrementalHighlighter - add max frozen lines (stream-highlight.ts)",
-          "status": "pending"
-        },
-        {
-          "id": "task-6",
-          "content": "Run tests and verify",
+          "content": "Tổng hợp báo cáo + xác nhận bug normalizeConfig",
           "status": "pending"
         }
       ]
     }
   ],
-  "nextTaskId": 7,
+  "nextTaskId": 5,
   "nextPhaseId": 2,
-  "updatedAt": "2026-12-08T08:46:13.269Z"
+  "updatedAt": "2026-12-14T00:12:18.293Z"
 }

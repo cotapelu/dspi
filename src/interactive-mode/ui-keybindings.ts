@@ -3,6 +3,7 @@ import { ctrlCAction } from './interrupt.ts';
 import { dequeueToEditor } from './ui-lifecycle.ts';
 import { extensionWidgets } from './extensions.ts';
 import { dispatchExtensionTerminalInput } from './extension-terminal-input.ts';
+import { toggleLoopMode, toggleVibeMode } from './ui-panels.ts';
 import type { UIContext } from './ui-types.ts';
 
 /**
@@ -125,7 +126,15 @@ export function setupKeybindings(ctx: UIContext): void {
       return { consume: true };
     }
     if (kb.matches(data, 'app.thinking.toggle')) {
-      ctx.toggleThinkingBlockVisibility();
+      void ctx.toggleThinkingBlockVisibility();
+      return { consume: true };
+    }
+    if (kb.matches(data, 'app.loop.toggle')) {
+      toggleLoopMode(ctx);
+      return { consume: true };
+    }
+    if (kb.matches(data, 'app.vibe.toggle')) {
+      toggleVibeMode(ctx);
       return { consume: true };
     }
     if (kb.matches(data, 'app.thinking.cycle')) {

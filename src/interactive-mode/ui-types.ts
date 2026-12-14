@@ -251,12 +251,16 @@ export interface UIContext extends UIState {
   suspendToBackground: () => void;
   cycleModel: (direction: 1 | -1) => Promise<void>;
   cycleThinking: () => Promise<void>;
-  toggleThinkingBlockVisibility: () => void;
+  toggleThinkingBlockVisibility: () => Promise<void>;
   openExternalEditor: () => Promise<void>;
   copyLastMessage: () => Promise<void>;
   copyWithSelection: () => Promise<void>;
   renderToText: (component: Component) => string | undefined;
-  runAfterFirstPaint: (hooks?: { afterFirstPaint?: () => Promise<void> }) => Promise<void>;
+  runAfterFirstPaint: (hooks?: {
+    afterFirstPaint?: () => Promise<void>;
+    /** Register the extension UI context so custom plugins with `"ui": true` can reach it. */
+    registerExtensionUi?: (ui: unknown) => void;
+  }) => Promise<void>;
   openInitialSession: () => Promise<void>;
   pickModel: (sessionId?: string) => Promise<void>;
   pickProviderModel: (provider: string, sessionId?: string) => Promise<void>;
@@ -283,6 +287,7 @@ export interface UIContext extends UIState {
   signOut: (provider?: string) => Promise<void>;
   openSettingsSubmenu: () => Promise<void>;
   openShowImagesSelector: () => Promise<void>;
+  openLoopPanel: () => Promise<void>;
   openScopedModelsPicker: () => Promise<void>;
   handleSlashCommand: (text: string) => Promise<{ handled: boolean; shouldReturn: boolean }>;
   executeTurn: (
@@ -324,6 +329,9 @@ export interface UIContext extends UIState {
     context: { messageType?: string; isStreaming?: boolean; availableWidth: number },
   ) => string;
   markdownTheme: ReturnType<typeof import('./theme/theme.ts').getMarkdownTheme>;
+
+  /** Extension UI context handed to custom plugins with `"ui": true`. */
+  extensionUi?: unknown;
 }
 
 /**

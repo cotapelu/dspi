@@ -61,6 +61,16 @@ const localCommands: SlashCommand[] = [
   { name: 'reload', description: 'Reload plugin packages' },
   { name: 'goaldsp', description: 'Read the goal file and send it as a prompt' },
   { name: 'gndsp', description: 'Toggle auto-continue (reads GNDSP.md every idle turn)' },
+  {
+    name: 'loop',
+    argumentHint: '[rounds] [duration] | off | status | config',
+    description: 'Auto-continue the session (Ctrl+Y) for N rounds or a duration',
+  },
+  {
+    name: 'vibe',
+    argumentHint: '[explore | build | anything | on | off]',
+    description: 'Let the agent delegate aggressively (Ctrl+Shift+Y)',
+  },
 ];
 
 const nativeCommands = [
@@ -142,6 +152,8 @@ const preferredOrder = [
   'reload',
   'goaldsp',
   'gndsp',
+  'loop',
+  'vibe',
   'dsh',
 ];
 

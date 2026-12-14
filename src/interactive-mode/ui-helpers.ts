@@ -82,8 +82,6 @@ const MID_TURN_NOW_COMMANDS: ReadonlySet<string> = new Set([
   'copy',
   'hotkeys',
   'debug',
-  'ps',
-  'stop',
   // Overlay panels and external pages: opening them does not touch the turn,
   // and confirming them only changes UI-local settings.
   'settings',
@@ -120,6 +118,12 @@ const MID_TURN_NOW_COMMANDS: ReadonlySet<string> = new Set([
   'import',
   // Goal DSP: submits prompt which queues behind running turn.
   'goaldsp',
+  // Loop mode arms continuation for the NEXT turn; the running turn's own step
+  // loop is DSH-owned and never reads this flag, so arming cannot alter it.
+  'loop',
+  // Vibe mode only changes the prompt the NEXT assembly renders — the current
+  // turn's request header is already fixed, so arming cannot alter it.
+  'vibe',
   // Reload: refreshes plugin packages; tools already resolved for current turn.
   'reload',
   // Auth: changes credentials for next turn's auth check.

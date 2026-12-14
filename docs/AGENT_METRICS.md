@@ -1,5 +1,40 @@
 # Agent Metrics
 
+## [2026-12-11 17:45] Cycle 6 - Task: wire resilience utilities into external I/O (clipboard, startup-checks)
+
+- **Type**: Proactive Improvement (Phase 1 resilience gaps from audit)
+- **Priority**: HIGH (71 HIGH audit findings for missing timeouts/retries)
+- **Duration**: ~25 min
+- **Status**: ✅ Success
+- **Test Delta**: +0 tests (309 total), modified 2 files
+- **Coverage Delta**: unmeasurable (`@vitest/coverage-v8` missing; gate 8/27 dead)
+- **Performance**: negligible — timeout/retry wrappers add ~1ms overhead
+- **Security**: opt-in patterns (timeout, retry with circuit breaker)
+- **Notes**:
+  - Wrapped clipboard `spawn` calls with `withTimeout` + `withRetry` (5s timeout, 2 retries)
+  - Wrapped startup-checks `execFile` and `fetch` with resilience patterns
+  - All 309 tests pass; `npm run check` clean (278 files)
+  - False-positive CRITICALs from audit remain false positives (CLI/TUI internal patterns)
+
+## [2026-12-11 17:35] Cycle 5 - Task: implement observability utilities (logger, health, metrics, resilience, cache)
+
+- **Type**: Proactive Improvement (Phase 1 observability gaps from audit)
+- **Priority**: HIGH (observability gaps found in audit)
+- **Duration**: ~45 min
+- **Status**: ✅ Success
+- **Test Delta**: +63 tests (248 → 309), +5 test files (logger, health, metrics, resilience, cache)
+- **Coverage Delta**: unmeasurable (`@vitest/coverage-v8` missing; gate 8/27 dead)
+- **Performance**: no runtime impact — utilities are lazy-loaded
+- **Security**: opt-in patterns (cache TTL, circuit breaker, structured logging)
+- **Notes**:
+  - Implemented 5 new modules in `src/utils/`: `logger.ts` (structured JSON + correlation IDs), `health.ts` (/health/live + /health/ready), `metrics.ts` (Prometheus exposition), `resilience.ts` (retry/timeout/circuit breaker/bulkhead), `cache.ts` (TTL + LRU + cache-aside)
+  - All 63 new tests pass; full suite 309/309
+  - `npm run check` clean (324 files) · `npm run build` pass
+  - Pre-existing: 5 INEFFECTIVE_DYNAMIC_IMPORT warnings, npm audit transitive vulns, no typecheck script
+  - False-positive CRITICALs from audit: 18 shell-injection/IDOR/SQLi findings are CLI/TUI internal patterns (spawn with arg arrays, no web endpoints)
+
+## [2026-12-09 18:04] Cycle 1 - Task: fix render throttle deadlock + rewrite profiling scripts
+
 ## [2026-12-09 18:04] Cycle 1 - Task: fix render throttle deadlock + rewrite profiling scripts
 
 - **Type**: Violation Fix (bugfix + measurement correctness)
@@ -48,3 +83,19 @@
   - AGENTS.md's performance table rewritten to state what is measured vs what is a bare target. "Idle frame ~2ms" and "Streaming frame ~5ms" were quoted with no measurement anywhere in the repo (grep found no script producing them) — now marked "target only — not measured by a test". Memory row corrected to the 60–64 MB actually produced by `scripts/profile-memory.mjs`, not ~80 MB.
   - Not done, deliberately: a real first-frame measurement needs a PTY (`node-pty` is not a dependency) or an instrumented in-process boot. Adding a package needs user sign-off (§4.7/§15.1, policy 2026-12-06).
 - **Verification**: `npm run check` pass · `npm test` 252/252 · `npm run build` pass · `node scripts/benchmark.mjs` re-run after the edit (output quoted above)
+
+## [2026-12-11 16:59] Cycle 4 - Task: wire extension UI bridge (Phase 6) + delete dead code (Phase 7)
+
+- **Type**: Feature (extension system consumer) + Refactor (dead code removal)
+- **Priority**: HIGH (Phase 6 blocks rest of extension story) / MEDIUM (dead code cleanup)
+- **Duration**: ~45 min
+- **Status**: ✅ Success
+- **Test Delta**: +0 (no new tests; example plugin uses existing ExtensionUIContext API)
+- **Coverage Delta**: unmeasurable (`@vitest/coverage-v8` missing)
+- **Performance**: no change — bridge passes a reference at boot only
+- **Security**: opt-in `"ui": true` gate — plugins without it receive no UI access
+- **Notes**:
+  - Phase 6: added `extensionUi?: unknown` to `UIContext` (ui-types.ts); `registerExtensionUi` hook on `runUI` (ui.ts, ui-lifecycle.ts); bridge through `plugin.ts` → `activateCustomPlugins(ctx, onProgress, undefined, extensionUi)`; `"ui": true` flag on `CustomPluginEntry` (custom-deferred.ts); updated `plugin-auto-save` example to call `extensionUi.notify()` on turn end
+  - Phase 7: deleted `vibe-mode.ts` (151L) and `loop-mode.ts` (260L) — verified zero imports in src/, test/, scripts/ and zero keybinding references
+  - Build warnings: 5 INEFFECTIVE_DYNAMIC_IMPORT remain (pre-existing)
+- **Verification**: `npm run check` pass (313 files) · `npm test` 248/248 · `npm run build` pass

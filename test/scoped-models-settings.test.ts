@@ -44,13 +44,13 @@ test('a saved scoped selection survives a read-back', async () => {
   const dir = await tempDir();
   try {
     const ids = ['deepseek-official/deepseek-chat', 'deepseek-official/deepseek-coder'];
-    patchUiSettings({ scopedModelIds: ids }, dir);
+    await patchUiSettings({ scopedModelIds: ids }, dir);
     assert.deepEqual(readUiSettings(dir).scopedModelIds, ids);
     // null (all enabled) round-trips too — it is a real value, not an absence.
-    patchUiSettings({ scopedModelIds: null }, dir);
+    await patchUiSettings({ scopedModelIds: null }, dir);
     assert.equal(readUiSettings(dir).scopedModelIds, null);
     // An explicit array narrows the cycle again.
-    patchUiSettings({ scopedModelIds: ['only/one'] }, dir);
+    await patchUiSettings({ scopedModelIds: ['only/one'] }, dir);
     assert.deepEqual(readUiSettings(dir).scopedModelIds, ['only/one']);
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -64,7 +64,7 @@ test('patching keeps fields the whitelist does not know about', async () => {
       uiSettingsPath(dir),
       JSON.stringify({ confirmExit: true, someFutureSetting: { keep: true } }),
     );
-    patchUiSettings({ scopedModelIds: ['a/b'] }, dir);
+    await patchUiSettings({ scopedModelIds: ['a/b'] }, dir);
     const back = JSON.parse(await readFile(uiSettingsPath(dir), 'utf8'));
     assert.deepEqual(back.scopedModelIds, ['a/b']);
     assert.equal(back.someFutureSetting.keep, true, 'an unknown field was clobbered');
@@ -90,7 +90,7 @@ test('a malformed or absent settings file still yields the all-enabled default',
 test('a full write through the typed settings still persists the selection', async () => {
   const dir = await tempDir();
   try {
-    writeUiSettings(
+    await writeUiSettings(
       { confirmExit: false, mermaidMode: 'final', scopedModelIds: ['x/y'] } as never,
       dir,
     );

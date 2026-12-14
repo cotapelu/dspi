@@ -69,6 +69,18 @@ test('mid-turn gating: act-now commands, queueable commands, never a refusal', (
     '/import',
     // Goal DSP: submits prompt which queues behind running turn.
     '/goaldsp',
+    // The arm-for-next-turn group. `/loop` queues its continuation through
+    // `agent/status`, so it can only fire once the running turn has gone idle;
+    // `/vibe` contributes a prompt context read at the *next* assembly, and the
+    // running turn's request header is already fixed. Neither can be observed
+    // by the turn that is streaming right now.
+    '/loop',
+    '/loop 5m',
+    '/loop off',
+    '/loop status',
+    '/vibe',
+    '/vibe explore',
+    '/vibe off',
     // Reload: refreshes plugin packages; tools already resolved for current turn.
     '/reload',
     // Auth: changes credentials for next turn's auth check.

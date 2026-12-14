@@ -11,7 +11,7 @@ wraps the Agent in a `Runtime` class for the TUI.
   `src/runtime/plugin-patch.ts`)
 - UI: `@earendil-works/pi-tui` (React-like component system)
 - Language: TypeScript ESM, Node ≥ 24.9, bundled by `vite-plus`
-- Suite: 231/231 · `npm run check` (format + lint + types) · `npm run build`
+- Suite: 400/400 · `npm run check` (format + lint + types) · `npm run build`
 
 ## Architecture (3 layers + contracts)
 
@@ -21,7 +21,9 @@ src/
 ├── runtime/contract.ts                 # CONTRACT: Route, Callbacks, RunResult, …
 ├── runtime-events.ts                   # CONTRACT: RuntimeEvent + helpers
 ├── runtime/                            # DSH bridge + boot (no pi-tui)
-│   ├── runtime.ts                      #   Runtime class (DSH Agent → TUI API)
+│   ├── runtime.ts                      #   Runtime class (DSH Agent → TUI API, ~3074 lines)
+│   ├── hook-host.ts, hook-manifest.ts #   one facade over DSH's extension surface
+│   ├── loop-mode.ts, vibe-mode.ts      #   event-driven continuation + delegation profile
 │   ├── contract.ts                     #   shared contract types + DSH value re-exports
 │   ├── dsh-boot.ts, deferred.ts,       #   two-phase boot, deferred loading
 │   │   plugin-patch.ts, telemetry-patch.ts
@@ -42,7 +44,7 @@ src/
 │   ├── ui-panels.ts                    #   overlay stack, panel openers, pickers, dialogs
 │   ├── ui-lifecycle.ts                 #   bash, boot, exit, stop, cancelTurn, external editor
 │   ├── ui-streaming.ts                 #   handleSubmit + executeTurn (streaming loop)
-│   ├── ui-commands.ts                  #   handleSlashCommand (35+ slash commands)
+│   ├── ui-commands.ts                  #   handleSlashCommand (40+ slash commands)
 │   ├── auth-flow.ts                    #   login/logout flows
 │   ├── presentation.ts                 #   editor/status/transcript primitives
 │   ├── tools.ts, detail.ts,            #   tool rows + the one render engine
@@ -52,8 +54,9 @@ src/
 │   │   picker.ts, autocomplete.ts
 │   ├── theme.ts, theme/                #   tokens, controller, JSON themes
 │   ├── utils/ (5)                      #   TUI-only: ansi, format, models-are-equal, truncate, version
-│   └── components/ (37)                #   header, dialogs, selectors, messages
-└── utils/ (3)                          # shared pure: format (duration), limits, stats
+│   └── components/ (50)                #   header, dialogs, selectors, messages
+└── utils/ (9)                          # shared pure: cache, format, health, limits, logger,
+                                         #   metrics, resilience, stats, index barrel
 ```
 
 **Dependency rule (enforced by ESLint `no-restricted-imports`):**
@@ -127,7 +130,7 @@ Events (`runtime-events.ts`): `session.event` (DSH events, incl. `llm/retry`,
 
 ```bash
 npm run check    # format + lint + types (must be warning-free)
-npm test         # vitest — 231 tests, 60 files
+npm test         # vitest — 400 tests, 73 files
 npm run build    # vite-plus bundle → dist/
 node dist/cli.mjs --version
 ```
@@ -140,7 +143,7 @@ covered by `test/runtime.test.ts` (real profile, temp home).
 
 | File                                | Purpose                                               |
 | ----------------------------------- | ----------------------------------------------------- |
-| `~/.config/dspi/keybindings.json`   | 40 actions, hot-reloaded                              |
+| `~/.config/dspi/keybindings.json`   | 47 actions, hot-reloaded                              |
 | `~/.config/dspi/theme.json`         | Selected theme (`{"theme":"dark"}` or `"light/dark"`) |
 | `~/.config/dspi/themes/<name>.json` | User themes (documented, not implemented)             |
 | `~/.config/dspi/settings.json`      | UI prefs (`confirmExit`, mermaid, images)             |
@@ -167,27 +170,52 @@ node dist/cli.mjs --list    # providers/models without a session
 ## Status
 
 Core complete. ui.ts refactored from 2,802 lines to ~1089 lines across 8
-extracted modules with full type safety. All 231 tests pass, build clean.
+extracted modules with full type safety. All 400 tests pass, build clean.
+Also in place: the hook foundation (`hook-host.ts` / `hook-manifest.ts`) that
+custom plugins declare through, and the runtime-level loop and vibe drivers.
 Remaining: theme creator UI (theme picker currently offers two built-in
 palettes: default and light).
 
 ## Mid-turn submission policy
 
 While a turn streams, `canRunDuringTurn` (`interactive-mode/ui-helpers.ts`,
-a name-based allow-list) lets only **read-only and overlay** commands apply
-immediately — `/status`, `/copy`, `/hotkeys`, `/debug`, `/ps`, `/stop`,
-`/settings`, `/scoped-models`, `/config`, `/tree`, `/changelog`, `/bug`,
-`/share`, `/gndsp`, `/quit`. Everything else — plain prompts, bash mode, `/model`,
-`/effort`, `/cd`, `/file`, `/permission`, `/plan`, native dsh commands —
-queues (`enqueue` → `drainQueue`, one item per completed turn), so it lands on
-an idle agent at a clean turn boundary instead of mutating a turn mid-flight.
-`executeTurn` therefore always owns its turn, and `update()` never downgrades
-a running turn's status row to idle.
+a name-based allow-list) sorts every command into three groups:
+
+1. **Reads** — `/status`, `/session`, `/copy`, `/hotkeys`, `/debug`. They print
+   state and change nothing.
+2. **Overlays** — `/settings`, `/scoped-models`, `/config`, `/tree`,
+   `/changelog`, `/bug`, `/share`. Opening them does not touch the turn, and
+   confirming them only changes UI-local settings. Session metadata actions
+   (`/archive`, `/restore`, `/pin`, `/unpin`, `/rename`, `/name`, `/import`,
+   `/trust`, `/login`, `/logout`) and the `/model`, `/effort`, `/reload`
+   selectors belong here too: their mutation either runs in `runBusy` against
+   metadata the running turn never observes, or lands on the _next_ LLM
+   request. So do `/ps` and `/stop`: job control is independent of the running
+   turn's session, and `/stop` is an explicit "stop now" the user issued on
+   purpose. `/quit` is here for the same reason.
+3. **Arm or enqueue for the next turn** — `/loop`, `/vibe`, `/gndsp`,
+   `/goaldsp`. Each changes only what comes _after_ the running turn: loop mode
+   queues its continuation through `agent/status`, so it cannot fire until the
+   turn has gone idle; the vibe profile contributes a prompt context read at the
+   next assembly, and the running turn's request header is already fixed;
+   `/gndsp` and `/goaldsp` arm a continuation and submit it, which puts it behind
+   the running turn by construction.
+
+Everything else — plain prompts, bash mode, `/cd`, `/file`, `/permission`,
+`/plan`, native dsh commands — queues (`enqueue` → `drainQueue`, one item per
+completed turn), so it lands on an idle agent at a clean turn boundary instead
+of mutating a turn mid-flight. `executeTurn` therefore always owns its turn, and
+`update()` never downgrades a running turn's status row to idle.
+
+The test is "can the running turn still observe the change?". When in doubt,
+leave it out — queueing merely defers, applying mid-turn corrupts.
 
 ## Known corrections vs earlier docs
 
-- `ui.ts` is ~1089 lines; `runtime.ts` is ~2,000 lines (services for all DSH tiers added after the split).
-- `keybindings.json` carries 40 app actions (not 25).
+- `ui.ts` is ~1089 lines (1168 measured); `runtime.ts` is ~3,074 lines (services for all DSH tiers, plus the loop/vibe/hook wrappers, added after the split).
+- `keybindings.json` carries 47 `app.*` actions (not 25, not 40).
+- `src/utils/` is 9 modules, not 3 — the layer grew with `cache`, `health`,
+  `logger`, `metrics` and `resilience`.
 - `types.ts` was removed; the contract lives in `runtime/contract.ts`.
 - `theme-settings.ts` does not exist — persisted settings live in
   `settings-store.ts`; theme setting in `theme/theme.ts`.

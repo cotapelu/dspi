@@ -12,17 +12,25 @@ import { spawn } from 'node:child_process';
 import { writeFile, mkdtemp } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { withTimeout, withRetry } from '../utils/resilience.js';
 
 function run(command: string, args: string[], input?: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    const child = spawn(command, args, { stdio: ['pipe', 'ignore', 'ignore'] });
-    if (input !== undefined && child.stdin !== null) {
-      child.stdin.on('error', () => resolve(false));
-      child.stdin.end(input);
-    }
-    child.on('error', () => resolve(false));
-    child.on('close', (code) => resolve(code === 0));
-  });
+  return withTimeout(
+    withRetry(
+      () =>
+        new Promise<boolean>((resolve) => {
+          const child = spawn(command, args, { stdio: ['pipe', 'ignore', 'ignore'] });
+          if (input !== undefined && child.stdin !== null) {
+            child.stdin.on('error', () => resolve(false));
+            child.stdin.end(input);
+          }
+          child.on('error', () => resolve(false));
+          child.on('close', (code) => resolve(code === 0));
+        }),
+      { maxAttempts: 2, baseDelayMs: 100 },
+    ),
+    { timeoutMs: 5000, message: `Clipboard command '${command}' timed out` },
+  );
 }
 
 /** Copy text. Resolves false when no clipboard mechanism is available. */
@@ -63,35 +71,56 @@ export async function readClipboardText(): Promise<string | null> {
 }
 
 async function readClipboardDarwin(command: string): Promise<string | null> {
-  return new Promise((resolve) => {
-    const child = spawn(command, [], { stdio: ['ignore', 'pipe', 'ignore'] });
-    const chunks: Buffer[] = [];
-    child.stdout.on('data', (chunk) => chunks.push(chunk));
-    child.on('close', () => resolve(Buffer.concat(chunks).toString('utf8') || null));
-    child.on('error', () => resolve(null));
-  });
+  return withTimeout(
+    withRetry(
+      () =>
+        new Promise<string | null>((resolve) => {
+          const child = spawn(command, [], { stdio: ['ignore', 'pipe', 'ignore'] });
+          const chunks: Buffer[] = [];
+          child.stdout.on('data', (chunk) => chunks.push(chunk));
+          child.on('close', () => resolve(Buffer.concat(chunks).toString('utf8') || null));
+          child.on('error', () => resolve(null));
+        }),
+      { maxAttempts: 2, baseDelayMs: 100 },
+    ),
+    { timeoutMs: 5000, message: `Clipboard read '${command}' timed out` },
+  );
 }
 
 async function readClipboardWin32(): Promise<string | null> {
-  return new Promise((resolve) => {
-    const child = spawn('powershell', ['-command', 'Get-Clipboard'], {
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
-    const chunks: Buffer[] = [];
-    child.stdout.on('data', (chunk) => chunks.push(chunk));
-    child.on('close', () => resolve(Buffer.concat(chunks).toString('utf8') || null));
-    child.on('error', () => resolve(null));
-  });
+  return withTimeout(
+    withRetry(
+      () =>
+        new Promise<string | null>((resolve) => {
+          const child = spawn('powershell', ['-command', 'Get-Clipboard'], {
+            stdio: ['ignore', 'pipe', 'ignore'],
+          });
+          const chunks: Buffer[] = [];
+          child.stdout.on('data', (chunk) => chunks.push(chunk));
+          child.on('close', () => resolve(Buffer.concat(chunks).toString('utf8') || null));
+          child.on('error', () => resolve(null));
+        }),
+      { maxAttempts: 2, baseDelayMs: 100 },
+    ),
+    { timeoutMs: 5000, message: 'Clipboard read (powershell) timed out' },
+  );
 }
 
 async function readClipboardLinux(command: string, args: string[]): Promise<string | null> {
-  return new Promise((resolve) => {
-    const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'ignore'] });
-    const chunks: Buffer[] = [];
-    child.stdout.on('data', (chunk) => chunks.push(chunk));
-    child.on('close', () => resolve(Buffer.concat(chunks).toString('utf8') || null));
-    child.on('error', () => resolve(null));
-  });
+  return withTimeout(
+    withRetry(
+      () =>
+        new Promise<string | null>((resolve) => {
+          const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'ignore'] });
+          const chunks: Buffer[] = [];
+          child.stdout.on('data', (chunk) => chunks.push(chunk));
+          child.on('close', () => resolve(Buffer.concat(chunks).toString('utf8') || null));
+          child.on('error', () => resolve(null));
+        }),
+      { maxAttempts: 2, baseDelayMs: 100 },
+    ),
+    { timeoutMs: 5000, message: `Clipboard read '${command}' timed out` },
+  );
 }
 
 /** Read image from clipboard. Returns { data: base64, mimeType } or null. */
@@ -111,22 +140,31 @@ export async function readClipboardImage(): Promise<{ data: string; mimeType: st
   }
   if (process.platform === 'darwin') {
     // macOS: use osascript to get image as base64 PNG
-    return new Promise((resolve) => {
-      const script = `
+    return withTimeout(
+      withRetry(
+        () =>
+          new Promise<{ data: string; mimeType: string } | null>((resolve) => {
+            const script = `
         set img to (the clipboard as «class PNGf»)
         if img is missing value then return ""
         set base64 to do shell script "echo " & (img as «class utf8») & " | base64"
         return base64
       `;
-      const child = spawn('osascript', ['-e', script], { stdio: ['ignore', 'pipe', 'ignore'] });
-      const chunks: Buffer[] = [];
-      child.stdout.on('data', (chunk) => chunks.push(chunk));
-      child.on('close', () => {
-        const result = Buffer.concat(chunks).toString('utf8').trim();
-        resolve(result ? { data: result, mimeType: 'image/png' } : null);
-      });
-      child.on('error', () => resolve(null));
-    });
+            const child = spawn('osascript', ['-e', script], {
+              stdio: ['ignore', 'pipe', 'ignore'],
+            });
+            const chunks: Buffer[] = [];
+            child.stdout.on('data', (chunk) => chunks.push(chunk));
+            child.on('close', () => {
+              const result = Buffer.concat(chunks).toString('utf8').trim();
+              resolve(result ? { data: result, mimeType: 'image/png' } : null);
+            });
+            child.on('error', () => resolve(null));
+          }),
+        { maxAttempts: 2, baseDelayMs: 100 },
+      ),
+      { timeoutMs: 10000, message: 'Clipboard image read timed out' },
+    );
   }
   return null;
 }
@@ -144,32 +182,41 @@ export async function readClipboardFilePaths(): Promise<string[] | null> {
   }
   if (process.platform === 'darwin') {
     // macOS: use osascript to get file paths
-    return new Promise((resolve) => {
-      const script = `
+    return withTimeout(
+      withRetry(
+        () =>
+          new Promise<string[] | null>((resolve) => {
+            const script = `
         set filePaths to {}
         try
           tell application "System Events" to set filePaths to (the clipboard as «class furl»)
         end try
         return filePaths
       `;
-      const child = spawn('osascript', ['-e', script], { stdio: ['ignore', 'pipe', 'ignore'] });
-      const chunks: Buffer[] = [];
-      child.stdout.on('data', (chunk) => chunks.push(chunk));
-      child.on('close', () => {
-        const result = Buffer.concat(chunks).toString('utf8').trim();
-        if (result) {
-          resolve(
-            result
-              .split(',')
-              .map((p) => p.trim())
-              .filter((p) => p),
-          );
-        } else {
-          resolve(null);
-        }
-      });
-      child.on('error', () => resolve(null));
-    });
+            const child = spawn('osascript', ['-e', script], {
+              stdio: ['ignore', 'pipe', 'ignore'],
+            });
+            const chunks: Buffer[] = [];
+            child.stdout.on('data', (chunk) => chunks.push(chunk));
+            child.on('close', () => {
+              const result = Buffer.concat(chunks).toString('utf8').trim();
+              if (result) {
+                resolve(
+                  result
+                    .split(',')
+                    .map((p) => p.trim())
+                    .filter((p) => p),
+                );
+              } else {
+                resolve(null);
+              }
+            });
+            child.on('error', () => resolve(null));
+          }),
+        { maxAttempts: 2, baseDelayMs: 100 },
+      ),
+      { timeoutMs: 10000, message: 'Clipboard file paths read timed out' },
+    );
   }
   return null;
 }

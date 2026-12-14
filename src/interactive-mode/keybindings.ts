@@ -44,6 +44,8 @@ export const APP_KEYBINDINGS = {
   'app.model.select': { defaultKeys: 'ctrl+l', description: 'Open model selector' },
   'app.tools.expand': { defaultKeys: 'ctrl+o', description: 'Toggle tool output' },
   'app.thinking.toggle': { defaultKeys: 'ctrl+t', description: 'Toggle thinking blocks' },
+  'app.loop.toggle': { defaultKeys: 'ctrl+y', description: 'Toggle loop mode' },
+  'app.vibe.toggle': { defaultKeys: 'ctrl+shift+y', description: 'Toggle vibe mode' },
   'app.session.toggleNamedFilter': {
     defaultKeys: 'ctrl+n',
     description: 'Toggle named session filter',
@@ -213,6 +215,8 @@ const KEYBINDING_NAME_MIGRATIONS: Record<string, string> = {
   selectModel: 'app.model.select',
   expandTools: 'app.tools.expand',
   toggleThinking: 'app.thinking.toggle',
+  toggleLoop: 'app.loop.toggle',
+  toggleVibe: 'app.vibe.toggle',
   toggleSessionNamedFilter: 'app.session.toggleNamedFilter',
   externalEditor: 'app.editor.external',
   followUp: 'app.message.followUp',

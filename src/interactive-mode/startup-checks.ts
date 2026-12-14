@@ -2,18 +2,31 @@ import type { Runtime } from '../runtime/runtime.ts';
 import type { TUI } from '@earendil-works/pi-tui';
 import { packageVersion } from './utils/version.ts';
 import { execFile } from 'node:child_process';
+import { withTimeout, withRetry } from '../utils/resilience.js';
 
 function execFileAsync(
   command: string,
   args: string[],
   options?: { encoding?: BufferEncoding },
 ): Promise<{ stdout: string; stderr: string }> {
-  return new Promise((resolve, reject) => {
-    execFile(command, args, { encoding: options?.encoding ?? 'utf8' }, (error, stdout, stderr) => {
-      if (error) reject(error);
-      else resolve({ stdout, stderr });
-    });
-  });
+  return withTimeout(
+    withRetry(
+      () =>
+        new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
+          execFile(
+            command,
+            args,
+            { encoding: options?.encoding ?? 'utf8' },
+            (error, stdout, stderr) => {
+              if (error) reject(error);
+              else resolve({ stdout, stderr });
+            },
+          );
+        }),
+      { maxAttempts: 2, baseDelayMs: 100 },
+    ),
+    { timeoutMs: 5000, message: `execFile '${command}' timed out` },
+  );
 }
 
 export interface Release {
@@ -24,32 +37,52 @@ export interface Release {
 }
 
 /**
- * Check for new version from GitHub releases.
+ * Check for a newer release, or `undefined` when there is nothing to report.
+ *
+ * The signature promises `Release | undefined`, never a rejection: a release
+ * check is an advisory, and a network error is indistinguishable from "no newer
+ * release" as far as the caller is concerned — `runStartupChecks` awaits this
+ * unguarded, so a rejection here would surface as a startup crash rather than
+ * as a missing warning. Swallowing the failure is therefore the contract, not
+ * sloppiness; the caller decides whether a warning row is worth showing.
  */
 export async function checkForNewVersion(currentVersion: string): Promise<Release | undefined> {
   try {
-    const response = await fetch('https://api.github.com/repos/deepseek-ai/dspi/releases/latest', {
-      headers: {
-        Accept: 'application/vnd.github.v3+json',
-      },
-    });
-    if (!response.ok) return undefined;
+    return await withTimeout(
+      withRetry(
+        async () => {
+          const response = await fetch(
+            'https://api.github.com/repos/deepseek-ai/dspi/releases/latest',
+            {
+              headers: {
+                Accept: 'application/vnd.github.v3+json',
+              },
+            },
+          );
+          if (!response.ok) return undefined;
 
-    const release = await response.json();
-    const latestVersion = release.tag_name?.replace(/^v/, '') ?? release.name?.replace(/^v/, '');
+          const release = await response.json();
+          const latestVersion =
+            release.tag_name?.replace(/^v/, '') ?? release.name?.replace(/^v/, '');
 
-    if (latestVersion && compareVersions(latestVersion, currentVersion) > 0) {
-      return {
-        version: latestVersion,
-        url: release.html_url,
-        publishedAt: release.published_at,
-        body: release.body ?? '',
-      };
-    }
+          if (latestVersion && compareVersions(latestVersion, currentVersion) > 0) {
+            return {
+              version: latestVersion,
+              url: release.html_url,
+              publishedAt: release.published_at,
+              body: release.body ?? '',
+            };
+          }
+          return undefined;
+        },
+        { maxAttempts: 2, baseDelayMs: 1000 },
+      ),
+      { timeoutMs: 10000, message: 'GitHub release check timed out' },
+    );
   } catch {
-    // Ignore network errors
+    // A release check that cannot reach the network has no answer to give.
+    return undefined;
   }
-  return undefined;
 }
 
 function compareVersions(a: string, b: string): number {

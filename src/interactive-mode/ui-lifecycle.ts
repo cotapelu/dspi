@@ -12,6 +12,14 @@ import { SYSTEM_THEME } from './theme.ts';
 import type { UIContext } from './ui-types.ts';
 import { writeUiSettings } from './settings-store.ts';
 import { clearGndspTimer } from './ui-streaming.ts';
+import { copyToClipboard, copySelection } from './clipboard.ts';
+
+/**
+ * How long a `!` bash command may run before the shell is killed and the card
+ * is reported as failed. A generous ceiling: the point is to stop a runaway
+ * command from holding the submit gate forever, not to cap legitimate work.
+ */
+export const BASH_TIMEOUT_MS = 120_000;
 
 /**
  * Bash mode: `!cmd` runs locally through DSH's shell (the profile's sandbox
@@ -30,9 +38,15 @@ export async function runBash(ctx: UIContext, intent: BashIntent): Promise<void>
   ctx.busyDepth += 1;
   ctx.update();
   try {
-    const result = await ctx.runtime.shell(intent.command, {
-      signal: ctx.options.signal,
-    });
+    // One execution, but a bounded one. The deadline is linked into the signal
+    // the shell receives, so a command that overruns is killed rather than left
+    // running beside the timeout the TUI reports. It is not retried: a bash
+    // command is a side effect, and running `!rm -rf build` a second time
+    // because the first attempt was slow is worse than reporting the timeout.
+    const deadline = AbortSignal.timeout(BASH_TIMEOUT_MS);
+    const signal =
+      ctx.options.signal === undefined ? deadline : AbortSignal.any([ctx.options.signal, deadline]);
+    const result = await ctx.runtime.shell(intent.command, { signal });
     const stdout = result.stdout?.text ?? '';
     const stderr = result.stderr?.text ?? '';
     const combined = [stdout, stderr].filter((part) => part !== '').join('\n');
@@ -77,7 +91,11 @@ export async function runBash(ctx: UIContext, intent: BashIntent): Promise<void>
  */
 export async function runAfterFirstPaint(
   ctx: UIContext,
-  hooks: { afterFirstPaint?: () => Promise<void> } = {},
+  hooks: {
+    afterFirstPaint?: () => Promise<void>;
+    /** Register the extension UI context so custom plugins with `"ui": true` can receive it. */
+    registerExtensionUi?: (ui: unknown) => void;
+  } = {},
 ): Promise<void> {
   if (hooks.afterFirstPaint === undefined) return;
   ctx.starting = true;
@@ -92,6 +110,7 @@ export async function runAfterFirstPaint(
   process.on('dspi:boot-progress', onBootProgress);
   ctx.tui.renderNow();
   try {
+    hooks.registerExtensionUi?.(ctx.extensionUi);
     await hooks.afterFirstPaint();
     ctx.startupFailed = false;
   } catch (error) {
@@ -337,7 +356,6 @@ export async function copyLastMessage(ctx: UIContext): Promise<void> {
     if (row === undefined) continue;
     const text = renderToText(row);
     if (text !== undefined && text.trim() !== '') {
-      const { copyToClipboard } = await import('./clipboard.ts');
       if (await copyToClipboard(text)) ctx.add('Copied', 'Last message copied to clipboard.');
       else ctx.add('Error', 'No clipboard mechanism available.');
       return;
@@ -348,7 +366,6 @@ export async function copyLastMessage(ctx: UIContext): Promise<void> {
 
 /** Copy with selection support - tries selection first, then falls back to last message. */
 export async function copyWithSelection(ctx: UIContext): Promise<void> {
-  const { copySelection } = await import('./clipboard.ts');
   if (await copySelection(ctx.tui)) {
     ctx.add('Copied', 'Selection copied to clipboard.');
     return;
@@ -405,11 +422,11 @@ export async function cycleThinking(ctx: UIContext): Promise<void> {
 }
 
 /** Ctrl+T: show or hide every reasoning block in the transcript (pi-style). */
-export function toggleThinkingBlockVisibility(ctx: UIContext): void {
+export async function toggleThinkingBlockVisibility(ctx: UIContext): Promise<void> {
   ctx.hideThinkingBlock = !ctx.hideThinkingBlock;
   // Persist so the choice survives a restart.
   ctx.uiSettings.hideThinkingBlock = ctx.hideThinkingBlock;
-  writeUiSettings(ctx.uiSettings);
+  await writeUiSettings(ctx.uiSettings);
   for (const child of ctx.transcript.children)
     if (child instanceof ctx.AssistantMessageComponent)
       child.setHideThinkingBlock(ctx.hideThinkingBlock);

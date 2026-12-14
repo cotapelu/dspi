@@ -38,6 +38,7 @@ import { OpenCode } from '@opencode/client/promise';
 import { spawn } from 'node:child_process';
 import { OFM_OPENCODE_SDK_MODELS } from '../ofm-opencode-sdk-models.js';
 import { BRIDGE_BASE_URL } from './opencode-bridge.js';
+import { withRetry } from '../../../utils/resilience.js';
 
 /** Provider id, also the pi model prefix: `ofm-opencode-sdk/<model>`. */
 export const PROVIDER_ID = 'ofm-opencode';
@@ -60,56 +61,59 @@ let sdkClient: ReturnType<typeof OpenCode.make> | null = null;
 async function ensureServer(): Promise<string> {
   if (serverInstance) return serverInstance.url;
   if (!serverStarting) {
-    serverStarting = (async () => {
-      const proc = spawn('opencode', ['serve', '--hostname=127.0.0.1', `--port=${SERVER_PORT}`]);
-      let capturedPassword = '';
-      let capturedUrl = '';
-      await new Promise<void>((resolve, reject) => {
-        const timeout = setTimeout(() => {
-          proc.kill();
-          reject(new Error('Timeout waiting for opencode server to start'));
-        }, 30000);
-        let output = '';
-        const onData = (chunk: Buffer) => {
-          output += chunk.toString();
-          for (const line of output.split('\n')) {
-            const passMatch = line.match(/server password\s+(\S+)/);
-            if (passMatch) capturedPassword = passMatch[1];
-            if (
-              line.startsWith('server listening') ||
-              line.startsWith('opencode server listening')
-            ) {
-              const match = line.match(/on\s+(https?:\/\/[^\s]+)/);
-              if (match) {
-                capturedUrl = match[1];
-                clearTimeout(timeout);
-                proc.stdout?.removeListener('data', onData);
-                proc.stderr?.removeListener('data', onData);
-                resolve();
-                return;
+    serverStarting = withRetry(
+      async () => {
+        const proc = spawn('opencode', ['serve', '--hostname=127.0.0.1', `--port=${SERVER_PORT}`]);
+        let capturedPassword = '';
+        let capturedUrl = '';
+        await new Promise<void>((resolve, reject) => {
+          const timeout = setTimeout(() => {
+            proc.kill();
+            reject(new Error('Timeout waiting for opencode server to start'));
+          }, 30000);
+          let output = '';
+          const onData = (chunk: Buffer) => {
+            output += chunk.toString();
+            for (const line of output.split('\n')) {
+              const passMatch = line.match(/server password\s+(\S+)/);
+              if (passMatch) capturedPassword = passMatch[1];
+              if (
+                line.startsWith('server listening') ||
+                line.startsWith('opencode server listening')
+              ) {
+                const match = line.match(/on\s+(https?:\/\/[^\s]+)/);
+                if (match) {
+                  capturedUrl = match[1];
+                  clearTimeout(timeout);
+                  proc.stdout?.removeListener('data', onData);
+                  proc.stderr?.removeListener('data', onData);
+                  resolve();
+                  return;
+                }
               }
             }
-          }
-        };
-        proc.stdout?.on('data', onData);
-        proc.stderr?.on('data', onData);
-        proc.on('error', (err: Error) => {
-          clearTimeout(timeout);
-          reject(err);
+          };
+          proc.stdout?.on('data', onData);
+          proc.stderr?.on('data', onData);
+          proc.on('error', (err: Error) => {
+            clearTimeout(timeout);
+            reject(err);
+          });
+          proc.on('exit', (code: number) => {
+            clearTimeout(timeout);
+            if (capturedUrl === '') reject(new Error(`opencode serve exited with code ${code}`));
+          });
         });
-        proc.on('exit', (code: number) => {
-          clearTimeout(timeout);
-          if (capturedUrl === '') reject(new Error(`opencode serve exited with code ${code}`));
-        });
-      });
-      serverInstance = { url: capturedUrl, close: () => proc.kill(), password: capturedPassword };
-      const headers: Record<string, string> = {};
-      if (capturedPassword) {
-        const auth = Buffer.from(`opencode:${capturedPassword}`).toString('base64');
-        headers['Authorization'] = `Basic ${auth}`;
-      }
-      sdkClient = OpenCode.make({ baseUrl: capturedUrl, headers });
-    })();
+        serverInstance = { url: capturedUrl, close: () => proc.kill(), password: capturedPassword };
+        const headers: Record<string, string> = {};
+        if (capturedPassword) {
+          const auth = Buffer.from(`opencode:${capturedPassword}`).toString('base64');
+          headers['Authorization'] = `Basic ${auth}`;
+        }
+        sdkClient = OpenCode.make({ baseUrl: capturedUrl, headers });
+      },
+      { maxAttempts: 3, baseDelayMs: 2000 },
+    );
   }
   await serverStarting;
   return serverInstance!.url;

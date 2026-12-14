@@ -107,10 +107,17 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
         // sessions still mount every custom plugin after first paint.
       } else {
         // Phase 3 for non-interactive modes: the TUI's `afterFirstPaint` never
-        // runs here, so mount the user's custom plugins directly.
-        await activateCustomPlugins(ctx, (loaded, total, id) => {
-          process.emit('dspi:boot-progress', loaded, total, id);
-        });
+        // runs here, so mount the user's custom plugins directly. The Runtime
+        // already exists at this point, so its hook host is available too.
+        await activateCustomPlugins(
+          ctx,
+          (loaded, total, id) => {
+            process.emit('dspi:boot-progress', loaded, total, id);
+          },
+          undefined,
+          undefined,
+          runtime.hooks,
+        );
       }
       const { runCommand } = await import('./interactive-mode/command-runner.ts');
       await runCommand(
@@ -142,6 +149,7 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
     }
     const { runUI } = await import('./interactive-mode/ui.ts');
     const deferred = plan?.rows ?? [];
+    let extensionUi: unknown;
     const afterFirstPaint =
       pending !== undefined
         ? async () => {
@@ -163,10 +171,20 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
               process.emit('dspi:boot-progress', loaded, total, id);
             });
             await waitForRuntimeServices(ctx);
-            await activateCustomPlugins(ctx, (loaded, total, id) => {
-              process.emit('dspi:boot-progress', loaded, total, id);
-            });
-            pending.attach(await createRuntime(ctx, options, effort));
+            // The Runtime is created BEFORE the custom plugins so its hook
+            // host exists when a plugin declares `"hooks": true`; every service
+            // the host forwards to is already mounted by this point.
+            const runtime = await createRuntime(ctx, options, effort);
+            pending.attach(runtime);
+            await activateCustomPlugins(
+              ctx,
+              (loaded, total, id) => {
+                process.emit('dspi:boot-progress', loaded, total, id);
+              },
+              undefined,
+              extensionUi,
+              runtime.hooks,
+            );
           }
         : deferred.length > 0
           ? async () => {
@@ -174,15 +192,29 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
                 process.emit('dspi:boot-progress', loaded, total, id);
               });
               await waitForRuntimeServices(ctx);
-              await activateCustomPlugins(ctx, (loaded, total, id) => {
-                process.emit('dspi:boot-progress', loaded, total, id);
-              });
+              const runtime = await createRuntime(ctx, options, effort);
+              await activateCustomPlugins(
+                ctx,
+                (loaded, total, id) => {
+                  process.emit('dspi:boot-progress', loaded, total, id);
+                },
+                undefined,
+                extensionUi,
+                runtime.hooks,
+              );
             }
           : async () => {
               await waitForRuntimeServices(ctx);
-              await activateCustomPlugins(ctx, (loaded, total, id) => {
-                process.emit('dspi:boot-progress', loaded, total, id);
-              });
+              const runtime = await createRuntime(ctx, options, effort);
+              await activateCustomPlugins(
+                ctx,
+                (loaded, total, id) => {
+                  process.emit('dspi:boot-progress', loaded, total, id);
+                },
+                undefined,
+                extensionUi,
+                runtime.hooks,
+              );
             };
     await runUI(
       options,
@@ -194,7 +226,12 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
         resumeArgs: config.resumeArgs ?? (config.home ? ['--home', resolve(config.home)] : []),
       },
       runtime,
-      { afterFirstPaint },
+      {
+        afterFirstPaint,
+        registerExtensionUi: (ui: unknown) => {
+          extensionUi = ui;
+        },
+      },
     );
   };
   const removeReady = ctx.appReady!.onReady(() => {

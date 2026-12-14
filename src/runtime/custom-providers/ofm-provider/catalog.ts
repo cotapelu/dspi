@@ -14,6 +14,7 @@
  * @module pi-extension/catalog.js
  */
 import { gatewayHeaders, sessionFor } from './fingerprint.js';
+import { withRetry } from '../../../utils/resilience.js';
 
 export const OPENECODE_BASE = (process.env.OFM_OPENECODE_BASE ?? 'https://opencode.ai').replace(
   /\/+$/,
@@ -163,21 +164,37 @@ async function getJson(
   url: string,
   { headers = {}, signal }: { headers?: Record<string, string>; signal?: AbortSignal } = {},
 ) {
-  const response = await fetch(url, {
-    headers,
-    redirect: 'error',
-    signal: signal ?? AbortSignal.timeout(LISTING_TIMEOUT_MS),
-  });
-  const text = await response.text();
-  let payload;
-  try {
-    payload = JSON.parse(text);
-  } catch {
-    throw new Error(`listing was not JSON: ${text.slice(0, 200)}`);
-  }
-  if (!response.ok)
-    throw new Error(`listing answered HTTP ${response.status}: ${text.slice(0, 200)}`);
-  return payload;
+  return withRetry(
+    async () => {
+      // The deadline is a real abort rather than a wrapper that only stops
+      // waiting: it is combined into the signal the fetch receives, so an
+      // overrunning listing is cancelled and the retry starts from a clean
+      // slate. Cleared in `finally`, because a throw on any of the four paths
+      // below would otherwise leave a timer armed for the full 20s.
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), LISTING_TIMEOUT_MS);
+      try {
+        const response = await fetch(url, {
+          headers,
+          redirect: 'error',
+          signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
+        });
+        const text = await response.text();
+        let payload;
+        try {
+          payload = JSON.parse(text);
+        } catch {
+          throw new Error(`listing was not JSON: ${text.slice(0, 200)}`);
+        }
+        if (!response.ok)
+          throw new Error(`listing answered HTTP ${response.status}: ${text.slice(0, 200)}`);
+        return payload;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    },
+    { maxAttempts: 3, baseDelayMs: 1000, maxDelayMs: 10000 },
+  );
 }
 
 /** Fetch the OpenCode free lane's listing, wearing the client fingerprint. */

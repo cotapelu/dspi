@@ -7,9 +7,9 @@
  */
 
 import { SessionSelector } from './session-selector.ts';
-import { writeUiSettings } from './settings-store.ts';
+import { writeUiSettings, readUiSettingsAsync, patchUiSettings } from './settings-store.ts';
 import { currentThemeName_, writeThemeSetting } from './theme.ts';
-import { toSessionRecords } from './ui-helpers.ts';
+import { safeRead, toSessionRecords } from './ui-helpers.ts';
 import { SearchPicker } from './picker.ts';
 import type { Component, SelectItem } from '@earendil-works/pi-tui';
 import {
@@ -18,6 +18,19 @@ import {
   sameDirectory,
 } from './resume-directory.ts';
 import type { UIContext } from './ui-types.ts';
+import { treeEntries } from './history.ts';
+import {
+  pickModel as pickModelFn,
+  pickProviderModel as pickProviderModelFn,
+} from './model-picker.ts';
+import { catalogModels } from './model-catalog-runtime.ts';
+import { signIn as signInFn, signOut as signOutFn } from './auth-flow.ts';
+import { ThinkingSelectorComponent } from './components/thinking-selector.ts';
+import { ScopedModelsSelectorComponent } from './components/scoped-models-selector.ts';
+import { TrustSelectorComponent } from './components/trust-selector.ts';
+import { ShowImagesSelectorComponent } from './components/show-images-selector.ts';
+import { SteppedSubmenu } from './components/settings-submenu.ts';
+import { TreeSelectorComponent } from './components/tree-selector.ts';
 
 // ── Overlay stack ────────────────────────────────────────────────────────────
 
@@ -153,7 +166,6 @@ export async function chooseResumeDirectory(
 
 /** Thinking level selector — opens the visual picker for reasoning effort. */
 export async function openThinkingSelector(ctx: UIContext): Promise<void> {
-  const { ThinkingSelectorComponent } = await import('./components/thinking-selector.ts');
   let info;
   try {
     info = await ctx.runtime.efforts();
@@ -230,10 +242,6 @@ export function openThemePicker(ctx: UIContext): void {
 /** Scoped-models picker: enable/disable models for Ctrl+P cycling. */
 export async function openScopedModelsPicker(ctx: UIContext): Promise<void> {
   try {
-    const { ScopedModelsSelectorComponent } =
-      await import('./components/scoped-models-selector.ts');
-    const { catalogModels } = await import('./model-catalog-runtime.ts');
-    const { readUiSettings, patchUiSettings } = await import('./settings-store.ts');
     const authenticated = new Set<string>(
       ctx.runtime
         .authProviders()
@@ -246,15 +254,15 @@ export async function openScopedModelsPicker(ctx: UIContext): Promise<void> {
     }
     // Load the saved selection. null (absent or explicit) means every model is
     // in the Ctrl+P cycle; an explicit array narrows it.
-    const savedEnabledIds = readUiSettings().scopedModelIds ?? null;
+    const savedEnabledIds = (await readUiSettingsAsync()).scopedModelIds ?? null;
     const picker = new ScopedModelsSelectorComponent(
       { allModels: models, enabledModelIds: savedEnabledIds },
       {
         onChange: () => {},
-        onPersist: (enabledIds: string[] | null) => {
+        onPersist: async (enabledIds: string[] | null) => {
           // Merge into the raw document: a full read-modify-write through
           // readUiSettings would drop fields this build does not know about.
-          const saved = patchUiSettings({ scopedModelIds: enabledIds });
+          const saved = await patchUiSettings({ scopedModelIds: enabledIds });
           if (saved === undefined) {
             ctx.add('Error', 'Could not save the scoped-model selection.');
             return;
@@ -280,7 +288,6 @@ export async function openScopedModelsPicker(ctx: UIContext): Promise<void> {
 
 /** Project trust selector: read and persist the directory trust decision. */
 export async function openTrustSelector(ctx: UIContext): Promise<void> {
-  const { TrustSelectorComponent } = await import('./components/trust-selector.ts');
   const cwd = ctx.options.cwd;
 
   let savedDecision: { decision: boolean; path: string } | null = null;
@@ -329,14 +336,13 @@ export async function openTrustSelector(ctx: UIContext): Promise<void> {
 
 /** Show/hide inline images selector. */
 export async function openShowImagesSelector(ctx: UIContext): Promise<void> {
-  const { ShowImagesSelectorComponent } = await import('./components/show-images-selector.ts');
   const picker = new ShowImagesSelectorComponent(
     ctx.uiSettings.showImages ?? true,
     (show) => {
       ctx.dismissPanel();
       ctx.uiSettings.showImages = show;
       ctx.toolLog.imageSettings.showImages = show;
-      writeUiSettings(ctx.uiSettings);
+      void writeUiSettings(ctx.uiSettings);
       ctx.add('Settings', `Show images: ${show ? 'on' : 'off'}`);
     },
     ctx.dismissPanel,
@@ -344,9 +350,134 @@ export async function openShowImagesSelector(ctx: UIContext): Promise<void> {
   ctx.showPanel(picker);
 }
 
+/**
+ * Arm or reconfigure the loop.
+ *
+ * The budget fields default to whatever the user last armed with (or to no
+ * limit, which is the state `/loop` alone enters). An empty answer on the
+ * round budget means "no round limit", so the panel can express *either* budget
+ * without a sentinel value the parser would have to agree on.
+ */
+export async function openLoopPanel(ctx: UIContext): Promise<void> {
+  const current = ctx.uiSettings.loopConfig ?? {};
+  const status = safeRead(ctx.runtime, () => ctx.runtime.loopStatus());
+
+  if (status?.enabled === true) {
+    ctx.runtime.stopLoop();
+    ctx.add('Loop', 'Off.');
+    return;
+  }
+
+  const rounds = await ctx.ask(
+    `Loop rounds (empty = no limit${current.maxIterations === undefined ? '' : `, last ${current.maxIterations}`}), Esc to cancel`,
+  );
+  if (rounds === null) return;
+  const secondsAnswer = await ctx.ask(
+    `Loop duration in seconds (empty = no limit${current.maxDurationMs === undefined ? '' : `, last ${Math.round(current.maxDurationMs / 1000)}`}), Esc to cancel`,
+  );
+  if (secondsAnswer === null) return;
+
+  const parsed = parseLoopBudget(rounds, secondsAnswer);
+  if (parsed === undefined) {
+    ctx.add(
+      'Loop',
+      'Rounds must be a whole number ≥ 1 and duration a whole number ≥ 0. Nothing was armed.',
+    );
+    return;
+  }
+
+  ctx.uiSettings.loopConfig = parsed;
+  void writeUiSettings(ctx.uiSettings);
+  ctx.runtime.startLoop(parsed);
+  const budget = describeLoopBudget(parsed);
+  ctx.add('Loop', `On — ${budget === '' ? 'unbounded' : budget}.`);
+}
+
+/** The budget one line of prose, empty when both limits are absent. */
+export function describeLoopBudget(config: {
+  maxIterations?: number;
+  maxDurationMs?: number;
+}): string {
+  const parts: string[] = [];
+  if (config.maxIterations !== undefined) parts.push(`${config.maxIterations} rounds`);
+  if (config.maxDurationMs !== undefined) parts.push(`${Math.round(config.maxDurationMs / 1000)}s`);
+  return parts.join(' or ');
+}
+
+/**
+ * Parse the two panel answers into a loop config.
+ *
+ * `parseLoopArgs` already validates the slash-command form; this accepts the
+ * panel's separate round and duration answers, where either may be empty
+ * meaning "no limit". Returns `undefined` for a non-numeric or out-of-range
+ * answer so the caller can report it without guessing.
+ */
+export function parseLoopBudget(
+  rounds: string,
+  durationSeconds: string,
+): { maxIterations?: number; maxDurationMs?: number; stopOnError?: boolean } | undefined {
+  const config: { maxIterations?: number; maxDurationMs?: number; stopOnError?: boolean } = {};
+  const trimmedRounds = rounds.trim();
+  if (trimmedRounds !== '') {
+    if (!/^\d+$/.test(trimmedRounds)) return undefined;
+    const value = Number(trimmedRounds);
+    if (!Number.isSafeInteger(value) || value < 1) return undefined;
+    config.maxIterations = value;
+  }
+  const trimmedDuration = durationSeconds.trim();
+  if (trimmedDuration !== '') {
+    if (!/^\d+$/.test(trimmedDuration)) return undefined;
+    const value = Number(trimmedDuration);
+    if (!Number.isSafeInteger(value) || value < 1) return undefined;
+    config.maxDurationMs = value * 1_000;
+  }
+  return config;
+}
+
+/**
+ * Toggle vibe mode from its keybinding.
+ *
+ * Arming re-arms the last level, which is the same bare-form behaviour `/vibe`
+ * has; the explicit `/vibe <level>` command is how the level changes.
+ */
+export function toggleVibeMode(ctx: UIContext): void {
+  const status = safeRead(ctx.runtime, () => ctx.runtime.vibeStatus());
+  if (status?.enabled === true) {
+    ctx.runtime.stopVibe();
+    ctx.add('Vibe', 'Off.');
+    return;
+  }
+  const level = ctx.uiSettings.vibeLevel ?? 'build';
+  ctx.uiSettings.vibeLevel = level;
+  void writeUiSettings(ctx.uiSettings);
+  ctx.runtime.startVibe(level);
+  ctx.add('Vibe', `On — level ${level}. Press Ctrl+Shift+Y again to stop.`);
+}
+
+/**
+ * Toggle the loop from its keybinding.
+ *
+ * Arming reuses the last budget the user asked for, so the key is a real toggle
+ * rather than a second way to open the panel; `/loop` and the panel remain the
+ * way to change the numbers.
+ */
+export function toggleLoopMode(ctx: UIContext): void {
+  const status = safeRead(ctx.runtime, () => ctx.runtime.loopStatus());
+  if (status?.enabled === true) {
+    ctx.runtime.stopLoop();
+    ctx.add('Loop', 'Off.');
+    return;
+  }
+  const config = ctx.uiSettings.loopConfig ?? {};
+  ctx.uiSettings.loopConfig = config;
+  void writeUiSettings(ctx.uiSettings);
+  ctx.runtime.startLoop(config);
+  const budget = describeLoopBudget(config);
+  ctx.add('Loop', `On — ${budget === '' ? 'unbounded' : budget}. Press Ctrl+Y again to stop.`);
+}
+
 /** Stepped settings submenu (additional settings groups). */
 export async function openSettingsSubmenu(ctx: UIContext): Promise<void> {
-  const { SteppedSubmenu } = await import('./components/settings-submenu.ts');
   const steps = [
     {
       key: 'editor',
@@ -494,8 +625,6 @@ export async function openTreeSelector(ctx: UIContext): Promise<void> {
     ctx.add('Error', 'No active session. Run /resume or start a new conversation.');
     return;
   }
-  const { TreeSelectorComponent } = await import('./components/tree-selector.ts');
-  const { treeEntries } = await import('./history.ts');
   const rows = treeEntries(await ctx.runtime.history());
   if (rows.length === 0) {
     ctx.add('Tree', 'This session has no entries yet.');
@@ -556,6 +685,8 @@ export async function openImportSession(ctx: UIContext): Promise<void> {
   await ctx.runBusy(async () => {
     const { readFile } = await import('node:fs/promises');
     const { SessionId, SESSION_FORMAT_VERSION } = await import('../runtime/contract.ts');
+    // Note: node:fs/promises and runtime/contract.ts are kept as dynamic imports
+    // because they are only used in this import session path.
     const raw = await readFile(path.trim(), 'utf8');
     const events = raw
       .split('\n')
@@ -610,8 +741,7 @@ export async function reloadResources(ctx: UIContext): Promise<void> {
 
 /** Model selector (Ctrl+L / /model). */
 export async function pickModel(ctx: UIContext): Promise<void> {
-  const { pickModel } = await import('./model-picker.ts');
-  return pickModel(ctx.modelPickerHost);
+  return pickModelFn(ctx.modelPickerHost);
 }
 
 /** Model selector pre-scoped to one provider. */
@@ -620,20 +750,17 @@ export async function pickProviderModel(
   provider: string,
   sessionId?: string,
 ): Promise<void> {
-  const { pickProviderModel } = await import('./model-picker.ts');
-  return pickProviderModel(ctx.modelPickerHost, provider, sessionId);
+  return pickProviderModelFn(ctx.modelPickerHost, provider, sessionId);
 }
 
 /** Login flow (/login). */
 export async function signIn(ctx: UIContext, provider?: string): Promise<void> {
-  const { signIn } = await import('./auth-flow.ts');
-  return signIn(ctx.authHost, provider);
+  return signInFn(ctx.authHost, provider);
 }
 
 /** Logout flow (/logout). */
 export async function signOut(ctx: UIContext, provider?: string): Promise<void> {
-  const { signOut } = await import('./auth-flow.ts');
-  return signOut(ctx.authHost, provider);
+  return signOutFn(ctx.authHost, provider);
 }
 
 /**

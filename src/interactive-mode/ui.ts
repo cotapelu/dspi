@@ -49,6 +49,10 @@ import { dshCachePath } from '../runtime/contract.ts';
 import type { BashIntent } from './bash-mode.ts';
 import { captureConsole } from './tui-console.ts';
 
+import { logger, health, metrics } from '../utils/index.js';
+import { packageVersion } from './utils/version.ts';
+import { formatLoopStatus } from '../runtime/loop-mode.ts';
+
 import {
   PromptEditor,
   QueuedMessage,
@@ -122,6 +126,7 @@ import {
   reloadResources as reloadResourcesPanel,
   openSettingsSubmenu as openSettingsSubmenuPanel,
   openShowImagesSelector as openShowImagesSelectorPanel,
+  openLoopPanel as openLoopPanelPanel,
   openSessionPicker as openSessionPickerPanel,
   openSessionActionPicker as openSessionActionPickerPanel,
   dismissPanel as dismissPanelFlow,
@@ -163,7 +168,11 @@ export async function runUI(
     resumeArgs?: string[];
   },
   runtime: Runtime,
-  hooks: { afterFirstPaint?: () => Promise<void> } = {},
+  hooks: {
+    afterFirstPaint?: () => Promise<void>;
+    /** Register the extension UI context so custom plugins with `"ui": true` can receive it. */
+    registerExtensionUi?: (ui: unknown) => void;
+  } = {},
 ) {
   // TUI-side preferences (~/.config/dspi/settings.json) — read early: the
   // TUI options and editor are configured from them.
@@ -486,6 +495,20 @@ export async function runUI(
         footerDataProvider.removeExtensionStatus(widget.id);
       else footerDataProvider.setExtensionStatus(widget.id, text);
     }
+    // Loop mode's footer row. The driver owns the state; this only asks for the
+    // one-line rendering and adds or removes the row, so the loop read of the
+    // status never depends on the footer being mounted.
+    const loopLine = safeRead(ctx.runtime, () => formatLoopStatus(ctx.runtime.loopStatus()));
+    if (loopLine === undefined || loopLine.trim() === '')
+      footerDataProvider.removeExtensionStatus('dspi.loop');
+    else footerDataProvider.setExtensionStatus('dspi.loop', loopLine);
+    const vibe = safeRead(ctx.runtime, () => {
+      const status = ctx.runtime.vibeStatus();
+      return status.enabled ? `🌈 Vibe (${status.level})` : undefined;
+    });
+    if (vibe === undefined || vibe.trim() === '')
+      footerDataProvider.removeExtensionStatus('dspi.vibe');
+    else footerDataProvider.setExtensionStatus('dspi.vibe', vibe);
     // Submission gates live in `handleSubmit`, which reports why it refused (a
     // transient operation is applying, the boot is still starting). Locking the
     // editor itself on `busy` made Enter a no-op with zero feedback mid-stream,
@@ -848,8 +871,8 @@ export async function runUI(
   }
 
   /** Ctrl+T: show or hide every reasoning block in the transcript (pi-style). */
-  function toggleThinkingBlockVisibility() {
-    toggleThinkingBlockVisibilityFlow(ctx);
+  async function toggleThinkingBlockVisibility() {
+    await toggleThinkingBlockVisibilityFlow(ctx);
   }
 
   /** Open the DSH-native session picker (shared by /resume and its keybinding). */
@@ -923,6 +946,7 @@ export async function runUI(
     reloadResources: () => reloadResourcesPanel(ctx),
     openSettingsSubmenu: () => openSettingsSubmenuPanel(ctx),
     openShowImagesSelector: () => openShowImagesSelectorPanel(ctx),
+    openLoopPanel: () => openLoopPanelPanel(ctx),
   });
   Object.assign(ctx, {
     update,
@@ -1082,6 +1106,24 @@ export async function runUI(
     // owns the terminal, so capture those lines in a log instead of letting
     // them corrupt the chat area.
     restoreConsole = captureConsole(dshCachePath({ dshHome: options.dshHome }, 'dspi', 'tui.log'));
+
+    // Initialize structured logger with correlation ID
+    const correlationId = `tui-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    logger.info('TUI startup initiated', {
+      correlationId,
+      cwd: options.cwd,
+      provider: initial.provider,
+      model: initial.model,
+    });
+
+    // Initialize health check endpoints
+    health.init();
+    health.setVersion(packageVersion());
+    health.setRuntime(runtime);
+
+    // Initialize metrics
+    metrics.init();
+
     tui.start();
     programResume.report();
     update();
@@ -1092,6 +1134,8 @@ export async function runUI(
     // Do not block first paint on the terminal color query (DA1): apply the
     // theme immediately and let colors arrive asynchronously.
     void themeController.waitForTerminalColors();
+
+    logger.info('TUI startup complete', { correlationId, startupFailed: st.startupFailed });
 
     if (!st.startupFailed) {
       await openInitialSession();
@@ -1113,6 +1157,8 @@ export async function runUI(
     } finally {
       restoreConsole?.();
     }
+    // Shutdown metrics (clears intervals)
+    metrics.shutdown();
     uninstallCrashHandlers();
     process.off('SIGINT', signalHandler);
     process.off('SIGTERM', signalHandler);

@@ -8,6 +8,7 @@
 import { Container, hyperlink, Text } from '@earendil-works/pi-tui';
 import { theme } from '../theme/theme.ts';
 import { keyHint } from '../keybinding-hints.ts';
+import { copyToClipboard } from '../clipboard.ts';
 
 /**
  * A sign-in URL with a click hint and a copy hint.
@@ -37,7 +38,6 @@ export class AuthUrlComponent extends Container {
   }
 
   async copy(): Promise<void> {
-    const { copyToClipboard } = await import('../clipboard.ts');
     try {
       await copyToClipboard(this.url);
       this.setHint(theme.fg('success', 'Copied URL to clipboard'));
