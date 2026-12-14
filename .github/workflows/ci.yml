@@ -22,5 +22,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check, Test & Build
-        run: npm run ci
+      # test/cli.test.ts spawns dist/cli.mjs, so the bundle must exist first:
+      # build before testing, matching .husky/pre-commit's order.
+      - name: Check
+        run: npx vp check
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npx vp test --run
