@@ -12,6 +12,7 @@ import {
   parseColor,
   styleTextWithAnsi,
   type Color,
+  type TerminalColors,
   type TUI,
 } from '@earendil-works/pi-tui';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -419,6 +420,22 @@ export function initTheme(name = 'default'): void {
   _theme = new Theme(colors);
 }
 
+/**
+ * Pick the palette a terminal's reported colors call for.
+ *
+ * `'system'` is not a palette — it is the instruction to follow the terminal,
+ * and this is where that instruction is honoured: a bright default background
+ * (OSC 11) wants the light palette, everything else — including a terminal
+ * that answers with no color at all — keeps the dark default, so the rule can
+ * never make the UI dimmer than the user can read.
+ */
+export function resolveTerminalScheme(colors: TerminalColors | undefined): 'default' | 'light' {
+  const background = colors?.background;
+  if (background === undefined) return 'default';
+  const luminance = (0.2126 * background.r + 0.7152 * background.g + 0.0722 * background.b) / 255;
+  return luminance > 0.5 ? 'light' : 'default';
+}
+
 export function setThemeByName(name: string): { success: boolean; error?: string } {
   if (name !== 'default' && name !== 'light') {
     return { success: false, error: `Unknown theme: ${name}` };
@@ -481,7 +498,31 @@ export class ThemeController {
   }
 
   waitForTerminalColors(): Promise<void> {
-    return Promise.resolve(); // no DA1 in minimal
+    // A terminal that cannot answer must not stall the caller: the query has
+    // its own deadline, and a failure is simply "no colors reported".
+    return this.queryTerminalColors().then(() => undefined);
+  }
+
+  /**
+   * Query the terminal colors and apply the palette they call for, without
+   * touching the persisted setting: `'system'` must stay `'system'` on disk, so
+   * the next launch follows the terminal again instead of freezing whatever
+   * palette happened to be right this time.
+   */
+  async applyTerminalScheme(): Promise<'default' | 'light'> {
+    const scheme = resolveTerminalScheme(await this.queryTerminalColors());
+    initTheme(scheme);
+    this.onChanged();
+    return scheme;
+  }
+
+  /** The terminal's own colors, or `undefined` when it will not say. */
+  private async queryTerminalColors(): Promise<TerminalColors | undefined> {
+    try {
+      return await this.tui.queryTerminalColors({ timeoutMs: 1500 });
+    } catch {
+      return undefined;
+    }
   }
 
   rebindTui(_tui: TUI): void {

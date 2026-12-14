@@ -62,7 +62,7 @@ import {
   editorBorder,
 } from './presentation.ts';
 import { HeaderComponent } from './components/header.ts';
-import { ThemeController, readThemeSetting } from './theme.ts';
+import { ThemeController, readThemeSetting, SYSTEM_THEME } from './theme.ts';
 import {
   DEFAULT_UI_SETTINGS,
   readUiSettings,
@@ -299,7 +299,8 @@ export async function runUI(
   };
   editor.onPasteImage = pasteFromClipboard;
 
-  // Theme controller: applies theme, queries terminal colors (DA1), auto-syncs with terminal light/dark mode.
+  // Theme controller: applies the persisted palette; a 'system' setting is the
+  // instruction to follow the terminal instead of a palette (resolved below).
   // The persisted setting (name or "<light>/<dark>" pair) comes from
   // ~/.config/dspi/theme.json so a choice survives a restart.
   const themeSetting: string | undefined = readThemeSetting();
@@ -310,6 +311,17 @@ export async function runUI(
     onChanged: () => tui.requestRender(),
     initialThemeSetting: themeSetting,
   });
+
+  // 'system' follows the terminal: resolve its reported background once at
+  // boot, then re-resolve whenever the terminal announces a scheme change.
+  // The setting itself is never rewritten, so a restart asks again.
+  if (themeSetting === SYSTEM_THEME) {
+    void themeController.applyTerminalScheme();
+    tui.setTerminalColorSchemeNotifications(true);
+    tui.onTerminalColorSchemeChange(() => {
+      if (readThemeSetting() === SYSTEM_THEME) void themeController.applyTerminalScheme();
+    });
+  }
 
   /**
    * Shared mutable state. Extracted modules (ui-commands, ui-streaming,

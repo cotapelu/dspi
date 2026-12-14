@@ -155,8 +155,12 @@ export async function openInitialSession(ctx: UIContext): Promise<void> {
         },
         onCancel: () => {
           ctx.dismissPanel();
+          // Skipping the picker means "follow my terminal": persist the
+          // instruction, then resolve it against the terminal's own colors.
+          // Writing the resolved palette instead would freeze this machine's
+          // answer as the setting for every future launch.
           writeThemeSetting(SYSTEM_THEME);
-          ctx.themeController.setThemeSetting(SYSTEM_THEME);
+          void ctx.themeController.applyTerminalScheme();
           resolve();
         },
       });
