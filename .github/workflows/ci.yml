@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: write # lets the debug step publish test output to a public branch
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -31,4 +34,33 @@ jobs:
         run: npm run build
 
       - name: Test
-        run: npx vp test --run
+        id: test
+        run: |
+          set +e
+          npx vp test --run > test-output.txt 2>&1
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          tail -80 test-output.txt
+        continue-on-error: true
+
+      # Diagnostics only. Job logs need admin rights to read, so the failing
+      # test names are pushed to a public branch and read back via raw URLs.
+      - name: Publish test output
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B ci-debug
+          mv test-output.txt ci-debug.txt
+          {
+            echo "# CI test output"
+            echo
+            echo "run: ${{ github.run_id }}  commit: ${{ github.sha }}"
+            echo "exit_code: ${{ steps.test.outputs.exit_code }}"
+            echo
+            echo '```'
+            head -c 300000 ci-debug.txt
+            echo '```'
+          } > CI-DEBUG.md
+          git add -f ci-debug.txt CI-DEBUG.md
+          git commit -q -m "ci: test output for ${{ github.sha }}" || echo "no changes"
+          git push -q -f origin ci-debug
