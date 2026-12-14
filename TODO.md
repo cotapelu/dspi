@@ -154,8 +154,16 @@ recoverable from git. Gate after the sweep: `npm run check` clean ·
 
 ### Code quality (audit findings) 🟡 MEDIUM
 
-- [ ] `src/runtime/runtime.ts` (2,970L) — God Object (>300 lines, >10 methods).
-      Consider splitting into domain modules (approval, compaction, MCP, session, etc.)
+- [ ] `src/runtime/runtime.ts` — God Object, **measured 2026-12-14: 3,074 lines,
+      ~90 public methods** (limit: ≤300 lines / ≤10 methods). Sections are already
+      cohesive (service getters + wrapper methods per service: approval, compaction,
+      user questions, MCP, session reference, goals/loop/vibe/hooks, action cards,
+      telemetry, plugin manager, token meter, fs). A facade-to-functions extraction
+      of one section is mechanical but does not reach the limit; the real split is a
+      multi-sitting refactor that must keep the public Runtime API byte-identical
+      (the TUI + 73 test files call it). Proposed order (smallest cohesive first):
+      MCP → session reference → token meter → fs → plugin manager → telemetry →
+      action cards → goals/loop/vibe/hooks → approval/compaction/questions.
 - [ ] `src/interactive-mode/ui-commands.ts` (598L) — approaching God Object limit
 - [ ] `src/interactive-mode/ui-streaming.ts` (572L) — `executeTurn` is 244L
       (exceeds 50-line UI function limit); render-throttle closure is the fragile
@@ -163,7 +171,8 @@ recoverable from git. Gate after the sweep: `npm run check` clean ·
 - [ ] `src/interactive-mode/ui.ts` (1,122L) — approaching God Object limit
 - [x] `src/constants.ts` — deleted 2026-12-14: zero importers repo-wide. Resolves
       the `LIGHT_*`/`DARK_*` duplication item with it
-- [ ] Missing `AUDIT.md` — referenced in ARCH.md §179 and CAUTRUC.md but does not exist
+- [x] Missing `AUDIT.md` — **done 2026-12-14**: rewritten as v4 (`1966d10`), every
+      claim re-verified against the tree; supersedes the stale v3 P0 list
 
 ---
 
