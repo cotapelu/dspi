@@ -47,8 +47,9 @@ presentation primitives, tool rows + detail engine, selectors
 (model/session/effort/theme), pickers, footer, header, status indicators,
 dialogs (login, approval, question), messages, syntax highlighting
 (`highlight.ts` + `stream-highlight.ts`), theme system.
-Note: `ui_before_refactor.ts` (~2,802 lines) and `diff.ts` (157 lines) are
-import-verified dead code and kept only as reference.
+Note: the import-verified dead set of the 2026-12 wave was dispositioned on
+2026-12-14 — ~2,300 lines deleted (Phase 7 of `TODO.md`); the remaining dead code
+is the unmounted OFM pi-extension port under `runtime/custom-providers/`.
 
 **utils/ (3)** — shared pure helpers: `format.ts` (`formatDuration`, `formatTokens`),
 `limits.ts` (`AccountLimits`, `parseLimits`), `stats.ts` (`SessionStats`, `latestRequestStats`).

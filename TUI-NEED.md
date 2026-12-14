@@ -85,19 +85,22 @@ promote its row back to a control.
 Honest additions the UI still lacks vs a full settings schema: reset-to-defaults button,
 "modified" badge, and a search filter over the list.
 
-## 4. Remaining dead code (nothing references these; decide delete vs wire)
+## 4. Dead code — ✅ dispositioned 2026-12-14 (restorable from git)
 
-| File(s)                                                                                                                                    | ~Lines | Recommendation                                                                                                                                                                                  |
-| ------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `goal-mode.ts`, `vibe-mode.ts`, `loop-mode.ts`                                                                                             | 661    | **Delete.** Re-implement DSH's native `/goal` state if wanted; these duplicate it and are wired to nothing. `/loop`, `/vibe` have no semantics in this product.                                 |
-| `todo-hud.ts`, `subagent-hud.ts`                                                                                                           | 452    | Delete or build a jobs HUD fed from `runtime.jobs()`. Needs a product decision; nothing consumes them today.                                                                                    |
-| `startup-notices.ts`, `welcome.ts`, `builtin-header.ts`, `loaded-resources.ts`                                                             | 620    | Startup UI was designed but never wired; `header.ts` serves the current role. Keep one, delete the rest? Decide as a set.                                                                       |
-| `startup-checks.ts`                                                                                                                        | 137    | Delete or fix: it fetches `https://api.github.com/repos/deepseek-ai/dspi/releases/latest` — almost certainly a nonexistent repo; shipping a network call baked to a 404 is worse than no check. |
-| Auth dialogs ×5 (`login-auth-type-selector`, `login-provider-selector`, `api-key-login-dialog`, `ambient-auth-dialog`, `radius-mcp-offer`) | 578    | Login works today via `LoginDialog`+`OAuthSelectorComponent`. Wire one dialog at a time or delete.                                                                                              |
-| `extension-*.ts` (7 files)                                                                                                                 | ~800   | Keep — wired, tested by usage through `ctx.extensionUi` once Phase 2 (§2) lands.                                                                                                                |
+| File(s)                                                                                                                                    | ~Lines | Disposition                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `goal-mode.ts`, `vibe-mode.ts`, `loop-mode.ts`                                                                                             | 661    | `vibe-mode`/`loop-mode` deleted 2026-12-11 (loop's viable core rebuilt as `src/runtime/loop-mode.ts` on the hook foundation); `goal-mode.ts` never existed                               |
+| `todo-hud.ts`, `subagent-hud.ts`                                                                                                           | 452    | **Deleted** — no importer, no keybinding. Re-add only if a `runtime.jobs()` HUD is product-approved                                                                                      |
+| `startup-notices.ts`, `welcome.ts`, `builtin-header.ts`, `loaded-resources.ts`                                                             | 620    | `startup-notices.ts` **deleted** — the only file of the set that existed; the others never existed. `header.ts` serves the current role                                                  |
+| `startup-checks.ts`                                                                                                                        | 137    | **Kept, fixed** — release URL corrected to the repo that exists (`cotapelu/dspi`); the `checkForPackageUpdates()` placeholder (could only ever return `[]`) deleted with its warning row |
+| Auth dialogs ×5 (`login-auth-type-selector`, `login-provider-selector`, `api-key-login-dialog`, `ambient-auth-dialog`, `radius-mcp-offer`) | 578    | **Deleted** — login runs `LoginDialog` + `OAuthSelectorComponent`; the five had zero importers                                                                                           |
+| `bordered-loader`, `trim-blanks`, `config-selector` (996L), `custom-entry`, `custom-message`, `diff.ts` (157L), `src/constants.ts` (217L)  | ~1,450 | **Deleted** — zero importers (the barrel `components/index.ts` stays: `settings-selector.ts` imports `DynamicBorder` from it)                                                            |
+| `extension-*.ts` (7 files)                                                                                                                 | ~800   | Keep — **live**: the selector/input/editor dialogs are dynamic-imported by `extension-ui-context.ts`                                                                                     |
 
-`ui_before_refactor.ts` (~2 800 lines) and `model-warnings.ts` (never written) are noted,
-not counted.
+Also verified **live** (contrary to earlier notes here and in `TODO.md`):
+`visual-truncate.ts` (`truncateToVisualLines` used by `presentation.ts` and
+`bash-execution.ts`; its dead exports `VisualLinePreview`/`lineCount`/`displayWidth`
+were trimmed). `ui_before_refactor.ts` and `model-warnings.ts` never existed.
 
 ## 5. Commands
 
@@ -119,19 +122,20 @@ Do not add bindings before the underlying commands work.
 
 ## 7. Quality gates (current, must stay green)
 
-- `npm run check` — format + lint + types clean (263 files)
-- `npm test` — **228 passed / 60 files** (unit + profile-boot integration test)
-- `npm run build` — OK (~775 kB bundle)
+- `npm run check` — format + lint + types clean (323 files formatted, 275 linted/type-checked, measured 2026-12-14)
+- `npm test` — **402 passed / 73 files, 0 failed** (unit + profile-boot integration test, measured 2026-12-14)
+- `npm run build` — OK (see `TODO.md` for the last measured bundle size)
 - `test/runtime-services.test.ts` boots the real DSH profile — the only honest check
   that runtime wrappers match reality
 
 ## 8. Suggested order of remaining work
 
 1. Decide §2 (extension trust model) — highest leverage, blocks nothing else.
-2. Delete or adopt the §4 dead code (one sitting; tests stay green).
-3. If adopting HUD: wire `subagent-hud` to a `runtime.jobs()` poll in `ui-streaming`.
-4. Startup UI only behind a design pass (it sets the tone for every launch).
+2. ~~Delete or adopt the §4 dead code~~ — **done 2026-12-14**, tests stayed green.
+3. Remaining Phase 7 fallout: none. Next: the 5 `INEFFECTIVE_DYNAMIC_IMPORT`
+   build warnings (`TODO.md` §Open work).
+4. God-object splits (`runtime.ts` 2,970L; `executeTurn` 244L) — `TODO.md` §Code quality.
 5. Optional: model-warnings (Anthropic subscription notice + provider-count nudge) —
-   small, self-contained, useful.
+   never written; small, self-contained, useful.
 
 See `TODO.md` for the executable checklist.

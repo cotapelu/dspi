@@ -52,7 +52,7 @@ export async function checkForNewVersion(currentVersion: string): Promise<Releas
       withRetry(
         async () => {
           const response = await fetch(
-            'https://api.github.com/repos/deepseek-ai/dspi/releases/latest',
+            'https://api.github.com/repos/cotapelu/dspi/releases/latest',
             {
               headers: {
                 Accept: 'application/vnd.github.v3+json',
@@ -94,15 +94,6 @@ function compareVersions(a: string, b: string): number {
     if (na !== nb) return na - nb;
   }
   return 0;
-}
-
-/**
- * Check for package updates by comparing with npm registry.
- * This is a placeholder - in production it would check npm registry.
- */
-export async function checkForPackageUpdates(): Promise<string[]> {
-  // Placeholder - would check npm registry for updates to dependencies
-  return [];
 }
 
 /**
@@ -166,12 +157,6 @@ export async function runStartupChecks(ui: TUI, _runtime: Runtime): Promise<stri
   const tmuxWarning = await checkTmuxKeyboardSetup();
   if (tmuxWarning) {
     warnings.push(tmuxWarning);
-  }
-
-  // Check for package updates
-  const updates = await checkForPackageUpdates();
-  if (updates.length > 0) {
-    warnings.push(`Package updates available: ${updates.join(', ')}`);
   }
 
   // Ensure tools available

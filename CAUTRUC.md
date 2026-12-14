@@ -97,7 +97,6 @@ Enforced by `eslint.config.mjs` `no-restricted-imports` for `runtime/**` and
 | `presentation.ts`                                                                          | editor gutter, status panel, queue view, transcript, notifications; `StartupBanner`/`SecretInput` **dead**         |
 | `tui-renderer.ts`                                                                          | `createInteractiveTui` (search styling, URL open, select-to-copy, mouse); `createInteractiveTuiReference` **dead** |
 | `tools.ts`, `detail.ts`                                                                    | tool rows + the one render engine (diff/args/output)                                                               |
-| `diff.ts`                                                                                  | **dead** — word-level diff renderer (157 lines, no importer)                                                       |
 | `bash-execution.ts`, `bash-mode.ts`                                                        | bash card (`!`/`!!`) + pure parsing/context folding                                                                |
 | `history.ts`                                                                               | session-log replay into rows + `treeEntries` (for `/tree`)                                                         |
 | `approval.ts`, `question.ts`, `interrupt.ts`                                               | approval/question panels, Ctrl+C state machine                                                                     |
@@ -113,23 +112,27 @@ Enforced by `eslint.config.mjs` `no-restricted-imports` for `runtime/**` and
 | `clipboard.ts`, `external-editor.ts`, `open-url.ts`, `program-status.ts`, `tui-console.ts` | OS integration (OSC 7501, console capture)                                                                         |
 | `cli-auth.ts`, `command-runner.ts`                                                         | CLI auth (terminal `AuthHost`) + ask/login/logout runners                                                          |
 | `extensions.ts`                                                                            | widget registry + shortcut dispatch                                                                                |
-| `ui_before_refactor.ts`                                                                    | **dead** — 2,802-line pre-refactor backup (`@ts-nocheck`, self-documented)                                         |
 
-### components/ (37)
+### components/ (39)
 
 ```
 header · assistant-message · user-message · login-dialog · oauth-selector ·
 auth-url · provider-brand · status-indicator · status-container · dynamic-border ·
-bordered-loader **(dead)** · visual-truncate (`VisualLinePreview` dead) ·
-countdown-timer · trim-blanks **(dead)** · model-selector · session-selector ·
-session-selector-search · thinking-selector · config-selector **(dead, 996 lines)** ·
+visual-truncate · countdown-timer · model-selector · session-selector ·
+session-selector-search · thinking-selector ·
 custom-editor (live via `PromptEditor`; `embedWorkingStatus` path unused) ·
 skill-invocation-message **(dead)** · tree-selector · theme-selector ·
 settings-submenu · show-images-selector · trust-selector · user-message-selector ·
-custom-entry **(dead)** · custom-message **(dead)** · extension-editor **(dead)** ·
-extension-input **(dead)** · extension-selector **(dead)** · first-time-setup ·
-branch-summary-message · compaction-summary-message · index (barrel **(dead)**)
+extension-editor · extension-input · extension-selector (all three **live** —
+dynamic-imported by `extension-ui-context.ts`) · first-time-setup ·
+branch-summary-message · compaction-summary-message · index (barrel — **live**,
+`settings-selector.ts` imports `DynamicBorder`)
 ```
+
+Deleted 2026-12-14 (Phase 7, import-verified): `bordered-loader`, `custom-entry`,
+`custom-message`, `config-selector` (996L), `trim-blanks`, plus `diff.ts`,
+`todo-hud.ts`, `subagent-hud.ts`, `startup-notices.ts`, the five auth dialogs, and
+`src/constants.ts`.
 
 ### theme/ (1)
 

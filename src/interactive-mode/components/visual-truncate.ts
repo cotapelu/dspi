@@ -4,7 +4,7 @@
  * Ported from pi-coding-agent's visual-truncate.js.
  */
 
-import { Text, truncateToWidth, visibleWidth } from '@earendil-works/pi-tui';
+import { Text } from '@earendil-works/pi-tui';
 
 /**
  * Truncate text to a maximum number of visual lines.
@@ -41,60 +41,4 @@ export function truncateToVisualLines(
       : allVisualLines.slice(-maxVisualLines);
   const skippedCount = allVisualLines.length - maxVisualLines;
   return { visualLines: truncatedLines, skippedCount };
-}
-
-/**
- * Collapsed tool output limited to a number of visual lines, like bash output.
- * Limiting logical lines instead lets a single long line (such as minified JSON)
- * wrap across the whole screen.
- * Caches its lines per width, since it renders on every frame for every result
- * in the transcript.
- */
-export class VisualLinePreview {
-  private options: {
-    text: string;
-    maxVisualLines: number;
-    keep: 'start' | 'end';
-    formatHint: (skipped: number) => string;
-  };
-  private cachedWidth: number | undefined;
-  private cachedLines: string[] | undefined;
-
-  constructor(options: {
-    text: string;
-    maxVisualLines: number;
-    keep?: 'start' | 'end';
-    formatHint: (skipped: number) => string;
-  }) {
-    this.options = { ...options, keep: options.keep ?? 'end' };
-  }
-
-  render(width: number): string[] {
-    if (this.cachedLines === undefined || this.cachedWidth !== width) {
-      const { text, maxVisualLines, keep, formatHint } = this.options;
-      const preview = truncateToVisualLines(text, maxVisualLines, width, 0, keep);
-      const lines = preview.visualLines;
-      if (preview.skippedCount > 0) {
-        const hint = truncateToWidth(formatHint(preview.skippedCount), width, '...');
-        this.cachedLines = keep === 'start' ? [...lines, hint] : [hint, ...lines];
-      } else {
-        this.cachedLines = lines;
-      }
-      this.cachedWidth = width;
-    }
-    return this.cachedLines ?? [];
-  }
-
-  invalidate(): void {
-    this.cachedWidth = undefined;
-    this.cachedLines = undefined;
-  }
-}
-
-export function lineCount(text: string): number {
-  return text.split('\n').length;
-}
-
-export function displayWidth(text: string): number {
-  return visibleWidth(text);
 }

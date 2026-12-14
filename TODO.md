@@ -14,7 +14,8 @@ analysis). Both were rewritten the same day and are the source of truth for
 - `npm run check` — clean (337 files formatted, 289 files no lint/type errors)
 - `npm test` — **402 passed / 73 test files**
 - `npm run build` — OK (40 files, 857.76 kB) with 5 INEFFECTIVE_DYNAMIC_IMPORT warnings
-- Dead code from the 2026-12 wave: ~2,600 lines remain, catalogued below in §Open work
+- Dead code from the 2026-12 wave: ~2,600 lines remained at 2026-12-11;
+  **~2,300 lines deleted 2026-12-14** (Phase 7 resolved — see §Open work history)
 
 ---
 
@@ -97,37 +98,28 @@ The 2026-12 wave shipped a complete extension API that nothing could reach. Now 
       — passed via `runUI` hooks → `plugin.ts` → `activateCustomPlugins(ctx, onProgress, undefined, extensionUi)`
 - [x] **`UIContext`**: declare `extensionUi?: unknown` field (`src/interactive-mode/ui-types.ts`)
 - [x] **Ship one example plugin** (`packages/plugin-auto-save`) — uses `extensionUi.notify()` on turn end
-- [ ] Fix 5 `INEFFECTIVE_DYNAMIC_IMPORT` build warnings (clipboard.ts, history.ts,
-      model-picker.ts, ui-helpers.ts, settings-store.ts) — low priority, pre-existing
+- [ ] Fix `INEFFECTIVE_DYNAMIC_IMPORT` build warnings — 4 measured 2026-12-14:
+      `bash-execution.ts`, `model-catalog-runtime.ts`, `ui-helpers.ts`,
+      `settings-store.ts` (each is dynamically imported somewhere and statically
+      imported elsewhere, so the dynamic import never splits a chunk) — low
+      priority, pre-existing
 
-### Phase 7 — Dead code disposition (needs one decision each) 🟡 HIGH
+### Phase 7 — Dead code disposition ✅ RESOLVED (2026-12-14)
 
-- [x] `vibe-mode.ts` (151L) — deleted; re-implement from scratch on `HookHost` if wanted (the stub registered no tools and spawned no subagents — there was nothing to preserve)
-- [x] `interactive-mode/loop-mode.ts` (260L) — deleted; its viable 20% (budget fields + limit arithmetic) was rebuilt as `src/runtime/loop-mode.ts` on the hook foundation, with the integration point it never had (`agent/status` → `agent.followup`) and the pre-step fence it lacked
-- [ ] `goal-mode.ts` — already deleted; verify no importers remain
-- [ ] `todo-hud.ts`, `subagent-hud.ts` — either wire to a `runtime.jobs()` poll
-      (add a UI bridge + one keybinding) or delete both
-- [ ] `startup-notices.ts`, `welcome.ts`, `builtin-header.ts`, `loaded-resources.ts` —
-      startup UI set: adopt one coherent startup design or delete the set
-- [ ] `startup-checks.ts` (137L) — still delete-or-fix: fetches
-      `https://api.github.com/repos/deepseek-ai/dspi/releases/latest` which is almost
-      certainly a nonexistent repo; shipping a network call baked to a 404 is worse
-      than no check. `checkForPackageUpdates()` returns `[]` (placeholder).
-      **Fixed 2026-12-14**: `checkForNewVersion` no longer rejects — wrapping it
-      in `withRetry`/`withTimeout` had dropped the `try/catch`, and
-      `runStartupChecks` awaits it unguarded, so an offline launch crashed instead
-      of skipping a warning row. It resolves `undefined` again (see
-      `test/startup-checks.test.ts`). The URL/placeholder decisions are still open.
-- [ ] Auth dialogs ×5 (`login-auth-type-selector`, `login-provider-selector`,
-      `api-key-login-dialog`, `ambient-auth-dialog`, `radius-mcp-offer`) — wire into
-      `auth-flow.ts` or delete; current OAuth/API-key login works without them
-- [ ] `model-warnings.ts` (Anthropic-subscription warning, provider-count nudge) —
-      never written; small, self-contained, useful if wanted
-- [ ] Dead components (nothing imports them): `bordered-loader`, `visual-truncate`,
-      `trim-blanks`, `config-selector` (996L), `custom-entry`, `custom-message`,
-      `extension-editor`, `extension-input`, `extension-selector`, `index` barrel
-- [ ] `ui_before_refactor.ts` (~2,800L) — dead reference, keep or delete
-- [ ] `diff.ts` (157L) — dead word-level diff renderer, no importer
+One sitting, one decision per item. Every deletion below is import-verified
+(grep across `src/`, `test/`, `packages/`, `scripts/`, `*.ts/tsx/mjs`) and
+recoverable from git. Gate after the sweep: `npm run check` clean ·
+`npm test` green · `npm run build` OK.
+
+- [x] `vibe-mode.ts` — deleted 2026-12-11 (stub registered no tools, spawned no subagents — nothing to preserve)
+- [x] `interactive-mode/loop-mode.ts` — deleted 2026-12-11; its viable 20% rebuilt as `src/runtime/loop-mode.ts` with the `agent/status` → `agent.followup` integration it never had
+- [x] `goal-mode.ts` — never existed in the tree; no importers, nothing to do
+- [x] `todo-hud.ts`, `subagent-hud.ts` — **Deleted.** No importer; no keybinding ships for them (`app.hud.*` stays inert). Restore from git only if a `runtime.jobs()` HUD is product-approved
+- [x] `startup-notices.ts` — **Deleted** (the only file of the "startup UI set" that existed; `welcome.ts`, `builtin-header.ts`, `loaded-resources.ts` never existed). `header.ts` serves the current role
+- [x] `startup-checks.ts` — **Kept, fixed.** Release URL corrected `deepseek-ai/dspi` → `cotapelu/dspi` (the repo that exists); the `checkForPackageUpdates()` placeholder that could only ever return `[]` is deleted along with its dead warning row. `test/startup-checks.test.ts` still green
+- [x] Auth dialogs ×5 (`login-auth-type-selector`, `login-provider-selector`, `api-key-login-dialog`, `ambient-auth-dialog`, `radius-mcp-offer`) — **Deleted.** `auth-flow.ts` runs `LoginDialog` + `OAuthSelectorComponent` only; the five had zero importers
+- [x] Dead files — **Deleted**: `bordered-loader.ts`, `custom-entry.ts`, `custom-message.ts`, `config-selector.ts` (996L), `trim-blanks.ts`, `diff.ts` (157L), `src/constants.ts` (217L, zero importers repo-wide — which also resolves the `LIGHT_*`/`DARK_*` duplication item below)
+- [x] Stale entries corrected: `visual-truncate.ts` and `extension-input/editor/selector.ts` are **live** (dynamic-imported by `extension-ui-context.ts`); `components/index.ts` barrel is **live** (`settings-selector.ts` imports `DynamicBorder`); `model-warnings.ts`, `ui_before_refactor.ts` never existed. Dead exports trimmed from the live `visual-truncate.ts` (`VisualLinePreview`, `lineCount`, `displayWidth`)
 
 ### Phase 9 — Smaller gaps 🟢 MEDIUM/LOW
 
@@ -154,9 +146,8 @@ The 2026-12 wave shipped a complete extension API that nothing could reach. Now 
       (exceeds 50-line UI function limit); render-throttle closure is the fragile
       area (see AGENT_PROFILE.md)
 - [ ] `src/interactive-mode/ui.ts` (1,122L) — approaching God Object limit
-- [ ] `src/constants.ts` — theme colors: `LIGHT_*` identical to `DARK_*`
-      (`LIGHT_MD_CODE_BLOCK_BG` = `#333333` same as dark; `LIGHT_CUSTOM_MESSAGE_TEXT`
-      = `#333344` same as dark)
+- [x] `src/constants.ts` — deleted 2026-12-14: zero importers repo-wide. Resolves
+      the `LIGHT_*`/`DARK_*` duplication item with it
 - [ ] Missing `AUDIT.md` — referenced in ARCH.md §179 and CAUTRUC.md but does not exist
 
 ---
@@ -200,11 +191,11 @@ npm run build     # vp pack
 
 ## Audit summary (2026-12-11)
 
-| Category                   | Count                          | Priority |
-| -------------------------- | ------------------------------ | -------- |
-| Dead code files            | ~20                            | HIGH     |
-| God Objects (>300L)        | 1 (`runtime.ts` 2,970L)        | HIGH     |
-| Large functions (>50L UI)  | 1 (`executeTurn` 244L)         | HIGH     |
-| Build warnings             | 5 (INEFFECTIVE_DYNAMIC_IMPORT) | MEDIUM   |
-| Missing docs               | 1 (`AUDIT.md`)                 | LOW      |
-| Extension system not wired | 4 items                        | BLOCKER  |
+| Category                   | Count                                                                       | Priority |
+| -------------------------- | --------------------------------------------------------------------------- | -------- |
+| Dead code files            | ~20 → **dispositioned 2026-12-14** (Phase 7 resolved; ~2,300 lines deleted) | —        |
+| God Objects (>300L)        | 1 (`runtime.ts` 2,970L)                                                     | HIGH     |
+| Large functions (>50L UI)  | 1 (`executeTurn` 244L)                                                      | HIGH     |
+| Build warnings             | 5 (INEFFECTIVE_DYNAMIC_IMPORT)                                              | MEDIUM   |
+| Missing docs               | 1 (`AUDIT.md`)                                                              | LOW      |
+| Extension system not wired | 4 items                                                                     | BLOCKER  |

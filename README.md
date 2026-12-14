@@ -311,9 +311,10 @@ The authoritative list is `AUDIT.md` (v3). Highlights:
   dead (`getKeybindings()` vs `getAppKeybindings()`); `formatAge()` shows `0h`;
   footer git spawn has no error handler; duplicate credential probe per prompt;
   prompt text dropped after a failed boot.
-- **Dead code:** ~25% of `src/` is import-verified dead — chiefly the unmounted
-  OFM pi-extension port (guards, token-saver, chains), `ui_before_refactor.ts`,
-  and `config-selector.ts`.
+- **Dead code:** the import-verified dead set of the 2026-12 wave was
+  dispositioned on 2026-12-14 (~2,300 lines deleted, `TODO.md` Phase 7); what
+  remains import-verified dead is the unmounted OFM pi-extension port
+  (guards, token-saver, chains) under `runtime/custom-providers/`.
 
 ## License
 
