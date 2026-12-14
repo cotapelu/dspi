@@ -78,7 +78,7 @@ npm install -g https://github.com/cotapelu/dspi/releases/download/v0.2.50/dspi-0
 ```
 
 > The package is **not** published to the npm registry, so the direct tarball link is the
-> only npm source. Run `npm install -g dspi` will fail.
+> only npm source. Running `npm install -g dspi` will fail.
 
 ### Option 3 — manual, straight from the tarball
 
