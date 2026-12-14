@@ -32,10 +32,15 @@ jobs:
       - name: Create dist tarball
         run: tar -czf dist.tar.gz -C dist .
 
+      - name: Create npm pack
+        run: npm pack --pack-destination dist
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist.tar.gz
+          files: |
+            dist.tar.gz
+            dist/*.tgz
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
