@@ -13,6 +13,7 @@ import type { UIContext } from './ui-types.ts';
 import { writeUiSettings } from './settings-store.ts';
 import { clearGndspTimer } from './ui-streaming.ts';
 import { copyToClipboard, copySelection } from './clipboard.ts';
+import { BashExecutionComponent } from './bash-execution.ts';
 
 /**
  * How long a `!` bash command may run before the shell is killed and the card
@@ -31,7 +32,6 @@ export const BASH_TIMEOUT_MS = 120_000;
  * duration, like `runBusy`.
  */
 export async function runBash(ctx: UIContext, intent: BashIntent): Promise<void> {
-  const { BashExecutionComponent } = await import('./bash-execution.ts');
   const card = new BashExecutionComponent(intent.command, ctx.tui, intent.excludeFromContext);
   ctx.transcript.addChild(card);
   ctx.scroll.scrollToEnd();

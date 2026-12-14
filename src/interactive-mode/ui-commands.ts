@@ -8,6 +8,7 @@ import { handleSubmit, toggleGndsp } from './ui-streaming.ts';
 import { reportBug } from './bug-report.ts';
 
 import { generateShareLink } from './session-share.ts';
+import { writeUiSettings } from './settings-store.ts';
 
 import { parseBashMode } from './bash-mode.ts';
 import { StatusPanel } from './presentation.ts';
@@ -16,7 +17,6 @@ import { isSlashCommand, readFirstReadable, shouldQueueDuringTurn } from './ui-h
 
 /** Persist UI settings to disk (fire-and-forget). */
 async function saveUiSettings(ctx: UIContext): Promise<void> {
-  const { writeUiSettings } = await import('./settings-store.ts');
   await writeUiSettings(ctx.uiSettings);
 }
 

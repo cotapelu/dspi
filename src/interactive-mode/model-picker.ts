@@ -11,6 +11,7 @@ import { loadModel, preferencesPath, saveModel } from '../runtime/preferences.ts
 import type { Runtime } from '../runtime/runtime.ts';
 import type { Route } from '../runtime/contract.ts';
 import type { SearchPicker } from './picker.ts';
+import { catalogModelRuntime, catalogModels } from './model-catalog-runtime.ts';
 
 /** Orchestrator services the model picker flows need. */
 export interface ModelPickerHost {
@@ -66,10 +67,10 @@ export async function pickModel(
   host: ModelPickerHost,
   sessionId: string | undefined = host.runtime.session?.id,
 ): Promise<void> {
-  const [{ ModelSelectorComponent }, { catalogModelRuntime, catalogModels }] = await Promise.all([
-    import('./model-selector.ts'),
-    import('./model-catalog-runtime.ts'),
-  ]);
+  // The selector is still split into its own chunk; the catalog runtime is
+  // anchored statically by `ui-panels.ts`, so a dynamic import here would only
+  // pretend to defer it.
+  const { ModelSelectorComponent } = await import('./model-selector.ts');
   const selection = host.runtime.selection();
   const current =
     selection === undefined

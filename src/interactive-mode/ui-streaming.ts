@@ -2,7 +2,12 @@ import { AssistantMessageComponent } from './components/assistant-message.ts';
 import type { UIContext } from './ui-types.ts';
 import type { Runtime } from '../runtime/runtime.ts';
 import { eventText } from '../runtime-events.ts';
-import { isSlashCommand, readFirstReadable, shouldQueueDuringTurn } from './ui-helpers.ts';
+import {
+  answerNeedsNotice,
+  isSlashCommand,
+  readFirstReadable,
+  shouldQueueDuringTurn,
+} from './ui-helpers.ts';
 import { join } from 'node:path';
 import { logger, metrics } from '../utils/index.js';
 
@@ -533,7 +538,7 @@ export async function executeTurn(
         ctx.pendingFiles = [...attachments, ...ctx.pendingFiles];
       }
       if (
-        (await import('./ui-helpers.ts')).answerNeedsNotice({
+        answerNeedsNotice({
           streamed: streamedAnswer,
           finalResponse: result.finalResponse,
           lastAssistant,
