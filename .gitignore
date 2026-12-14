@@ -12,6 +12,5 @@ dist/
 # Temp OFM test profiles
 dspi-ofm-*/
 
-# Lockfiles
-package-lock.json
+# Lockfiles (package-lock.json is tracked: `npm ci` needs it in CI)
 pnpm-lock.yaml
