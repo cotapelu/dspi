@@ -6,9 +6,6 @@ on:
   pull_request:
     branches: [main]
 
-permissions:
-  contents: write # lets the debug step publish test output to a public branch
-
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -34,30 +31,4 @@ jobs:
         run: npm run build
 
       - name: Test
-        run: |
-          set +e
-          npx vp test --run > test-output.txt 2>&1
-          code=$?
-          echo "TEST_EXIT=$code" >> "$GITHUB_ENV"
-          tail -60 test-output.txt
-          exit $code
-
-      # Diagnostics only. Job logs need admin rights to read, so the failing
-      # test names are pushed to a public branch and read back via raw URLs.
-      # `npm ci` runs the "prepare" script, which installs .husky/pre-commit, so
-      # commits here must skip hooks or they re-run the whole suite and fail.
-      - name: Publish test output
-        if: always()
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B ci-debug || true
-          mv -f test-output.txt ci-debug.txt || true
-          printf '# CI test output\n\nrun: %s  commit: %s\nTEST_EXIT: %s\n\n' \
-            "${{ github.run_id }}" "${{ github.sha }}" "${TEST_EXIT:-?}" > CI-DEBUG.md
-          echo '```' >> CI-DEBUG.md
-          head -c 300000 ci-debug.txt >> CI-DEBUG.md 2>/dev/null || echo '(no output)' >> CI-DEBUG.md
-          echo '```' >> CI-DEBUG.md
-          git add -f ci-debug.txt CI-DEBUG.md || true
-          git commit -q --no-verify -m "ci: test output for ${{ github.sha }}" || echo "nothing to commit"
-          git push -q -f origin ci-debug && echo pushed
+        run: npx vp test --run
