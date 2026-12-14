@@ -299,18 +299,24 @@ path when the output is truncated) and works while a turn is running.
 
 ## Known gaps
 
-The authoritative list is `AUDIT.md` (v3). Highlights:
+The authoritative list is `AUDIT.md` (v4, rewritten 2026-12-14 — every entry
+re-verified against the tree that day). Highlights:
 
-- **UX:** theme creator UI; the "auto (follow terminal)" theme row is a stub;
-  user-theme directory (`themes/*.json`) is documented but not implemented;
-  `/scoped-models` choices are session-only (not persisted, not wired to cycling);
-  `/tree` selects rows for display only (no jump/fork); `/share` returns a
-  placeholder URL; the config editor panel lists namespaces only.
-- **Correctness (being fixed, see AUDIT.md P0):** paid-Kilo route drops its
-  Authorization header; session-selector keybindings for tree/scoped panels are
-  dead (`getKeybindings()` vs `getAppKeybindings()`); `formatAge()` shows `0h`;
-  footer git spawn has no error handler; duplicate credential probe per prompt;
-  prompt text dropped after a failed boot.
+- **UX (verified open):** theme creator UI; user-theme directory
+  (`themes/*.json`) is documented but not implemented; `/scoped-models` choices
+  are session-only until Ctrl+S persists them (not wired to cycling); `/tree`
+  prints the selected entry id — no jump, no fork; `/share` returns a
+  placeholder URL; `/config` lists setting namespaces only (selecting one
+  prints the patch-file path instead of editing values).
+- **Correctness (verified fixed since v3 — evidence in `AUDIT.md`):** the v3 P0
+  list no longer reproduces. Paid Kilo resolves its credential per request
+  (`kilo-config.ts`; the free pool strips the header by design), the
+  session-selector keybindings run through `getAppKeybindings()` with a
+  regression test, `formatAge()` has unit tests, the footer git spawn has an
+  `error` handler, the credential probe runs exactly once per prompt, and a
+  prompt typed during a failed boot is retried and resubmitted. The "auto
+  (follow terminal)" theme stub is also closed — `'system'` now queries the
+  terminal's OSC 11 background and applies the matching palette.
 - **Dead code:** the import-verified dead set of the 2026-12 wave was
   dispositioned on 2026-12-14 (~2,300 lines deleted, `TODO.md` Phase 7); what
   remains import-verified dead is the unmounted OFM pi-extension port

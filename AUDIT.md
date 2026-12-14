@@ -1,123 +1,198 @@
-# AUDIT.md — dspi Security & Architecture Audit
+# AUDIT.md — dspi audit record
 
-**Version**: 3.0 | Last updated: 2026-12-11
+**Version**: v4 (rewritten 2026-12-14)
+**Method**: every claim below was re-verified against the working tree on
+2026-12-14 by reading the cited file — nothing is inherited without evidence.
+Findings follow the format: Severity · Location · Exploit · Impact · Root
+Cause · Fix · Test Case · Priority. DREAD is scored per finding; ≥7 means fix
+immediately.
 
----
+**Measured gate on this tree** (see `TODO.md` for the command list):
 
-## Executive Summary
+| Gate            | Result                                               |
+| --------------- | ---------------------------------------------------- |
+| `npm run check` | clean — 324 files formatted, 276 linted/type-checked |
+| `npm test`      | 408 passed / 74 files, 0 failed                      |
+| `npm run build` | 36 chunks, 858.55 kB, 0 warnings                     |
 
-- **Overall Risk**: LOW (for CLI/TUI application)
-- **Critical Issues**: 0 (all 18 reported CRITICALs are false positives for CLI context)
-- **High Issues**: 0 (all 669 reported HIGHs are false positives for CLI context)
-- **Medium Issues**: ~15 (build warnings, missing observability)
-- **Low Issues**: 0
-- **Estimated Fix Time**: 2-3 days for real issues
-
----
-
-## False Positive Analysis
-
-The automated audit tool is designed for multi-user web APIs with authentication/authorization. dspi is a **single-user CLI/TUI application** running locally. Most findings are false positives:
-
-### 1. Shell Injection (8 reported CRITICALs) — FALSE POSITIVE
-
-All `spawn`/`execFile` calls use **explicit args arrays** with **hardcoded commands**:
-
-- `clipboard.ts`: `pbcopy`, `clip`, `wl-copy`, `xclip`, `powershell`, `osascript` — hardcoded
-- `tools.ts`: No shell commands
-- `ui-commands.ts`: No shell commands
-- `ui-helpers.ts`: No shell commands
-- `ui-panels.ts`: No shell commands
-- `bun-fetch.ts`: `bun` worker path — internal
-- `chains.ts`: No shell commands
-- `opencode-bridge.ts`: No shell commands
-- `token-saver/ls.ts`: No shell commands
-- `upgrade.ts`: `execFile` with explicit args, `shell: process.platform === 'win32'` only for Windows `cmd /c` wrapper
-
-**Verdict**: Safe pattern — explicit args arrays prevent injection.
-
-### 2. IDOR (7 reported CRITICALs) — FALSE POSITIVE
-
-dspi is a **single-user local CLI tool**. No authentication, no multi-user resource ownership:
-
-- `ui-callbacks.ts`: Internal tool approval flow
-- `ui-panels.ts`: Internal panel management
-- `chains.ts`: Internal provider chain logic
-- `index.ts`: Internal provider index
-- `dsh-boot.ts`: Internal boot logic
-- `native-commands.ts`: Internal DSH command registration
-
-**Verdict**: Not applicable — no user isolation model exists.
-
-### 3. SQL Injection (1 reported CRITICAL) — FALSE POSITIVE
-
-- `opencode-o2a.ts`: OpenCode protocol adapter using JSON-RPC, no SQL database
-
-**Verdict**: No SQL layer exists.
+Supersedes: v3 (its "P0 correctness" list and "M" numbering are re-verified
+below — most entries no longer reproduce).
 
 ---
 
-## Real Issues Requiring Fixes
+## 1. Findings closed since v3 (verified fixed)
 
-### 1. Missing AUDIT.md (this file) — PRIORITY: HIGH
+Each entry names the code that closed it and the test or comment that keeps
+it closed. These are why the v3 P0 list is gone.
 
-Referenced in ARCH.md §179 and CAUTRUC.md but did not exist.
+### C-1 — Paid-Kilo route "drops its Authorization header" — **no longer reproduces**
 
-### 2. Build Warnings (5 INEFFECTIVE_DYNAMIC_IMPORT) — PRIORITY: HIGH
+- **Location**: `src/runtime/custom-providers/kilo-config.ts` (paid route,
+  `apiKeyEnv: KILO_API_KEY_ENV`, resolved per request), `ofm-provider/kilo.ts`
+  (free pool).
+- **Verified**: the paid route declares its credential through the standard
+  per-request env reference; the only header-stripping in the tree is the
+  free pool's, and it is deliberate and documented (`kilo.ts:76-98` — Kilo's
+  free slice answers only a genuinely credential-less request; a placeholder
+  token is a 401).
+- **Test**: `test/kilo-auth.test.ts`, `test/ofm-auth.test.ts` boot the route.
 
-```
-src/interactive-mode/clipboard.ts
-src/interactive-mode/history.ts
-src/interactive-mode/model-picker.ts
-src/interactive-mode/ui-helpers.ts
-src/interactive-mode/settings-store.ts
-```
+### C-2 — Session-selector keybindings dead (`getKeybindings()` vs `getAppKeybindings()`)
 
-These modules are both statically and dynamically imported, preventing code splitting.
+- **Verified**: `session-selector.ts:27` imports `getAppKeybindings` and uses
+  it at `:427`; `TreeSelectorComponent` likewise.
+- **Test**: `test/tree-selector-keybindings.test.ts` pins the exact regression
+  (pi-tui's `getKeybindings()` must answer empty for `app.tree.*`; the app
+  manager must carry the keys).
 
-### 3. Missing Structured Logging — PRIORITY: HIGH
+### C-3 — `formatAge()` shows `0h`
 
-No JSON logging with correlation IDs for request tracing.
+- **Verified**: `session-selector.ts:59` renders age in its own unit.
+- **Test**: `test/session-selector.test.ts` asserts `now / 5m / 1h / 23h / 1d /
+  1w` including the future-clamped case.
 
-### 4. Missing Health Check Endpoints — PRIORITY: HIGH
+### C-4 — Footer git spawn has no error handler
 
-No `/health/live` or `/health/ready` endpoints for container orchestration.
+- **Verified**: `footer-data-provider.ts:89` handles `error` (ENOENT / refused
+  spawn) and degrades to "branch went away" with the reasoning in a comment.
 
-### 5. Missing Prometheus Metrics — PRIORITY: HIGH
+### C-5 — Duplicate credential probe per prompt
 
-No `/metrics` endpoint for monitoring.
+- **Verified**: the auth probe runs exactly once, in
+  `ui-streaming.ts:291`; `ui-commands.ts:115-118` carries the comment recording
+  the removal ("every keystroke of Enter cost two credential probes").
+- **Test**: `test/credential-probe.test.ts`.
 
-### 6. Missing Timeouts on External I/O — PRIORITY: MEDIUM
+### C-6 — Prompt text dropped after a failed boot
 
-Some `fetch` calls lack explicit timeout/AbortController.
+- **Verified**: `ui-commands.ts:102-113` retries the pending startup
+  connection and then re-submits the exact prompt
+  (`ctx.editor.onSubmit?.(trimmed)`); the login-blocked path restores the
+  draft from `blockedPrompt` (`auth-flow.ts:117-121`).
+
+### C-7 — "Auto (follow terminal)" theme row was a stub — **fixed 2026-12-14**
+
+- **Was**: `ui-lifecycle.ts` skip-setup wrote `SYSTEM_THEME`, but `initTheme`
+  mapped any non-`'light'` name to the dark palette, so the setting said
+  "follow the terminal" and the UI rendered dark regardless.
+- **Now**: `resolveTerminalScheme()` (`theme/theme.ts`) reads the OSC 11
+  background luminance; `ThemeController.applyTerminalScheme()` queries via
+  `tui.queryTerminalColors` and applies without persisting, so `'system'`
+  survives restarts; `ui.ts` re-resolves on boot and on every terminal scheme
+  change.
+- **Test**: `test/theme-system.test.ts` (6 tests).
+
+### C-8 — Dead code / build noise — **dispositioned 2026-12-14**
+
+- Phase 7 (`c86e8ec`): 15 zero-importer files deleted (~2,300 lines), every
+  deletion grep-verified across `src/`, `test/`, `packages/`, `scripts/`.
+- `1ba2a62`: the 4 `INEFFECTIVE_DYNAMIC_IMPORT` warnings removed (chunks
+  40 → 36).
 
 ---
 
-## Compliance Check
+## 2. Open findings
 
-- [ ] GDPR: N/A (local CLI tool, no personal data processing)
-- [ ] PCI-DSS: N/A (no payment processing)
-- [ ] SOC2: N/A (internal developer tool)
+### F-1 — `/share` returns a placeholder URL — Severity: LOW (DREAD 3)
+
+- **Location**: `src/interactive-mode/session-share.ts:16-20`.
+- **Exploit / Impact**: the command reports a link under `share.dspi.dev`
+  that resolves to no service; a user who shares a session with a colleague
+  sends a dead link and may believe the content was uploaded.
+- **Root Cause**: the upload half of the feature was never written; the
+  stub comments say so.
+- **Fix**: either implement the upload (server-side, with an unguessable id
+  and an explicit expiry) or make the command say "not available" instead of
+  printing a URL. No half-state.
+- **Test Case**: `/share` output matches the chosen behavior (real service
+  round-trip, or an explicit refusal row).
+- **Priority**: P2.
+
+### F-2 — `/config` lists namespaces only — Severity: LOW (DREAD 2)
+
+- **Location**: `src/interactive-mode/ui-panels.ts:580-616`
+  (`openConfigSelector`).
+- **Impact**: selecting a namespace prints "edit it in your profile's patch
+  file (cordis.patch.yml)" — the panel is a directory, not an editor, which
+  the README now states plainly.
+- **Fix**: either list values per namespace with edit support, or keep the
+  directory behavior and stop calling it a selector. Product decision.
+- **Priority**: P3.
+
+### F-3 — `/tree` is display-only — Severity: LOW (DREAD 2)
+
+- **Location**: `src/interactive-mode/ui-panels.ts:623+` — the component's
+  own header comment says "Selecting a row prints the entry id".
+- **Fix**: add jump-to-entry and fork-from-entry actions behind the existing
+  `app.tree.*` keybindings once DSH exposes a session-branch API.
+- **Priority**: P3.
+
+### F-4 — `/scoped-models` session-only, not wired to cycling — Severity: LOW (DREAD 2)
+
+- **Location**: `src/interactive-mode/components/scoped-models-selector.ts`
+  (persists on Ctrl+S; scope changes do not feed the model-cycle action).
+- **Priority**: P3.
+
+### F-5 — Theme creator UI missing; user-theme directory documented, not implemented
+
+- **Location**: `AGENTS.md` (configuration table), `theme/theme.ts` (two
+  built-in palettes; `readThemeSetting` accepts any name the file carries,
+  but no dir scan exists).
+- **Fix**: implement `~/.config/dspi/themes/<name>.json` loading or drop the
+  documentation row.
+- **Priority**: P3.
 
 ---
 
-## Recommendations (Prioritized)
+## 3. v3 web-shape recommendations — disposition (verified 2026-12-14)
 
-1. **[P0]** Fix 5 INEFFECTIVE_DYNAMIC_IMPORT build warnings
-2. **[P0]** Create this AUDIT.md file
-3. **[P1]** Add structured JSON logging with correlation IDs
-4. **[P1]** Add `/health/live` and `/health/ready` endpoints
-5. **[P1]** Add Prometheus metrics exposition (`/metrics`)
-6. **[P1]** Add timeouts + AbortController to all external `fetch` calls
-7. **[P2]** Add exponential backoff + jitter to retry logic
-8. **[P2]** Add circuit breakers for external services
-9. **[P2]** Fix module-level mutable state (concurrency audit findings)
-10. **[P2]** Add cache TTL/invalidation
+v3 recommended web-API machinery. Each item was checked against the tree:
+the shared implementations already exist in `src/utils/` (with tests), and
+none of them needs an HTTP surface in a single-user TUI.
+
+| v3 recommendation                     | Disposition                                                                                                                                                                                                                 |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fix `INEFFECTIVE_DYNAMIC_IMPORT`      | **Done** (`1ba2a62`) — the four modules converted to static imports; 0 warnings measured                                                                                                                                    |
+| Create `AUDIT.md`                     | **Done** — this file (v3's own item #1 referred to itself)                                                                                                                                                                  |
+| Structured JSON logging + correlation | **Exists**: `src/utils/logger.ts` — JSON lines (`logger.ts:120`), `correlationId` propagation (`withCorrelationId`/`withCorrelationIdAsync`)                                                                                |
+| `/health/live`, `/health/ready`       | **Exists**: `src/utils/health.ts` — `getLiveness`, `getReadiness`, `getComponentHealth`, `startHealthServer` (exported via the utils barrel; started on demand, not by default in a local TUI)                              |
+| Prometheus `/metrics`                 | **Exists**: `src/utils/metrics.ts` — `getPrometheusMetrics()` with histogram buckets; `test/metrics.test.ts` covers the exposition                                                                                          |
+| Timeouts on external I/O              | **Exists, verified per call site**: `ofm-provider/catalog.ts:174-181` (AbortController + deadline), `opencode-bridge.ts:168-170` (1s probe), `utils/limits.ts:222-224` (10s), `startup-checks.ts` (withTimeout + withRetry) |
+| Exponential backoff + jitter on retry | **Exists**: `utils/resilience.ts:37-59` — `withRetry` with jitter on by default; `CircuitBreaker` (`:79`) composes with it in `withResilience` (`:232-246`)                                                                 |
+| Circuit breakers                      | **Exists** (same file, tested in `test/resilience.test.ts`)                                                                                                                                                                 |
+| Module-level mutable state            | Open debt — folded into the `runtime.ts` split in §4 below                                                                                                                                                                  |
+| Cache TTL/invalidation                | **Exists**: `utils/cache.ts` — `TTLCache`, `cacheAside`                                                                                                                                                                     |
+
+Compliance registers from v3 (GDPR/PCI/SOC2 "N/A for a local CLI") remain
+accurate: dspi processes no payments, hosts no multi-tenant data, and stores
+credentials only in DSH's own store.
 
 ---
 
-## Sign-off
+## 4. Stale documentation claims corrected on 2026-12-14
 
-- [ ] Security Team
-- [ ] SRE Team
-- [ ] Tech Lead
+| Claim (was)                                                | Reality (verified)                                                           |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| "`ui_before_refactor.ts` (~2,802 lines) kept as reference" | File never existed in the tree                                               |
+| "`model-warnings.ts` never written"                        | True — and still absent; no action                                           |
+| "`visual-truncate` dead"                                   | Live: `truncateToVisualLines` used by `presentation.ts`, `bash-execution.ts` |
+| "`extension-input/editor/selector` dead"                   | Live: dynamic-imported by `extension-ui-context.ts`                          |
+| "`components/index.ts` barrel dead"                        | Live: `settings-selector.ts` imports `DynamicBorder` from it                 |
+| "5 `INEFFECTIVE_DYNAMIC_IMPORT` warnings"                  | 4 (measured), all removed                                                    |
+| "`src/constants.ts` `LIGHT_*` duplicated `DARK_*`"         | File had zero importers; deleted with the rest of Phase 7                    |
+
+---
+
+## 5. Remaining structural debt (from `TODO.md` §Code quality)
+
+- `src/runtime/runtime.ts` (~2,970 lines) — God Object beyond the ≤300-line /
+  ≤10-method limit; split by domain (approval, compaction, MCP, session).
+- `src/interactive-mode/ui-streaming.ts` — `executeTurn` (~244 lines)
+  exceeds the 50-line UI-function limit; the render-throttle closure is the
+  fragile area.
+- `src/interactive-mode/ui-commands.ts` (~598 lines) and `ui.ts` (~1,168
+  lines) approaching the same limit.
+
+These are extraction tasks with no behavior change; each ships only with the
+full gate green (check → test → build) and, where practical, a regression
+test pinned before the move.

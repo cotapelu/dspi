@@ -91,27 +91,27 @@ Enforced by `eslint.config.mjs` `no-restricted-imports` for `runtime/**` and
 
 ### Other top-level modules
 
-| File                                                                                       | Role                                                                                                               |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `auth-flow.ts`                                                                             | login/logout flows (`AuthHost` interface, shared by the CLI)                                                       |
-| `presentation.ts`                                                                          | editor gutter, status panel, queue view, transcript, notifications; `StartupBanner`/`SecretInput` **dead**         |
-| `tui-renderer.ts`                                                                          | `createInteractiveTui` (search styling, URL open, select-to-copy, mouse); `createInteractiveTuiReference` **dead** |
-| `tools.ts`, `detail.ts`                                                                    | tool rows + the one render engine (diff/args/output)                                                               |
-| `bash-execution.ts`, `bash-mode.ts`                                                        | bash card (`!`/`!!`) + pure parsing/context folding                                                                |
-| `history.ts`                                                                               | session-log replay into rows + `treeEntries` (for `/tree`)                                                         |
-| `approval.ts`, `question.ts`, `interrupt.ts`                                               | approval/question panels, Ctrl+C state machine                                                                     |
-| `highlight.ts`, `stream-highlight.ts`                                                      | highlight.js grammar loader + incremental streaming highlighter                                                    |
-| `model-*.ts` (6)                                                                           | selector, catalog adapter + refresh coordinator, cycle, search, picker flows                                       |
-| `session-select.ts`, `session-selector.ts`, `session-selector-search.ts`                   | pre-TUI picker; live selector (search tiering parser exists but unused — `AUDIT.md` M3)                            |
-| `picker.ts`, `autocomplete.ts`                                                             | search picker, `@file` / `/command` completion                                                                     |
-| `footer.ts`, `footer-data-provider.ts`                                                     | footer + git/provider/extension-status data                                                                        |
-| `keybindings.ts`, `keybinding-hints.ts`                                                    | config (40 actions + legacy migration) + hint text                                                                 |
-| `theme.ts`, `theme/theme.ts`                                                               | facade + tokens, controller, palettes, notification formatting                                                     |
-| `settings-selector.ts`, `settings-store.ts`                                                | settings panel + persisted prefs                                                                                   |
-| `changelog.ts`, `show-changelog.ts`, `bug-report.ts`, `session-share.ts`                   | panels (session-share returns a placeholder URL — `AUDIT.md` M16)                                                  |
-| `clipboard.ts`, `external-editor.ts`, `open-url.ts`, `program-status.ts`, `tui-console.ts` | OS integration (OSC 7501, console capture)                                                                         |
-| `cli-auth.ts`, `command-runner.ts`                                                         | CLI auth (terminal `AuthHost`) + ask/login/logout runners                                                          |
-| `extensions.ts`                                                                            | widget registry + shortcut dispatch                                                                                |
+| File                                                                                       | Role                                                                                                                    |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `auth-flow.ts`                                                                             | login/logout flows (`AuthHost` interface, shared by the CLI)                                                            |
+| `presentation.ts`                                                                          | editor gutter, status panel, queue view, transcript, notifications; `StartupBanner`/`SecretInput` **dead**              |
+| `tui-renderer.ts`                                                                          | `createInteractiveTui` (search styling, URL open, select-to-copy, mouse); `createInteractiveTuiReference` **dead**      |
+| `tools.ts`, `detail.ts`                                                                    | tool rows + the one render engine (diff/args/output)                                                                    |
+| `bash-execution.ts`, `bash-mode.ts`                                                        | bash card (`!`/`!!`) + pure parsing/context folding                                                                     |
+| `history.ts`                                                                               | session-log replay into rows + `treeEntries` (for `/tree`)                                                              |
+| `approval.ts`, `question.ts`, `interrupt.ts`                                               | approval/question panels, Ctrl+C state machine                                                                          |
+| `highlight.ts`, `stream-highlight.ts`                                                      | highlight.js grammar loader + incremental streaming highlighter                                                         |
+| `model-*.ts` (6)                                                                           | selector, catalog adapter + refresh coordinator, cycle, search, picker flows                                            |
+| `session-select.ts`, `session-selector.ts`, `session-selector-search.ts`                   | pre-TUI picker; live selector (tiered search parser wired: `parseSearchQuery`, tested in `test/session-search.test.ts`) |
+| `picker.ts`, `autocomplete.ts`                                                             | search picker, `@file` / `/command` completion                                                                          |
+| `footer.ts`, `footer-data-provider.ts`                                                     | footer + git/provider/extension-status data                                                                             |
+| `keybindings.ts`, `keybinding-hints.ts`                                                    | config (40 actions + legacy migration) + hint text                                                                      |
+| `theme.ts`, `theme/theme.ts`                                                               | facade + tokens, controller, palettes, notification formatting                                                          |
+| `settings-selector.ts`, `settings-store.ts`                                                | settings panel + persisted prefs                                                                                        |
+| `changelog.ts`, `show-changelog.ts`, `bug-report.ts`, `session-share.ts`                   | panels (session-share returns a placeholder URL — `AUDIT.md` v4 F-1)                                                    |
+| `clipboard.ts`, `external-editor.ts`, `open-url.ts`, `program-status.ts`, `tui-console.ts` | OS integration (OSC 7501, console capture)                                                                              |
+| `cli-auth.ts`, `command-runner.ts`                                                         | CLI auth (terminal `AuthHost`) + ask/login/logout runners                                                               |
+| `extensions.ts`                                                                            | widget registry + shortcut dispatch                                                                                     |
 
 ### components/ (39)
 

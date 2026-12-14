@@ -87,6 +87,21 @@ analysis). Both were rewritten the same day and are the source of truth for
 
 ---
 
+## Completed (this pass, 2026-12-14)
+
+### Theme 'system' stub → real terminal following (`dfbe5c5`)
+
+- [x] `resolveTerminalScheme()` — OSC 11 background luminance (>0.5 → light
+      palette; no answer → dark default, never unreadable)
+- [x] `ThemeController.applyTerminalScheme()` — query → resolve → apply, never
+      writes the setting (so `'system'` survives restarts); `waitForTerminalColors()`
+      does the real query instead of a stub promise
+- [x] ui.ts re-resolves on boot and on every terminal scheme change while the
+      setting is `'system'`; ui-lifecycle skip-setup persists the instruction
+- [x] `test/theme-system.test.ts` (6 tests) — rule boundaries, palette actually
+      switches, setting round-trip, dead terminal never rejects
+- [x] Gate: 408/408 tests (74 files) · check clean · build 0 warnings
+
 ## Open work (in priority order)
 
 ### Phase 6 — Extension system consumer ✅ DONE (2026-12-11)
@@ -98,11 +113,11 @@ The 2026-12 wave shipped a complete extension API that nothing could reach. Now 
       — passed via `runUI` hooks → `plugin.ts` → `activateCustomPlugins(ctx, onProgress, undefined, extensionUi)`
 - [x] **`UIContext`**: declare `extensionUi?: unknown` field (`src/interactive-mode/ui-types.ts`)
 - [x] **Ship one example plugin** (`packages/plugin-auto-save`) — uses `extensionUi.notify()` on turn end
-- [ ] Fix `INEFFECTIVE_DYNAMIC_IMPORT` build warnings — 4 measured 2026-12-14:
-      `bash-execution.ts`, `model-catalog-runtime.ts`, `ui-helpers.ts`,
-      `settings-store.ts` (each is dynamically imported somewhere and statically
-      imported elsewhere, so the dynamic import never splits a chunk) — low
-      priority, pre-existing
+- [x] `INEFFECTIVE_DYNAMIC_IMPORT` build warnings — **fixed 2026-12-14**
+      (`1ba2a62`). All four modules (`bash-execution.ts`, `model-catalog-runtime.ts`,
+      `ui-helpers.ts`, `settings-store.ts`) were dynamically imported while also
+      statically imported elsewhere; converted to static imports. Chunks 40 → 36,
+      bundle 859.58 → 858.55 kB, 0 warnings (measured)
 
 ### Phase 7 — Dead code disposition ✅ RESOLVED (2026-12-14)
 
