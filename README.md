@@ -48,10 +48,10 @@ Node.js 24.9.0 or higher.
 
 Every release publishes two artifacts on [GitHub Releases](https://github.com/cotapelu/dspi/releases):
 
-| File | Install with | Needs npm? |
-| ---- | ------------ | ---------- |
-| `dist.tar.gz` | `install.sh` (or extract and run by hand) | No |
-| `dspi-<version>.tgz` | `npm install -g` | Yes |
+| File                 | Install with                              | Needs npm? |
+| -------------------- | ----------------------------------------- | ---------- |
+| `dist.tar.gz`        | `install.sh` (or extract and run by hand) | No         |
+| `dspi-<version>.tgz` | `npm install -g`                          | Yes        |
 
 ### Option 1 — `install.sh` (no npm required)
 
