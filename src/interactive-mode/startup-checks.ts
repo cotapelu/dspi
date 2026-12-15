@@ -3,6 +3,11 @@ import type { TUI } from '@earendil-works/pi-tui';
 import { packageVersion } from './utils/version.ts';
 import { execFile } from 'node:child_process';
 import { withTimeout, withRetry } from '../utils/resilience.js';
+import {
+  GITHUB_ACCEPT_HEADER,
+  GITHUB_RELEASES_API,
+  REQUIRED_STARTUP_TOOLS,
+} from '../utils/constants.ts';
 
 function execFileAsync(
   command: string,
@@ -51,14 +56,11 @@ export async function checkForNewVersion(currentVersion: string): Promise<Releas
     return await withTimeout(
       withRetry(
         async () => {
-          const response = await fetch(
-            'https://api.github.com/repos/cotapelu/dspi/releases/latest',
-            {
-              headers: {
-                Accept: 'application/vnd.github.v3+json',
-              },
+          const response = await fetch(GITHUB_RELEASES_API, {
+            headers: {
+              Accept: GITHUB_ACCEPT_HEADER,
             },
-          );
+          });
           if (!response.ok) return undefined;
 
           const release = await response.json();
@@ -121,7 +123,7 @@ export async function checkTmuxKeyboardSetup(): Promise<string | undefined> {
  * Ensure required tools are available (fd, rg, etc.).
  */
 export async function ensureToolsAvailable(ui: TUI): Promise<void> {
-  const tools = ['fd', 'rg'];
+  const tools: readonly string[] = REQUIRED_STARTUP_TOOLS;
   const missing: string[] = [];
 
   for (const tool of tools) {

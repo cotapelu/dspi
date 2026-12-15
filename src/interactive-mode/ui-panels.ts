@@ -6,9 +6,12 @@
  * ownership of the state while the panel code lives on its own.
  */
 
+import { homedir } from 'node:os';
+import { MAX_PICKER_HEIGHT, PANEL_WIDTH_OFFSET } from '../utils/constants.ts';
 import { SessionSelector } from './session-selector.ts';
 import { writeUiSettings, readUiSettingsAsync, patchUiSettings } from './settings-store.ts';
 import { currentThemeName_, writeThemeSetting } from './theme.ts';
+import { getAvailableThemes } from './theme/theme.ts';
 import { safeRead, toSessionRecords } from './ui-helpers.ts';
 import { SearchPicker } from './picker.ts';
 import type { Component, SelectItem } from '@earendil-works/pi-tui';
@@ -28,11 +31,27 @@ import { signIn as signInFn, signOut as signOutFn } from './auth-flow.ts';
 import { ThinkingSelectorComponent } from './components/thinking-selector.ts';
 import { ScopedModelsSelectorComponent } from './components/scoped-models-selector.ts';
 import { TrustSelectorComponent } from './components/trust-selector.ts';
+import {
+  ConfigSelectorComponent,
+  builtinThemeRows,
+  namespaceConfigRow,
+  skillConfigRow,
+  type ConfigNamespaceDescriptor,
+  type ConfigRow,
+  type ConfigSkillRecord,
+} from './components/config-selector.ts';
 import { ShowImagesSelectorComponent } from './components/show-images-selector.ts';
 import { SteppedSubmenu } from './components/settings-submenu.ts';
 import { TreeSelectorComponent } from './components/tree-selector.ts';
+import { TodoPanelComponent } from './todo-hud.ts';
+import { SubagentPanelComponent, refreshSubagents } from './subagent-hud.ts';
 
 // ── Overlay stack ────────────────────────────────────────────────────────────
+
+/** The message a thrown value carries, for notices that must not rethrow. */
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 /** A panel that can be pushed onto the overlay stack and consume keyboard input. */
 export interface Panel extends Component {
@@ -119,7 +138,7 @@ export function select(
   const picker = new SearchPicker(
     items,
     title,
-    Math.max(1, Math.min(6, ctx.tui.terminal.rows - 10)),
+    Math.max(1, Math.min(MAX_PICKER_HEIGHT, ctx.tui.terminal.rows - PANEL_WIDTH_OFFSET)),
     selected,
     searchable,
   );
@@ -571,48 +590,144 @@ export async function openSettingsSubmenu(ctx: UIContext): Promise<void> {
 }
 
 /**
- * Config selector — lists the live DSH settings namespaces (one per profile
- * plugin row that carries a config form) and prints the profile's user patch
- * path. Reads through `runtime.ctx` because the UI layer must not import DSH
- * service types directly; a missing `settings` service (deferred rows not yet
- * attached) degrades to the notice above instead of throwing.
+ * Config browser — the live `/config` panel.
+ *
+ * Reads the live DSH configuration sources the UI layer can reach without
+ * importing DSH service types, and hands their rows to the config browser
+ * (`components/config-selector.ts`), which groups them origin → scope → source:
+ * - settings namespaces — `runtime.ctx.get('settings').describe()`, one row per
+ *   profile plugin row that carries a config form
+ * - skills — `runtime.ctx.get('skills').list()`, whose records carry the
+ *   discovery source that separates the user and project scope groups
+ * - themes — the built-in theme registry
+ *
+ * Selecting a namespace reports where it is edited (the profile's patch file);
+ * a theme row hands over to the theme picker. A source whose runtime service
+ * is not attached (deferred rows) degrades to a notice on the panel; when no
+ * source is attached at all, the whole browser degrades to the same notice the
+ * old selector printed, and nothing throws.
  */
 export async function openConfigSelector(ctx: UIContext): Promise<void> {
+  const notices: string[] = [];
+  const rows: ConfigRow[] = [...builtinThemeRows(getAvailableThemes())];
+
   const settings = ctx.runtime.ctx.get('settings') as
-    | { describe(options?: { redactSecrets?: boolean }): { ns: string; revision: number }[] }
+    | { describe(options?: { redactSecrets?: boolean }): ConfigNamespaceDescriptor[] }
     | undefined;
   if (settings === undefined) {
-    ctx.add('Config', 'Config selector unavailable — the settings service is not loaded yet.');
+    notices.push('Settings namespaces unavailable — the settings service is not loaded yet.');
+  } else {
+    let descriptors: ConfigNamespaceDescriptor[] = [];
+    try {
+      descriptors = settings.describe({ redactSecrets: true });
+    } catch (error) {
+      notices.push(`Could not read settings namespaces: ${describeError(error)}`);
+    }
+    if (descriptors.length === 0) notices.push('No configurable plugin rows in this profile.');
+    for (const descriptor of descriptors) rows.push(namespaceConfigRow(descriptor));
+  }
+
+  const skills = ctx.runtime.ctx.get('skills') as
+    | {
+        list(options?: { cwd?: string; signal?: AbortSignal }): Promise<ConfigSkillRecord[]>;
+      }
+    | undefined;
+  if (skills === undefined) {
+    notices.push('Skills unavailable — the skills registry is not loaded yet.');
+  }
+  if (settings === undefined && skills === undefined) {
+    ctx.add('Config', 'Config browser unavailable — the settings service is not loaded yet.');
     return;
   }
-  let descriptors: { ns: string; revision: number }[] = [];
-  try {
-    descriptors = settings.describe({ redactSecrets: true });
-  } catch (error) {
-    ctx.add(
-      'Config',
-      `Could not read settings: ${error instanceof Error ? error.message : String(error)}`,
-    );
-    return;
-  }
-  if (descriptors.length === 0) {
-    ctx.add('Config', 'No configurable plugin rows in this profile.');
-    return;
-  }
-  const items = descriptors
-    .slice()
-    .sort((a, b) => a.ns.localeCompare(b.ns))
-    .map((descriptor) => ({
-      value: descriptor.ns,
-      label: descriptor.ns,
-      description: `config form · revision ${descriptor.revision}`,
-    }));
-  const picker = ctx.select(items, 'Configuration', (value: string) => {
-    void ctx.runBusy(async () => {
-      ctx.add('Config', `${value} — edit it in your profile's patch file (cordis.patch.yml).`);
-    });
+
+  // Skills discovery is lazy: the panel opens with the synchronous sources and
+  // fills the skill rows once the registry answers (or not, if it was closed).
+  const discovery = new AbortController();
+  const browser = new ConfigSelectorComponent({
+    rows,
+    home: homedir(),
+    notices,
+    maxVisible: ConfigSelectorComponent.maxVisibleForRows(ctx.tui.terminal.rows),
+    onSelect: (row) => {
+      ctx.dismissPanel();
+      discovery.abort();
+      if (row.kind === 'themes') {
+        openThemePicker(ctx);
+        return;
+      }
+      if (row.kind === 'skills') {
+        ctx.add(
+          'Skills',
+          `${row.id} — ${row.description ?? 'skill'} · invoke with /skill:${row.id} · ${row.path ?? 'registered at runtime'}`,
+        );
+        return;
+      }
+      void ctx.runBusy(async () => {
+        ctx.add('Config', `${row.id} — edit it in your profile's patch file (cordis.patch.yml).`);
+      });
+    },
+    onCancel: () => {
+      discovery.abort();
+      ctx.dismissPanel();
+    },
+    onExit: () => {
+      discovery.abort();
+      ctx.dismissPanel(true);
+    },
   });
-  void Promise.resolve().then(() => picker);
+  ctx.showPanel(browser);
+
+  if (skills === undefined) return;
+  void (async () => {
+    let skillRows: ConfigRow[] = [];
+    try {
+      const listed = await skills.list({ cwd: ctx.options.cwd, signal: discovery.signal });
+      skillRows = listed.map(skillConfigRow);
+    } catch (error) {
+      if (!discovery.signal.aborted) {
+        ctx.add('Config', `Could not read skills: ${describeError(error)}`);
+      }
+      return;
+    }
+    if (discovery.signal.aborted) return;
+    browser.setRows([...rows, ...skillRows]);
+    ctx.tui.requestRender();
+  })();
+}
+
+/**
+ * Todo panel — the session's current checklist. The list is session-owned
+ * state (latest `todo/write` snapshot held by the footer data provider), so
+ * the panel renders a read-only view and never mutates it.
+ */
+export async function openTodoPanel(ctx: UIContext): Promise<void> {
+  const panel = new TodoPanelComponent({
+    todos: ctx.footerDataProvider.getTodos(),
+    tui: ctx.tui,
+    onCancel: () => dismissPanel(ctx),
+  });
+  ctx.showPanel(panel);
+}
+
+/**
+ * Subagent panel — this session's descendant catalog walk. `r` (or Enter)
+ * re-walks through `Runtime.subagents()` and updates the footer count too.
+ */
+export async function openSubagentPanel(ctx: UIContext): Promise<void> {
+  const panel = new SubagentPanelComponent({
+    subagents: ctx.footerDataProvider.getSubagents(),
+    tui: ctx.tui,
+    onCancel: () => dismissPanel(ctx),
+    onRefresh: async () => {
+      const subagents = await refreshSubagents({
+        runtime: ctx.runtime,
+        provider: ctx.footerDataProvider,
+        tui: ctx.tui,
+      });
+      panel.setSubagents(subagents);
+    },
+  });
+  ctx.showPanel(panel);
 }
 
 /**

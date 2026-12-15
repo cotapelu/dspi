@@ -12,9 +12,11 @@ import {
   getSelectPageIndex,
   Input,
   Spacer,
+  Text,
   TruncatedText,
 } from '@earendil-works/pi-tui';
 import { theme } from '../theme/theme.ts';
+import { safeText } from '../theme/theme.ts';
 import { DynamicBorder } from './dynamic-border.ts';
 import { getProviderBrandStyle, startBrandAnimation } from './provider-brand.ts';
 
@@ -33,6 +35,39 @@ export interface ProviderOption {
     login?: (options: unknown) => Promise<unknown>;
     loginLabel?: string;
   };
+  /**
+   * The ambient credential sources this route resolves without a manual login
+   * (an AWS profile, an ADC file, a provider env var). Present only for a route
+   * that authenticates itself, so the picker can explain that instead of
+   * offering a login that nothing needs.
+   */
+  ambientSources?: string[];
+}
+
+/**
+ * The notice a provider with ambient credentials deserves: what was detected,
+ * and why no login is required.
+ *
+ * Restored from the deleted `ambient-auth-dialog.ts`, which rendered this text
+ * as a panel of its own; the live picker shows it as a detail block under the
+ * highlighted row, so the explanation travels with the selection instead of
+ * costing a round trip through a second overlay.
+ */
+export function formatAmbientAuthNotice(sources: readonly string[]): string[] {
+  const lines: string[] = [];
+  if (sources.length > 0) {
+    lines.push(`  ${theme.fg('muted', 'Detected credential sources:')}`);
+    for (const source of sources) lines.push(`  ${theme.fg('accent', '•')} ${safeText(source)}`);
+  } else {
+    lines.push(`  ${theme.fg('muted', 'No ambient credential sources detected.')}`);
+  }
+  lines.push(
+    `  ${theme.fg('muted', 'This provider uses ambient credentials from your environment.')}`,
+  );
+  lines.push(
+    `  ${theme.fg('muted', 'No manual login required - credentials are resolved automatically.')}`,
+  );
+  return lines;
 }
 
 export function formatAuthSelectorProviderType(
@@ -67,6 +102,8 @@ export class OAuthSelectorComponent extends Container {
 
   searchInput: Input;
   listContainer: Container;
+  /** Ambient notice for the highlighted row; login only, where routes are offered. */
+  ambientDetail: Container | undefined;
   allProviders: ProviderOption[];
   filteredProviders: ProviderOption[];
   selectedIndex = 0;
@@ -124,6 +161,13 @@ export class OAuthSelectorComponent extends Container {
 
     this.listContainer = new Container();
     this.addChild(this.listContainer);
+    if (mode === 'login') {
+      // The ambient notice for the highlighted row, kept beside the list rather
+      // than inside it so it does not scroll away with the providers above it.
+      this.ambientDetail = new Container();
+      this.addChild(new Spacer(1));
+      this.addChild(this.ambientDetail);
+    }
     this.addChild(new Spacer(1));
     this.addChild(new DynamicBorder());
 
@@ -233,6 +277,23 @@ export class OAuthSelectorComponent extends Container {
           : 'No matching providers';
       this.listContainer.addChild(new TruncatedText(theme.fg('muted', `  ${message}`), 1, 0));
     }
+    this.updateAmbientDetail();
+  }
+
+  /**
+   * Refill the ambient notice under the list for the highlighted provider.
+   *
+   * A route that resolves its own credentials (an AWS profile, an ADC file, a
+   * provider env var) needs no login, so the row's badge says so and this
+   * block spells it out with the sources it detected.
+   */
+  updateAmbientDetail(): void {
+    if (this.ambientDetail === undefined) return;
+    this.ambientDetail.clear();
+    const provider = this.filteredProviders[this.selectedIndex];
+    if (provider?.ambientSources === undefined) return;
+    for (const line of formatAmbientAuthNotice(provider.ambientSources))
+      this.ambientDetail.addChild(new Text(line, 0, 0));
   }
 
   handleInput(keyData: string): void {

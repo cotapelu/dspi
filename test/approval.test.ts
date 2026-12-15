@@ -116,8 +116,8 @@ test('write details show content and edit details show a diff', () => {
   edit.handleInput('d');
   text = plain(edit);
   assert.match(text, /Changes/);
-  assert.match(text, /- const a = 1;/);
-  assert.match(text, /\+ const a = 2;/);
+  assert.match(text, /-1 const a = 1;/);
+  assert.match(text, /\+1 const a = 2;/);
 });
 
 test('approval opens raw arguments for unknown tool shapes', () => {

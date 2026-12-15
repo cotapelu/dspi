@@ -17,6 +17,7 @@ import {
 } from '@earendil-works/pi-tui';
 import { theme } from '../theme/theme.ts';
 import { DynamicBorder } from './dynamic-border.ts';
+import { AUTO_CANCEL_MS } from '../../utils/constants.ts';
 
 export interface SelectableUserMessage {
   id: string;
@@ -167,7 +168,7 @@ export class UserMessageSelectorComponent extends Container {
     this.addChild(new DynamicBorder());
     // Auto-cancel if no messages
     if (messages.length === 0) {
-      this.autoCancelTimer = setTimeout(() => onCancel(), 100);
+      this.autoCancelTimer = setTimeout(() => onCancel(), AUTO_CANCEL_MS);
     }
   }
 

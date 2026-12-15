@@ -7,6 +7,7 @@
 
 import { foregroundAnsi, mixColors, parseColor } from '@earendil-works/pi-tui';
 import { theme } from '../theme/theme.ts';
+import { BRAND_ANIMATION_PERIOD_MS } from '../../utils/constants.ts';
 
 const RADIUS_PROVIDER_ID = 'radius';
 
@@ -55,12 +56,10 @@ const OPENROUTER_GLOW = {
   light: { base: parseColor('#5d32e1'), peak: parseColor('#8f6bff') },
 };
 
-const GLOW_PERIOD_MS = 2400;
-
 /** Colors `text` in OpenRouter's brand color, slowly brightening and dimming. */
 export function openRouterGlow(text: string, elapsedMs: number): string {
   const { base, peak } = OPENROUTER_GLOW[theme.appearance];
-  const amount = (1 - Math.cos((2 * Math.PI * elapsedMs) / GLOW_PERIOD_MS)) / 2;
+  const amount = (1 - Math.cos((2 * Math.PI * elapsedMs) / BRAND_ANIMATION_PERIOD_MS)) / 2;
   return `${foregroundAnsi(mixColors(base, peak, amount, 'oklch'), theme.mode)}${text}\x1b[39m`;
 }
 

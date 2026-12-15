@@ -9,9 +9,12 @@
  */
 
 import type { Route } from '../runtime/contract.ts';
+import { MAX_HISTORY_ROWS } from '../utils/constants.ts';
 import type { Runtime } from '../runtime/runtime.ts';
 import { commandMenu } from './commands.ts';
 import { historyRows } from './history.ts';
+import { latestTodos } from './todo-hud.ts';
+import { refreshSubagents } from './subagent-hud.ts';
 import { ToolRow } from './tools.ts';
 import { isAuthFailure } from '../runtime-events.ts';
 import { Text } from '@earendil-works/pi-tui';
@@ -33,7 +36,6 @@ export interface ConnectOptions {
 }
 
 /** How many history rows to replay on resume before virtualizing the rest. */
-const MAX_HISTORY_ROWS = 500;
 
 /**
  * Open (or resume) a session on `nextRoute`.
@@ -99,6 +101,10 @@ export async function connect(
     ctx.clearQueue();
     if (!keepTranscript) ctx.transcript.clear();
     if (sessionId) await replayHistory(ctx, runtime, id);
+    else {
+      ctx.footerDataProvider.setTodos([]);
+      ctx.footerDataProvider.setSubagents([]);
+    }
     ctx.route = nextRoute;
     if (notifyModel) ctx.add('Model', `${nextRoute.provider} / ${nextRoute.model}`);
     ctx.stats = undefined;
@@ -169,6 +175,18 @@ async function replayHistory(ctx: UIContext, runtime: Runtime, id: string): Prom
     else ctx.add(row.kind === 'user' ? 'You' : (row.label ?? 'dsh'), row.text);
   }
   ctx.scroll.scrollToEnd();
+  // Seed the todo footer/panel from the replayed log: `todo/write` is
+  // session-owned state whose latest write is the whole list, so the last
+  // snapshot in history is the current list (same fold the live path uses).
+  ctx.footerDataProvider.setTodos(latestTodos(events));
+  // The subagent footer row is a live catalog walk, not folded history —
+  // seed it from the walk itself. A missing `subagents` service leaves the
+  // row empty; the footer is cosmetic and must never break replay.
+  void refreshSubagents({
+    runtime,
+    provider: ctx.footerDataProvider,
+    tui: ctx.tui,
+  }).catch(() => {});
 }
 
 /**

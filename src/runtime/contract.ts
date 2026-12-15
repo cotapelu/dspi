@@ -337,6 +337,23 @@ export interface JobInfo {
   progress?: string;
 }
 
+/**
+ * One discovered subagent child (DSH's recursive catalog walk).
+ * `activity` observes a resident Session right now — it is deliberately not
+ * a durable outcome and never a continuation guarantee.
+ */
+export interface SubagentInfo {
+  id: string;
+  /** Durable creation label when the child carries one. */
+  label: string;
+  /** Slash-separated names from the requested root, when the child is named. */
+  path?: string;
+  /** Edge distance from the root; direct children are `1`. */
+  depth: number;
+  activity: 'running' | 'inactive';
+  hasChildren: boolean;
+}
+
 /** Job output for detail view. */
 export interface JobOutput {
   text: string;

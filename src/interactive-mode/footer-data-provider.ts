@@ -11,6 +11,8 @@ import { spawn } from 'node:child_process';
 import { existsSync, watch, type FSWatcher } from 'node:fs';
 import { resolve, relative, isAbsolute, sep, join } from 'node:path';
 import { sanitizeStatusText } from './shared-utils.ts';
+import type { TodoItem } from './todo-hud.ts';
+import type { SubagentInfo } from '../runtime/contract.ts';
 
 /** Format token counts for compact display */
 export function formatTokens(count: number): string {
@@ -45,6 +47,12 @@ export interface FooterDataProvider {
   clearExtensionStatuses(): void;
   getAvailableProviderCount(): number;
   setAvailableProviderCount(count: number): void;
+  /** The agent's current todo list (latest `todo/write` snapshot). */
+  getTodos(): TodoItem[];
+  setTodos(todos: TodoItem[]): void;
+  /** This session's discovered subagent children. */
+  getSubagents(): SubagentInfo[];
+  setSubagents(subagents: SubagentInfo[]): void;
   onBranchChange(callback: () => void): void;
   setCwd(cwd: string): void;
   getCwd(): string;
@@ -60,6 +68,8 @@ export function createFooterDataProvider(initialCwd: string): FooterDataProvider
   let branchChangeCallbacks: (() => void)[] = [];
   const extensionStatuses = new Map<string, string>();
   let availableProviderCount = 0;
+  let todos: TodoItem[] = [];
+  let subagents: SubagentInfo[] = [];
 
   /** Update git branch and notify listeners */
   function updateGitBranch(): void {
@@ -139,6 +149,22 @@ export function createFooterDataProvider(initialCwd: string): FooterDataProvider
 
     setAvailableProviderCount(count: number): void {
       availableProviderCount = count;
+    },
+
+    getTodos(): TodoItem[] {
+      return todos;
+    },
+
+    setTodos(nextTodos: TodoItem[]): void {
+      todos = nextTodos;
+    },
+
+    getSubagents(): SubagentInfo[] {
+      return subagents;
+    },
+
+    setSubagents(nextSubagents: SubagentInfo[]): void {
+      subagents = nextSubagents;
     },
 
     onBranchChange(callback: () => void): void {

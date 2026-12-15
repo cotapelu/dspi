@@ -3,6 +3,7 @@
  */
 
 import { highlightCode } from './highlight.ts';
+import { MAX_PENDING_LINES, MAX_REFRESH_MS } from '../utils/constants.ts';
 
 /** One-shot highlighter: returns one ANSI-styled string per input line. */
 export type HighlightFn = (code: string, language?: string) => string[];
@@ -420,8 +421,8 @@ export class IncrementalHighlighter {
 
   constructor(base: HighlightFn, options: IncrementalHighlighterOptions = {}) {
     this.base = base;
-    this.maxPendingLines = options.maxPendingLines ?? 400;
-    this.maxRefreshMs = options.maxRefreshMs ?? 200;
+    this.maxPendingLines = options.maxPendingLines ?? MAX_PENDING_LINES;
+    this.maxRefreshMs = options.maxRefreshMs ?? MAX_REFRESH_MS;
   }
 
   reset(language?: string): void {

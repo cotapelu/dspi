@@ -17,6 +17,7 @@ import {
 import type { CatalogModel, ModelRuntime, TuiHost } from '../runtime/contract.ts';
 import { theme } from './theme.ts';
 import { getAppKeybindings } from './keybindings.ts';
+import { FILTER_DEBOUNCE_MS } from '../utils/constants.ts';
 import { DynamicBorder } from './components/dynamic-border.ts';
 import { keyDisplayText, keyHint } from './keybinding-hints.ts';
 import { refreshModelCatalogs } from './model-catalog-refresh.ts';
@@ -480,7 +481,7 @@ export class ModelSelectorComponent extends Container {
         this.filterTimer = undefined;
         this.filterModels(this.searchInput.getValue());
         this.tui.requestRender();
-      }, 80);
+      }, FILTER_DEBOUNCE_MS);
     }
   }
 

@@ -88,6 +88,8 @@ const MID_TURN_NOW_COMMANDS: ReadonlySet<string> = new Set([
   'scoped-models',
   'config',
   'tree',
+  'todo',
+  'agents',
   'changelog',
   'bug',
   'share',

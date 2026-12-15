@@ -34,6 +34,65 @@ export interface LoginPrompt {
   /** For `notice`: the URL to open and the device code to show. */
   url?: string;
   code?: string;
+  /**
+   * Title for the `secret` step, replacing the flow's generic question. The
+   * authorization seam names the route it is asking about ("<Provider> API
+   * Key") so the prompt reads as that provider's, not as a bare text field.
+   */
+  title?: string;
+  /** Line under the `secret` title explaining what to paste. */
+  instruction?: string;
+  /** Placeholder the flow asked for, falling back to the component's own. */
+  placeholder?: string;
+}
+
+/** Fold an option id down to the letters and digits a shortcut can be read from. */
+function optionKey(id: string): string {
+  return id.toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+/** The OAuth row of a login-method select, when the flow offers one. */
+function isOAuthId(id: string): boolean {
+  return optionKey(id) === 'oauth';
+}
+
+/** The API-key row of a login-method select, when the flow offers one. */
+function isApiKeyId(id: string): boolean {
+  return optionKey(id).startsWith('apikey');
+}
+
+/**
+ * The option Enter settles on: OAuth when the flow offers it, else the row the
+ * human already highlighted. Enter therefore keeps its "sign in with your
+ * account" preference instead of silently taking the first listed method.
+ */
+export function preferredSelectOption<T extends { id: string }>(
+  options: readonly T[],
+  optionIndex: number,
+): T | undefined {
+  return options.find((option) => isOAuthId(option.id)) ?? options[optionIndex];
+}
+
+/**
+ * The option a letter shortcut names: `o` for the OAuth row, `a` for the
+ * API-key row. A flow listing neither (a Codex browser/device-code choice)
+ * answers no letter, so the digits and arrows stay the way through it.
+ */
+export function shortcutSelectOption<T extends { id: string }>(
+  key: string,
+  options: readonly T[],
+): T | undefined {
+  const letter = key.toLowerCase();
+  if (letter === 'o') return options.find((option) => isOAuthId(option.id));
+  if (letter === 'a') return options.find((option) => isApiKeyId(option.id));
+  return undefined;
+}
+
+/** The `o`/`a` letters a select step answers, shown in its hint line. */
+export function selectShortcutHint(options: readonly { id: string }[]): string {
+  const oauth = shortcutSelectOption('o', options) !== undefined;
+  const apiKey = shortcutSelectOption('a', options) !== undefined;
+  return oauth && apiKey ? ' · o/a' : '';
 }
 
 /** One prompt, one promise: settle it or cancel it. */
@@ -83,7 +142,11 @@ export class LoginDialog extends Container {
     this.addChild(new Spacer(1));
     this.addChild(new DynamicBorder((s) => theme.fg('accent', s)));
     this.addChild(new Spacer(1));
-    this.addChild(new Text(theme.bold(safeText(this.prompt.message)), 1, 0));
+    this.addChild(new Text(theme.bold(safeText(this.prompt.title ?? this.prompt.message)), 1, 0));
+    if (this.prompt.instruction !== undefined) {
+      this.addChild(new Spacer(1));
+      this.addChild(new Text(dim(safeText(this.prompt.instruction)), 1, 0));
+    }
     this.addChild(new Spacer(1));
 
     switch (this.prompt.kind) {
@@ -177,7 +240,7 @@ export class LoginDialog extends Container {
   private renderSecret(): void {
     this.input = new Input({
       prompt: accent('┃ '),
-      placeholder: 'Paste your key…',
+      placeholder: this.prompt.placeholder ?? 'Paste your key…',
       placeholderStyle: dim,
     });
     this.addChild(this.input);
@@ -196,7 +259,7 @@ export class LoginDialog extends Container {
       case 'select':
         return new Text(
           dim(
-            `${keyHint('tui.select.down', 'move')} · ${keyHint('tui.select.confirm', 'select')} · ${keyHint('tui.select.cancel', 'cancel')}`,
+            `${keyHint('tui.select.down', 'move')} · ${keyHint('tui.select.confirm', 'select')} · ${keyHint('tui.select.cancel', 'cancel')}${selectShortcutHint(this.prompt.options ?? [])}`,
           ),
           0,
           0,
@@ -240,13 +303,17 @@ export class LoginDialog extends Container {
         return;
       }
       if (matchesKey(data, 'enter')) {
-        const option = options[this.optionIndex];
-        this.done(option?.id ?? null);
+        this.done(preferredSelectOption(options, this.optionIndex)?.id ?? null);
         return;
       }
       if (/^[1-9]$/.test(data)) {
         const option = options[Number(data) - 1];
         if (option !== undefined) this.done(option.id);
+        return;
+      }
+      const shortcut = shortcutSelectOption(data, options);
+      if (shortcut !== undefined) {
+        this.done(shortcut.id);
         return;
       }
       if (matchesKey(data, 'escape')) {
@@ -257,8 +324,10 @@ export class LoginDialog extends Container {
     }
     if (this.input === undefined) return;
     if (matchesKey(data, 'enter')) {
+      // An empty answer is a no-op, not a cancellation: a stray Enter on the
+      // API-key step must not end the attempt the human is in the middle of.
       const value = this.input.getValue().trim();
-      this.done(value === '' ? null : value);
+      if (value !== '') this.done(value);
       return;
     }
     if (matchesKey(data, 'escape')) {

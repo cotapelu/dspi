@@ -46,9 +46,9 @@ test('diffs mark added, removed and context lines', () => {
     80,
   ).map((line) => stripVTControlCharacters(line));
   assert.ok(lines.some((line) => line.includes('Diff src/main.ts')));
-  assert.ok(lines.some((line) => line.includes('  keep')));
-  assert.ok(lines.some((line) => line.includes('- old')));
-  assert.ok(lines.some((line) => line.includes('+ new')));
+  assert.ok(lines.some((line) => line.includes(' 1 keep')));
+  assert.ok(lines.some((line) => line.includes('-2 old')));
+  assert.ok(lines.some((line) => line.includes('+2 new')));
   assert.ok(
     detailDiff([{ path: 'new.ts', oldText: null, newText: 'one\ntwo' }], 80)
       .map((line) => stripVTControlCharacters(line))

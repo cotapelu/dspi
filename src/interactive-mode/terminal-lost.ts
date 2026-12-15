@@ -13,9 +13,6 @@ export const DEAD_TERMINAL_ERROR_CODES: ReadonlySet<string> = new Set([
   'ENOTTY', // not a terminal
 ]);
 
-/** 128 + 1: the conventional death-by-hangup code. */
-export const TERMINAL_LOST_EXIT_CODE = 129;
-
 /** Whether an error means the terminal itself is gone. */
 export function isDeadTerminalError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;

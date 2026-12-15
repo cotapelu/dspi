@@ -49,10 +49,26 @@ export function createCallbacks(ctx: UIContext): Callbacks {
             ? (params.options as { id: string; label: string; description?: string }[])
             : undefined;
         if (params.kind === 'select' && (options?.length ?? 0) === 0) return null;
+        // The seam names the route it is asking about, so the API-key step is
+        // titled per provider with an instruction line rather than showing the
+        // flow's generic question as the whole prompt.
+        const providerLabel =
+          typeof params.providerLabel === 'string' ? params.providerLabel : undefined;
+        const titled =
+          params.kind === 'secret' && providerLabel !== undefined
+            ? {
+                title: `${providerLabel} API Key`,
+                instruction: 'Paste your API key below.',
+              }
+            : {};
+        const placeholder =
+          typeof params.placeholder === 'string' ? { placeholder: params.placeholder } : {};
         const dialog = new LoginDialog(
           {
             kind: params.kind,
             message,
+            ...titled,
+            ...placeholder,
             ...(options === undefined ? {} : { options }),
           },
           ctx.tui,

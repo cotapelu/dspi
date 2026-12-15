@@ -14,7 +14,8 @@
  */
 
 import type { TUI } from '@earendil-works/pi-tui';
-import { isDeadTerminalError, TERMINAL_LOST_EXIT_CODE } from './terminal-lost.ts';
+import { isDeadTerminalError } from './terminal-lost.ts';
+import { TERMINAL_LOST_EXIT_CODE } from '../utils/constants.ts';
 
 export interface CrashHandlerOptions {
   tui: TUI;

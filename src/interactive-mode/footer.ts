@@ -2,7 +2,8 @@
  * Footer Component
  *
  * Context bar showing: pwd, git branch, tokens, cache hit rate, cost,
- * context usage %, model, thinking level, routed model, extension statuses.
+ * context usage %, model, thinking level, routed model, todo progress,
+ * subagent counts, extension statuses.
  * Ported from pi-coding-agent's FooterComponent.
  */
 
@@ -11,6 +12,8 @@ import { homedir } from 'node:os';
 import { theme } from './theme.ts';
 import { formatTokens, formatCwdForFooter, FooterDataProvider } from './footer-data-provider.ts';
 import { sanitizeStatusText } from './shared-utils.ts';
+import { todoSummary } from './todo-hud.ts';
+import { subagentSummary } from './subagent-hud.ts';
 import type { FooterSessionData } from './ui-types.ts';
 import type { ModelSelection } from '@deepseek-ai/dsh-agent';
 
@@ -285,6 +288,19 @@ export class FooterComponent {
     // Extension statuses line (if any)
     const extensionStatuses = this.footerData.getExtensionStatuses();
     const lines = [pwdLine, dimStatsLeft + dimRemainder];
+
+    // Todo checklist progress (latest `todo/write` snapshot), when the agent
+    // has written one — the session-owned list dspi renders as a status line.
+    const todoLine = todoSummary(this.footerData.getTodos());
+    if (todoLine !== undefined) {
+      lines.push(truncateToWidth(todoLine, width, theme.fg('dim', '...')));
+    }
+
+    // Subagent children (catalog walk), when this session delegated any work.
+    const subagentLine = subagentSummary(this.footerData.getSubagents());
+    if (subagentLine !== undefined) {
+      lines.push(truncateToWidth(subagentLine, width, theme.fg('dim', '...')));
+    }
 
     if (extensionStatuses.size > 0) {
       const sortedStatuses = Array.from(extensionStatuses.entries())

@@ -168,6 +168,30 @@ export async function openInitialSession(ctx: UIContext): Promise<void> {
     });
   }
 
+  // Surface the boot checks before the first session connects. The checks
+  // (new version, tmux extended-keys, required tools) have run at boot since
+  // the module was written but had no caller — this panel is that channel.
+  try {
+    const { runStartupChecks } = await import('./startup-checks.ts');
+    const notices = await runStartupChecks(ctx.tui, ctx.runtime);
+    if (notices.length > 0 && !ctx.closing) {
+      const { StartupNoticesComponent } = await import('./components/startup-notices.ts');
+      await new Promise<void>((resolve) => {
+        const panel = new StartupNoticesComponent({
+          notices,
+          tui: ctx.tui,
+          onCancel: () => {
+            ctx.dismissPanel();
+            resolve();
+          },
+        });
+        ctx.showPanel(panel);
+      });
+    }
+  } catch {
+    // Notices are advisory — a failed check must never block the session.
+  }
+
   if (ctx.route.model)
     await ctx.connect(
       { provider: ctx.route.provider, model: ctx.route.model },

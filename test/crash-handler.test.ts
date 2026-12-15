@@ -5,10 +5,8 @@ import {
   installCrashHandlers,
   type CrashHandlerOptions,
 } from '../src/interactive-mode/crash-handler.ts';
-import {
-  isDeadTerminalError,
-  TERMINAL_LOST_EXIT_CODE,
-} from '../src/interactive-mode/terminal-lost.ts';
+import { isDeadTerminalError } from '../src/interactive-mode/terminal-lost.ts';
+import { TERMINAL_LOST_EXIT_CODE } from '../src/utils/constants.ts';
 
 function fakeTui() {
   const calls: string[] = [];

@@ -18,6 +18,7 @@ import {
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { CONFIG_FILE_PERM } from '../../utils/constants.ts';
 
 export const DEFAULT_THEME = 'default';
 export const SYSTEM_THEME = 'system';
@@ -367,7 +368,9 @@ export function readThemeSetting(): string | undefined {
 export function writeThemeSetting(name: string): void {
   try {
     mkdirSync(dirname(themeSettingPath()), { recursive: true });
-    writeFileSync(themeSettingPath(), JSON.stringify({ theme: name }) + '\n', { mode: 0o600 });
+    writeFileSync(themeSettingPath(), JSON.stringify({ theme: name }) + '\n', {
+      mode: CONFIG_FILE_PERM,
+    });
   } catch {}
 }
 

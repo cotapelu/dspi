@@ -3,6 +3,7 @@ import { formatNotification, terminalColor } from './interactive-mode/theme.ts';
 import { packageVersion } from './interactive-mode/utils/version.ts';
 import { loadModel, preferencesPath } from './runtime/preferences.ts';
 import { normalizeProvider } from './runtime/provider.ts';
+import { CONFIG_DIR_PERM, MAX_STDIN_SIZE } from './utils/constants.ts';
 import type {} from './plugin.ts';
 import { parseArgs } from 'node:util';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
@@ -30,7 +31,7 @@ try {
   const directory = compileCacheDirectory();
   if (directory === undefined) enableCompileCache();
   else {
-    mkdirSync(directory, { recursive: true, mode: 0o700 });
+    mkdirSync(directory, { recursive: true, mode: CONFIG_DIR_PERM });
     enableCompileCache(directory);
   }
 } catch {
@@ -212,7 +213,7 @@ async function main() {
       for await (const chunk of process.stdin) {
         const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
         bytes += buffer.length;
-        if (bytes > 20 * 1024 * 1024) throw new Error('stdin exceeds the 20 MiB input limit.');
+        if (bytes > MAX_STDIN_SIZE) throw new Error('stdin exceeds the 20 MiB input limit.');
         chunks.push(buffer);
       }
     prompt = [args.join(' '), Buffer.concat(chunks).toString('utf8')].filter(Boolean).join('\n\n');

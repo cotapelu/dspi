@@ -2,6 +2,7 @@ import type { Context, Plugin } from '@deepseek-ai/cordis';
 import { interpolate } from '@deepseek-ai/cordis-plugin-loader';
 import { isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { RUNTIME_SERVICES_TIMEOUT_MS } from '../utils/constants.ts';
 
 /**
  * Plugin rows the interactive TUI does not need before its first frame.
@@ -284,7 +285,10 @@ export const RUNTIME_SERVICE_NAMES = [
 ] as const;
 
 /** Wait for deferred plugins to publish every service the Runtime uses. */
-export async function waitForRuntimeServices(ctx: Context, timeoutMs = 15_000): Promise<void> {
+export async function waitForRuntimeServices(
+  ctx: Context,
+  timeoutMs = RUNTIME_SERVICES_TIMEOUT_MS,
+): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
     const missing = RUNTIME_SERVICE_NAMES.filter((name) => ctx.get(name) === undefined);

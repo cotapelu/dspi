@@ -2,6 +2,8 @@ import { AssistantMessageComponent } from './components/assistant-message.ts';
 import type { UIContext } from './ui-types.ts';
 import type { Runtime } from '../runtime/runtime.ts';
 import { eventText } from '../runtime-events.ts';
+import { parseTodoSnapshot } from './todo-hud.ts';
+import { refreshSubagents } from './subagent-hud.ts';
 import {
   answerNeedsNotice,
   isSlashCommand,
@@ -116,6 +118,24 @@ function renderSessionEvent(
       });
     } else if (eventType === 'llm/retry-started' || eventType === 'step/start') {
       if (ctx.running) ctx.statusContainer.show('working', { message: 'Working' });
+    } else if (eventType === 'todo/write') {
+      // Session-owned checklist state: fold the newest snapshot into the
+      // footer data provider (last write wins, so an emptied list clears
+      // the line) and repaint. `todo/write` is log-only state — it never
+      // lands on the transcript.
+      const todos = parseTodoSnapshot(data?.todos);
+      if (todos !== undefined) {
+        ctx.footerDataProvider.setTodos(todos);
+        maybeRenderSessionEvent(ctx);
+      }
+    } else if (eventType === 'subagent/descriptor') {
+      // A child session was established — the catalog walk changed, so the
+      // footer row re-walks without waiting for the turn to end.
+      void refreshSubagents({
+        runtime: ctx.runtime,
+        provider: ctx.footerDataProvider,
+        tui: ctx.tui,
+      }).catch(() => {});
     } else if (eventType === 'compaction/start') {
       ctx.statusContainer.show('compaction', { reason: 'overflow' });
     } else if (eventType === 'compaction/end') {
@@ -585,6 +605,15 @@ export async function executeTurn(
       if (ctx.gndspOn && !ctx.closing && turnReason === 'completed') armGndsp(ctx);
       if (!ctx.closing) ctx.drainQueue();
       if (!ctx.closing) await ctx.refreshStats();
+      // Delegated work changes the subagent catalog, so re-walk at the turn
+      // boundary: the footer row and the next `/agents` open see the truth.
+      if (!ctx.closing) {
+        void refreshSubagents({
+          runtime: ctx.runtime,
+          provider: ctx.footerDataProvider,
+          tui: ctx.tui,
+        }).catch(() => {});
+      }
 
       logger.info('Turn completed', {
         turnId,

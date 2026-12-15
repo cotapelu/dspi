@@ -47,9 +47,27 @@ import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session';
 import type { Session, SessionEvent, UserMessage } from '@deepseek-ai/dsh-session';
 import { createUserMessage } from '@deepseek-ai/dsh-llm/message';
 import type { ContentBlock, MessageSource } from '@deepseek-ai/dsh-llm';
+import { LOOP_ITERATION_DELAY_MS } from '../utils/constants.ts';
 
 /** Durable record type: the grammar `dsh-session` requires is `plugin:<seg>/<seg>`. */
 export const LOOP_RECORD_TYPE = 'plugin:dspi/loop-mode';
+
+/**
+ * Pacing between two consecutive loop rounds.
+ *
+ * The value lives in `utils/constants.ts` (`LOOP_ITERATION_DELAY_MS`) so the
+ * driver and any surface that reports it read one number. Left unpaced, a
+ * converged loop queues the next round the instant the previous turn ends,
+ * and a fast model turns the session log into an unreadable blur. One second
+ * keeps each round legible (and lets a stop request land between rounds)
+ * without being a scheduler: the boundary is still the agent loop's, only
+ * delivery into the inbox is delayed.
+ */
+export { LOOP_ITERATION_DELAY_MS } from '../utils/constants.ts';
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 /** One durable record as it enters the log. */
 export interface LoopRecordData {
@@ -507,6 +525,9 @@ export class LoopMode {
           state.requested = false;
           try {
             this.drive(state);
+            // Another round already coalesced onto this task — pace the
+            // delivery so back-to-back rounds stay legible in the log.
+            if (state.requested && !state.stopping) await sleep(LOOP_ITERATION_DELAY_MS);
           } catch (error: unknown) {
             this.warn(`loop mode drive failed: ${describe(error)}`);
             this.disarm(state);

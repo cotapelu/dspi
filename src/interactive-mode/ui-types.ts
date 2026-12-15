@@ -269,6 +269,8 @@ export interface UIContext extends UIState {
   openSessionPicker: () => void;
   openSessionActionPicker: (action: 'archive' | 'restore' | 'pin' | 'unpin') => void;
   openTreeSelector: () => Promise<void>;
+  openTodoPanel: () => Promise<void>;
+  openSubagentPanel: () => Promise<void>;
   openTrustSelector: () => Promise<void>;
   openImportSession: () => Promise<void>;
   reloadResources: () => Promise<void>;

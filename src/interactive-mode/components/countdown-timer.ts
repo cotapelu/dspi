@@ -4,6 +4,7 @@
  */
 
 import type { TuiHost } from '../../runtime/contract.ts';
+import { COUNTDOWN_UPDATE_MS } from '../../utils/constants.ts';
 
 export class CountdownTimer {
   intervalId: ReturnType<typeof setInterval> | undefined;
@@ -31,7 +32,7 @@ export class CountdownTimer {
         this.dispose();
         this.onExpire();
       }
-    }, 1000);
+    }, COUNTDOWN_UPDATE_MS);
   }
 
   dispose(): void {

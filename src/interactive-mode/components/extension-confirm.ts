@@ -3,6 +3,7 @@ import { getKeybindings } from '@earendil-works/pi-tui';
 import { theme } from '../theme/theme.ts';
 import { DynamicBorder } from './dynamic-border.ts';
 import { keyHint } from '../keybinding-hints.ts';
+import { EXTENSION_CONFIRM_COUNTDOWN_MS } from '../../utils/constants.ts';
 
 export interface ExtensionConfirmOptions {
   timeout?: number;
@@ -70,7 +71,7 @@ export class ExtensionConfirmComponent extends Container {
       }
       this.titleText.setText(theme.fg('accent', theme.bold(`${this.baseTitle} (${remaining}s)`)));
       tui.requestRender();
-    }, 1000);
+    }, EXTENSION_CONFIRM_COUNTDOWN_MS);
   }
 
   private stopCountdown(): void {

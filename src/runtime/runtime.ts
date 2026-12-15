@@ -203,6 +203,7 @@ import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { latestRequestStats } from '../utils/stats.ts';
 import { readLimits, type AccountLimits } from '../utils/limits.ts';
+import { MAX_FILE_SIZE, MAX_JOB_OUTPUT_LENGTH, MAX_OFM_SESSION_IDS } from '../utils/constants.ts';
 import type {} from '@deepseek-ai/dsh-session-title';
 import type {} from '@deepseek-ai/dsh-workspace';
 import type {} from '@deepseek-ai/dsh-file-reference';
@@ -334,6 +335,7 @@ import type {
   SessionStats,
   ModelConnectionTestResult,
   ToolDefinition,
+  SubagentInfo,
 } from './contract.ts';
 
 function describeCredentialRef(ref: string, info: CredentialInfo): CredentialSource {
@@ -443,7 +445,8 @@ export class Runtime {
         let sessionId = this.ofmOpencodeSessionIds.get(seed);
         if (!sessionId) {
           sessionId = sessionFor(seed);
-          if (this.ofmOpencodeSessionIds.size >= 256) this.ofmOpencodeSessionIds.clear();
+          if (this.ofmOpencodeSessionIds.size >= MAX_OFM_SESSION_IDS)
+            this.ofmOpencodeSessionIds.clear();
           this.ofmOpencodeSessionIds.set(seed, sessionId as string);
         }
         for (const [key, value] of Object.entries(
@@ -2070,6 +2073,29 @@ export class Runtime {
       progress: job.progress,
     }));
   }
+  /**
+   * Discover this session's subagent children (recursive catalog walk).
+   * Diagnostics rows are dropped — they describe unreadable branches, not
+   * sessions — and the walk never loads Agents, so it stays cheap enough
+   * to call at a turn boundary.
+   */
+  async subagents(): Promise<SubagentInfo[]> {
+    const descendants =
+      (await this.ctx.get('subagents')?.listDescendants(this.agent.session.id)) ?? [];
+    return descendants.flatMap((entry): SubagentInfo[] => {
+      if (entry.kind !== 'child') return [];
+      return [
+        {
+          id: entry.id,
+          label: entry.label ?? entry.id,
+          ...(entry.path === undefined ? {} : { path: entry.path }),
+          depth: entry.depth,
+          activity: entry.activity,
+          hasChildren: entry.hasChildren,
+        },
+      ];
+    });
+  }
   async job(id: string, stop = false): Promise<JobOutput | string | undefined> {
     const job = (await this.jobs()).find((job) => job.id === id);
     if (!job) throw new Error('Job not found in this session.');
@@ -2079,7 +2105,7 @@ export class Runtime {
     const output = registry.readAt(JobId(id), 0, owner);
     const text = output.chunks.map((chunk) => chunk.text).join('');
     return {
-      text: `${job.label} · ${job.status} · ${job.id}\n${output.lossy || text.length > 12000 ? '[Earlier output omitted]\n' : ''}${text.slice(-12000)}`,
+      text: `${job.label} · ${job.status} · ${job.id}\n${output.lossy || text.length > MAX_JOB_OUTPUT_LENGTH ? '[Earlier output omitted]\n' : ''}${text.slice(-MAX_JOB_OUTPUT_LENGTH)}`,
       lossy: output.lossy,
       chunks: output.chunks as readonly unknown[],
     };
@@ -2344,6 +2370,38 @@ export class Runtime {
     return (await this.credentialSource(provider, signal)).kind !== 'none';
   }
   /**
+   * The ambient credential sources a route resolves without a manual login.
+   *
+   * `credentialSource` answers with the one source that is active; a route can
+   * resolve from several at once (an AWS profile beside the SDK's default
+   * chain), and the login surface lists them so the human sees what a login
+   * would use before offering one. Empty for a route that needs nothing.
+   *
+   * Deliberately read-only: the same `describe` probes `credentialSource`
+   * already makes, gathered into a list.
+   */
+  async ambientSources(provider?: string): Promise<string[]> {
+    const route = provider ?? this.handle?.agent.model.current()?.provider;
+    if (route === undefined) return [];
+    const active = await this.credentialSource(route);
+    const sources: string[] =
+      active.kind === 'ambient' && active.label !== '' ? [active.label] : [];
+    const native = this.ctx.llm
+      .listConfigurableProviders()
+      .find((item) => item.provider === route)?.nativeAuth;
+    if (native) {
+      for (const ref of native.env) {
+        const info = await this.ctx.credentials.describe(credentialRef(ref));
+        if (!info.configured) continue;
+        const label = describeCredentialRef(ref, info).label;
+        // The active source usually names one of these refs; listing both
+        // would read as two credentials where there is one.
+        if (!sources.some((existing) => existing.startsWith(ref))) sources.push(label);
+      }
+    }
+    return sources;
+  }
+  /**
    * Log in to a provider.
    *
    * Explicit requests (`/login` and `dspi login`) refuse to replace a
@@ -2366,6 +2424,17 @@ export class Runtime {
         return `Already logged in to ${provider}.`;
     }
     const onAuth = options?.onAuth ?? this.callbacks.onAuth;
+    // The name the login surface titles its prompts with, so a step the seam
+    // words generically ("Enter your API key") still reads as this provider's.
+    const routeFlow = ctx.authorization
+      .list()
+      .find((entry) => entry.key === `llm-pi-ai/${provider}`);
+    const providerLabel =
+      provider === 'deepseek-official'
+        ? 'DeepSeek'
+        : provider === KILO_PROVIDER_ID
+          ? KILO_DISPLAY_NAME
+          : (routeFlow?.label ?? provider);
     const selections: string[] = [];
     let cursor = 0;
     // A declined step inside the auth seam settles the whole attempt as
@@ -2381,6 +2450,7 @@ export class Runtime {
       const display = codexMethod
         ? {
             ...params,
+            providerLabel,
             message: 'How would you like to log in to Codex?',
             options: (params.options as { id: string; label: string }[]).map((item) => ({
               ...item,
@@ -2398,7 +2468,7 @@ export class Runtime {
                     : undefined,
             })),
           }
-        : { ...params, message };
+        : { ...params, message, providerLabel };
       if (params.kind === 'select' && cursor < selections.length) return selections[cursor++];
       const answer = await onAuth?.('dspi/auth-prompt', display, promptSignal);
       promptSignal?.throwIfAborted();
@@ -2741,7 +2811,7 @@ export class Runtime {
   async attach(path: string): Promise<AdmittedPromptContentPart> {
     path = resolve(await this.cd(), path);
     const info = await stat(path);
-    if (!info.isFile() || info.size > 20 * 1024 * 1024)
+    if (!info.isFile() || info.size > MAX_FILE_SIZE)
       throw new Error('Choose a regular file up to 20 MiB.');
     const data = (await readFile(path)).toString('base64');
     const mediaTypes: Record<string, ImageMediaType> = {

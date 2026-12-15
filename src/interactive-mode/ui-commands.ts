@@ -328,6 +328,14 @@ export async function handleSlashCommand(
     void ctx.openTreeSelector();
     return { handled: true, shouldReturn: true };
   }
+  if (trimmed === '/todo') {
+    void ctx.openTodoPanel();
+    return { handled: true, shouldReturn: true };
+  }
+  if (trimmed === '/agents') {
+    void ctx.openSubagentPanel();
+    return { handled: true, shouldReturn: true };
+  }
   if (trimmed === '/trust') {
     void ctx.openTrustSelector();
     return { handled: true, shouldReturn: true };

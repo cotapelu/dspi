@@ -25,6 +25,7 @@ import { KeybindingsManager } from './keybindings.ts';
 import { DynamicBorder } from './components/dynamic-border.ts';
 import { keyHint, keyText } from './keybinding-hints.ts';
 import { getAppKeybindings } from './keybindings.ts';
+import { FILTER_DEBOUNCE_MS, SESSION_STATUS_DELAY_MS } from '../utils/constants.ts';
 import {
   matchSession,
   parseSearchQuery,
@@ -470,7 +471,10 @@ export class SessionSelector extends Container {
       if (selected !== undefined && selected.id !== this.currentSessionId)
         void this.callbacks.onDelete?.(selected.id);
       else if (selected !== undefined)
-        this.setStatus({ type: 'error', message: 'Cannot archive the current session' }, 3000);
+        this.setStatus(
+          { type: 'error', message: 'Cannot archive the current session' },
+          SESSION_STATUS_DELAY_MS,
+        );
       return;
     }
     if (data === ' ' && this.canMultiDelete) {
@@ -489,7 +493,7 @@ export class SessionSelector extends Container {
       if (this.selectedSet.size === 0) {
         this.setStatus(
           { type: 'error', message: 'No sessions selected. Use Space to select multiple.' },
-          3000,
+          SESSION_STATUS_DELAY_MS,
         );
       } else {
         const ids = Array.from(this.selectedSet);
@@ -545,7 +549,7 @@ export class SessionSelector extends Container {
       this.filterTimer = undefined;
       this.filter(this.searchInput.getValue());
       this.callbacks.requestRender();
-    }, 80);
+    }, FILTER_DEBOUNCE_MS);
   }
 }
 
