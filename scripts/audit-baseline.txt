@@ -1,0 +1,52 @@
+# Accepted advisories (no-new-vulnerabilities ratchet).
+# Format: <github advisory id>:<module>:<severity>
+# All current entries are transitive framework deps — see FULL-ORDER-AUDIT.md S-1.
+# 2026-12-16: semver (pi-coding-agent nested copy) FIXED via package.json
+# overrides — removed from this baseline. The undici/fflate/mcp-client
+# advisories are new GitHub publications against framework-pinned versions;
+# each needs a semver-MAJOR upgrade of its framework package (deferred as the
+# "framework upgrade wave" in Task Queue S-1b), plus one DBE-only ReDoS
+# surface in this TUI. Do NOT silence them silently: fix when the wave runs.
+1164782:fflate:moderate
+1243066:zod:high
+1243077:undici:moderate
+1243080:undici:moderate
+1243112:undici:high
+1243472:undici:high
+1243474:undici:high
+1243477:undici:high
+1243480:undici:moderate
+1243483:undici:moderate
+1244497:@modelcontextprotocol/client:moderate
+1244623:minimatch:moderate
+1250742:glob:moderate
+1250818:glob:moderate
+1250823:cross-spawn:critical
+1251030:ws:high
+1251034:minimatch:moderate
+1251052:tar:high
+1251100:tar:high
+1251101:tar:high
+1251102:tar:high
+1251103:tar:high
+1251104:tar:high
+1251105:tar:high
+1251106:tar:high
+1251107:tar:high
+1251110:tar:high
+1251111:tar:high
+1251112:tar:high
+1251113:tar:moderate
+1251114:tar:high
+1251115:tar:high
+1251116:tar:high
+1251117:tar:high
+1251319:tar:high
+1251320:tar:high
+1251546:cross-spawn:high
+1251581:cross-spawn:high
+1251593:minimatch:low
+1251594:glob:moderate
+1251643:tar:high
+1251785:tar:high
+1251786:tar:high

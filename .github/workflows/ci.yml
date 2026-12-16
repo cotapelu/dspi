@@ -27,8 +27,17 @@ jobs:
       - name: Check
         run: npx vp check
 
+      # Security scan (FULL-ORDER §9.19 / §19 gate 12): fails on any advisory
+      # that is new relative to scripts/audit-baseline.txt (the no-new-
+      # vulnerabilities ratchet). Existing entries are transitive framework
+      # deps — see FULL-ORDER-AUDIT.md Task Queue S-1.
+      - name: Security scan
+        run: npm run security:scan
+
       - name: Build
         run: npm run build
 
-      - name: Test
-        run: npx vp test --run
+      # Coverage runs with the ratchet thresholds from vite.config.ts
+      # (test.coverage.thresholds): a drop below the floor fails the build.
+      - name: Test with coverage
+        run: npx vp test --run --coverage
