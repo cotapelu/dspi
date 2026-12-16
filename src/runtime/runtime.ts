@@ -1,5 +1,10 @@
 import type { Context } from '@deepseek-ai/cordis';
-import type { Agent, AgentHandle, ModelSelection } from '@deepseek-ai/dsh-agent';
+import type {
+  Agent,
+  AgentHandle,
+  AssistantStreamFrame,
+  ModelSelection,
+} from '@deepseek-ai/dsh-agent';
 import {
   SessionId,
   SessionSeq,
@@ -17,13 +22,18 @@ import { HookHost } from './hook-host.ts';
 import { VibeMode } from './vibe-mode.ts';
 import type { VibeLevel } from './vibe-mode.ts';
 import type { HookGrant, HookManifest } from './hook-manifest.ts';
-import { credentialRef, credentialKey, type CredentialInfo } from '@deepseek-ai/dsh-credentials';
+import {
+  credentialRef,
+  credentialKey,
+  type CredentialInfo,
+  type CredentialRecord,
+} from '@deepseek-ai/dsh-credentials';
 import { AuthorizationDeclinedError } from '@deepseek-ai/dsh-authorization';
 import { UserQuestionError } from '@deepseek-ai/dsh-user-questions';
 
 import type { AdmittedPromptContentPart, ImageMediaType } from '@deepseek-ai/dsh-attachment';
-import type {} from '@deepseek-ai/dsh-subagent';
-import type {} from '@deepseek-ai/dsh-session-query';
+import type { SubagentDescendantListEntry } from '@deepseek-ai/dsh-subagent';
+import type { SessionLogSnapshot } from '@deepseek-ai/dsh-session-query';
 import type {} from '@deepseek-ai/dsh-shell';
 import type ShellExecutor from '@deepseek-ai/dsh-shell';
 import type { ShellRunResult } from '@deepseek-ai/dsh-shell';
@@ -259,6 +269,40 @@ import type {
  */
 let fetchLanesWrapped = false;
 
+/**
+ * Custom routes such as Kilo do not ship an authorization flow through
+ * llm-pi-ai (they are hand-declared), so they are offered directly here,
+ * mirroring the DeepSeek seam, so the TUI can sign in to them.
+ */
+const CUSTOM_AUTH_PROVIDERS: readonly AuthProvider[] = [
+  {
+    value: KILO_PROVIDER_ID,
+    label: KILO_DISPLAY_NAME,
+    description: `${KILO_PROVIDER_ID} · API key`,
+  },
+  {
+    value: OFM_KILO_PROVIDER_ID,
+    label: OFM_KILO_DISPLAY_NAME,
+    description: `${OFM_KILO_PROVIDER_ID} · No credentials required`,
+  },
+  {
+    value: OFM_OPENCODE_PROVIDER_ID,
+    label: OFM_OPENCODE_DISPLAY_NAME,
+    description: `${OFM_OPENCODE_PROVIDER_ID} · No credentials required`,
+  },
+];
+
+/** The request URL a fetch input names, in any of its three shapes. */
+function fetchInputUrl(input: Parameters<typeof fetch>[0]): string | undefined {
+  if (typeof input === 'string') return input;
+  if (input instanceof URL) return input.href;
+  if (input !== null && typeof input === 'object' && 'url' in input) {
+    const urlValue = (input as { url?: unknown }).url;
+    if (typeof urlValue === 'string') return urlValue;
+  }
+  return undefined;
+}
+
 function wrapFetchForLanes(): void {
   if (fetchLanesWrapped) return;
   fetchLanesWrapped = true;
@@ -267,15 +311,7 @@ function wrapFetchForLanes(): void {
     input: Parameters<typeof fetch>[0],
     init?: Parameters<typeof fetch>[1],
   ): Promise<Response> => {
-    let url: string | undefined;
-    if (typeof input === 'string') {
-      url = input;
-    } else if (input instanceof URL) {
-      url = input.href;
-    } else if (input !== null && typeof input === 'object' && 'url' in input) {
-      const urlValue = (input as { url?: unknown }).url;
-      if (typeof urlValue === 'string') url = urlValue;
-    }
+    const url = fetchInputUrl(input);
     if (typeof url === 'string' && shouldTunnel(url)) return bunFetch(input, init);
     const current = globalThis.fetch;
     const base = current === wrapper ? prior : current;
@@ -336,6 +372,7 @@ import type {
   ModelConnectionTestResult,
   ToolDefinition,
   SubagentInfo,
+  CommandId,
 } from './contract.ts';
 
 function describeCredentialRef(ref: string, info: CredentialInfo): CredentialSource {
@@ -418,6 +455,13 @@ export class Runtime {
     // `systemPrompt` is a Phase 2 service and is not injected yet.
     this.vibeMode = new VibeMode(ctx);
     registerCommands(ctx);
+    this.installApprovalHandler(ctx);
+    this.installGatewayHeaderHandler(ctx);
+    this.installUserQuestionHandler(ctx, options);
+  }
+
+  /** Tool approvals: session grants short-circuit, otherwise the TUI decides. */
+  private installApprovalHandler(ctx: Context): void {
     ctx.on('approval/request', async (request, next) => {
       if (!this.owns(request.agent)) return next();
       // A session grant short-circuits the prompt entirely.
@@ -434,6 +478,10 @@ export class Runtime {
       if (choice === undefined) return 'rejected';
       return resolveApprovalOutcome(choice, this.approvalGrants, request.toolName);
     });
+  }
+
+  /** Outbound request headers: strip Kilo's, inject the OpenCode free-lane set. */
+  private installGatewayHeaderHandler(ctx: Context): void {
     ctx.on('llm-pi-ai/request-headers', (request, headers, next) => {
       const result = next();
       if (request.provider === OFM_KILO_PROVIDER_ID) result.delete('authorization');
@@ -441,24 +489,14 @@ export class Runtime {
         // Mint (and reuse) a stable OpenCode session id per DSH conversation,
         // then emit the four matching session headers the free gate checks. The
         // static UA/client/project/authorization come from the route profile.
-        const seed = request.sessionId ?? 'global';
-        let sessionId = this.ofmOpencodeSessionIds.get(seed);
-        if (!sessionId) {
-          sessionId = sessionFor(seed);
-          if (this.ofmOpencodeSessionIds.size >= MAX_OFM_SESSION_IDS)
-            this.ofmOpencodeSessionIds.clear();
-          this.ofmOpencodeSessionIds.set(seed, sessionId as string);
-        }
-        for (const [key, value] of Object.entries(
-          gatewayHeaders({ session: sessionId!, stream: true }),
-        )) {
-          const name = key.toLowerCase();
-          if (name !== 'authorization' && name !== 'content-type') result.set(key, value);
-        }
-        result.set('authorization', 'Bearer public');
+        this.applyOpencodeGatewayHeaders(request, result);
       }
       return result;
     });
+  }
+
+  /** User questions: the TUI's prompt, with cancellation as a typed error. */
+  private installUserQuestionHandler(ctx: Context, options: RuntimeOptions): void {
     ctx.on('user-questions/request', async (request, next) => {
       if (!request.agent || !this.owns(request.agent)) return next();
       const signal = request.signal ?? options.signal ?? new AbortController().signal;
@@ -471,6 +509,33 @@ export class Runtime {
       return result;
     });
   }
+
+  /**
+   * Mint (and reuse) a stable OpenCode session id per DSH conversation, then
+   * emit the four matching session headers the free gate checks. The static
+   * UA/client/project/authorization come from the route profile.
+   */
+  applyOpencodeGatewayHeaders(
+    request: { sessionId?: string },
+    result: { set(key: string, value: string): void },
+  ): void {
+    const seed = request.sessionId ?? 'global';
+    let sessionId = this.ofmOpencodeSessionIds.get(seed);
+    if (!sessionId) {
+      sessionId = sessionFor(seed);
+      if (this.ofmOpencodeSessionIds.size >= MAX_OFM_SESSION_IDS)
+        this.ofmOpencodeSessionIds.clear();
+      this.ofmOpencodeSessionIds.set(seed, sessionId as string);
+    }
+    for (const [key, value] of Object.entries(
+      gatewayHeaders({ session: sessionId!, stream: true }),
+    )) {
+      const name = key.toLowerCase();
+      if (name !== 'authorization' && name !== 'content-type') result.set(key, value);
+    }
+    result.set('authorization', 'Bearer public');
+  }
+
   get session(): Session | undefined {
     return this.handle?.agent.session;
   }
@@ -667,12 +732,23 @@ export class Runtime {
     signal: AbortSignal,
     sourceCommandId?: string,
   ): Promise<CompactionResult | null> {
-    const agentContext: ManualCompactAgentContext = {
+    return this.compaction.compactNow(
+      this.compactAgentContext(signal),
+      signal,
+      sourceCommandId as CommandId | undefined,
+    );
+  }
+
+  /**
+   * The context a manual compaction runs in: the live session, the active
+   * route, and a maintenance runner that borrows the activity tracker so a
+   * compaction cannot fire while the agent is busy.
+   */
+  private compactAgentContext(signal: AbortSignal): ManualCompactAgentContext {
+    const model = this.agent.model.current();
+    return {
       session: this.agent.session,
-      options: {
-        provider: this.agent.model.current()?.provider,
-        model: this.agent.model.current()?.model,
-      },
+      options: { provider: model?.provider, model: model?.model },
       runMaintenance: async <T>(task: (signal: AbortSignal) => Promise<T>): Promise<T> => {
         // The agent must be idle for maintenance; we use the existing activity tracking
         const activity = this.trackActivity(new AbortController());
@@ -683,7 +759,6 @@ export class Runtime {
         }
       },
     };
-    return this.compaction.compactNow(agentContext, signal, sourceCommandId as any);
   }
 
   // ===== User Questions wrapper methods =====
@@ -1356,7 +1431,7 @@ export class Runtime {
     actorSessionId?: string,
     signal?: AbortSignal,
   ): Promise<ScheduleCatalogEntry> {
-    return this.schedule.create(request, actorSessionId as any, signal);
+    return this.schedule.create(request, actorSessionId as SessionId | undefined, signal);
   }
 
   /** List schedule tasks. */
@@ -1417,7 +1492,7 @@ export class Runtime {
     actorSessionId?: string,
     signal?: AbortSignal,
   ): Promise<ScheduleEditResult> {
-    return this.schedule.edit(request, actorSessionId as any, signal);
+    return this.schedule.edit(request, actorSessionId as SessionId | undefined, signal);
   }
 
   // ===== Session Log DeepSeek wrapper methods =====
@@ -1807,33 +1882,51 @@ export class Runtime {
     });
   }
   async open(route: Route, callbacks: Callbacks = {}) {
-    const ctx = this.ctx;
     this.connection = undefined;
     this.limits = undefined;
-    const agentOptions = {
-      ...route,
-      ...(this.options.reasoningEffort ? { reasoningEffort: this.options.reasoningEffort } : {}),
-    };
-    await ctx.llm.resolveCallConfig(agentOptions);
+    const agentOptions = await this.buildAgentOptions(route);
+    // Re-opening the session already attached is a model switch, not a resume:
+    // select on the live agent and skip the session machinery entirely.
     if (callbacks.resume !== undefined && this.session?.id === callbacks.resume) {
       this.selectModel(this.agent, route);
       this.callbacks = callbacks;
       this.authFailed = false;
       return this.agent.session.id;
     }
-    if (callbacks.resume) {
-      if (ctx.get('workspaceRegistry')?.archivedSessionIds.includes(SessionId(callbacks.resume)))
-        throw new Error('Session is archived. Run /restore.');
-      const record = await ctx.get('sessionPersistence')?.stat(SessionId(callbacks.resume));
-      if (record?.header.origin === 'subagent')
-        throw new Error('Resume the root session instead of a subagent.');
-    }
+    if (callbacks.resume) await this.assertResumeAllowed(callbacks.resume);
     await this.close();
     this.callbacks = callbacks;
     this.authFailed = false;
-    this.handle = callbacks.resume
+    this.handle = await this.openHandle(route, callbacks.resume, agentOptions);
+    return this.agent.session.id;
+  }
+
+  /** The route options for a connection: provider/model plus the reasoning effort when set. */
+  private async buildAgentOptions(route: Route) {
+    const options = {
+      ...route,
+      ...(this.options.reasoningEffort ? { reasoningEffort: this.options.reasoningEffort } : {}),
+    };
+    await this.ctx.llm.resolveCallConfig(options);
+    return options;
+  }
+
+  /** Refuse a resume that the workspace registry or the session header forbids. */
+  private async assertResumeAllowed(resume: string): Promise<void> {
+    const ctx = this.ctx;
+    if (ctx.get('workspaceRegistry')?.archivedSessionIds.includes(SessionId(resume)))
+      throw new Error('Session is archived. Run /restore.');
+    const record = await ctx.get('sessionPersistence')?.stat(SessionId(resume));
+    if (record?.header.origin === 'subagent')
+      throw new Error('Resume the root session instead of a subagent.');
+  }
+
+  /** Resume the saved session, or create a fresh one from the route. */
+  private async openHandle(route: Route, resume: string | undefined, agentOptions: object) {
+    const ctx = this.ctx;
+    return resume
       ? await ctx.agents.resume({
-          resumeSessionId: SessionId(callbacks.resume),
+          resumeSessionId: SessionId(resume),
           agentOptions,
           setup: (_scope, agent) => this.selectModel(agent, route),
         })
@@ -1842,7 +1935,6 @@ export class Runtime {
           meta: { cwd: this.options.cwd },
           agentOptions,
         });
-    return this.agent.session.id;
   }
   async efforts(): Promise<EffortsInfo> {
     const current = this.agent.model.current()!;
@@ -1871,10 +1963,48 @@ export class Runtime {
     const query = this.ctx.get('sessionQuery');
     if (!query) throw new Error('Session history is unavailable.');
     const workspace = this.ctx.get('workspaceRegistry');
-    const cache = this.ctx.get('sessionProjectionCache');
     const records = (await query.listSessions()).filter(
       (record) => record.persisted && record.header.origin !== 'subagent',
     );
+    const titles = await this.sessionTitles(records);
+    const messageCounts = await this.sessionMessageCounts(records, query);
+    return records.map((record): SessionSummary => ({
+      id: record.header.id,
+      title: titles.get(record.header.id) ?? record.header.id,
+      directory: record.header.cwd,
+      archived: workspace?.archivedSessionIds.includes(record.header.id) ?? false,
+      pinned: workspace?.pinnedSessionIds.includes(record.header.id) ?? false,
+      modified: record.header.createdAt,
+      messageCount: messageCounts.get(record.header.id) ?? 0,
+    }));
+  }
+
+  /**
+   * Title per session: cached projection first, authoritative log for the
+   * sessions the cache cannot answer, and the connected Session's projection
+   * over both — a checkpoint can lag the live log (e.g. right after a rename).
+   */
+  private async sessionTitles(
+    records: readonly { header: { id: SessionId } }[],
+  ): Promise<Map<string, string>> {
+    const query = this.ctx.get('sessionQuery')!;
+    const scan = this.scanCachedTitles(records);
+    for (const [id, title] of await this.readAuthoritativeTitles(query, scan.missing))
+      scan.titles.set(id, title);
+    // A checkpoint can lag the live log (e.g. right after a rename); the
+    // connected Session's projection supersedes the cached value.
+    const current = this.session;
+    const liveTitle = current ? this.ctx.get('sessionTitle')?.get(current)?.title : undefined;
+    if (current && liveTitle) scan.titles.set(current.id, liveTitle);
+    return scan.titles;
+  }
+
+  /** Titles the projection cache can answer, plus the ids it cannot. */
+  private scanCachedTitles(records: readonly { header: { id: SessionId } }[]): {
+    titles: Map<string, string>;
+    missing: SessionId[];
+  } {
+    const cache = this.ctx.get('sessionProjectionCache');
     const titles = new Map<string, string>();
     const missing: SessionId[] = [];
     for (const record of records) {
@@ -1888,19 +2018,33 @@ export class Runtime {
       if (typeof title === 'string' && title) titles.set(record.header.id, title);
       else missing.push(record.header.id);
     }
-    if (missing.length) {
-      const snapshots = await query.readTitleSnapshots(missing);
-      for (const snapshot of snapshots)
-        if (snapshot.status === 'fulfilled' && snapshot.value.title)
-          titles.set(snapshot.sessionId, snapshot.value.title.title);
-    }
-    // A checkpoint can lag the live log (e.g. right after a rename); the
-    // connected Session's projection supersedes the cached value.
-    const current = this.session;
-    const liveTitle = current ? this.ctx.get('sessionTitle')?.get(current)?.title : undefined;
-    if (current && liveTitle) titles.set(current.id, liveTitle);
+    return { titles, missing };
+  }
 
-    // Count user messages per session from the event log.
+  /** Titles for the sessions the cache could not answer, read from the log. */
+  private async readAuthoritativeTitles(
+    query: {
+      readTitleSnapshots(
+        ids: readonly SessionId[],
+      ): Promise<
+        readonly { status: string; sessionId: SessionId; value?: { title?: { title: string } } }[]
+      >;
+    },
+    missing: readonly SessionId[],
+  ): Promise<Map<string, string>> {
+    const titles = new Map<string, string>();
+    if (missing.length === 0) return titles;
+    for (const snapshot of await query.readTitleSnapshots(missing))
+      if (snapshot.status === 'fulfilled' && snapshot.value?.title)
+        titles.set(snapshot.sessionId, snapshot.value.title.title);
+    return titles;
+  }
+
+  /** User-message count per session, from the event log, memoized per Runtime. */
+  private async sessionMessageCounts(
+    records: readonly { header: { id: SessionId } }[],
+    query: { readSession(id: SessionId): Promise<SessionLogSnapshot> },
+  ): Promise<Map<string, number>> {
     const messageCounts = new Map<string, number>();
     await mapWithConcurrency(records, SESSION_LIST_READ_CONCURRENCY, async (record) => {
       const cached = this.messageCounts.get(record.header.id);
@@ -1908,27 +2052,26 @@ export class Runtime {
         messageCounts.set(record.header.id, cached);
         return;
       }
-      try {
-        const snapshot = await query.readSession(record.header.id);
-        const count = snapshot.events.filter(
-          (event) => event.type === 'user/message' && event.data?.source?.kind === 'user',
-        ).length;
-        this.messageCounts.set(record.header.id, count);
-        messageCounts.set(record.header.id, count);
-      } catch {
-        messageCounts.set(record.header.id, 0);
-      }
+      const count = await this.countUserMessages(record.header.id, query);
+      this.messageCounts.set(record.header.id, count);
+      messageCounts.set(record.header.id, count);
     });
+    return messageCounts;
+  }
 
-    return records.map((record): SessionSummary => ({
-      id: record.header.id,
-      title: titles.get(record.header.id) ?? record.header.id,
-      directory: record.header.cwd,
-      archived: workspace?.archivedSessionIds.includes(record.header.id) ?? false,
-      pinned: workspace?.pinnedSessionIds.includes(record.header.id) ?? false,
-      modified: record.header.createdAt,
-      messageCount: messageCounts.get(record.header.id) ?? 0,
-    }));
+  /** User messages in one session log; an unreadable log counts as empty. */
+  private async countUserMessages(
+    id: SessionId,
+    query: { readSession(id: SessionId): Promise<SessionLogSnapshot> },
+  ): Promise<number> {
+    try {
+      const snapshot = await query.readSession(id);
+      return snapshot.events.filter(
+        (event) => event.type === 'user/message' && event.data?.source?.kind === 'user',
+      ).length;
+    } catch {
+      return 0;
+    }
   }
   /** The effective directory recorded by a saved session, including later `/cd` changes. */
   async sessionDirectory(id: string) {
@@ -1971,44 +2114,52 @@ export class Runtime {
     const events = this.agent.session.snapshotEvents();
     return events
       .filter((event) => event.type === 'turn/end')
-      .map((event): ForkPoint => {
-        const prompt = events.findLast(
-          (item) =>
-            item.seq < event.seq &&
-            item.type === 'user/message' &&
-            item.data.source?.kind === 'user',
-        );
-        const text =
-          prompt?.type === 'user/message'
-            ? prompt.data.content
-                .filter((part) => part.type === 'text')
-                .map((part) => part.text)
-                .join(' ')
-            : '';
-        return { value: String(event.seq), label: `Turn ${event.data.turn}`, description: text };
-      });
+      .map((event) => ({
+        value: String(event.seq),
+        label: `Turn ${event.data.turn}`,
+        description: turnPromptText(events, event.seq),
+      }));
   }
   async forkSession(boundary: number) {
-    if (this.agent.status === 'running') throw new Error('Stop the response before forking.');
-    if (!this.forkPoints().some((point) => point.value === String(boundary)))
-      throw new Error('Choose a completed turn.');
-    const seed = buildForkSeed(this.agent.session.snapshotEvents(), SessionSeq(boundary));
-    const current = this.agent.model.current()!;
-    const child = await this.ctx.agents.create({
-      sessionId: SessionId('session-' + randomUUID().replaceAll('-', '')),
-      seed,
-      inheritedEventCount: SessionLogOffset(boundary + 1),
-      meta: { cwd: await this.cd(), isSeeded: true },
-      agentOptions: current,
-    });
+    this.assertForkable(boundary);
+    const child = await this.createForkedAgent(boundary, await this.cd());
+    await this.adoptForkedChild(child);
+    return child.agent.session.id;
+  }
+
+  /** Close the old session and take the forked child's handle as the live one. */
+  private async adoptForkedChild(child: { dispose(): Promise<void> }): Promise<void> {
     try {
       await this.close();
     } catch (error) {
+      // A failed close must not leak the child we just created.
       await child.dispose();
       throw error;
     }
-    this.handle = child;
-    return child.agent.session.id;
+    this.handle = child as typeof this.handle;
+  }
+
+  /** A fork needs an idle agent and a completed turn to fork from. */
+  private assertForkable(boundary: number): void {
+    if (this.agent.status === 'running') throw new Error('Stop the response before forking.');
+    if (!this.forkPoints().some((point) => point.value === String(boundary)))
+      throw new Error('Choose a completed turn.');
+  }
+
+  /**
+   * The seeded child agent for a fork boundary, shared by both fork paths:
+   * a fresh session id, the seed built from the events below the boundary, and
+   * the active model options inherited unchanged.
+   */
+  private async createForkedAgent(boundary: number, cwd: string) {
+    const seed = buildForkSeed(this.agent.session.snapshotEvents(), SessionSeq(boundary));
+    return this.ctx.agents.create({
+      sessionId: SessionId('session-' + randomUUID().replaceAll('-', '')),
+      seed,
+      inheritedEventCount: SessionLogOffset(boundary + 1),
+      meta: { cwd, isSeeded: true },
+      agentOptions: this.agent.model.current()!,
+    });
   }
 
   /**
@@ -2018,34 +2169,14 @@ export class Runtime {
   async switchToForkedSession(
     boundary: number,
   ): Promise<{ sessionId: string; cwdChanged: boolean; newCwd?: string }> {
-    if (this.agent.status === 'running') throw new Error('Stop the response before forking.');
-    if (!this.forkPoints().some((point) => point.value === String(boundary))) {
-      throw new Error('Choose a completed turn.');
-    }
+    this.assertForkable(boundary);
     const currentCwd = await this.cd();
-    const seed = buildForkSeed(this.agent.session.snapshotEvents(), SessionSeq(boundary));
-    const current = this.agent.model.current()!;
-    const child = await this.ctx.agents.create({
-      sessionId: SessionId('session-' + randomUUID().replaceAll('-', '')),
-      seed,
-      inheritedEventCount: SessionLogOffset(boundary + 1),
-      meta: { cwd: currentCwd, isSeeded: true },
-      agentOptions: current,
-    });
-    try {
-      await this.close();
-    } catch (error) {
-      await child.dispose();
-      throw error;
-    }
-    this.handle = child;
+    const child = await this.createForkedAgent(boundary, currentCwd);
+    await this.adoptForkedChild(child);
+    // The child session already has its own cwd from the fork; the TUI is told
+    // about the change so it can offer to follow, it does not follow itself.
     const childCwd = await this.cd();
-    let cwdChanged = false;
-    if (childCwd !== currentCwd) {
-      cwdChanged = true;
-      // The child session already has its own cwd from the fork
-      // We just return info about the change
-    }
+    const cwdChanged = childCwd !== currentCwd;
     return {
       sessionId: child.agent.session.id,
       cwdChanged,
@@ -2112,101 +2243,143 @@ export class Runtime {
   }
   async references(query: string, signal: AbortSignal): Promise<AutocompleteItem[]> {
     const cwd = await this.cd();
-    const [files, skills, children] = await Promise.all([
-      query.startsWith('skill:') || query.startsWith('agent:')
-        ? []
-        : (this.ctx.get('fileReferences')?.list(this.agent, query, signal) ?? []),
+    const [files, skills, children] = await this.referenceSources(query, cwd, signal);
+    const needle = query.replace(/^(skill|agent):/, '').toLowerCase();
+    return [
+      ...this.fileReferences(files),
+      ...this.skillReferences(query, needle, skills),
+      ...this.subagentReferences(query, needle, children),
+    ];
+  }
+
+  /** `@path` mentions for the matched files; a file with no mention shape is skipped. */
+  private fileReferences(files: readonly { path: string; kind: string }[]): AutocompleteItem[] {
+    return files.flatMap((file) => {
+      const value = formatFileMention(file as Parameters<typeof formatFileMention>[0], false);
+      return value
+        ? [
+            {
+              value,
+              label: '@' + file.path + (file.kind === 'directory' ? '/' : ''),
+              description: file.kind,
+            },
+          ]
+        : [];
+    });
+  }
+
+  /** The three mention sources for `references`: files, skills, subagents. */
+  private async referenceSources(query: string, cwd: string, signal: AbortSignal) {
+    const skipFiles = query.startsWith('skill:') || query.startsWith('agent:');
+    return Promise.all([
+      skipFiles ? [] : (this.ctx.get('fileReferences')?.list(this.agent, query, signal) ?? []),
       this.ctx.get('skills')?.list({ scope: this.agent, cwd, signal }) ?? [],
       this.ctx.get('subagents')?.listDescendants(this.agent.session.id, signal) ?? [],
     ]);
-    const needle = query.replace(/^(skill|agent):/, '').toLowerCase();
-    return [
-      ...files.flatMap((file) => {
-        const value = formatFileMention(file, false);
-        return value
-          ? [
-              {
-                value,
-                label: '@' + file.path + (file.kind === 'directory' ? '/' : ''),
-                description: file.kind,
-              },
-            ]
-          : [];
-      }),
-      ...skills
-        .filter(
-          (skill) =>
-            !query.startsWith('agent:') &&
-            skill.invocation.userInvocable &&
-            skill.name.toLowerCase().includes(needle),
-        )
-        .map((skill) => ({
-          value: '/' + skill.name,
-          label: '@skill:' + skill.name,
-          description: skill.description,
-        })),
-      ...children
-        .filter(
-          (child) =>
-            !query.startsWith('skill:') &&
-            child.kind === 'child' &&
-            (child.path ?? child.id).toLowerCase().includes(needle),
-        )
-        .map((child) => ({
-          value: '@' + (child.path ?? child.id),
-          label: '@' + (child.path ?? child.id),
-          description: 'Subagent · ' + (child.kind === 'child' ? child.activity : ''),
-        })),
-    ];
   }
+
+  private skillReferences(
+    query: string,
+    needle: string,
+    skills: readonly {
+      name: string;
+      description: string;
+      invocation: { userInvocable: boolean };
+    }[],
+  ): AutocompleteItem[] {
+    const wanted = !query.startsWith('agent:');
+    const hits = skills.filter(
+      (skill) =>
+        wanted && skill.invocation.userInvocable && skill.name.toLowerCase().includes(needle),
+    );
+    return hits.map((skill) => ({
+      value: '/' + skill.name,
+      label: '@skill:' + skill.name,
+      description: skill.description,
+    }));
+  }
+
+  private subagentReferences(
+    query: string,
+    needle: string,
+    children: readonly SubagentDescendantListEntry[],
+  ): AutocompleteItem[] {
+    return children
+      .filter(
+        (child) =>
+          !query.startsWith('skill:') &&
+          child.kind === 'child' &&
+          (child.path ?? child.id).toLowerCase().includes(needle),
+      )
+      .map((child) => ({
+        value: '@' + (child.path ?? child.id),
+        label: '@' + (child.path ?? child.id),
+        description: 'Subagent · ' + (child.kind === 'child' ? child.activity : ''),
+      }));
+  }
+
   async choices(
     kind: 'sessions' | 'directories' | 'mode' | 'permissions',
     value?: string,
   ): Promise<ChoiceSet> {
-    const ctx = this.ctx;
-    if (kind === 'sessions') {
-      const records = await this.sessions();
-      const current = this.session?.id;
-      return {
-        options: records
-          .filter((record) => !record.archived && record.id !== current)
-          .sort((a, b) => Number(b.pinned) - Number(a.pinned))
-          .map((record) => ({
-            value: record.id,
-            label: (record.pinned ? '★ ' : '') + record.title,
-            description: record.directory,
-          })),
-      };
-    }
+    if (kind === 'sessions') return this.sessionChoices();
+    if (kind === 'directories') return this.directoryChoices();
+    if (kind === 'mode') return this.modeChoices(value);
+    return this.permissionChoices(value);
+  }
+
+  /** Resumable sessions, pinned first, excluding the connected one. */
+  private async sessionChoices(): Promise<ChoiceSet> {
+    const records = await this.sessions();
+    const current = this.session?.id;
+    return {
+      options: records
+        .filter((record) => !record.archived && record.id !== current)
+        .sort((a, b) => Number(b.pinned) - Number(a.pinned))
+        .map((record) => ({
+          value: record.id,
+          label: (record.pinned ? '★ ' : '') + record.title,
+          description: record.directory,
+        })),
+    };
+  }
+
+  /** Directories under the cwd, with the parent entry first. */
+  private async directoryChoices(): Promise<ChoiceSet> {
+    const entries = await readdir(await this.cd(), { withFileTypes: true });
+    return {
+      options: [
+        { value: '..', label: '..', description: 'Parent directory' },
+        ...entries
+          .filter((entry) => entry.isDirectory())
+          .map((entry) => ({ value: entry.name, label: entry.name })),
+      ],
+    };
+  }
+
+  /** The plan-mode switch: set the requested mode, then report the active one. */
+  private modeChoices(value?: string): ChoiceSet {
     const agent = this.agent;
-    if (kind === 'directories') {
-      const entries = await readdir(await this.cd(), { withFileTypes: true });
-      return {
-        options: [
-          { value: '..', label: '..', description: 'Parent directory' },
-          ...entries
-            .filter((entry) => entry.isDirectory())
-            .map((entry) => ({ value: entry.name, label: entry.name })),
-        ],
-      };
+    const mode = this.ctx.get('planMode');
+    if (!mode) throw new Error('Plan mode is unavailable.');
+    if (value !== undefined) {
+      if (value !== 'default' && value !== 'plan') throw new Error(`Unknown mode: ${value}.`);
+      mode.set(agent, value === 'plan');
     }
-    if (kind === 'mode') {
-      const mode = ctx.get('planMode');
-      if (!mode) throw new Error('Plan mode is unavailable.');
-      if (value !== undefined) {
-        if (value !== 'default' && value !== 'plan') throw new Error(`Unknown mode: ${value}.`);
-        mode.set(agent, value === 'plan');
-      }
-      const state = mode.get(agent);
-      return {
-        current: (state.pending ?? state.active) ? 'plan' : 'default',
-        options: [
-          { value: 'default', label: 'Default', description: 'Normal coding mode' },
-          { value: 'plan', label: 'Plan', description: 'Plan changes before implementation' },
-        ],
-      };
-    }
-    const presets = ctx.get('permissionPresets');
+    const state = mode.get(agent);
+    return {
+      current: (state.pending ?? state.active) ? 'plan' : 'default',
+      options: [
+        { value: 'default', label: 'Default', description: 'Normal coding mode' },
+        { value: 'plan', label: 'Plan', description: 'Plan changes before implementation' },
+      ],
+    };
+  }
+
+  /** The permission preset catalog, with the requested preset applied first. */
+  private permissionChoices(value?: string): ChoiceSet {
+    const agent = this.agent;
+    const presets = this.ctx.get('permissionPresets');
     if (!presets) throw new Error('Permission presets are unavailable.');
     if (value !== undefined) presets.set(agent.session, value);
     return {
@@ -2224,7 +2397,18 @@ export class Runtime {
       : this.ctx.workingDirectory.set(this.agent, path);
   }
   authProviders(): AuthProvider[] {
-    const fromAuthorization = this.ctx.authorization
+    const fromAuthorization = this.authorizedAuthProviders();
+    const known = new Set([...fromAuthorization.map((item) => item.value), 'deepseek-official']);
+    return [
+      { value: 'deepseek-official', label: 'DeepSeek', description: 'deepseek-official · API key' },
+      ...CUSTOM_AUTH_PROVIDERS.filter((item) => !known.has(item.value)),
+      ...fromAuthorization.filter((item) => item.value !== KILO_PROVIDER_ID),
+    ];
+  }
+
+  /** Providers whose authorization flow ships through the llm-pi-ai seam. */
+  private authorizedAuthProviders(): AuthProvider[] {
+    return this.ctx.authorization
       .list()
       .filter((flow) => flow.key.startsWith('llm-pi-ai/'))
       .map((flow): AuthProvider => ({
@@ -2232,32 +2416,6 @@ export class Runtime {
         label: flow.label,
         description: `${flow.key.slice('llm-pi-ai/'.length)} · ${flow.methods.map((method) => (method.id === 'oauth' ? 'OAuth' : 'API key')).join(' / ')}`,
       }));
-    // Custom routes such as Kilo do not ship an authorization flow through
-    // llm-pi-ai (they are hand-declared), so they are offered here directly,
-    // mirroring the DeepSeek seam, so the TUI can sign in to them.
-    const extras: AuthProvider[] = [
-      {
-        value: KILO_PROVIDER_ID,
-        label: KILO_DISPLAY_NAME,
-        description: `${KILO_PROVIDER_ID} · API key`,
-      },
-      {
-        value: OFM_KILO_PROVIDER_ID,
-        label: OFM_KILO_DISPLAY_NAME,
-        description: `${OFM_KILO_PROVIDER_ID} · No credentials required`,
-      },
-      {
-        value: OFM_OPENCODE_PROVIDER_ID,
-        label: OFM_OPENCODE_DISPLAY_NAME,
-        description: `${OFM_OPENCODE_PROVIDER_ID} · No credentials required`,
-      },
-    ];
-    const known = new Set([...fromAuthorization.map((item) => item.value), 'deepseek-official']);
-    return [
-      { value: 'deepseek-official', label: 'DeepSeek', description: 'deepseek-official · API key' },
-      ...extras.filter((item) => !known.has(item.value)),
-      ...fromAuthorization.filter((item) => item.value !== KILO_PROVIDER_ID),
-    ];
   }
   /**
    * List all authorization flows for LLM providers.
@@ -2284,59 +2442,116 @@ export class Runtime {
   async credentialSource(provider?: string, signal?: AbortSignal): Promise<CredentialSource> {
     const route = provider ?? this.handle?.agent.model.current()?.provider;
     if (route === undefined) return { kind: 'none', label: 'No route selected' };
-    if (route === 'deepseek-official') {
-      const ref = 'DEEPSEEK_API_KEY';
-      const info = await this.ctx.credentials.describe(credentialRef(ref));
-      return info.configured
-        ? describeCredentialRef(ref, info)
-        : { kind: 'none', label: 'Not logged in' };
-    }
-    const record = await this.ctx.credentials.describeRecord(credentialKey('llm-pi-ai', route));
-    if (record.configured)
-      return record.kind === 'grant'
-        ? { kind: 'oauth', label: 'OAuth login (saved)' }
-        : { kind: 'store', label: 'Saved credential' };
+    if (route === 'deepseek-official') return this.officialRouteCredential();
+    const stored = await this.storedRouteCredential(route);
+    if (stored) return stored;
     // Prefer the route's declared ambient sources: this is a cheap answer and
     // avoids provider-specific credential resolution on every send.
-    const native = this.ctx.llm
-      .listConfigurableProviders()
-      .find((item) => item.provider === route)?.nativeAuth;
-    if (native) {
-      for (const ref of native.env) {
-        const info = await this.ctx.credentials.describe(credentialRef(ref));
-        if (info.configured) return describeCredentialRef(ref, info);
-      }
-      // No ambient env source is declared at all: an OAuth-only route has no
-      // stored login here, while a keyless route needs no credential.
-      if (native.env.length === 0)
-        return native.oauth
-          ? { kind: 'none', label: 'Not logged in' }
-          : { kind: 'keyless', label: 'No credentials required' };
+    const native = this.nativeAuthFor(route);
+    const ambient = await this.ambientRouteCredential(native);
+    if (ambient) return ambient;
+    const custom = await this.customRouteCredential(route);
+    if (custom) return custom;
+    return this.builtinRouteCredential(route, signal, native);
+  }
+
+  /** The route's declared native (env/OAuth) auth metadata, when it has any. */
+  private nativeAuthFor(route: string) {
+    return this.ctx.llm.listConfigurableProviders().find((item) => item.provider === route)
+      ?.nativeAuth;
+  }
+
+  /**
+   * The credential an ambient env source provides, or the verdict when a route
+   * declares none at all: an OAuth-only route has no stored login here, while a
+   * keyless route needs no credential. `undefined` means "keep looking".
+   */
+  private async ambientRouteCredential(
+    native: { env: readonly string[]; oauth?: unknown } | undefined,
+  ): Promise<CredentialSource | undefined> {
+    if (!native) return undefined;
+    for (const ref of native.env) {
+      const info = await this.ctx.credentials.describe(credentialRef(ref));
+      if (info.configured) return describeCredentialRef(ref, info);
     }
+    if (native.env.length === 0)
+      return native.oauth
+        ? { kind: 'none', label: 'Not logged in' }
+        : { kind: 'keyless', label: 'No credentials required' };
+    return undefined;
+  }
+
+  /** The first-party route: its own env key, or "not logged in". */
+  private async officialRouteCredential(): Promise<CredentialSource> {
+    const ref = 'DEEPSEEK_API_KEY';
+    const info = await this.ctx.credentials.describe(credentialRef(ref));
+    return info.configured
+      ? describeCredentialRef(ref, info)
+      : { kind: 'none', label: 'Not logged in' };
+  }
+
+  /** The stored llm-pi-ai login, if any: a grant reads as OAuth, a key as saved. */
+  private async storedRouteCredential(route: string): Promise<CredentialSource | undefined> {
+    const record = await this.ctx.credentials.describeRecord(credentialKey('llm-pi-ai', route));
+    if (!record.configured) return undefined;
+    return record.kind === 'grant'
+      ? { kind: 'oauth', label: 'OAuth login (saved)' }
+      : { kind: 'store', label: 'Saved credential' };
+  }
+
+  /** Hand-declared free routes (Kilo, OpenCode) that have no installed catalog entry. */
+  private async customRouteCredential(route: string): Promise<CredentialSource | undefined> {
     if (route === OFM_KILO_PROVIDER_ID) {
       const ref = credentialRef(OFM_KILO_API_KEY_ENV);
       const info = await this.ctx.credentials.describe(ref);
       if (!info.configured) await this.ctx.credentials.set(ref, 'public');
       return { kind: 'keyless', label: 'No credentials required' };
     }
-    if (route === OFM_OPENCODE_PROVIDER_ID) {
+    if (route === OFM_OPENCODE_PROVIDER_ID)
       return { kind: 'keyless', label: 'No credentials required' };
-    }
+    // Kilo is a hand-declared route: honour its declared env reference even
+    // though it has no installed catalog entry or nativeAuth metadata.
     if (route === KILO_PROVIDER_ID) {
-      // Kilo is a hand-declared route: honour its declared env reference even
-      // though it has no installed catalog entry or nativeAuth metadata.
       const info = await this.ctx.credentials.describe(credentialRef(KILO_API_KEY_ENV));
       if (info.configured) return describeCredentialRef(KILO_API_KEY_ENV, info);
       return { kind: 'none', label: 'Not logged in' };
     }
+    return undefined;
+  }
+
+  /** Run the installed provider's own api-key detection as the last resort. */
+  private async builtinRouteCredential(
+    route: string,
+    signal: AbortSignal | undefined,
+    native: { env: readonly string[] } | undefined,
+  ): Promise<CredentialSource> {
+    const verdict = this.installedRouteVerdict(route);
+    if (verdict) return verdict;
+    const apiKey = builtinProviders().find((item) => item.id === route)!.auth.apiKey!;
+    const input = this.apiKeyCheckInput(signal);
+    try {
+      const result = await (apiKey.check ? apiKey.check(input) : apiKey.resolve(input));
+      return this.interpretApiKeyResult(result, native);
+    } catch {
+      // Detection failure alone must not claim the route is logged out.
+      return { kind: 'unknown', label: 'Provider-managed credentials' };
+    }
+  }
+
+  /** The verdict for a route with no api-key checker to run, or `undefined` to run it. */
+  private installedRouteVerdict(route: string): CredentialSource | undefined {
     const installed = builtinProviders().find((item) => item.id === route);
     if (!installed) return { kind: 'unknown', label: 'Provider-managed credentials' };
-    const apiKey = installed.auth.apiKey;
-    if (!apiKey)
-      return installed.auth.oauth === undefined
-        ? { kind: 'keyless', label: 'No credentials required' }
-        : { kind: 'none', label: 'Not logged in' };
-    const input = {
+    const { apiKey, oauth } = installed.auth;
+    if (apiKey) return undefined;
+    return oauth === undefined
+      ? { kind: 'keyless', label: 'No credentials required' }
+      : { kind: 'none', label: 'Not logged in' };
+  }
+
+  /** The env/file/signal surface a provider's api-key checker runs against. */
+  private apiKeyCheckInput(signal: AbortSignal | undefined) {
+    return {
       ctx: {
         env: async (name: string) =>
           (await this.ctx.credentials.resolve(credentialRef(name)))?.value,
@@ -2351,20 +2566,20 @@ export class Runtime {
       },
       signal: signal ?? this.options.signal ?? new AbortController().signal,
     };
-    try {
-      const result = await (apiKey.check ? apiKey.check(input) : apiKey.resolve(input));
-      if (!result) return { kind: 'none', label: 'Not logged in' };
-      const source = typeof result.source === 'string' && result.source ? result.source : undefined;
-      if (source) {
-        const ref = native?.env.find((name) => source === name || source.includes(name));
-        if (ref) return { kind: 'environment', ref, label: `${ref} (environment)` };
-        return { kind: 'ambient', label: source };
-      }
-      return { kind: 'ambient', label: 'Provider credentials' };
-    } catch {
-      // Detection failure alone must not claim the route is logged out.
-      return { kind: 'unknown', label: 'Provider-managed credentials' };
-    }
+  }
+
+  /** Map a detection result onto a source: its env ref, a named ambient, or the generic label. */
+  private interpretApiKeyResult(
+    result: { source?: unknown } | undefined,
+    native: { env: readonly string[] } | undefined,
+  ): CredentialSource {
+    if (!result) return { kind: 'none', label: 'Not logged in' };
+    const source = typeof result.source === 'string' && result.source ? result.source : undefined;
+    if (!source) return { kind: 'ambient', label: 'Provider credentials' };
+    const ref = native?.env.find((name) => source === name || source.includes(name));
+    return ref
+      ? { kind: 'environment', ref, label: `${ref} (environment)` }
+      : { kind: 'ambient', label: source };
   }
   async hasCredentials(provider?: string, signal?: AbortSignal) {
     return (await this.credentialSource(provider, signal)).kind !== 'none';
@@ -2386,20 +2601,32 @@ export class Runtime {
     const active = await this.credentialSource(route);
     const sources: string[] =
       active.kind === 'ambient' && active.label !== '' ? [active.label] : [];
+    sources.push(...(await this.nativeAmbientLabels(route, sources)));
+    return sources;
+  }
+
+  /**
+   * Configured native (env-var) credential labels for a route, excluding the
+   * refs the active source already names — listing both would read as two
+   * credentials where there is one.
+   */
+  private async nativeAmbientLabels(route: string, taken: readonly string[]): Promise<string[]> {
     const native = this.ctx.llm
       .listConfigurableProviders()
       .find((item) => item.provider === route)?.nativeAuth;
-    if (native) {
-      for (const ref of native.env) {
-        const info = await this.ctx.credentials.describe(credentialRef(ref));
-        if (!info.configured) continue;
-        const label = describeCredentialRef(ref, info).label;
-        // The active source usually names one of these refs; listing both
-        // would read as two credentials where there is one.
-        if (!sources.some((existing) => existing.startsWith(ref))) sources.push(label);
-      }
+    if (!native) return [];
+    const labels: string[] = [];
+    for (const ref of native.env) {
+      const info = await this.ctx.credentials.describe(credentialRef(ref));
+      if (!info.configured) continue;
+      const label = describeCredentialRef(ref, info).label;
+      if (
+        !taken.some((existing) => existing.startsWith(ref)) &&
+        !labels.some((l) => l.startsWith(ref))
+      )
+        labels.push(label);
     }
-    return sources;
+    return labels;
   }
   /**
    * Log in to a provider.
@@ -2415,158 +2642,229 @@ export class Runtime {
     signal?: AbortSignal,
     options?: { provider?: string; onAuth?: Callbacks['onAuth']; reauthenticate?: boolean },
   ): Promise<string | undefined> {
-    const ctx = this.ctx;
     const provider = options?.provider ?? this.agent.model.current()!.provider;
+    // An explicit re-authentication skips the "already logged in" notices.
     if (!options?.reauthenticate) {
-      const source = await this.credentialSource(provider, signal);
-      if (source.kind === 'keyless') return `${provider} does not require credentials.`;
-      if (source.kind !== 'none' && source.kind !== 'unknown')
-        return `Already logged in to ${provider}.`;
+      const notice = await this.authLoginNotice(provider, signal);
+      if (notice) return notice;
     }
     const onAuth = options?.onAuth ?? this.callbacks.onAuth;
     // The name the login surface titles its prompts with, so a step the seam
     // words generically ("Enter your API key") still reads as this provider's.
-    const routeFlow = ctx.authorization
-      .list()
-      .find((entry) => entry.key === `llm-pi-ai/${provider}`);
-    const providerLabel =
-      provider === 'deepseek-official'
-        ? 'DeepSeek'
-        : provider === KILO_PROVIDER_ID
-          ? KILO_DISPLAY_NAME
-          : (routeFlow?.label ?? provider);
-    const selections: string[] = [];
-    let cursor = 0;
-    // A declined step inside the auth seam settles the whole attempt as
-    // cancelled, so going back one level means starting the attempt over from
-    // the method select. `selections` bounds that: once the stack is empty the
-    // human declined the login itself, and the flow ends instead of looping.
-    let goingBack = false;
-    const prompt = async (params: Record<string, unknown>, promptSignal = signal) => {
-      const message =
-        typeof params.message === 'string' ? params.message.replace(/:\s*$/, '') : 'Login';
-      const codexMethod =
-        params.kind === 'select' && message === 'Select OpenAI Codex login method';
-      const display = codexMethod
-        ? {
-            ...params,
-            providerLabel,
-            message: 'How would you like to log in to Codex?',
-            options: (params.options as { id: string; label: string }[]).map((item) => ({
-              ...item,
-              label:
-                item.id === 'browser'
-                  ? 'Open a browser'
-                  : item.id === 'device_code'
-                    ? 'Use a device code'
-                    : item.label,
-              description:
-                item.id === 'browser'
-                  ? 'Log in on this computer'
-                  : item.id === 'device_code'
-                    ? 'Log in from another device'
-                    : undefined,
-            })),
-          }
-        : { ...params, message, providerLabel };
-      if (params.kind === 'select' && cursor < selections.length) return selections[cursor++];
-      const answer = await onAuth?.('dspi/auth-prompt', display, promptSignal);
-      promptSignal?.throwIfAborted();
-      if (typeof answer !== 'string' || !answer.trim()) {
-        // Nothing to unwind means the human declined the login itself; one
-        // question past the method select is a step back, not an exit. The UI
-        // surfaces "Cancelled." when the decline reaches the caller.
-        if (selections.length > 0) {
-          selections.pop();
-          goingBack = true;
-        }
-        throw new AuthorizationDeclinedError();
-      }
-      if (params.kind === 'select') {
-        selections.push(answer);
-        cursor++;
-      }
-      return answer;
-    };
-    while (true) {
-      cursor = 0;
-      goingBack = false;
-      try {
-        if (provider === 'deepseek-official') {
-          await ctx.credentials.set(
-            credentialRef('DEEPSEEK_API_KEY'),
-            (await prompt({ kind: 'secret', message: 'DeepSeek API key' })).trim(),
-          );
-        } else if (provider === OFM_KILO_PROVIDER_ID) {
-          await this.ctx.credentials.set(credentialRef(OFM_KILO_API_KEY_ENV), 'public');
-        } else if (provider === OFM_OPENCODE_PROVIDER_ID) {
-          await this.ctx.credentials.set(credentialRef('OFM_OPENCODE_SDK_API_KEY'), 'public');
-        } else if (provider === KILO_PROVIDER_ID) {
-          await ctx.credentials.set(
-            credentialRef(KILO_API_KEY_ENV),
-            (await prompt({ kind: 'secret', message: 'Kilo API key' })).trim(),
-          );
-        } else {
-          const flow = ctx.authorization
-            .list()
-            .find((entry) => entry.key === `llm-pi-ai/${provider}`);
-          if (!flow)
-            throw new Error(`No login method for ${provider}. Configure credentials and retry.`);
-          const method =
-            flow.methods.length > 1
-              ? await prompt({
-                  kind: 'select',
-                  message: `How would you like to log in to ${flow.label}?`,
-                  options: flow.methods.map((method) => ({
-                    ...method,
-                    label:
-                      method.id === 'oauth'
-                        ? 'Log in with your account'
-                        : method.id === 'api-key'
-                          ? 'Use an API key'
-                          : method.label,
-                    description: method.label,
-                  })),
-                })
-              : (flow.methods.find((method) => method.id === 'oauth')?.id ?? flow.methods[0]?.id);
-          const result = await ctx.authorization.begin({
-            key: flow.key,
-            method,
-            signal,
-            interaction: {
-              notify: (notice) => {
-                void onAuth?.('dspi/auth-notice', { ...notice }).catch((err: unknown) => {
-                  console.error('Failed to send auth notice:', err);
-                });
-              },
-              prompt: (question) =>
-                prompt(
-                  {
-                    kind: question.kind,
-                    message: question.message,
-                    ...(question.kind === 'select' ? { options: question.options } : {}),
-                  },
-                  question.signal && signal
-                    ? AbortSignal.any([question.signal, signal])
-                    : (question.signal ?? signal),
-                ),
-            },
-          });
-          signal?.throwIfAborted();
-          if (result.status !== 'authorized')
-            throw new AuthorizationDeclinedError('Login cancelled');
-        }
-        break;
-      } catch (error) {
-        // A decline that unwound a selection is a step back: ask the
-        // method select again and start the seam attempt over. A decline
-        // at the top select, or an attempt the caller already withdrew,
-        // leaves the login and surfaces as "Cancelled." in the UI.
-        if (!goingBack || signal?.aborted) throw error;
-      }
-    }
+    const providerLabel = this.authProviderLabel(provider);
+    const state: AuthPromptState = { selections: [], cursor: 0, goingBack: false };
+    const prompt = this.createAuthPrompt(onAuth, providerLabel, signal, state);
+    await this.driveAuthAttempts(provider, signal, prompt, onAuth, state);
     this.authFailed = false;
     return undefined;
+  }
+
+  /**
+   * Keep attempting the login until it succeeds. A decline that unwound a
+   * selection is a step back: the attempt starts over from the method select.
+   * A decline at the top select, or an attempt the caller already withdrew,
+   * leaves the login and surfaces as "Cancelled." in the UI.
+   */
+  private async driveAuthAttempts(
+    provider: string,
+    signal: AbortSignal | undefined,
+    prompt: (params: Record<string, unknown>, promptSignal?: AbortSignal) => Promise<string>,
+    onAuth: Callbacks['onAuth'] | undefined,
+    state: AuthPromptState,
+  ): Promise<void> {
+    while (true) {
+      state.selections.length = 0;
+      state.cursor = 0;
+      state.goingBack = false;
+      try {
+        await this.attemptProviderLogin(provider, signal, prompt, onAuth);
+        return;
+      } catch (error) {
+        if (!state.goingBack || signal?.aborted) throw error;
+      }
+    }
+  }
+
+  /** The notice that ends the login before any prompt, or `undefined` to continue. */
+  private async authLoginNotice(
+    provider: string,
+    signal?: AbortSignal,
+  ): Promise<string | undefined> {
+    const source = await this.credentialSource(provider, signal);
+    if (source.kind === 'keyless') return `${provider} does not require credentials.`;
+    if (source.kind !== 'none' && source.kind !== 'unknown')
+      return `Already logged in to ${provider}.`;
+    return undefined;
+  }
+
+  /** The human-facing name the login surface titles its prompts with. */
+  private authProviderLabel(provider: string): string {
+    if (provider === 'deepseek-official') return 'DeepSeek';
+    if (provider === KILO_PROVIDER_ID) return KILO_DISPLAY_NAME;
+    return (
+      this.ctx.authorization.list().find((entry) => entry.key === `llm-pi-ai/${provider}`)?.label ??
+      provider
+    );
+  }
+
+  /**
+   * The adapter that turns one DSH authorization question into a rendered
+   * prompt — trimming the seam's trailing colons, titling with the provider,
+   * and relabelling the Codex method select for humans.
+   */
+  private createAuthPrompt(
+    onAuth: Callbacks['onAuth'] | undefined,
+    providerLabel: string,
+    signal: AbortSignal | undefined,
+    state: AuthPromptState,
+  ): (params: Record<string, unknown>, promptSignal?: AbortSignal) => Promise<string> {
+    return async (params, promptSignal = signal) =>
+      this.askAuthPrompt(params, promptSignal, onAuth, providerLabel, state);
+  }
+
+  /**
+   * One question through the login surface: replay the chosen answer on a
+   * step back, otherwise ask. An empty answer is a decline (which may instead
+   * unwind one selection), and a chosen select answer is remembered.
+   */
+  private async askAuthPrompt(
+    params: Record<string, unknown>,
+    promptSignal: AbortSignal | undefined,
+    onAuth: Callbacks['onAuth'] | undefined,
+    providerLabel: string,
+    state: AuthPromptState,
+  ): Promise<string> {
+    if (params.kind === 'select' && state.cursor < state.selections.length)
+      return state.selections[state.cursor++]!;
+    const answer = await onAuth?.(
+      'dspi/auth-prompt',
+      authPromptDisplay(params, providerLabel),
+      promptSignal,
+    );
+    promptSignal?.throwIfAborted();
+    if (typeof answer !== 'string' || !answer.trim()) throw this.authDeclined(state);
+    if (params.kind === 'select') rememberSelection(state, answer);
+    return answer;
+  }
+
+  /**
+   * What an empty answer means: nothing to unwind is the human declining the
+   * login itself; one question past the method select is a step back, not an
+   * exit. The UI surfaces "Cancelled." when the decline reaches the caller.
+   */
+  private authDeclined(state: AuthPromptState): AuthorizationDeclinedError {
+    if (state.selections.length > 0) {
+      state.selections.pop();
+      state.goingBack = true;
+    }
+    return new AuthorizationDeclinedError();
+  }
+
+  /** One login attempt for the provider: a key prompt, a keyless seat, or the seam's flow. */
+  private async attemptProviderLogin(
+    provider: string,
+    signal: AbortSignal | undefined,
+    prompt: (params: Record<string, unknown>, promptSignal?: AbortSignal) => Promise<string>,
+    onAuth: Callbacks['onAuth'] | undefined,
+  ): Promise<void> {
+    // The two keyed routes prompt for a key; the two free routes seat a
+    // public placeholder; everything else runs its authorization flow.
+    const key = KEYED_LOGIN_REFS[provider];
+    if (key) await this.seatKeyedCredential(key, prompt);
+    else if (FREE_LOGIN_REFS[provider] !== undefined)
+      await this.ctx.credentials.set(credentialRef(FREE_LOGIN_REFS[provider]), 'public');
+    else await this.beginProviderFlow(provider, signal, prompt, onAuth);
+  }
+
+  /** Prompt for the route's API key and store what the human typed. */
+  private async seatKeyedCredential(
+    key: { ref: string; message: string },
+    prompt: (params: Record<string, unknown>, promptSignal?: AbortSignal) => Promise<string>,
+  ): Promise<void> {
+    await this.ctx.credentials.set(
+      credentialRef(key.ref),
+      (await prompt({ kind: 'secret', message: key.message })).trim(),
+    );
+  }
+
+  /** Run the route's authorization flow end to end, with the seam driving our prompts. */
+  private async beginProviderFlow(
+    provider: string,
+    signal: AbortSignal | undefined,
+    prompt: AuthPrompt,
+    onAuth: Callbacks['onAuth'] | undefined,
+  ): Promise<void> {
+    const flow = this.authorizationFlowFor(provider);
+    const method = await this.selectAuthMethod(flow, prompt);
+    const result = await this.ctx.authorization.begin({
+      key: flow.key,
+      method,
+      signal,
+      interaction: {
+        notify: (notice) => this.sendAuthNotice(onAuth, notice),
+        prompt: (question) =>
+          prompt(this.authQuestionParams(question), this.authQuestionSignal(question, signal)),
+      },
+    });
+    this.assertFlowAuthorized(result, signal);
+  }
+
+  /** A finished flow must end authorized; anything else is a cancelled login. */
+  private assertFlowAuthorized(result: { status: string }, signal: AbortSignal | undefined): void {
+    signal?.throwIfAborted();
+    if (result.status !== 'authorized') throw new AuthorizationDeclinedError('Login cancelled');
+  }
+
+  /** The route's authorization flow, or a refusal when it declares none. */
+  private authorizationFlowFor(provider: string) {
+    const flow = this.ctx.authorization
+      .list()
+      .find((entry) => entry.key === `llm-pi-ai/${provider}`);
+    if (!flow) throw new Error(`No login method for ${provider}. Configure credentials and retry.`);
+    return flow;
+  }
+
+  /** Ask which login method to use, or take the implicit one for single-method flows. */
+  private async selectAuthMethod(
+    flow: { label: string; methods: readonly { id: string; label: string }[] },
+    prompt: (params: Record<string, unknown>, promptSignal?: AbortSignal) => Promise<string>,
+  ): Promise<string> {
+    if (flow.methods.length <= 1)
+      return flow.methods.find((entry) => entry.id === 'oauth')?.id ?? flow.methods[0]?.id;
+    return prompt({
+      kind: 'select',
+      message: `How would you like to log in to ${flow.label}?`,
+      options: authMethodOptions(flow.methods),
+    });
+  }
+
+  /** Forward one auth-seam notice to the TUI; a failed send is logged, not thrown. */
+  private sendAuthNotice(onAuth: Callbacks['onAuth'] | undefined, notice: unknown): void {
+    void onAuth?.('dspi/auth-notice', { ...(notice as object) }).catch((err: unknown) => {
+      console.error('Failed to send auth notice:', err);
+    });
+  }
+
+  /** The flow's question, reshaped for our prompt adapter. */
+  private authQuestionParams(question: {
+    kind: string;
+    message: string;
+    options?: unknown;
+  }): Record<string, unknown> {
+    return {
+      kind: question.kind,
+      message: question.message,
+      ...(question.kind === 'select' ? { options: question.options } : {}),
+    };
+  }
+
+  /** The question's own signal combined with the attempt's, when both exist. */
+  private authQuestionSignal(
+    question: { signal?: AbortSignal },
+    signal: AbortSignal | undefined,
+  ): AbortSignal | undefined {
+    if (question.signal && signal) return AbortSignal.any([question.signal, signal]);
+    return question.signal ?? signal;
   }
   /**
    * Remove saved credentials.
@@ -2577,32 +2875,43 @@ export class Runtime {
   async logout(provider: string): Promise<string[] | undefined> {
     const source = await this.credentialSource(provider);
     if (source.kind === 'none' || source.kind === 'keyless') return undefined;
-    if (provider === 'deepseek-official')
-      await this.ctx.credentials.unset(credentialRef('DEEPSEEK_API_KEY'));
-    else if (provider === KILO_PROVIDER_ID) {
-      await this.ctx.credentials.unset(credentialRef(KILO_API_KEY_ENV));
-    } else if (provider === OFM_OPENCODE_PROVIDER_ID) {
-      await this.ctx.credentials.unset(credentialRef('OFM_OPENCODE_SDK_API_KEY'));
-    } else {
-      const key = credentialKey('llm-pi-ai', provider);
-      if (!this.ctx.authorization.list().some((flow) => flow.key === key))
-        throw new Error(`Unknown provider: ${provider}.`);
-      this.ctx.authorization.cancel(key);
-      await this.ctx.credentials.deleteRecord(key);
-    }
-    const refs =
-      provider === 'deepseek-official'
-        ? ['DEEPSEEK_API_KEY']
-        : provider === KILO_PROVIDER_ID
-          ? [KILO_API_KEY_ENV]
-          : provider === OFM_OPENCODE_PROVIDER_ID
-            ? ['OFM_OPENCODE_SDK_API_KEY']
-            : (this.ctx.llm.listConfigurableProviders().find((item) => item.provider === provider)
-                ?.nativeAuth?.env ?? []);
+    await this.revokeProviderCredential(provider);
     const remaining: string[] = [];
-    for (const ref of refs)
+    for (const ref of this.logoutCredentialRefs(provider))
       if ((await this.ctx.credentials.describe(credentialRef(ref))).configured) remaining.push(ref);
     return remaining;
+  }
+
+  /** Where the provider's credential actually lives, by route shape. */
+  private logoutCredentialRefs(provider: string): readonly string[] {
+    if (provider === 'deepseek-official') return ['DEEPSEEK_API_KEY'];
+    if (provider === KILO_PROVIDER_ID) return [KILO_API_KEY_ENV];
+    if (provider === OFM_OPENCODE_PROVIDER_ID) return ['OFM_OPENCODE_SDK_API_KEY'];
+    return (
+      this.ctx.llm.listConfigurableProviders().find((item) => item.provider === provider)
+        ?.nativeAuth?.env ?? []
+    );
+  }
+
+  /** Drop the stored credential for a provider; generic routes cancel their flow too. */
+  private async revokeProviderCredential(provider: string): Promise<void> {
+    if (provider === 'deepseek-official') {
+      await this.ctx.credentials.unset(credentialRef('DEEPSEEK_API_KEY'));
+      return;
+    }
+    if (provider === KILO_PROVIDER_ID) {
+      await this.ctx.credentials.unset(credentialRef(KILO_API_KEY_ENV));
+      return;
+    }
+    if (provider === OFM_OPENCODE_PROVIDER_ID) {
+      await this.ctx.credentials.unset(credentialRef('OFM_OPENCODE_SDK_API_KEY'));
+      return;
+    }
+    const key = credentialKey('llm-pi-ai', provider);
+    if (!this.ctx.authorization.list().some((flow) => flow.key === key))
+      throw new Error(`Unknown provider: ${provider}.`);
+    this.ctx.authorization.cancel(key);
+    await this.ctx.credentials.deleteRecord(key);
   }
 
   /**
@@ -2614,196 +2923,284 @@ export class Runtime {
     model: string,
     signal?: AbortSignal,
   ): Promise<ModelConnectionTestResult> {
-    const activity = this.trackActivity(new AbortController());
-    const combinedSignal = signal ? AbortSignal.any([signal, activity.signal]) : activity.signal;
-    try {
+    return this.withProbeActivity(signal, async (combined) => {
       for (let attempt = 0; attempt < 2; attempt++) {
-        let firstToken: number | undefined;
-        let failure: { code: string; status?: number; message: string } | undefined;
-        let finished = false;
-        for await (const chunk of this.ctx.llm.stream({
-          provider,
-          model,
-          sessionId: this.agent?.session?.id ?? 'test',
-          messages: [{ role: 'user', content: [{ type: 'text', text: 'Reply with OK.' }] }],
-          maxTokens: 1,
-          signal: AbortSignal.any([combinedSignal, AbortSignal.timeout(30_000)]),
-        })) {
-          if ((chunk.type === 'text-delta' || chunk.type === 'reasoning-delta') && chunk.text)
-            firstToken ??= performance.now();
-          if (chunk.type === 'finish') {
-            finished = true;
-            if (chunk.reason.kind === 'error' || chunk.reason.kind === 'aborted')
-              failure = chunk.reason.failure;
-          }
-        }
-        if (failure) {
-          if (isAuthFailure(failure)) {
-            if (attempt === 0) {
-              await this.authenticate(combinedSignal, { provider, reauthenticate: true });
-              continue;
-            }
-          }
-          return { ok: false, error: `[${failure.code}] ${failure.message}` };
-        }
-        if (!finished) return { ok: false, error: 'Model connection check did not finish.' };
+        const probe = await this.probeModelStream(provider, model, combined);
+        if (await this.reauthForRetry(probe.failure, attempt, combined, provider)) continue;
+        if (probe.failure)
+          return { ok: false, error: `[${probe.failure.code}] ${probe.failure.message}` };
+        if (!probe.finished) return { ok: false, error: 'Model connection check did not finish.' };
         return { ok: true };
       }
       return { ok: false, error: 'Max retries exceeded' };
+    });
+  }
+
+  /** Re-authenticate after a first-attempt auth failure; `true` means retry the probe. */
+
+  /** Send one token and report the first-token timing plus the finish failure. */
+  private async probeModelStream(
+    provider: string,
+    model: string,
+    signal: AbortSignal,
+  ): Promise<{
+    firstToken?: number;
+    failure?: { code: string; status?: number; message: string };
+    finished: boolean;
+  }> {
+    const state = await this.runProbeStream({
+      provider,
+      model,
+      sessionId: this.agent?.session?.id ?? 'test',
+      signal,
+    });
+    return { firstToken: state.firstToken, failure: state.failure, finished: state.finished };
+  }
+
+  /**
+   * One one-token probe request, folded into timing + outcome. Shared by the
+   * model-connection test and the footer's connection check — both send the
+   * same "Reply with OK." request and read the same chunks.
+   */
+  private async runProbeStream(request: {
+    provider: string;
+    model: string;
+    sessionId: SessionId | string;
+    signal: AbortSignal;
+  }): Promise<ProbeState> {
+    const state: ProbeState = { finished: false };
+    for await (const chunk of this.ctx.llm.stream({
+      provider: request.provider,
+      model: request.model,
+      // The probe's synthetic 'test' id and the live session id are both valid
+      // at this seam; the stream only uses it for bookkeeping.
+      sessionId: SessionId(request.sessionId),
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'Reply with OK.' }] }],
+      maxTokens: 1,
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]),
+    }))
+      this.probeChunk(chunk, state);
+    return state;
+  }
+
+  /** Fold one probe chunk into the accumulated timing, usage, and outcome. */
+  private probeChunk(chunk: unknown, state: ProbeState): void {
+    const c = chunk as {
+      type: string;
+      text?: string;
+      usage?: TokenUsage;
+      reason?: { kind: string; failure?: { code: string; status?: number; message: string } };
+    };
+    if (isProbeDelta(c) && c.text) state.firstToken ??= performance.now();
+    if (c.type === 'usage') state.latest = c.usage;
+    if (c.type === 'finish') {
+      state.finished = true;
+      state.finishedAt = performance.now();
+      if (c.reason?.kind === 'error' || c.reason?.kind === 'aborted')
+        state.failure = c.reason.failure;
+    }
+  }
+
+  private async checkConnection() {
+    return this.withProbeActivity(this.options.signal, (signal) => this.connectionProbe(signal));
+  }
+
+  /** One probe (with one auth-failure retry) that records the connection facts. */
+  private async connectionProbe(signal: AbortSignal): Promise<void> {
+    const current = this.agent.model.current()!;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const state = await this.runProbeStream({
+        provider: current.provider,
+        model: current.model,
+        sessionId: this.agent.session.id,
+        signal,
+      });
+      // The footer's check marks the route's auth as failed so later stats refuse;
+      // the model-selector probe does not — a dead key there is not a session fault.
+      if (state.failure && isAuthFailure(state.failure)) this.authFailed = true;
+      if (await this.reauthForRetry(state.failure, attempt, signal, current.provider)) continue;
+      if (state.failure) throw new Error(`[${state.failure.code}] ${state.failure.message}`);
+      if (!state.finished) throw new Error('Model connection check did not finish.');
+      await this.recordConnection(state, current, signal);
+      this.authFailed = false;
+      return;
+    }
+  }
+
+  /**
+   * Run a probe under its own tracked activity, combining the caller's signal
+   * with the activity's. The activity is always released, and the current
+   * activity pointer is cleared when this probe owned it.
+   */
+  private async withProbeActivity<T>(
+    callerSignal: AbortSignal | undefined,
+    body: (signal: AbortSignal) => Promise<T>,
+  ): Promise<T> {
+    const activity = this.trackActivity(new AbortController());
+    const signal = callerSignal
+      ? AbortSignal.any([callerSignal, activity.signal])
+      : activity.signal;
+    try {
+      return await body(signal);
     } finally {
       this.activities.delete(activity);
       if (this.activity === activity) this.activity = undefined;
     }
   }
-  private async checkConnection() {
-    const agent = this.agent;
-    const current = agent.model.current()!;
-    const activity = this.trackActivity(new AbortController());
-    const signal = this.options.signal
-      ? AbortSignal.any([this.options.signal, activity.signal])
-      : activity.signal;
-    try {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        let firstToken: number | undefined;
-        let latest: TokenUsage | undefined;
-        let failure: { code: string; status?: number; message: string } | undefined;
-        let finished = false;
-        let finishedAt: number | undefined;
-        for await (const chunk of this.ctx.llm.stream({
-          provider: current.provider,
-          model: current.model,
-          sessionId: agent.session.id,
-          messages: [{ role: 'user', content: [{ type: 'text', text: 'Reply with OK.' }] }],
-          maxTokens: 1,
-          signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
-        })) {
-          if ((chunk.type === 'text-delta' || chunk.type === 'reasoning-delta') && chunk.text)
-            firstToken ??= performance.now();
-          if (chunk.type === 'usage') latest = chunk.usage;
-          if (chunk.type === 'finish') {
-            finished = true;
-            finishedAt = performance.now();
-            if (chunk.reason.kind === 'error' || chunk.reason.kind === 'aborted')
-              failure = chunk.reason.failure;
-          }
-        }
-        if (failure) {
-          if (isAuthFailure(failure)) {
-            this.authFailed = true;
-            if (attempt === 0) {
-              await this.authenticate(signal, {
-                provider: current.provider,
-                reauthenticate: true,
-              });
-              continue;
-            }
-          }
-          throw new Error(`[${failure.code}] ${failure.message}`);
-        }
-        if (!finished) throw new Error('Model connection check did not finish.');
-        const info = await this.ctx.llm.resolveModelInfo(current.provider, current.model, signal);
-        const generationMs =
-          firstToken === undefined || finishedAt === undefined
-            ? undefined
-            : finishedAt - firstToken;
-        this.connection = {
-          contextWindow: info.context?.contextWindow,
-          latest,
-          generationMs,
-          outputTokensPerSecond:
-            latest && generationMs ? (latest.outputTokens * 1000) / generationMs : undefined,
-        };
-        this.authFailed = false;
-        return;
-      }
-    } finally {
-      this.activities.delete(activity);
-      if (this.activity === activity) this.activity = undefined;
-    }
+
+  /**
+   * An auth failure on the first attempt re-authenticates and asks for a retry
+   * (the new credential may fix the route); `true` means "try the probe again".
+   * Shared by the footer's connection check and the model-connection test.
+   */
+  private async reauthForRetry(
+    failure: { code: string; status?: number; message: string } | undefined,
+    attempt: number,
+    signal: AbortSignal,
+    provider: string,
+  ): Promise<boolean> {
+    if (!failure || !isAuthFailure(failure) || attempt !== 0) return false;
+    await this.authenticate(signal, { provider, reauthenticate: true });
+    return true;
+  }
+
+  /** Store the measured connection facts (window, usage, speed) for the footer. */
+  private async recordConnection(
+    state: { firstToken?: number; finishedAt?: number; latest?: TokenUsage },
+    current: { provider: string; model: string },
+    signal: AbortSignal,
+  ): Promise<void> {
+    const info = await this.ctx.llm.resolveModelInfo(current.provider, current.model, signal);
+    const { firstToken, finishedAt, latest } = state;
+    const generationMs =
+      firstToken === undefined || finishedAt === undefined ? undefined : finishedAt - firstToken;
+    this.connection = {
+      contextWindow: info.context?.contextWindow,
+      latest,
+      generationMs,
+      outputTokensPerSecond:
+        latest && generationMs ? (latest.outputTokens * 1000) / generationMs : undefined,
+    };
   }
   async stats(connect = false, onSnapshot?: (stats: SessionStats) => void): Promise<SessionStats> {
     // A connection check sends a real (1-token) request. Running one while a
     // turn is streaming doubles the request rate against the same account, so
     // the probe is skipped for a busy agent and only local facts are reported.
     if (connect && this.agent.status === 'running') connect = false;
-    if (connect) {
-      if (onSnapshot && !this.authFailed) onSnapshot(await this.stats());
-      await this.checkConnection();
-    }
+    if (connect) await this.probeConnectionForStats(onSnapshot);
     if (this.authFailed) throw new Error('Login failed. Run /login.');
     const current = this.agent.model.current()!;
     const info = await this.ctx.llm.resolveModelInfo(current.provider, current.model);
-    if (connect)
-      this.limits = await readLimits(
-        this.ctx.credentials,
-        current.provider,
-        this.options.signal,
-        async (provider, record) => {
-          const catalog = builtinProviders().find((item) => item.id === provider);
-          const auth = await catalog?.auth.apiKey?.resolve({
-            ctx: {
-              env: async (name) => (await this.ctx.credentials.resolve(credentialRef(name)))?.value,
-              fileExists: async () => false,
-            },
-            credential:
-              record?.kind === 'api-key'
-                ? { type: 'api_key', key: record.key, env: record.env }
-                : undefined,
-            signal: this.options.signal ?? new AbortController().signal,
-          });
-          return auth?.auth.apiKey;
-        },
-      );
-    const mode = this.ctx.get('planMode')?.get(this.agent);
-    const permissions = this.ctx.get('permissionPresets');
-    const preset = permissions?.current(this.agent.session);
-    const policy = preset && preset !== 'custom' ? permissions?.resolve(preset) : undefined;
     const values = this.ctx.sessionProjections.snapshot(this.agent.session, [
       'tokenUsage',
       'contextPressure',
     ]).values;
     const conversation = latestRequestStats(this.agent.session.snapshotEvents());
-    const probe = !conversation.latest && this.connection;
+    const probe = conversation.latest ? undefined : this.connection;
+    return this.statsSnapshot(current, info, values, conversation, probe);
+  }
+
+  /** The optional live probe: a local snapshot first, then the real request. */
+  private async probeConnectionForStats(onSnapshot?: (stats: SessionStats) => void): Promise<void> {
+    if (onSnapshot && !this.authFailed) onSnapshot(await this.stats());
+    await this.checkConnection();
+    this.limits = await this.readConnectionLimits(this.agent.model.current()!.provider);
+  }
+
+  /** Assemble the status row: model, session, settings, limits, usage, probe. */
+  private async statsSnapshot(
+    current: { provider: string; model: string; reasoningEffort?: string },
+    info: StatsModelInfo,
+    values: { tokenUsage?: SessionStats['totals']; contextPressure?: StatsContextPressure },
+    conversation: ReturnType<typeof latestRequestStats>,
+    probe: NonNullable<Runtime['connection']> | undefined,
+  ): Promise<SessionStats> {
     return {
-      model: {
-        provider: current.provider,
-        name: current.model,
-        effort:
-          current.reasoningEffort ??
-          info.reasoning?.defaultEffort ??
-          (info.reasoning?.efforts.length ? 'Provider default' : undefined),
-        maxOutput: this.agent.options.maxTokens ?? info.defaultMaxTokens,
-      },
+      model: this.statsModelInfo(current, info),
       session: { id: this.agent.session.id, directory: await this.cd() },
-      settings: {
-        mode: mode ? ((mode.pending ?? mode.active) ? 'Plan' : 'Default') : undefined,
-        permission: preset,
-        sandbox: policy?.sandbox,
-        approval: policy?.approval,
-      },
+      settings: this.statsSettings(),
       limits: this.limits,
-      totals: values.tokenUsage ?? {
-        uncachedInputTokens: 0,
-        cacheReadTokens: 0,
-        cacheWriteTokens: 0,
-        outputTokens: 0,
-      },
-      context: {
-        ...values.contextPressure,
-        ...(values.contextPressure?.contextWindow === undefined && info.context?.contextWindow
-          ? { contextWindow: info.context?.contextWindow }
-          : {}),
-      },
+      totals: values.tokenUsage ?? EMPTY_TOKEN_USAGE,
+      context: this.statsContextValues(values, info),
       ...conversation,
-      ...(probe
-        ? {
-            latest: probe.latest,
-            generationMs: probe.generationMs,
-            outputTokensPerSecond: probe.outputTokensPerSecond,
-            latestSource: 'connection check' as const,
-          }
+      ...statsConnectionFacts(probe),
+    };
+  }
+
+  /** Quota facts for the active route, resolved through the provider's own checker. */
+  private async readConnectionLimits(provider: string): Promise<SessionStats['limits']> {
+    return readLimits(this.ctx.credentials, provider, this.options.signal, (route, record) =>
+      this.resolveRouteApiKey(route, record),
+    );
+  }
+
+  /** The api-key checker a route uses, seeded with the stored credential when present. */
+  private async resolveRouteApiKey(
+    provider: string,
+    record: CredentialRecord | undefined,
+  ): Promise<string | undefined> {
+    const catalog = builtinProviders().find((item) => item.id === provider);
+    const auth = await catalog?.auth.apiKey?.resolve({
+      ctx: {
+        env: async (name) => (await this.ctx.credentials.resolve(credentialRef(name)))?.value,
+        fileExists: async () => false,
+      },
+      credential:
+        record?.kind === 'api-key'
+          ? { type: 'api_key' as const, key: record.key, env: record.env }
+          : undefined,
+      signal: this.options.signal ?? new AbortController().signal,
+    });
+    return auth?.auth.apiKey;
+  }
+
+  private statsModelInfo(
+    current: { provider: string; model: string; reasoningEffort?: string },
+    info: StatsModelInfo,
+  ): SessionStats['model'] {
+    return {
+      provider: current.provider,
+      name: current.model,
+      effort:
+        current.reasoningEffort ??
+        info.reasoning?.defaultEffort ??
+        (info.reasoning?.efforts.length ? 'Provider default' : undefined),
+      maxOutput: this.agent.options.maxTokens ?? info.defaultMaxTokens,
+    };
+  }
+
+  /** Context pressure, with the provider window as the fallback when the projection lacks one. */
+  private statsContextValues(
+    values: { contextPressure?: StatsContextPressure },
+    info: StatsModelInfo,
+  ): SessionStats['context'] {
+    const pressure = values.contextPressure ?? {};
+    return {
+      ...pressure,
+      ...(pressure.contextWindow === undefined && info.context?.contextWindow
+        ? { contextWindow: info.context?.contextWindow }
         : {}),
     };
+  }
+
+  /** The mode, permission preset, and resolved policy shown in the status row. */
+  private statsSettings(): SessionStats['settings'] {
+    const permissions = this.ctx.get('permissionPresets');
+    const preset = permissions?.current(this.agent.session);
+    const policy = preset && preset !== 'custom' ? permissions?.resolve(preset) : undefined;
+    return {
+      mode: this.statsMode(),
+      permission: preset,
+      sandbox: policy?.sandbox,
+      approval: policy?.approval,
+    };
+  }
+
+  /** The plan mode the status row shows: 'Plan' when one is pending or active. */
+  private statsMode(): 'Plan' | 'Default' | undefined {
+    const mode = this.ctx.get('planMode')?.get(this.agent);
+    if (mode === undefined) return undefined;
+    return (mode.pending ?? mode.active) ? 'Plan' : 'Default';
   }
   async commands(): Promise<CommandDescriptor[]> {
     return [...this.ctx.commands.list(this.agent)];
@@ -2814,14 +3211,7 @@ export class Runtime {
     if (!info.isFile() || info.size > MAX_FILE_SIZE)
       throw new Error('Choose a regular file up to 20 MiB.');
     const data = (await readFile(path)).toString('base64');
-    const mediaTypes: Record<string, ImageMediaType> = {
-      png: 'image/png',
-      jpg: 'image/jpeg',
-      jpeg: 'image/jpeg',
-      webp: 'image/webp',
-      gif: 'image/gif',
-    };
-    const mime = mediaTypes[path.split('.').at(-1)?.toLowerCase() ?? ''];
+    const mime = imageMediaType(path);
     if (mime)
       return (
         await this.ctx.attachments.admitPromptContent([
@@ -2839,194 +3229,369 @@ export class Runtime {
     attachments: AdmittedPromptContentPart[] = [],
     options: RunOptions = {},
   ): Promise<RunResult> {
-    const ctx = this.ctx;
-    const agent = this.agent;
-    const events: SessionEvent[] = [];
-    let failure: unknown;
-    let retriedAuth = false;
+    const opening = this.beginRun(text, onEvent, options);
+    try {
+      return await this.runTurn(text, attachments, options, opening);
+    } finally {
+      opening.disposers.forEach((dispose) => dispose());
+      opening.scope?.release();
+    }
+  }
+
+  /**
+   * Set the turn up: a command submitted while a turn streams joins it — no
+   * scope of its own, no event subscriptions, no waiting for the idle it did
+   * not start.
+   */
+  private beginRun(
+    text: string,
+    onEvent: ((event: RuntimeEvent) => void) | undefined,
+    options: RunOptions,
+  ): RunOpening {
     const commandInput = options.commands !== false && text.trimStart().startsWith('/');
-    const concurrent = agent.status === 'running' && commandInput;
+    const concurrent = this.agent.status === 'running' && commandInput;
+    const scope = concurrent ? undefined : this.openRunScope();
+    const events: SessionEvent[] = [];
+    const state = this.runState(options);
+    const disposers = scope
+      ? this.installRunEventHandlers(this.ctx, this.agent, onEvent, events, state)
+      : [];
+    return { commandInput, concurrent, scope, events, state, disposers };
+  }
+
+  /** The per-attempt state its event handlers and result builder share. */
+  private runState(options: RunOptions): RunState {
+    return { retriedAuth: false, commandAuthDisabled: options.authenticate === false };
+  }
+
+  /** Resolve the input, wait out the turn, and build its result. */
+  private async runTurn(
+    text: string,
+    attachments: AdmittedPromptContentPart[],
+    options: RunOptions,
+    opening: RunOpening,
+  ): Promise<RunResult> {
+    const signal = opening.scope?.signal ?? new AbortController().signal;
+    const prepared = await this.prepareRunInput(
+      text,
+      attachments,
+      options,
+      opening.commandInput,
+      signal,
+    );
+    if (!opening.concurrent) await this.wait();
+    if (opening.state.failure) throw opening.state.failure;
+    return this.buildRunResult(this.agent, opening.events, prepared);
+  }
+
+  /** The abort scope one turn owns: its controller, combined signal, and release. */
+  private openRunScope(): { signal: AbortSignal; release(): void } {
     const activity = new AbortController();
-    if (!concurrent) this.activity = activity;
+    this.activity = activity;
     const signal = this.options.signal
       ? AbortSignal.any([activity.signal, this.options.signal])
       : activity.signal;
-    const disposers = concurrent
-      ? []
-      : [
-          ctx.on('session/event', (session: Session, event: SessionEvent) => {
-            const subject = ctx.agents.get(session.id);
-            if (session !== agent.session && (!subject || !this.owns(subject))) return;
-            if (session === agent.session) events.push(event);
-            onEvent?.({ method: 'session.event', params: { sessionId: session.id, event } });
-
-            // DSH logs two tool events per call: `tool/call` (the model's raw
-            // arguments string) and `tool/result` (model-facing content, failure
-            // state, and the tool-private `meta` its presenter reads back). The
-            // UI turns them into one card: pending on the call, settled on the
-            // result. A replayed log drives the same handlers.
-            if (event.type === 'tool/call') {
-              const callId = String(event.data.callId);
-              const rawArgs = event.data.arguments;
-              const isFirstCall = !this.toolCallArgs.has(callId);
-              this.toolCallArgs.set(callId, rawArgs);
-              if (isFirstCall) {
-                this.emitToolEvent('tool_execution_start', {
-                  toolName: event.data.name,
-                  toolCallId: callId,
-                  args: parseArguments(rawArgs),
-                });
-              } else {
-                // Streaming arguments update
-                this.emitToolEvent('tool_execution_update', {
-                  toolCallId: callId,
-                  partialResult: { args: parseArguments(rawArgs) },
-                });
-              }
-            } else if (event.type === 'tool/result') {
-              const callId = String(event.data.message.toolCallId);
-              this.toolCallArgs.delete(callId);
-              this.emitToolEvent('tool_execution_end', {
-                toolCallId: callId,
-                result: {
-                  content: event.data.message.content,
-                  isError: event.data.message.isError === true,
-                  ...(event.data.meta === undefined ? {} : { meta: event.data.meta }),
-                },
-                isError: event.data.message.isError === true,
-              });
-            }
-          }),
-          ctx.on('agent/error', (event) => {
-            if (event.agent === agent) failure = event.error;
-          }),
-          ctx.on('agent/assistant-stream', ({ agent: subject, frame }) => {
-            if (!this.owns(subject) || frame.type !== 'chunk') return;
-            const params = { sessionId: subject.session.id, attemptId: frame.attemptId };
-            // The model's own reasoning streams as its own deltas, exactly like
-            // the answer text, so the UI can render it live (pi-style).
-            if (frame.chunk.type === 'reasoning-delta')
-              onEvent?.({
-                method: 'assistant.reasoning',
-                params: { ...params, text: frame.chunk.text, index: frame.chunk.index },
-              });
-            else if (frame.chunk.type === 'text-delta')
-              onEvent?.({
-                method: 'assistant.delta',
-                params: { ...params, text: frame.chunk.text, index: frame.chunk.index },
-              });
-          }),
-          ctx.on('agent/request-error', async (request, next) => {
-            if (request.agent !== agent || retriedAuth || !isAuthFailure(request.failure))
-              return next();
-            this.authFailed = true;
-            if (options.authenticate === false)
-              throw new Error(
-                `Login required. Run dspi login ${agent.model.current()!.provider} in a terminal first.`,
-              );
-            retriedAuth = true;
-            await this.authenticate(request.signal, {
-              provider: agent.model.current()!.provider,
-              reauthenticate: true,
-            });
-            return { kind: 'retry' };
-          }),
-        ];
-    try {
-      let commandText: string | undefined;
-      let commandError = false;
-      const leading = commandInput ? /^\s*\/([^\s]+)/.exec(text)?.[1] : undefined;
-      // Handle /skill:name invocation: extract skill name after "skill:" prefix
-      const skillName = leading?.startsWith('skill:') ? leading.slice('skill:'.length) : leading;
-      const isSkillInvocation = skillName !== undefined && skillName !== leading;
-      const skill =
-        skillName && leading && !resolveCommand(leading, ctx.commands.list(agent))
-          ? (await ctx.get('skills')?.list({ scope: agent, cwd: await this.cd(), signal }))?.some(
-              (s) => s.name === skillName && s.invocation.userInvocable,
-            )
-          : false;
-      if (commandInput && !skill) {
-        const submitted: CommandSubmitAttachment[] = [];
-        for (const attachment of attachments) {
-          if (attachment.type !== 'image')
-            throw new Error('Attachments can only be sent with a message.');
-          const image = await ctx.attachments.readImage(attachment.attachment, signal);
-          submitted.push({
-            type: 'image',
-            data: Buffer.from(image.data).toString('base64'),
-            mediaType: image.ref.mediaType,
-            ...(image.ref.name ? { name: image.ref.name } : {}),
-          });
-        }
-        const commands = ctx.commands.list(agent);
-        const match = /^\s*\/([^\s]+)([\s\S]*)$/.exec(text)!;
-        const command = resolveCommand(match[1], commands);
-        if (!command) throw new Error(`Unknown dsh command: /${match[1]}.`);
-        const execution = await ctx.commands.execute(
-          agent,
-          `/${command.name}${match[2]}`,
-          submitted,
-          signal,
-        );
-        if (!execution) throw new Error('Command unavailable.');
-        commandText = execution.result.text;
-        commandError = execution.result.kind === 'error';
-      } else if (isSkillInvocation && skillName) {
-        // Skill invocation: load and inject skill content
-        const skillDef = await ctx
-          .get('skills')
-          ?.get(skillName, { scope: agent, cwd: await this.cd(), signal });
-        if (skillDef) {
-          agent.followup(
-            createUserMessage({
-              content: [{ type: 'text', text: skillDef.content }, ...attachments],
-              source: { kind: 'user' },
-            }),
-          );
-        } else {
-          throw new Error(`Skill not found: ${skillName}`);
-        }
-      } else {
-        const provider = agent.model.current()?.provider;
-        if (provider !== undefined && !(await this.hasCredentials(provider, signal)))
-          throw new Error(
-            options.authenticate === false
-              ? `Login required. Run dspi login ${provider} in a terminal first.`
-              : `Not logged in to ${provider}. Run /login ${provider}.`,
-          );
-        agent.followup(
-          createUserMessage({
-            content: [{ type: 'text', text }, ...attachments],
-            source: { kind: 'user' },
-          }),
-        );
-      }
-      if (!concurrent) await this.wait();
-      if (failure) throw failure;
-      const assistant = events.findLast((event) => event.type === 'assistant/message');
-      const attempt = events.findLast((event) => event.type === 'assistant/attempt');
-      const error = attempt && latestFailure(attempt);
-      const end = events.findLast((event) => event.type === 'turn/end');
-      const aborted = end?.type === 'turn/end' && end.data.reason.kind === 'aborted';
-      if (assistant) this.authFailed = false;
-      return {
-        sessionId: agent.session.id,
-        finalResponse:
-          assistant?.type === 'assistant/message'
-            ? contentText(assistant.data.message.content)
-            : (commandText ?? error?.message ?? ''),
-        finishReason: aborted
-          ? 'aborted'
-          : commandError || (error && (!assistant || attempt!.seq > assistant.seq))
-            ? 'error'
-            : 'completed',
-        events,
-      };
-    } finally {
-      disposers.forEach((dispose) => dispose());
-      if (this.activity === activity) this.activity = undefined;
-    }
+    return {
+      signal,
+      release: () => {
+        if (this.activity === activity) this.activity = undefined;
+      },
+    };
   }
+
+  /**
+   * The live-event subscriptions one non-concurrent turn needs: session events
+   * (folded for the UI), agent errors, assistant stream deltas, and the
+   * auth-retry hook. Returns their disposers for the caller's `finally`.
+   */
+  private installRunEventHandlers(
+    ctx: Context,
+    agent: Agent,
+    onEvent: ((event: RuntimeEvent) => void) | undefined,
+    events: SessionEvent[],
+    state: RunState,
+  ): (() => void)[] {
+    return [
+      ctx.on('session/event', (session: Session, event: SessionEvent) =>
+        this.foldSessionEvent(session, event, agent, onEvent, events),
+      ),
+      ctx.on('agent/error', (event) => {
+        if (event.agent === agent) state.failure = event.error;
+      }),
+      ctx.on('agent/assistant-stream', (frame) => this.forwardAssistantStream(frame, onEvent)),
+      this.installAuthRetryHandler(ctx, agent, state),
+    ];
+  }
+
+  /**
+   * The model's reasoning streams as its own deltas, exactly like the answer
+   * text, so the UI can render it live (pi-style).
+   */
+  private forwardAssistantStream(
+    event: { agent: Agent; frame: AssistantStreamFrame },
+    onEvent: ((event: RuntimeEvent) => void) | undefined,
+  ): void {
+    const { agent: subject, frame } = event;
+    if (!this.owns(subject) || frame.type !== 'chunk') return;
+    const params = { sessionId: subject.session.id, attemptId: frame.attemptId };
+    const chunk = frame.chunk!;
+    if (chunk.type === 'reasoning-delta')
+      onEvent?.({
+        method: 'assistant.reasoning',
+        params: { ...params, text: chunk.text, index: chunk.index },
+      });
+    else if (chunk.type === 'text-delta')
+      onEvent?.({
+        method: 'assistant.delta',
+        params: { ...params, text: chunk.text, index: chunk.index },
+      });
+  }
+
+  /**
+   * The request-error hook: one expired token re-authenticates and retries the
+   * request. A second failure (or a caller that forbade interactive auth)
+   * refuses with the terminal-login hint.
+   */
+  private installAuthRetryHandler(ctx: Context, agent: Agent, state: RunState): () => void {
+    return ctx.on('agent/request-error', async (request, next) => {
+      if (request.agent !== agent || state.retriedAuth || !isAuthFailure(request.failure))
+        return next();
+      this.authFailed = true;
+      if (state.commandAuthDisabled)
+        throw new Error(
+          `Login required. Run dspi login ${agent.model.current()!.provider} in a terminal first.`,
+        );
+      state.retriedAuth = true;
+      await this.authenticate(request.signal, {
+        provider: agent.model.current()!.provider,
+        reauthenticate: true,
+      });
+      return { kind: 'retry' };
+    });
+  }
+
+  /** One session event: recorded for the caller, forwarded to the UI, tool cards folded. */
+  private foldSessionEvent(
+    session: Session,
+    event: SessionEvent,
+    agent: Agent,
+    onEvent: ((event: RuntimeEvent) => void) | undefined,
+    events: SessionEvent[],
+  ): void {
+    const ctx = this.ctx;
+    const subject = ctx.agents.get(session.id);
+    if (session !== agent.session && (!subject || !this.owns(subject))) return;
+    if (session === agent.session) events.push(event);
+    onEvent?.({ method: 'session.event', params: { sessionId: session.id, event } });
+    this.foldToolCard(event);
+  }
+
+  /**
+   * Emit the UI card for a tool event pair. DSH logs `tool/call` (the model's
+   * raw arguments string) and `tool/result` (model-facing content, failure
+   * state, and the tool-private `meta` its presenter reads back); the UI turns
+   * them into one card — pending on the call, settled on the result. A replayed
+   * log drives the same fold.
+   */
+  private foldToolCard(event: SessionEvent): void {
+    if (event.type !== 'tool/call' && event.type !== 'tool/result') return;
+    const folded = toolEventFromSessionEvent(event, {
+      isFirstCall: event.type === 'tool/call' && !this.toolCallArgs.has(String(event.data.callId)),
+    });
+    if (!folded) return;
+    if (event.type === 'tool/call')
+      this.toolCallArgs.set(String(event.data.callId), event.data.arguments);
+    else this.toolCallArgs.delete(String(event.data.message.toolCallId));
+    this.emitToolEvent(folded.method, folded.params);
+  }
+
+  /**
+   * Resolve the turn's input to either a command result, a skill's content, or
+   * a plain user message — the three shapes DSH accepts, in that order.
+   */
+  private async prepareRunInput(
+    text: string,
+    attachments: AdmittedPromptContentPart[],
+    options: RunOptions,
+    commandInput: boolean,
+    signal: AbortSignal,
+  ): Promise<{ commandText?: string; commandError: boolean }> {
+    // Handle /skill:name invocation: extract skill name after "skill:" prefix
+    const leading = commandInput ? /^\s*\/([^\s]+)/.exec(text)?.[1] : undefined;
+    const skillName = leading?.startsWith('skill:') ? leading.slice('skill:'.length) : leading;
+    const skill = skillName !== undefined && (await this.isUserSkill(skillName, leading, signal));
+    if (commandInput && !skill) return this.runCommandInput(text, attachments, signal);
+    if (skillName !== undefined && skillName !== leading)
+      await this.runSkillInput(skillName, attachments, signal);
+    else await this.runMessageInput(text, attachments, options, signal);
+    return { commandError: false };
+  }
+
+  /** Whether the input names a user-invocable skill rather than a command. */
+  private async isUserSkill(
+    skillName: string,
+    leading: string | undefined,
+    signal: AbortSignal,
+  ): Promise<boolean> {
+    const ctx = this.ctx;
+    if (leading === undefined || resolveCommand(leading, ctx.commands.list(this.agent)))
+      return false;
+    const skills = await ctx
+      .get('skills')
+      ?.list({ scope: this.agent, cwd: await this.cd(), signal });
+    return skills?.some((s) => s.name === skillName && s.invocation.userInvocable) ?? false;
+  }
+
+  /** The dsh command path: attachments must be images, then the command runs. */
+  private async runCommandInput(
+    text: string,
+    attachments: AdmittedPromptContentPart[],
+    signal: AbortSignal,
+  ): Promise<{ commandText?: string; commandError: boolean }> {
+    const ctx = this.ctx;
+    const agent = this.agent;
+    const submitted = await this.readCommandAttachments(attachments, signal);
+    const match = /^\s*\/([^\s]+)([\s\S]*)$/.exec(text)!;
+    const command = resolveCommand(match[1], ctx.commands.list(agent));
+    if (!command) throw new Error(`Unknown dsh command: /${match[1]}.`);
+    const execution = await ctx.commands.execute(
+      agent,
+      `/${command.name}${match[2]}`,
+      submitted,
+      signal,
+    );
+    if (!execution) throw new Error('Command unavailable.');
+    return { commandText: execution.result.text, commandError: execution.result.kind === 'error' };
+  }
+
+  /** Command inputs accept image attachments only; each is admitted as base64. */
+  private async readCommandAttachments(
+    attachments: AdmittedPromptContentPart[],
+    signal: AbortSignal,
+  ): Promise<CommandSubmitAttachment[]> {
+    const submitted: CommandSubmitAttachment[] = [];
+    for (const attachment of attachments) {
+      if (attachment.type !== 'image')
+        throw new Error('Attachments can only be sent with a message.');
+      const image = await this.ctx.attachments.readImage(attachment.attachment, signal);
+      submitted.push({
+        type: 'image',
+        data: Buffer.from(image.data).toString('base64'),
+        mediaType: image.ref.mediaType,
+        ...(image.ref.name ? { name: image.ref.name } : {}),
+      });
+    }
+    return submitted;
+  }
+
+  /** The /skill:name path: inject the skill's content as the user's message. */
+  private async runSkillInput(
+    skillName: string,
+    attachments: AdmittedPromptContentPart[],
+    signal: AbortSignal,
+  ): Promise<void> {
+    const ctx = this.ctx;
+    const skillDef = await ctx
+      .get('skills')
+      ?.get(skillName, { scope: this.agent, cwd: await this.cd(), signal });
+    if (!skillDef) throw new Error(`Skill not found: ${skillName}`);
+    this.agent.followup(
+      createUserMessage({
+        content: [{ type: 'text', text: skillDef.content }, ...attachments],
+        source: { kind: 'user' },
+      }),
+    );
+  }
+
+  /** The plain message path: the route must be logged in, then the text is sent. */
+  private async runMessageInput(
+    text: string,
+    attachments: AdmittedPromptContentPart[],
+    options: RunOptions,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const provider = this.agent.model.current()?.provider;
+    if (provider !== undefined && !(await this.hasCredentials(provider, signal)))
+      throw new Error(
+        options.authenticate === false
+          ? `Login required. Run dspi login ${provider} in a terminal first.`
+          : `Not logged in to ${provider}. Run /login ${provider}.`,
+      );
+    this.agent.followup(
+      createUserMessage({
+        content: [{ type: 'text', text }, ...attachments],
+        source: { kind: 'user' },
+      }),
+    );
+  }
+
+  /** The turn's outcome: response text, finish reason, and the recorded events. */
+  private buildRunResult(
+    agent: Agent,
+    events: SessionEvent[],
+    prepared: { commandText?: string; commandError: boolean },
+  ): RunResult {
+    const assistant = lastEventOf(events, 'assistant/message');
+    const attempt = lastEventOf(events, 'assistant/attempt');
+    const error = attempt && latestFailure(attempt);
+    if (assistant) this.authFailed = false;
+    return {
+      sessionId: agent.session.id,
+      finalResponse: this.runAnswer(assistant, prepared, error),
+      finishReason: this.runFinishReason(
+        this.runOutcomeFacts(events, prepared, assistant, attempt, error),
+      ),
+      events,
+    };
+  }
+
+  /** The facts the finish reason is decided from, read once off the log. */
+  private runOutcomeFacts(
+    events: SessionEvent[],
+    prepared: { commandError: boolean },
+    assistant: Extract<SessionEvent, { type: 'assistant/message' }> | undefined,
+    attempt: Extract<SessionEvent, { type: 'assistant/attempt' }> | undefined,
+    error: { message: string } | undefined,
+  ) {
+    const end = lastEventOf(events, 'turn/end');
+    return {
+      aborted: end !== undefined && end.data.reason.kind === 'aborted',
+      commandError: prepared.commandError,
+      error,
+      assistant,
+      attempt,
+    };
+  }
+
+  /** What the turn answers with: the assistant's text, else the command's, else the error. */
+  private runAnswer(
+    assistant: Extract<SessionEvent, { type: 'assistant/message' }> | undefined,
+    prepared: { commandText?: string; commandError: boolean },
+    error?: { message: string },
+  ): string {
+    return assistant
+      ? contentText(assistant.data.message.content)
+      : (prepared.commandText ?? error?.message ?? '');
+  }
+
+  /**
+   * Aborted wins; then a failed command or an attempt that errored after the
+   * last assistant message; otherwise the turn completed.
+   */
+  private runFinishReason(facts: {
+    aborted: boolean;
+    commandError: boolean;
+    error?: { message: string };
+    assistant?: SessionEvent;
+    attempt?: SessionEvent;
+  }): RunResult['finishReason'] {
+    if (facts.aborted) return 'aborted';
+    if (facts.commandError) return 'error';
+    const { error, assistant, attempt } = facts;
+    if (error && (!assistant || attempt!.seq > assistant.seq)) return 'error';
+    return 'completed';
+  }
+
   private async wait() {
     const agent = this.agent;
     const subagents = this.ctx.get('subagents');
@@ -3047,10 +3612,23 @@ export class Runtime {
     if (this.closing) return this.closing;
     const handle = this.handle;
     if (!handle) return;
-    // Drop the OpenCode free-lane session id for the conversation we are
-    // leaving so the Map does not grow unbounded across session switches.
-    // Clear the whole map since a Runtime instance manages at most one session
-    // at a time; stale entries from previous sessions are dropped here.
+    this.releaseSessionResources();
+    this.closing = handle.dispose();
+    try {
+      await this.closing;
+    } finally {
+      if (this.handle === handle) this.handle = undefined;
+      this.closing = undefined;
+    }
+  }
+
+  /**
+   * Drop everything bound to the session being closed: the OpenCode free-lane
+   * ids (cleared whole — one Runtime manages at most one session), the loop
+   * and vibe continuations, granted hooks, and tracked activities. Best-effort
+   * by design: a half-initialized handle must not block close.
+   */
+  private releaseSessionResources(): void {
     try {
       this.ofmOpencodeSessionIds.clear();
     } catch {
@@ -3065,17 +3643,241 @@ export class Runtime {
     this.hooks.dispose();
     this.abortActivities();
     this.activity?.abort();
-    this.closing = handle.dispose();
-    try {
-      await this.closing;
-    } finally {
-      if (this.handle === handle) this.handle = undefined;
-      this.closing = undefined;
-    }
   }
 }
 /** The model emits tool arguments as a raw JSON string; a partial or malformed
  * stream has no usable arguments yet, so fall back to an empty object. */
+/**
+ * What the login surface renders for one authorization question: the seam's
+ * wording trimmed of its trailing colon, titled with the provider's name, and
+ * — for the Codex method select — relabelled in the human's terms.
+ */
+export function authPromptDisplay(
+  params: Record<string, unknown>,
+  providerLabel: string,
+): Record<string, unknown> {
+  const message =
+    typeof params.message === 'string' ? params.message.replace(/:\s*$/, '') : 'Login';
+  const codexMethod = params.kind === 'select' && message === 'Select OpenAI Codex login method';
+  if (!codexMethod) return { ...params, message, providerLabel };
+  return {
+    ...params,
+    providerLabel,
+    message: 'How would you like to log in to Codex?',
+    options: codexMethodOptions(params.options as { id: string; label: string }[]),
+  };
+}
+
+/** The Codex method select, relabelled from the seam's ids to the human's terms. */
+function codexMethodOptions(options: readonly { id: string; label: string }[]) {
+  const relabels: Record<string, [string, string]> = {
+    browser: ['Open a browser', 'Log in on this computer'],
+    device_code: ['Use a device code', 'Log in from another device'],
+  };
+  return options.map((item) => {
+    const relabel = relabels[item.id];
+    return relabel
+      ? { ...item, label: relabel[0], description: relabel[1] }
+      : { ...item, description: undefined };
+  });
+}
+
+/** What one folded tool event asks the UI to render. */
+type FoldedToolEvent =
+  | { method: 'tool_execution_start'; params: ToolExecutionStartParams }
+  | { method: 'tool_execution_update'; params: ToolExecutionUpdateParams }
+  | { method: 'tool_execution_end'; params: ToolExecutionEndParams };
+
+/**
+ * Fold one tool session event into the UI event descriptor to emit, or
+ * `undefined` for non-tool events. DSH logs a `tool/call` (raw arguments) and
+ * a `tool/result` (content, failure state, tool-private meta); the UI renders
+ * them as one card — pending on the first call, updated while the arguments
+ * stream, settled on the result. A replayed log drives the same fold.
+ */
+export function toolEventFromSessionEvent(
+  event: SessionEvent,
+  options?: { isFirstCall?: boolean },
+): FoldedToolEvent | undefined {
+  if (event.type === 'tool/call') {
+    const callId = String(event.data.callId);
+    const args = parseArguments(event.data.arguments);
+    return options?.isFirstCall
+      ? {
+          method: 'tool_execution_start',
+          params: { toolName: event.data.name, toolCallId: callId, args },
+        }
+      : {
+          method: 'tool_execution_update',
+          params: { toolCallId: callId, partialResult: { args } },
+        };
+  }
+  if (event.type === 'tool/result') return toolResultEvent(event);
+  return undefined;
+}
+
+/** The tool/result fold: content, failure state, and the presenter's meta. */
+function toolResultEvent(event: SessionEvent & { type: 'tool/result' }): FoldedToolEvent {
+  const callId = String(event.data.message.toolCallId);
+  const isError = event.data.message.isError === true;
+  return {
+    method: 'tool_execution_end',
+    params: {
+      toolCallId: callId,
+      result: {
+        content: event.data.message.content,
+        isError,
+        ...(event.data.meta === undefined ? {} : { meta: event.data.meta }),
+      },
+      isError,
+    },
+  };
+}
+
+/** The flow's login methods, relabelled from the seam's ids to the human's terms. */
+function authMethodOptions(methods: readonly { id: string; label: string }[]) {
+  return methods.map((entry) => ({
+    ...entry,
+    label:
+      entry.id === 'oauth'
+        ? 'Log in with your account'
+        : entry.id === 'api-key'
+          ? 'Use an API key'
+          : entry.label,
+    description: entry.label,
+  }));
+}
+
+/** Routes that prompt for an API key: the credential ref and its prompt text. */
+const KEYED_LOGIN_REFS: Record<string, { ref: string; message: string }> = {
+  'deepseek-official': { ref: 'DEEPSEEK_API_KEY', message: 'DeepSeek API key' },
+  [KILO_PROVIDER_ID]: { ref: KILO_API_KEY_ENV, message: 'Kilo API key' },
+};
+
+/** Routes that seat a public placeholder credential without prompting. */
+const FREE_LOGIN_REFS: Record<string, string> = {
+  [OFM_KILO_PROVIDER_ID]: OFM_KILO_API_KEY_ENV,
+  [OFM_OPENCODE_PROVIDER_ID]: 'OFM_OPENCODE_SDK_API_KEY',
+};
+
+/** The model facts the status row shows, as `statsModelInfo` reads them. */
+type StatsModelInfo = {
+  reasoning?: { defaultEffort?: string; efforts: readonly unknown[] };
+  defaultMaxTokens?: number;
+  context?: { contextWindow?: number };
+};
+
+/** Context pressure as `statsContextValues` reads it. */
+type StatsContextPressure = { contextWindow?: number } | undefined;
+
+/** The last connection probe's facts, labeled for the status row. */
+function statsConnectionFacts(probe: NonNullable<Runtime['connection']> | undefined) {
+  if (!probe) return {};
+  return {
+    latest: probe.latest,
+    generationMs: probe.generationMs,
+    outputTokensPerSecond: probe.outputTokensPerSecond,
+    latestSource: 'connection check' as const,
+  };
+}
+
+/** The zeroed usage a session with no recorded tokens reports. */
+const EMPTY_TOKEN_USAGE = {
+  uncachedInputTokens: 0,
+  cacheReadTokens: 0,
+  cacheWriteTokens: 0,
+  outputTokens: 0,
+};
+
+/** The last event of a kind in a turn's log, if the turn produced one. */
+function lastEventOf<T extends SessionEvent['type']>(
+  events: readonly SessionEvent[],
+  type: T,
+): Extract<SessionEvent, { type: T }> | undefined {
+  return events.findLast((event) => event.type === type) as
+    | Extract<SessionEvent, { type: T }>
+    | undefined;
+}
+
+/** One rendered question through the login surface. */
+type AuthPrompt = (params: Record<string, unknown>, promptSignal?: AbortSignal) => Promise<string>;
+
+/** What one turn's setup hands its execution. */
+interface RunOpening {
+  commandInput: boolean;
+  concurrent: boolean;
+  scope: ReturnType<Runtime['openRunScope']> | undefined;
+  events: SessionEvent[];
+  state: RunState;
+  disposers: (() => void)[];
+}
+
+/** Record a chosen select answer, so a step back replays it. */
+function rememberSelection(state: AuthPromptState, answer: string): void {
+  state.selections.push(answer);
+  state.cursor++;
+}
+
+/** The mutable state the auth prompt adapter shares with its attempt loop. */
+interface AuthPromptState {
+  /** Answers already chosen at selects, so a step back replays them. */
+  selections: string[];
+  /** How many replay answers this attempt already handed out. */
+  cursor: number;
+  /** Set when a decline unwound one selection (a step back, not an exit). */
+  goingBack: boolean;
+}
+
+/** What one folded tool event asks the UI to render. */
+interface RunState {
+  /** The agent error captured mid-turn, thrown after the wait. */
+  failure?: unknown;
+  /** Whether the auth-retry hook already fired (it fires at most once). */
+  retriedAuth: boolean;
+  /** Whether the caller forbade interactive authentication (`/login` hint instead). */
+  commandAuthDisabled: boolean;
+}
+
+/** Whether a probe chunk carries model output (answer text or reasoning). */
+function isProbeDelta(chunk: { type: string; text?: string }): boolean {
+  return chunk.type === 'text-delta' || chunk.type === 'reasoning-delta';
+}
+
+/** The accumulated state of one one-token probe request. */
+interface ProbeState {
+  firstToken?: number;
+  latest?: TokenUsage;
+  failure?: { code: string; status?: number; message: string };
+  finished: boolean;
+  finishedAt?: number;
+}
+
+/** The user prompt text that started the turn at `seq`, as fork-point metadata. */
+function turnPromptText(events: readonly SessionEvent[], seq: number): string {
+  const prompt = events.findLast(
+    (item) => item.seq < seq && item.type === 'user/message' && item.data.source?.kind === 'user',
+  );
+  return prompt?.type === 'user/message'
+    ? prompt.data.content
+        .filter((part) => part.type === 'text')
+        .map((part) => part.text)
+        .join(' ')
+    : '';
+}
+
+const IMAGE_MEDIA_TYPES: Record<string, ImageMediaType> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+};
+
+/** The image media type for a path by extension, or undefined when not an image. */
+function imageMediaType(path: string): ImageMediaType | undefined {
+  return IMAGE_MEDIA_TYPES[path.split('.').at(-1)?.toLowerCase() ?? ''];
+}
+
 function parseArguments(raw: unknown): Record<string, unknown> {
   if (typeof raw !== 'string') return {};
   try {
@@ -3119,6 +3921,28 @@ export async function mapWithConcurrency<T>(
   limit: number,
   task: (item: T) => Promise<void>,
 ): Promise<void> {
+  // A non-positive limit used to spawn zero workers and silently process
+  // nothing. Clamp to 1 so the exported helper always makes progress; the
+  // only caller passes a positive constant, this guards future ones.
+  const failures = await runBoundedPool(items, Math.max(1, Math.floor(limit)), task);
+  if (failures.length > 0)
+    throw new AggregateError(
+      failures,
+      `mapWithConcurrency: ${failures.length} of ${items.length} items failed`,
+    );
+}
+
+/**
+ * Run `task` over `items` with at most `limit` in flight, collecting (not
+ * throwing) failures so every item still completes. Sequential below the
+ * limit, worker-pool above it — the pool shares a cursor instead of slicing,
+ * so a fast item cannot leave a worker idle while another lags.
+ */
+async function runBoundedPool<T>(
+  items: readonly T[],
+  limit: number,
+  task: (item: T) => Promise<void>,
+): Promise<unknown[]> {
   const failures: unknown[] = [];
   const run = async (item: T): Promise<void> => {
     try {
@@ -3129,16 +3953,21 @@ export async function mapWithConcurrency<T>(
   };
   if (items.length <= limit) {
     for (const item of items) await run(item);
-  } else {
-    let cursor = 0;
-    const worker = async (): Promise<void> => {
-      while (cursor < items.length) await run(items[cursor++]!);
-    };
-    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+    return failures;
   }
-  if (failures.length > 0)
-    throw new AggregateError(
-      failures,
-      `mapWithConcurrency: ${failures.length} of ${items.length} items failed`,
-    );
+  await drainWithWorkers(items, Math.min(limit, items.length), run);
+  return failures;
+}
+
+/** Shared-cursor worker pool: workers pull the next item, not a fixed slice. */
+async function drainWithWorkers<T>(
+  items: readonly T[],
+  workers: number,
+  run: (item: T) => Promise<void>,
+): Promise<void> {
+  let cursor = 0;
+  const worker = async (): Promise<void> => {
+    while (cursor < items.length) await run(items[cursor++]!);
+  };
+  await Promise.all(Array.from({ length: workers }, worker));
 }
