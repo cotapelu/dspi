@@ -80,6 +80,17 @@ interface ToolCallArgs {
   [key: string]: unknown;
 }
 
+/** The tree's filter modes, in cycle order. */
+type FilterMode = 'default' | 'no-tools' | 'user-only' | 'labeled-only' | 'all';
+
+const FILTER_MODES: readonly FilterMode[] = [
+  'default',
+  'no-tools',
+  'user-only',
+  'labeled-only',
+  'all',
+];
+
 interface TreeRow {
   gutter: string;
   body: string;
@@ -145,7 +156,7 @@ class TreeList {
   selectedIndex = 0;
   currentLeafId: string | null;
   maxVisibleLines: number;
-  filterMode = 'default';
+  filterMode: FilterMode = 'default';
   searchQuery = '';
   toolCallMap = new Map<string, { name: string; arguments: ToolCallArgs }>();
   multipleRoots = false;
@@ -165,7 +176,7 @@ class TreeList {
     currentLeafId: string | null,
     maxVisibleLines: number,
     initialSelectedId: string | undefined,
-    initialFilterMode?: string,
+    initialFilterMode?: FilterMode,
   ) {
     this.currentLeafId = currentLeafId;
     this.maxVisibleLines = maxVisibleLines;
@@ -228,7 +239,7 @@ class TreeList {
   flattenTree(roots: SessionTreeNode[]): FlatNode[] {
     const result: FlatNode[] = [];
     this.toolCallMap.clear();
-    const stack: [
+    type StackFrame = [
       SessionTreeNode,
       number,
       boolean,
@@ -236,37 +247,14 @@ class TreeList {
       boolean,
       { position: number; show: boolean }[],
       boolean,
-    ][] = [];
-    // Determine which subtrees contain the active leaf (to sort current branch first)
-    // Use iterative post-order traversal to avoid stack overflow
-    const containsActive = new Map<SessionTreeNode, boolean>();
-    const leafId = this.currentLeafId;
-    {
-      // Build list in pre-order, then process in reverse for post-order effect
-      const allNodes: SessionTreeNode[] = [];
-      const preOrderStack = [...roots];
-      while (preOrderStack.length > 0) {
-        const node = preOrderStack.pop()!;
-        allNodes.push(node);
-        // Push children in reverse so they're processed left-to-right
-        for (let i = node.children.length - 1; i >= 0; i--) {
-          preOrderStack.push(node.children[i]);
-        }
-      }
-      // Process in reverse (post-order): children before parents
-      for (let i = allNodes.length - 1; i >= 0; i--) {
-        const node = allNodes[i];
-        let has = leafId !== null && node.entry.id === leafId;
-        for (const child of node.children) {
-          if (containsActive.get(child)) {
-            has = true;
-          }
-        }
-        containsActive.set(node, has);
-      }
-    }
-    // Add roots in reverse order, prioritizing the one containing the active leaf
-    // If multiple roots, treat them as children of a virtual root that branches
+    ];
+    const stack: StackFrame[] = [];
+    // Determine which subtrees contain the active leaf (to sort current branch
+    // first). Iterative post-order: a recursive walk overflows on deep chains.
+    const containsActive = this.computeActiveBranches(roots);
+    // Add roots in reverse order, prioritizing the one containing the active
+    // leaf. If multiple roots, treat them as children of a virtual root that
+    // branches.
     const multipleRoots = roots.length > 1;
     const orderedRoots = [...roots].sort(
       (a, b) => Number(containsActive.get(b)) - Number(containsActive.get(a)),
@@ -284,84 +272,148 @@ class TreeList {
       ]);
     }
     while (stack.length > 0) {
-      const [node, indent, justBranched, showConnector, isLast, gutters, isVirtualRootChild] =
-        stack.pop()!;
-      // Extract tool calls from assistant messages for later lookup
-      const entry = node.entry;
-      if (entry.type === 'message' && entry.message?.role === 'assistant') {
-        const content = entry.message.content;
-        if (Array.isArray(content)) {
-          for (const block of content) {
-            if (
-              typeof block === 'object' &&
-              block !== null &&
-              'type' in block &&
-              block.type === 'toolCall'
-            ) {
-              const tc = block as {
-                id: string;
-                name: string;
-                arguments: ToolCallArgs;
-              };
-              this.toolCallMap.set(tc.id, { name: tc.name, arguments: tc.arguments });
-            }
-          }
-        }
-      }
+      const frame = stack.pop()!;
+      const [node, indent, _justBranched, showConnector, isLast, gutters, isVirtualRootChild] =
+        frame;
+      this.collectToolCallsIntoMap(node.entry);
       result.push({ node, indent, showConnector, isLast, gutters, isVirtualRootChild });
-      const children = node.children;
-      const multipleChildren = children.length > 1;
-      // Order children so the branch containing the active leaf comes first
-      const orderedChildren = (() => {
-        const prioritized: SessionTreeNode[] = [];
-        const rest: SessionTreeNode[] = [];
-        for (const child of children) {
-          if (containsActive.get(child)) {
-            prioritized.push(child);
-          } else {
-            rest.push(child);
-          }
-        }
-        return [...prioritized, ...rest];
-      })();
-      // Calculate child indent
-      let childIndent: number;
-      if (multipleChildren) {
-        // Parent branches: children get +1
-        childIndent = indent + 1;
-      } else if (justBranched && indent > 0) {
-        // First generation after a branch: +1 for visual grouping
-        childIndent = indent + 1;
-      } else {
-        // Single-child chain: stay flat
-        childIndent = indent;
-      }
-      // Build gutters for children
-      // If this node showed a connector, add a gutter entry for descendants
-      // Only add gutter if connector is actually displayed (not suppressed for virtual root children)
-      const connectorDisplayed = showConnector && !isVirtualRootChild;
-      // When connector is displayed, add a gutter entry at the connector's position
-      // Connector is at position (displayIndent - 1), so gutter should be there too
-      const currentDisplayIndent = this.multipleRoots ? Math.max(0, indent - 1) : indent;
-      const connectorPosition = Math.max(0, currentDisplayIndent - 1);
-      const childGutters = connectorDisplayed
-        ? [...gutters, { position: connectorPosition, show: !isLast }]
-        : gutters;
-      // Add children in reverse order
-      for (let i = orderedChildren.length - 1; i >= 0; i--) {
-        const childIsLast = i === orderedChildren.length - 1;
-        stack.push([
-          orderedChildren[i],
-          childIndent,
-          multipleChildren,
-          multipleChildren,
-          childIsLast,
-          childGutters,
-          false,
-        ]);
-      }
+      this.seedChildStack(stack, frame, containsActive, multipleRoots);
     }
     return result;
+  }
+
+  /** Which nodes contain the active leaf, children decided before parents. */
+  private computeActiveBranches(roots: SessionTreeNode[]): Map<SessionTreeNode, boolean> {
+    const containsActive = new Map<SessionTreeNode, boolean>();
+    const leafId = this.currentLeafId;
+    const allNodes: SessionTreeNode[] = [];
+    const preOrderStack = [...roots];
+    while (preOrderStack.length > 0) {
+      const node = preOrderStack.pop()!;
+      allNodes.push(node);
+      // Push children in reverse so they're processed left-to-right
+      for (let i = node.children.length - 1; i >= 0; i--) {
+        preOrderStack.push(node.children[i]);
+      }
+    }
+    // Process in reverse (post-order): children before parents
+    for (let i = allNodes.length - 1; i >= 0; i--) {
+      const node = allNodes[i];
+      let has = leafId !== null && node.entry.id === leafId;
+      for (const child of node.children) {
+        if (containsActive.get(child)) {
+          has = true;
+        }
+      }
+      containsActive.set(node, has);
+    }
+    return containsActive;
+  }
+
+  /** Extract the tool calls of one assistant entry for later label lookup. */
+  private collectToolCallsIntoMap(entry: SessionTreeNode['entry']): void {
+    if (entry.type !== 'message' || entry.message?.role !== 'assistant') return;
+    const content = entry.message.content;
+    if (!Array.isArray(content)) return;
+    for (const block of content) {
+      if (
+        typeof block === 'object' &&
+        block !== null &&
+        'type' in block &&
+        block.type === 'toolCall'
+      ) {
+        const tc = block as { id: string; name: string; arguments: ToolCallArgs };
+        this.toolCallMap.set(tc.id, { name: tc.name, arguments: tc.arguments });
+      }
+    }
+  }
+
+  /** Push one node's children, ordered so the active branch comes first. */
+  private seedChildStack(
+    stack: [
+      SessionTreeNode,
+      number,
+      boolean,
+      boolean,
+      boolean,
+      { position: number; show: boolean }[],
+      boolean,
+    ][],
+    frame: [
+      SessionTreeNode,
+      number,
+      boolean,
+      boolean,
+      boolean,
+      { position: number; show: boolean }[],
+      boolean,
+    ],
+    containsActive: Map<SessionTreeNode, boolean>,
+    multipleRoots: boolean,
+  ): void {
+    const [node, indent, justBranched, showConnector, isLast, gutters, isVirtualRootChild] = frame;
+    const children = node.children;
+    const multipleChildren = children.length > 1;
+    // Order children so the branch containing the active leaf comes first
+    const prioritized: SessionTreeNode[] = [];
+    const rest: SessionTreeNode[] = [];
+    for (const child of children) {
+      if (containsActive.get(child)) prioritized.push(child);
+      else rest.push(child);
+    }
+    const orderedChildren = [...prioritized, ...rest];
+    const childIndent = this.childIndentFor(indent, multipleChildren, justBranched);
+    const childGutters = this.childGuttersFor(
+      gutters,
+      showConnector,
+      isVirtualRootChild,
+      isLast,
+      indent,
+      multipleRoots,
+    );
+    // Add children in reverse order
+    for (let i = orderedChildren.length - 1; i >= 0; i--) {
+      const childIsLast = i === orderedChildren.length - 1;
+      stack.push([
+        orderedChildren[i],
+        childIndent,
+        multipleChildren,
+        multipleChildren,
+        childIsLast,
+        childGutters,
+        false,
+      ]);
+    }
+  }
+
+  /**
+   * The children's indent: branches and the first generation after one indent
+   * (+1 for visual grouping), a single-child chain stays flat.
+   */
+  private childIndentFor(indent: number, multipleChildren: boolean, justBranched: boolean): number {
+    if (multipleChildren) return indent + 1;
+    if (justBranched && indent > 0) return indent + 1;
+    return indent;
+  }
+
+  /**
+   * The gutter entries descendants inherit: a node that showed a connector adds
+   * one at the connector's position (displayIndent - 1), suppressed for virtual
+   * root children.
+   */
+  private childGuttersFor(
+    gutters: { position: number; show: boolean }[],
+    showConnector: boolean,
+    isVirtualRootChild: boolean,
+    isLast: boolean,
+    indent: number,
+    multipleRoots: boolean,
+  ): { position: number; show: boolean }[] {
+    const connectorDisplayed = showConnector && !isVirtualRootChild;
+    if (!connectorDisplayed) return gutters;
+    const currentDisplayIndent = multipleRoots ? Math.max(0, indent - 1) : indent;
+    const connectorPosition = Math.max(0, currentDisplayIndent - 1);
+    return [...gutters, { position: connectorPosition, show: !isLast }];
   }
 
   applyFilter(): void {
@@ -372,79 +424,93 @@ class TreeList {
         this.filteredNodes[this.selectedIndex]?.node.entry.id ?? this.lastSelectedId;
     }
     const searchTokens = this.searchQuery.toLowerCase().split(/\s+/).filter(Boolean);
-    this.filteredNodes = this.flatNodes.filter((flatNode) => {
-      const entry = flatNode.node.entry;
-      if (entry.type === 'usage') return false;
-      const isCurrentLeaf = entry.id === this.currentLeafId;
-      // Skip assistant messages with only tool calls (no text) unless error/aborted
-      // Always show current leaf so active position is visible
-      if (entry.type === 'message' && entry.message?.role === 'assistant' && !isCurrentLeaf) {
-        const msg = entry.message;
-        const hasText = this.hasTextContent(msg.content);
-        const isErrorOrAborted =
-          msg.stopReason && msg.stopReason !== 'stop' && msg.stopReason !== 'toolUse';
-        // Only hide if no text AND not an error/aborted message
-        if (!hasText && !isErrorOrAborted) {
-          return false;
-        }
-      }
-      // Apply filter mode
-      let passesFilter = true;
-      // Entry types hidden in default view (settings/bookkeeping)
-      const isSettingsEntry =
-        entry.type === 'label' ||
-        entry.type === 'context_edit' ||
-        entry.type === 'custom' ||
-        entry.type === 'model_change' ||
-        entry.type === 'thinking_level_change' ||
-        entry.type === 'session_info';
-      switch (this.filterMode) {
-        case 'user-only':
-          // Just user messages
-          passesFilter = entry.type === 'message' && entry.message?.role === 'user';
-          break;
-        case 'no-tools':
-          // Default minus tool results
-          passesFilter =
-            !isSettingsEntry && !(entry.type === 'message' && entry.message?.role === 'toolResult');
-          break;
-        case 'labeled-only':
-          // Just labeled entries
-          passesFilter = flatNode.node.label !== undefined;
-          break;
-        case 'all':
-          // Show everything
-          passesFilter = true;
-          break;
-        default:
-          // Default mode: hide settings/bookkeeping entries
-          passesFilter = !isSettingsEntry;
-          break;
-      }
-      if (!passesFilter) return false;
-      // Apply search filter
-      if (searchTokens.length > 0) {
-        const nodeText = this.getSearchableText(flatNode.node).toLowerCase();
-        return searchTokens.every((token) => nodeText.includes(token));
-      }
-      return true;
-    });
+    this.filteredNodes = this.flatNodes.filter((flatNode) =>
+      this.passesTreeFilter(flatNode, searchTokens),
+    );
     // Filter out descendants of folded nodes.
     if (this.foldedNodes.size > 0) {
-      const skipSet = new Set<string>();
-      for (const flatNode of this.flatNodes) {
-        const { id, parentId } = flatNode.node.entry;
-        if (parentId != null && (this.foldedNodes.has(parentId) || skipSet.has(parentId))) {
-          skipSet.add(id);
-        }
-      }
+      const skipSet = this.descendantsOfFolded();
       this.filteredNodes = this.filteredNodes.filter(
         (flatNode) => !skipSet.has(flatNode.node.entry.id),
       );
     }
     // Recalculate visual structure (indent, connectors, gutters) based on visible tree
     this.recalculateVisualStructure();
-    // Try to preserve cursor on the same node, or find nearest visible ancestor
+    this.restoreSelectionAfterFilter();
+  }
+
+  /** Whether one node survives the current filter mode and search tokens. */
+  private passesTreeFilter(flatNode: FlatNode, searchTokens: string[]): boolean {
+    const entry = flatNode.node.entry;
+    if (entry.type === 'usage') return false;
+    const isCurrentLeaf = entry.id === this.currentLeafId;
+    // Skip assistant messages with only tool calls (no text) unless
+    // error/aborted. Always show current leaf so active position is visible.
+    if (entry.type === 'message' && entry.message?.role === 'assistant' && !isCurrentLeaf) {
+      const msg = entry.message;
+      const hasText = this.hasTextContent(msg.content);
+      const isErrorOrAborted =
+        msg.stopReason && msg.stopReason !== 'stop' && msg.stopReason !== 'toolUse';
+      // Only hide if no text AND not an error/aborted message
+      if (!hasText && !isErrorOrAborted) return false;
+    }
+    if (!this.passesFilterMode(flatNode, entry)) return false;
+    // Apply search filter
+    if (searchTokens.length > 0) {
+      const nodeText = this.getSearchableText(flatNode.node).toLowerCase();
+      return searchTokens.every((token) => nodeText.includes(token));
+    }
+    return true;
+  }
+
+  /** The filter-mode verdict for one entry (default hides settings/bookkeeping). */
+  private passesFilterMode(flatNode: FlatNode, entry: FlatNode['node']['entry']): boolean {
+    // Entry types hidden in default view (settings/bookkeeping)
+    const isSettingsEntry =
+      entry.type === 'label' ||
+      entry.type === 'context_edit' ||
+      entry.type === 'custom' ||
+      entry.type === 'model_change' ||
+      entry.type === 'thinking_level_change' ||
+      entry.type === 'session_info';
+    switch (this.filterMode) {
+      case 'user-only':
+        // Just user messages
+        return entry.type === 'message' && entry.message?.role === 'user';
+      case 'no-tools':
+        // Default minus tool results
+        return (
+          !isSettingsEntry && !(entry.type === 'message' && entry.message?.role === 'toolResult')
+        );
+      case 'labeled-only':
+        // Just labeled entries
+        return flatNode.node.label !== undefined;
+      case 'all':
+        // Show everything
+        return true;
+      default:
+        // Default mode: hide settings/bookkeeping entries
+        return !isSettingsEntry;
+    }
+  }
+
+  /** Every hidden-under-a-fold entry id, transitively. */
+  private descendantsOfFolded(): Set<string> {
+    const skipSet = new Set<string>();
+    for (const flatNode of this.flatNodes) {
+      const { id, parentId } = flatNode.node.entry;
+      if (parentId != null && (this.foldedNodes.has(parentId) || skipSet.has(parentId))) {
+        skipSet.add(id);
+      }
+    }
+    return skipSet;
+  }
+
+  /**
+   * Keep the cursor on the same node after a re-filter, walking to the nearest
+   * visible ancestor when it hid, and clamping when the list shrank past it.
+   */
+  private restoreSelectionAfterFilter(): void {
     if (this.lastSelectedId) {
       this.selectedIndex = this.findNearestVisibleIndex(this.lastSelectedId);
     } else if (this.selectedIndex >= this.filteredNodes.length) {
@@ -1003,13 +1069,25 @@ class TreeList {
     // App actions (app.tree.*) live in the app keybindings manager, not
     // pi-tui's TUI-only one.
     const kb = getAppKeybindings();
+    if (this.handleNavigationKey(kb, keyData)) return;
+    if (this.handleFilterModeKey(kb, keyData)) return;
+    if (this.handleActionKey(kb, keyData)) return;
+    this.appendSearchText(keyData);
+  }
+
+  /** Cursor movement, folding, paging, and confirmation. */
+  private handleNavigationKey(kb: ReturnType<typeof getAppKeybindings>, keyData: string): boolean {
     if (kb.matches(keyData, 'tui.select.up')) {
       this.selectedIndex =
         this.selectedIndex === 0 ? this.filteredNodes.length - 1 : this.selectedIndex - 1;
-    } else if (kb.matches(keyData, 'tui.select.down')) {
+      return true;
+    }
+    if (kb.matches(keyData, 'tui.select.down')) {
       this.selectedIndex =
         this.selectedIndex === this.filteredNodes.length - 1 ? 0 : this.selectedIndex + 1;
-    } else if (kb.matches(keyData, 'app.tree.foldOrUp')) {
+      return true;
+    }
+    if (kb.matches(keyData, 'app.tree.foldOrUp')) {
       const currentId = this.filteredNodes[this.selectedIndex]?.node.entry.id;
       if (currentId && this.isFoldable(currentId) && !this.foldedNodes.has(currentId)) {
         this.foldedNodes.add(currentId);
@@ -1017,7 +1095,9 @@ class TreeList {
       } else {
         this.selectedIndex = this.findBranchSegmentStart('up');
       }
-    } else if (kb.matches(keyData, 'app.tree.unfoldOrDown')) {
+      return true;
+    }
+    if (kb.matches(keyData, 'app.tree.unfoldOrDown')) {
       const currentId = this.filteredNodes[this.selectedIndex]?.node.entry.id;
       if (currentId && this.foldedNodes.has(currentId)) {
         this.foldedNodes.delete(currentId);
@@ -1025,13 +1105,14 @@ class TreeList {
       } else {
         this.selectedIndex = this.findBranchSegmentStart('down');
       }
-    } else if (
-      kb.matches(keyData, 'tui.editor.cursorLeft') ||
-      kb.matches(keyData, 'tui.select.pageUp')
-    ) {
+      return true;
+    }
+    if (kb.matches(keyData, 'tui.editor.cursorLeft') || kb.matches(keyData, 'tui.select.pageUp')) {
       // Page up
       this.selectedIndex = Math.max(0, this.selectedIndex - this.maxVisibleLines);
-    } else if (
+      return true;
+    }
+    if (
       kb.matches(keyData, 'tui.editor.cursorRight') ||
       kb.matches(keyData, 'tui.select.pageDown')
     ) {
@@ -1040,14 +1121,61 @@ class TreeList {
         this.filteredNodes.length - 1,
         this.selectedIndex + this.maxVisibleLines,
       );
-    } else if (kb.matches(keyData, 'tui.select.confirm')) {
+      return true;
+    }
+    if (kb.matches(keyData, 'tui.select.confirm')) {
       const selected = this.filteredNodes[this.selectedIndex];
-      if (selected && this.onSelect) {
-        this.onSelect(selected.node.entry.id);
+      if (selected && this.onSelect) this.onSelect(selected.node.entry.id);
+      return true;
+    }
+    return false;
+  }
+
+  /** Filter modes: the five direct toggles and the two cycles. */
+  private handleFilterModeKey(kb: ReturnType<typeof getAppKeybindings>, keyData: string): boolean {
+    const setMode = (mode: FilterMode) => {
+      this.filterMode = mode;
+      this.foldedNodes.clear();
+      this.applyFilter();
+    };
+    if (kb.matches(keyData, 'app.tree.filter.default')) return (setMode('default'), true);
+    if (kb.matches(keyData, 'app.tree.filter.noTools'))
+      return (setMode(this.filterMode === 'no-tools' ? 'default' : 'no-tools'), true);
+    if (kb.matches(keyData, 'app.tree.filter.userOnly'))
+      return (setMode(this.filterMode === 'user-only' ? 'default' : 'user-only'), true);
+    if (kb.matches(keyData, 'app.tree.filter.labeledOnly'))
+      return (setMode(this.filterMode === 'labeled-only' ? 'default' : 'labeled-only'), true);
+    if (kb.matches(keyData, 'app.tree.filter.all'))
+      return (setMode(this.filterMode === 'all' ? 'default' : 'all'), true);
+    // Cycle filters: default → no-tools → user-only → labeled-only → all → default
+    if (
+      kb.matches(keyData, 'app.tree.filter.cycleBackward') ||
+      kb.matches(keyData, 'app.tree.filter.cycleForward')
+    ) {
+      const step = kb.matches(keyData, 'app.tree.filter.cycleForward') ? 1 : -1;
+      const index = FILTER_MODES.indexOf(this.filterMode);
+      setMode(FILTER_MODES[(index + step + FILTER_MODES.length) % FILTER_MODES.length]);
+      return true;
+    }
+    if (kb.matches(keyData, 'tui.editor.deleteCharBackward')) {
+      if (this.searchQuery.length > 0) {
+        this.searchQuery = this.searchQuery.slice(0, -1);
+        this.foldedNodes.clear();
+        this.applyFilter();
       }
-    } else if (kb.matches(keyData, 'app.message.copy')) {
+      return true;
+    }
+    return false;
+  }
+
+  /** Copy, cancel, label editing, and timestamp visibility. */
+  private handleActionKey(kb: ReturnType<typeof getAppKeybindings>, keyData: string): boolean {
+    if (kb.matches(keyData, 'app.message.copy')) {
       this.copySelected();
-    } else if (kb.matches(keyData, 'tui.select.cancel')) {
+      return true;
+    }
+    if (kb.matches(keyData, 'tui.select.cancel')) {
+      // A non-empty search is cleared first; only an idle search cancels out.
       if (this.searchQuery) {
         this.searchQuery = '';
         this.foldedNodes.clear();
@@ -1055,72 +1183,35 @@ class TreeList {
       } else {
         this.onCancel?.();
       }
-    } else if (kb.matches(keyData, 'app.tree.filter.default')) {
-      // Direct filter: default
-      this.filterMode = 'default';
-      this.foldedNodes.clear();
-      this.applyFilter();
-    } else if (kb.matches(keyData, 'app.tree.filter.noTools')) {
-      // Toggle filter: no-tools ↔ default
-      this.filterMode = this.filterMode === 'no-tools' ? 'default' : 'no-tools';
-      this.foldedNodes.clear();
-      this.applyFilter();
-    } else if (kb.matches(keyData, 'app.tree.filter.userOnly')) {
-      // Toggle filter: user-only ↔ default
-      this.filterMode = this.filterMode === 'user-only' ? 'default' : 'user-only';
-      this.foldedNodes.clear();
-      this.applyFilter();
-    } else if (kb.matches(keyData, 'app.tree.filter.labeledOnly')) {
-      // Toggle filter: labeled-only ↔ default
-      this.filterMode = this.filterMode === 'labeled-only' ? 'default' : 'labeled-only';
-      this.foldedNodes.clear();
-      this.applyFilter();
-    } else if (kb.matches(keyData, 'app.tree.filter.all')) {
-      // Toggle filter: all ↔ default
-      this.filterMode = this.filterMode === 'all' ? 'default' : 'all';
-      this.foldedNodes.clear();
-      this.applyFilter();
-    } else if (kb.matches(keyData, 'app.tree.filter.cycleBackward')) {
-      // Cycle filter backwards
-      const modes = ['default', 'no-tools', 'user-only', 'labeled-only', 'all'];
-      const currentIndex = modes.indexOf(this.filterMode);
-      this.filterMode = modes[(currentIndex - 1 + modes.length) % modes.length];
-      this.foldedNodes.clear();
-      this.applyFilter();
-    } else if (kb.matches(keyData, 'app.tree.filter.cycleForward')) {
-      // Cycle filter forwards: default → no-tools → user-only → labeled-only → all → default
-      const modes = ['default', 'no-tools', 'user-only', 'labeled-only', 'all'];
-      const currentIndex = modes.indexOf(this.filterMode);
-      this.filterMode = modes[(currentIndex + 1) % modes.length];
-      this.foldedNodes.clear();
-      this.applyFilter();
-    } else if (kb.matches(keyData, 'tui.editor.deleteCharBackward')) {
-      if (this.searchQuery.length > 0) {
-        this.searchQuery = this.searchQuery.slice(0, -1);
-        this.foldedNodes.clear();
-        this.applyFilter();
-      }
-    } else if (kb.matches(keyData, 'app.tree.editLabel')) {
+      return true;
+    }
+    if (kb.matches(keyData, 'app.tree.editLabel')) {
       const selected = this.filteredNodes[this.selectedIndex];
-      if (selected && this.onLabelEdit) {
+      if (selected && this.onLabelEdit)
         this.onLabelEdit(selected.node.entry.id, selected.node.label);
-      }
-    } else if (kb.matches(keyData, 'app.tree.toggleLabelTimestamp')) {
+      return true;
+    }
+    if (kb.matches(keyData, 'app.tree.toggleLabelTimestamp')) {
       this.showLabelTimestamps = !this.showLabelTimestamps;
-    } else {
-      let hasControlChars = false;
-      for (let i = 0; i < keyData.length; i++) {
-        const code = keyData.charCodeAt(i);
-        if (code < 32 || code === 0x7f || (code >= 0x80 && code <= 0x9f)) {
-          hasControlChars = true;
-          break;
-        }
+      return true;
+    }
+    return false;
+  }
+
+  /** Printable keystrokes extend the search query; control keys are ignored. */
+  private appendSearchText(keyData: string): void {
+    let hasControlChars = false;
+    for (let i = 0; i < keyData.length; i++) {
+      const code = keyData.charCodeAt(i);
+      if (code < 32 || code === 0x7f || (code >= 0x80 && code <= 0x9f)) {
+        hasControlChars = true;
+        break;
       }
-      if (!hasControlChars && keyData.length > 0) {
-        this.searchQuery += keyData;
-        this.foldedNodes.clear();
-        this.applyFilter();
-      }
+    }
+    if (!hasControlChars && keyData.length > 0) {
+      this.searchQuery += keyData;
+      this.foldedNodes.clear();
+      this.applyFilter();
     }
   }
 
@@ -1378,7 +1469,7 @@ export class TreeSelectorComponent extends Container {
     terminalHeight: number,
     callbacks: TreeSelectorCallbacks,
     initialSelectedId?: string,
-    initialFilterMode?: string,
+    initialFilterMode?: FilterMode,
   ) {
     super();
     this.onLabelChangeCallback = callbacks.onLabelChange;
