@@ -162,8 +162,8 @@ không phải lỗi test; ghi nhận LOW.
     - `tree-selector.ts` **24 → 0**: đã extract `flattenTree` 138 (7 helper),
       `applyFilter` 93 + closure 57 (5 helper), `handleInput` 124 (4 handler nhóm
       - type `FilterMode`); 537/537 xanh mỗi bước. Còn 5:
-      `recalculateVisualStructure` 112, `render` 97, `getEntryDisplayText` 91,
-      `getSearchableText` 59, `handleNavigationKey` 51.
+        `recalculateVisualStructure` 112, `render` 97, `getEntryDisplayText` 91,
+        `getSearchableText` 59, `handleNavigationKey` 51.
     - `opencode-o2a.ts` **22 → 0**: 2 vòng, `remapToolReferences` 68 → 7 helper,
       `shapeToolSurface` 60 → 6 helper, `rewriteChatRecord` 44 → 5 helper.
     - `ui-panels.ts` **17 → 0**: `openSettingsSubmenu` 92 → `SETTINGS_SUBMENU_STEPS`,
@@ -209,21 +209,21 @@ không phải lỗi test; ghi nhận LOW.
   main được.
 - **Fix**: thêm `npm audit --audit-level=moderate` + coverage step (ratchet).
 - **Priority**: P2 — **DONE** (2026-12-16): CI có security scan (`npm run security:scan`)
-  + coverage thresholds ratchet (stmts 38 / branch 34 / funcs 35 / lines 39 —
-  floor đo 2026-12-15: 38.99/34.61/36/39.8). Security gate bắt advisory mới,
-  negative test pass (bỏ 1 baseline entry → exit 1 đúng advisory). Gate đã wire
-  vào CI. **Lưu ý**: 2 critical / 20 high đều thuộc `@opencode/*` + `cross-spawn`
-  transitive của framework packages — cần upgrade đại tu riêng (KHÔNG làm
-  `audit fix` 65 packages mù). **Update 2026-12-16 — gate bắt advisory mới và
-  đã xử lý đúng luồng**: (a) **semver ReDoS FIXED THẬT**: nested copy 7.8.5 của
-  `@earendil-works/pi-coding-agent` → override `package.json`
-  (`"@earendil-works/pi-coding-agent": { "semver": "^7.8.6" }`), advisory
-  biến khỏi danh sách — không phải baseline-bôi; (b) 10 advisory mới (undici ×8,
-  fflate, mcp-client) là **publication mới của GitHub** trên version đang pin
-  (undici/fflate cùng version cũ), fix đều cần **semver-major** của framework
-  package → baseline CÓ GHI LÝ DO + queue **[P2 OPEN] S-1b "framework upgrade
-  wave"** (undici/fflate/mcp-client majors, chạy full test cycle riêng — đúng
-  loại "đại tu" đã defer từ đầu).
+  - coverage thresholds ratchet (stmts 38 / branch 34 / funcs 35 / lines 39 —
+    floor đo 2026-12-15: 38.99/34.61/36/39.8). Security gate bắt advisory mới,
+    negative test pass (bỏ 1 baseline entry → exit 1 đúng advisory). Gate đã wire
+    vào CI. **Lưu ý**: 2 critical / 20 high đều thuộc `@opencode/*` + `cross-spawn`
+    transitive của framework packages — cần upgrade đại tu riêng (KHÔNG làm
+    `audit fix` 65 packages mù). **Update 2026-12-16 — gate bắt advisory mới và
+    đã xử lý đúng luồng**: (a) **semver ReDoS FIXED THẬT**: nested copy 7.8.5 của
+    `@earendil-works/pi-coding-agent` → override `package.json`
+    (`"@earendil-works/pi-coding-agent": { "semver": "^7.8.6" }`), advisory
+    biến khỏi danh sách — không phải baseline-bôi; (b) 10 advisory mới (undici ×8,
+    fflate, mcp-client) là **publication mới của GitHub** trên version đang pin
+    (undici/fflate cùng version cũ), fix đều cần **semver-major** của framework
+    package → baseline CÓ GHI LÝ DO + queue **[P2 OPEN] S-1b "framework upgrade
+    wave"** (undici/fflate/mcp-client majors, chạy full test cycle riêng — đúng
+    loại "đại tu" đã defer từ đầu).
 
 ---
 

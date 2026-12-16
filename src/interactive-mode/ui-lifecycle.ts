@@ -14,6 +14,7 @@ import { writeUiSettings } from './settings-store.ts';
 import { clearGndspTimer } from './ui-streaming.ts';
 import { copyToClipboard, copySelection } from './clipboard.ts';
 import { BashExecutionComponent } from './bash-execution.ts';
+import type { ShellRunResult } from '@deepseek-ai/dsh-shell';
 
 /**
  * How long a `!` bash command may run before the shell is killed and the card
@@ -21,6 +22,62 @@ import { BashExecutionComponent } from './bash-execution.ts';
  * command from holding the submit gate forever, not to cap legitimate work.
  */
 export const BASH_TIMEOUT_MS = 120_000;
+
+/**
+ * Fuse the caller's signal with the bash deadline: an overrun is killed by the
+ * deadline, a cancelled turn by the caller's signal, and a plain run keeps its
+ * bounded lifetime only.
+ */
+function bashDeadlineSignal(ctx: UIContext): AbortSignal {
+  // One execution, but a bounded one. The deadline is linked into the signal
+  // the shell receives, so a command that overruns is killed rather than left
+  // running beside the timeout the TUI reports. It is not retried: a bash
+  // command is a side effect, and running `!rm -rf build` a second time
+  // because the first attempt was slow is worse than reporting the timeout.
+  const deadline = AbortSignal.timeout(BASH_TIMEOUT_MS);
+  return ctx.options.signal === undefined
+    ? deadline
+    : AbortSignal.any([ctx.options.signal, deadline]);
+}
+
+/** The captured text of both streams, joined when either produced output. */
+function bashOutputText(result: ShellRunResult): string {
+  const stdout = result.stdout?.text ?? '';
+  const stderr = result.stderr?.text ?? '';
+  return [stdout, stderr].filter((part) => part !== '').join('\n');
+}
+
+/** The truncation fact for the card, with the spill path when there is one. */
+function bashTruncation(result: ShellRunResult): { truncated: boolean; path?: string } | undefined {
+  const truncated = result.stdout?.truncated === true || result.stderr?.truncated === true;
+  if (!truncated) return undefined;
+  const spillPath = result.stdout?.spillPath ?? result.stderr?.spillPath;
+  return spillPath === undefined ? { truncated: true } : { truncated: true, path: spillPath };
+}
+
+/** Fill the card with one captured result: output, exit code, truncation facts. */
+function completeBashCard(card: BashExecutionComponent, result: ShellRunResult): void {
+  const combined = bashOutputText(result);
+  if (combined !== '') card.appendOutput(combined);
+  card.setComplete(
+    result.exitCode ?? undefined,
+    result.aborted,
+    bashTruncation(result),
+    result.stdout?.spillPath ?? result.stderr?.spillPath,
+  );
+}
+
+/** Fold a finished run into the conversation prefix, unless it was excluded. */
+function appendBashContext(ctx: UIContext, intent: BashIntent, result: ShellRunResult): void {
+  const block = bashContextBlock(intent, {
+    exitCode: result.exitCode,
+    stdout: result.stdout?.text ?? '',
+    stderr: result.stderr?.text ?? '',
+  });
+  if (block !== '')
+    ctx.bashContext = ctx.bashContext === '' ? block : `${ctx.bashContext}\n\n${block}`;
+  if (intent.excludeFromContext) ctx.add('Bash', 'Output excluded from context.');
+}
 
 /**
  * Bash mode: `!cmd` runs locally through DSH's shell (the profile's sandbox
@@ -38,36 +95,9 @@ export async function runBash(ctx: UIContext, intent: BashIntent): Promise<void>
   ctx.busyDepth += 1;
   ctx.update();
   try {
-    // One execution, but a bounded one. The deadline is linked into the signal
-    // the shell receives, so a command that overruns is killed rather than left
-    // running beside the timeout the TUI reports. It is not retried: a bash
-    // command is a side effect, and running `!rm -rf build` a second time
-    // because the first attempt was slow is worse than reporting the timeout.
-    const deadline = AbortSignal.timeout(BASH_TIMEOUT_MS);
-    const signal =
-      ctx.options.signal === undefined ? deadline : AbortSignal.any([ctx.options.signal, deadline]);
-    const result = await ctx.runtime.shell(intent.command, { signal });
-    const stdout = result.stdout?.text ?? '';
-    const stderr = result.stderr?.text ?? '';
-    const combined = [stdout, stderr].filter((part) => part !== '').join('\n');
-    if (combined !== '') card.appendOutput(combined);
-    const truncated = result.stdout?.truncated === true || result.stderr?.truncated === true;
-    const spillPath = result.stdout?.spillPath ?? result.stderr?.spillPath;
-    card.setComplete(
-      result.exitCode ?? undefined,
-      result.aborted,
-      truncated
-        ? {
-            truncated: true,
-            ...(spillPath === undefined ? {} : { path: spillPath }),
-          }
-        : undefined,
-      spillPath,
-    );
-    const block = bashContextBlock(intent, { exitCode: result.exitCode, stdout, stderr });
-    if (block !== '')
-      ctx.bashContext = ctx.bashContext === '' ? block : `${ctx.bashContext}\n\n${block}`;
-    if (intent.excludeFromContext) ctx.add('Bash', 'Output excluded from context.');
+    const result = await ctx.runtime.shell(intent.command, { signal: bashDeadlineSignal(ctx) });
+    completeBashCard(card, result);
+    appendBashContext(ctx, intent, result);
   } catch (error) {
     // Report the run as failed rather than as a clean exit: a rejected
     // execution (no shell executor, aborted start) must not look completed.
@@ -127,50 +157,49 @@ export async function runAfterFirstPaint(
   }
 }
 
-/** Open the first session after a successful (or recovered) boot. */
-export async function openInitialSession(ctx: UIContext): Promise<void> {
-  if (ctx.startupFailed) return;
+/** First-run only: the theme picker with live preview, before anything else. */
+async function runFirstRunThemeSetup(ctx: UIContext): Promise<void> {
+  const { FirstTimeSetupComponent } = await import('./components/first-time-setup.ts');
+  const { writeThemeSetting } = await import('./theme/theme.ts');
 
-  // First run: ask for a theme (with live preview) before anything else.
-  const isFirstRun = !ctx.themeSetting || ctx.themeSetting === '';
-  if (isFirstRun) {
-    const { FirstTimeSetupComponent } = await import('./components/first-time-setup.ts');
-    const { writeThemeSetting } = await import('./theme/theme.ts');
-
-    await new Promise<void>((resolve) => {
-      const setup = new FirstTimeSetupComponent({
-        onThemePreview: (themeName: string) => {
-          ctx.themeController.preview(themeName);
-        },
-        onSubmit: (result: { theme: string; shareAnalytics?: boolean }) => {
-          ctx.dismissPanel();
-          writeThemeSetting(result.theme);
-          ctx.themeController.setThemeSetting(result.theme);
-          ctx.add('Theme', `Set to ${result.theme}`);
-          if (result.shareAnalytics) {
-            // Analytics opt-in would be stored here
-            ctx.add('Analytics', 'Anonymous usage data sharing enabled');
-          }
-          resolve();
-        },
-        onCancel: () => {
-          ctx.dismissPanel();
-          // Skipping the picker means "follow my terminal": persist the
-          // instruction, then resolve it against the terminal's own colors.
-          // Writing the resolved palette instead would freeze this machine's
-          // answer as the setting for every future launch.
-          writeThemeSetting(SYSTEM_THEME);
-          void ctx.themeController.applyTerminalScheme();
-          resolve();
-        },
-      });
-      ctx.showPanel(setup);
+  await new Promise<void>((resolve) => {
+    const setup = new FirstTimeSetupComponent({
+      onThemePreview: (themeName: string) => {
+        ctx.themeController.preview(themeName);
+      },
+      onSubmit: (result: { theme: string; shareAnalytics?: boolean }) => {
+        ctx.dismissPanel();
+        writeThemeSetting(result.theme);
+        ctx.themeController.setThemeSetting(result.theme);
+        ctx.add('Theme', `Set to ${result.theme}`);
+        if (result.shareAnalytics) {
+          // Analytics opt-in would be stored here
+          ctx.add('Analytics', 'Anonymous usage data sharing enabled');
+        }
+        resolve();
+      },
+      onCancel: () => {
+        ctx.dismissPanel();
+        // Skipping the picker means "follow my terminal": persist the
+        // instruction, then resolve it against the terminal's own colors.
+        // Writing the resolved palette instead would freeze this machine's
+        // answer as the setting for every future launch.
+        writeThemeSetting(SYSTEM_THEME);
+        void ctx.themeController.applyTerminalScheme();
+        resolve();
+      },
     });
-  }
+    ctx.showPanel(setup);
+  });
+}
 
-  // Surface the boot checks before the first session connects. The checks
-  // (new version, tmux extended-keys, required tools) have run at boot since
-  // the module was written but had no caller — this panel is that channel.
+/**
+ * Surface the boot checks before the first session connects. The checks
+ * (new version, tmux extended-keys, required tools) have run at boot since
+ * the module was written but had no caller — this panel is that channel.
+ * Notices are advisory: a failed check must never block the session.
+ */
+async function surfaceStartupNotices(ctx: UIContext): Promise<void> {
   try {
     const { runStartupChecks } = await import('./startup-checks.ts');
     const notices = await runStartupChecks(ctx.tui, ctx.runtime);
@@ -191,7 +220,10 @@ export async function openInitialSession(ctx: UIContext): Promise<void> {
   } catch {
     // Notices are advisory — a failed check must never block the session.
   }
+}
 
+/** Choose the route: saved model, provider picker, or the full model list. */
+async function connectInitialRoute(ctx: UIContext): Promise<void> {
   if (ctx.route.model)
     await ctx.connect(
       { provider: ctx.route.provider, model: ctx.route.model },
@@ -203,6 +235,18 @@ export async function openInitialSession(ctx: UIContext): Promise<void> {
       await ctx.pickProviderModel(ctx.route.provider, ctx.resume);
     else await ctx.pickModel();
   }
+}
+
+/** Open the first session after a successful (or recovered) boot. */
+export async function openInitialSession(ctx: UIContext): Promise<void> {
+  if (ctx.startupFailed) return;
+
+  // First run: ask for a theme (with live preview) before anything else.
+  const isFirstRun = !ctx.themeSetting || ctx.themeSetting === '';
+  if (isFirstRun) await runFirstRunThemeSetup(ctx);
+
+  await surfaceStartupNotices(ctx);
+  await connectInitialRoute(ctx);
 }
 
 /**
@@ -227,6 +271,23 @@ export function suspendToBackground(ctx: UIContext): void {
   process.kill(process.pid, 'SIGTSTP');
 }
 
+/** The providers worth cycling through: authenticated, and in the catalog. */
+function cyclableProviders(ctx: UIContext, providers: string[]): string[] {
+  const authenticated: string[] = ctx.runtime
+    .authProviders()
+    .map((provider: import('../runtime/contract.ts').AuthProvider) => provider.value);
+  return authenticated.filter((provider) => providers.includes(provider));
+}
+
+/** The saved model when it belongs to the target provider, else its first. */
+function resolveCycleModel(
+  next: string,
+  models: (provider: string) => readonly { id: string }[],
+  saved: import('../runtime/preferences.ts').SavedRoute | undefined,
+): string | undefined {
+  return saved?.provider === next ? saved.model : (models(next)[0]?.id ?? undefined);
+}
+
 /**
  * Cycle the route among providers the user can actually authenticate against,
  * preferring the saved model for the next provider when there is one. Mid-turn
@@ -244,10 +305,7 @@ export async function cycleModel(ctx: UIContext, direction: 1 | -1): Promise<voi
     import('../runtime/catalog.ts'),
     import('./model-cycle.ts'),
   ]);
-  const authenticated: string[] = ctx.runtime
-    .authProviders()
-    .map((provider: import('../runtime/contract.ts').AuthProvider) => provider.value);
-  const order = authenticated.filter((provider) => providers.includes(provider));
+  const order = cyclableProviders(ctx, providers);
   const selection = ctx.runtime.selection();
   const current = selection?.provider ?? ctx.route.provider;
   const next = nextProvider(order, current, direction);
@@ -257,7 +315,7 @@ export async function cycleModel(ctx: UIContext, direction: 1 | -1): Promise<voi
   }
   const { loadModel, preferencesPath } = await import('../runtime/preferences.ts');
   const saved = await loadModel(preferencesPath(ctx.options.dshHome));
-  const model = saved?.provider === next ? saved.model : (models(next)[0]?.id ?? undefined);
+  const model = resolveCycleModel(next, models, saved);
   if (model === undefined) {
     ctx.add('Model', `${next} has no models in the catalog.`);
     return;
