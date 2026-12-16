@@ -689,20 +689,6 @@ export default defineConfig({
       },
       {
         // Excluded until FULL-ORDER-AUDIT.md Task Queue Q-1 clears it.
-        // Progress 2026-12-16: 22 -> 8 (remapToolReferences 68 split into
-        // 7 pure helpers with copy-on-write preserved). Left: shapeToolSurface 60,
-        // rewriteChatRecord 44, injectOfficialPrompt 35, gatewayHeaders 31,
-        // rewriteClaudeRecord 29, officialEnvironment 25, dropUnservedHistory 25,
-        // declarationsFromLegacyFunctions 24.
-        files: ['src/runtime/custom-providers/ofm-provider/opencode-o2a.ts'],
-        rules: {
-          'eslint/max-lines-per-function': 'off',
-          'eslint/complexity': 'off',
-          'eslint/max-depth': 'off',
-        },
-      },
-      {
-        // Excluded until FULL-ORDER-AUDIT.md Task Queue Q-1 clears it.
         files: ['src/runtime/custom-providers/ofm-provider/opencode-sdk.ts'],
         rules: {
           'eslint/max-lines-per-function': 'off',
@@ -715,6 +701,20 @@ export default defineConfig({
         files: ['src/runtime/custom-providers/ofm-provider/opencode.ts'],
         rules: {
           'eslint/max-lines-per-function': 'off',
+          'eslint/complexity': 'off',
+          'eslint/max-depth': 'off',
+        },
+      },
+      {
+        // max-lines ≤20 is now CLEAN (was 22 violations, all extracted
+        // 2026-12-16 across two rounds: remapToolReferences, shapeToolSurface,
+        // rewriteChatRecord, officialEnvironment, gatewayHeaders,
+        // injectOfficialPrompt, declarationsFromLegacyFunctions,
+        // rewriteClaudeRecord, dropUnservedHistory). Enforced from now on.
+        // Complexity (4 pre-existing functions, 1-4 points over) still open.
+        files: ['src/runtime/custom-providers/ofm-provider/opencode-o2a.ts'],
+        rules: {
+          'eslint/max-lines-per-function': ['error', { max: 20 }],
           'eslint/complexity': 'off',
           'eslint/max-depth': 'off',
         },

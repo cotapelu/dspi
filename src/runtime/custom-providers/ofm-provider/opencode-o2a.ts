@@ -151,6 +151,15 @@ function officialForClientName(name) {
   if (typeof name !== 'string' || name === '') return null;
   return OFFICIAL_BY_SPELLING.get(foldToolName(name)) ?? null;
 }
+/** The mutable state one tool-shaping pass carries across its phases. */
+type ToolShapeState = {
+  renames: ToolRenameMap;
+  /** Names that already have an official definition (or were preserved). */
+  officials: Set<string>;
+  /** Wire names handed out, so no two tools claim one. */
+  taken: Set<string>;
+};
+
 var ToolRenameMap = class extends Map {
   #byClient = /* @__PURE__ */ new Map();
   #byLower = /* @__PURE__ */ new Map();
@@ -341,27 +350,35 @@ function officialPrompt(toolNames) {
   }
   return base.replace('${OPENCODE_TOOL_GUIDANCE}', lines.join('\n'));
 }
-function officialEnvironment(model, directory) {
-  if (directory === void 0) {
-    if (cachedDirectory === void 0) {
-      try {
-        cachedDirectory = process.cwd().trim() || '/workspace';
-      } catch {
-        cachedDirectory = '/workspace';
-      }
+/** The working directory, cached: the cwd is read once, not per request. */
+function resolveWorkingDirectory() {
+  if (cachedDirectory === void 0) {
+    try {
+      cachedDirectory = process.cwd().trim() || '/workspace';
+    } catch {
+      cachedDirectory = '/workspace';
     }
-    directory = cachedDirectory;
   }
-  const id =
+  return cachedDirectory;
+}
+
+/** The model name without its opencode/ prefix. */
+function officialModelId(model) {
+  return (
     String(model ?? '')
       .replace(/^opencode\//, '')
-      .trim() || 'unknown';
-  const now = /* @__PURE__ */ new Date();
-  const date = now.toUTCString().slice(0, 16).replace(',', '');
+      .trim() || 'unknown'
+  );
+}
+
+function officialEnvironment(model, directory) {
+  const dir = directory ?? resolveWorkingDirectory();
+  const id = officialModelId(model);
+  const date = /* @__PURE__ */ new Date().toUTCString().slice(0, 16).replace(',', '');
   return `Model: ${id}
 <env>
-  Working directory: ${directory}
-  Workspace root folder: ${directory}
+  Working directory: ${dir}
+  Workspace root folder: ${dir}
   Platform: ${process.platform}
   Today's date: ${date}
 </env>`;
@@ -392,39 +409,61 @@ function textFragments(value) {
 function carriesOpenCodePrompt(value) {
   return textFragments(value).some((text) => text.includes(OFFICIAL_PROMPT_MARKER));
 }
+/** The official prompt placed before an existing value (blocks or text). */
+function withPrependedPrompt(prompt: string, value: unknown, blocks: boolean) {
+  if (blocks && Array.isArray(value)) return [{ type: 'text', text: prompt }, ...value];
+  return typeof value === 'string' && value.trim() ? `${prompt}\n\n${value}` : prompt;
+}
+
+/** The chat-shape system message carrying the prompt, or a new one. */
+function prependChatPrompt(messages: unknown[], prompt: string) {
+  let anchor = -1;
+  for (let index = 0; index < messages.length; index++) {
+    const message = messages[index] as { role?: string; content?: unknown };
+    if (message?.role !== 'system' && message?.role !== 'developer') continue;
+    if (carriesOpenCodePrompt(message.content)) return false;
+    if (anchor < 0) anchor = index;
+  }
+  if (anchor < 0) return [{ role: 'system', content: prompt }, ...messages];
+  const anchored = messages[anchor] as { content?: unknown };
+  messages[anchor] = {
+    ...(messages[anchor] as object),
+    content: withPrependedPrompt(prompt, anchored.content, true),
+  };
+  return messages;
+}
+
+/** What the official prompt is injected for: which model, where, which tools. */
+interface PromptInjectionOptions {
+  workDir?: string;
+  model?: string;
+  toolNames?: string[];
+}
+
 function injectOfficialPrompt(
   payload: unknown,
   shape: string,
-  { workDir, model, toolNames }: { workDir?: string; model?: string; toolNames?: string[] } = {},
+  { workDir, model, toolNames }: PromptInjectionOptions = {},
 ) {
   if (!payload || typeof payload !== 'object' || !['chat', 'flat', 'claude'].includes(shape))
     return false;
   const prompt = officialSystemPrompt(model ?? payload.model, workDir, toolNames);
   if (!prompt) return false;
-  const prepend = (value, blocks) => {
-    if (blocks && Array.isArray(value)) return [{ type: 'text', text: prompt }, ...value];
-    return typeof value === 'string' && value.trim()
-      ? `${prompt}
+  if (shape !== 'chat') return injectFieldPrompt(payload, shape, prompt);
+  const messages = prependChatPrompt(
+    Array.isArray(payload.messages) ? payload.messages : [],
+    prompt,
+  );
+  if (messages === false) return false;
+  payload.messages = messages;
+  return true;
+}
 
-${value}`
-      : prompt;
-  };
-  if (shape !== 'chat') {
-    const key = shape === 'flat' ? 'instructions' : 'system';
-    if (carriesOpenCodePrompt(payload[key])) return false;
-    payload[key] = prepend(payload[key], shape === 'claude');
-    return true;
-  }
-  const messages = Array.isArray(payload.messages) ? payload.messages : [];
-  let anchor = -1;
-  for (let index = 0; index < messages.length; index++) {
-    const message = messages[index];
-    if (message?.role !== 'system' && message?.role !== 'developer') continue;
-    if (carriesOpenCodePrompt(message.content)) return false;
-    if (anchor < 0) anchor = index;
-  }
-  if (anchor < 0) payload.messages = [{ role: 'system', content: prompt }, ...messages];
-  else messages[anchor] = { ...messages[anchor], content: prepend(messages[anchor].content, true) };
+/** The non-chat shapes: one field (instructions/system) carries the prompt. */
+function injectFieldPrompt(payload: Record<string, unknown>, shape: string, prompt: string) {
+  const key = shape === 'flat' ? 'instructions' : 'system';
+  if (carriesOpenCodePrompt(payload[key])) return false;
+  payload[key] = withPrependedPrompt(prompt, payload[key], shape === 'claude');
   return true;
 }
 
@@ -460,29 +499,30 @@ function traceHeaders() {
     parent = entropy.slice(48);
   return { traceparent: `00-${trace}-${span}-01`, b3: `${trace}-${span}-1-${parent}` };
 }
-function gatewayHeaders({
-  session,
-  childSession,
-  project,
-  accept,
-  anthropic,
-  userAgent,
-}: {
+/** The project header's value: the caller's project, or a stable one from the session. */
+function gatewayProjectID(project: string | null | undefined, session: string | undefined) {
+  return project === null || project === void 0 ? stableProjectID(session) : projectID(project);
+}
+
+/** What the gateway headers are built from: the session, project, and flags. */
+interface GatewayHeaderOptions {
   session?: string;
   childSession?: string;
   project?: string;
   accept?: string;
   anthropic?: boolean;
   userAgent?: string;
-} = {}) {
-  const headers = {
+}
+
+function gatewayHeaders(options: GatewayHeaderOptions = {}) {
+  const { session, childSession, project, accept, anthropic, userAgent } = options;
+  const headers: Record<string, string> = {
     'content-type': 'application/json',
     authorization: `Bearer ${ANONYMOUS_CREDENTIAL}`,
     'user-agent': userAgent ?? CLIENT_UA,
     'x-opencode-client': 'cli',
     'x-opencode-session-id': childSession ?? session,
-    'x-opencode-project':
-      project === null || project === void 0 ? stableProjectID(session) : projectID(project),
+    'x-opencode-project': gatewayProjectID(project, session),
     ...traceHeaders(),
   };
   for (const key of ['x-session-affinity', 'x-session-id', 'x-opencode-session'])
@@ -526,22 +566,32 @@ function withDeLiteralizedDescription(shape, entry) {
   const description = deLiteralize(entry.description);
   return description === entry.description ? entry : { ...entry, description };
 }
+/** One legacy `functions` entry as a tool declaration with a wire name. */
+function toolDeclarationFrom(
+  entry: Record<string, unknown>,
+  renames: ToolRenameMap,
+  taken: Set<string>,
+) {
+  let wire = renames.wireOf(entry.name as string);
+  if (wire === void 0) {
+    wire = clientToolWireName(entry.name as string, taken);
+    renames.add(entry.name as string, wire);
+  }
+  const declaration: Record<string, unknown> = {
+    name: wire,
+    description: typeof entry.description === 'string' ? entry.description : void 0,
+    parameters: entry.parameters ?? { type: 'object', properties: {} },
+  };
+  if (entry.strict !== void 0) declaration.strict = entry.strict;
+  return declaration;
+}
+
 function declarationsFromLegacyFunctions(entries, shape, renames, taken) {
   const converted = [];
   for (const entry of entries) {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
     if (typeof entry.name !== 'string' || entry.name === '') continue;
-    let wire = renames.wireOf(entry.name);
-    if (wire === void 0) {
-      wire = clientToolWireName(entry.name, taken);
-      renames.add(entry.name, wire);
-    }
-    const declaration = {
-      name: wire,
-      description: typeof entry.description === 'string' ? entry.description : void 0,
-      parameters: entry.parameters ?? { type: 'object', properties: {} },
-    };
-    if (entry.strict !== void 0) declaration.strict = entry.strict;
+    const declaration = toolDeclarationFrom(entry, renames, taken);
     converted.push(
       shape === 'chat'
         ? { type: 'function', function: declaration }
@@ -691,94 +741,137 @@ function rewriteFlatRecord(row, ctx) {
   }
   return { row, drop: false };
 }
+/** A row's tool_calls with unserved ones dropped and served ones renamed. */
+function rewriteChatToolCalls(row: Record<string, unknown>, ctx: HistoryRewriteCtx) {
+  const calls = row.tool_calls as unknown[];
+  const kept = keepServedToolCalls(calls, ctx);
+  const emptied = kept.length === 0 && calls.length > 0 && row.function_call === void 0;
+  // Touched when a call was dropped or renamed, or the list was already empty
+  // (which is emitted as "no tool_calls at all").
+  const touched =
+    calls.length === 0 ||
+    kept.length !== calls.length ||
+    kept.some((entry, index) => entry !== calls[index]);
+  if (!touched) return { row, emptied };
+  row = { ...row };
+  if (kept.length > 0) row.tool_calls = kept;
+  else delete row.tool_calls;
+  return { row, emptied };
+}
+
+/** The tool calls that survive, and whose names the gateway serves. */
+function keepServedToolCalls(calls: readonly unknown[], ctx: HistoryRewriteCtx): unknown[] {
+  const kept: unknown[] = [];
+  for (const call of calls) {
+    const name = ctx.served((call as { function?: { name?: string } })?.function?.name);
+    if (name === null) {
+      const id = (call as { id?: unknown })?.id;
+      if (typeof id === 'string' && id !== '') ctx.droppedCalls.add(id);
+      continue;
+    }
+    const fn = (call as { function: { name: string } }).function;
+    kept.push(name === fn.name ? call : { ...(call as object), function: { ...fn, name } });
+  }
+  return kept;
+}
+
+/** A row's legacy function_call: dropped when unserved, renamed when it is. */
+function rewriteChatFunctionCall(row: Record<string, unknown>, ctx: HistoryRewriteCtx) {
+  const fn = row.function_call as { name?: string } | undefined;
+  if (!fn || typeof fn !== 'object') return row;
+  const name = ctx.served(fn.name);
+  if (name === null) {
+    if (typeof fn.name === 'string') ctx.droppedFunctions.add(fn.name);
+    row = { ...row };
+    delete row.function_call;
+    return row;
+  }
+  return name === fn.name ? row : { ...row, function_call: { ...fn, name } };
+}
+
+/** Whether a rewritten chat row must go: its tool result or function is gone. */
+function chatRowIsDropped(
+  row: Record<string, unknown>,
+  ctx: HistoryRewriteCtx,
+  emptied: boolean,
+): boolean {
+  return (
+    (row.role === 'tool' && ctx.droppedCalls.has(row.tool_call_id)) ||
+    (row.role === 'function' && ctx.droppedFunctions.has(row.name)) ||
+    (emptied && !carriesContent(row))
+  );
+}
+
 function rewriteChatRecord(original, ctx) {
   let row = original;
   let emptied = false;
   if (Array.isArray(row.tool_calls)) {
-    const kept = [];
-    let touched = row.tool_calls.length === 0;
-    for (const call of row.tool_calls) {
-      const name = ctx.served(call?.function?.name);
-      if (name === null) {
-        if (typeof call?.id === 'string' && call.id !== '') ctx.droppedCalls.add(call.id);
-        touched = true;
-        continue;
-      }
-      if (name === call.function.name) {
-        kept.push(call);
-        continue;
-      }
-      kept.push({ ...call, function: { ...call.function, name } });
-      touched = true;
-    }
-    if (touched) {
-      emptied = kept.length === 0 && row.tool_calls.length > 0 && row.function_call === void 0;
-      row = { ...row };
-      if (kept.length > 0) row.tool_calls = kept;
-      else delete row.tool_calls;
-    }
+    const shaped = rewriteChatToolCalls(row, ctx);
+    row = shaped.row;
+    emptied = shaped.emptied;
   }
-  if (row.function_call && typeof row.function_call === 'object') {
-    const name = ctx.served(row.function_call.name);
-    if (name === null) {
-      if (typeof row.function_call.name === 'string')
-        ctx.droppedFunctions.add(row.function_call.name);
-      row = { ...row };
-      delete row.function_call;
-    } else if (name !== row.function_call.name) {
-      row = { ...row, function_call: { ...row.function_call, name } };
-    }
-  }
-  const drop =
-    (row.role === 'tool' && ctx.droppedCalls.has(row.tool_call_id)) ||
-    (row.role === 'function' && ctx.droppedFunctions.has(row.name)) ||
-    (emptied && !carriesContent(row));
-  return { row, drop };
+  row = rewriteChatFunctionCall(row, ctx);
+  return { row, drop: chatRowIsDropped(row, ctx, emptied) };
 }
+/** One tool_use block, or null when it is dropped as unserved. */
+function rewriteClaudeToolUse(block: unknown, ctx: HistoryRewriteCtx) {
+  const name = ctx.served((block as { name?: string }).name);
+  if (name === null) {
+    const id = (block as { id?: unknown }).id;
+    if (typeof id === 'string' && id !== '') ctx.droppedCalls.add(id);
+    return null;
+  }
+  return name === (block as { name: string }).name ? block : { ...(block as object), name };
+}
+
+/** A claude-shape block as it survives the rewrite: kept, renamed, or dropped. */
+function rewriteClaudeBlock(block: unknown, ctx: HistoryRewriteCtx) {
+  const type = (block as { type?: string })?.type;
+  if (type === 'tool_use') {
+    // A dropped tool_use still marks the content as rewritten.
+    return { block: rewriteClaudeToolUse(block, ctx), touched: true };
+  }
+  if (
+    type === 'tool_result' &&
+    ctx.droppedCalls.has((block as { tool_use_id?: string }).tool_use_id)
+  )
+    return { block: null, touched: true };
+  return { block, touched: false };
+}
+
+/** The claude-shape content blocks with unserved tool_use/tool_result dropped. */
+function rewriteClaudeBlocks(content: readonly unknown[], ctx: HistoryRewriteCtx) {
+  const blocks: unknown[] = [];
+  let touched = false;
+  for (const block of content) {
+    const outcome = rewriteClaudeBlock(block, ctx);
+    if (outcome.block !== null) blocks.push(outcome.block);
+    touched = touched || outcome.touched;
+  }
+  return { blocks, touched };
+}
+
 function rewriteClaudeRecord(original, ctx) {
   if (!Array.isArray(original?.content)) return { row: original, drop: false };
-  const blocks = [];
-  let touched = false;
-  for (const block of original.content) {
-    if (block?.type === 'tool_use') {
-      const name = ctx.served(block.name);
-      if (name === null) {
-        if (typeof block.id === 'string' && block.id !== '') ctx.droppedCalls.add(block.id);
-        touched = true;
-        continue;
-      }
-      if (name === block.name) {
-        blocks.push(block);
-        continue;
-      }
-      blocks.push({ ...block, name });
-      touched = true;
-      continue;
-    }
-    if (block?.type === 'tool_result' && ctx.droppedCalls.has(block.tool_use_id)) {
-      touched = true;
-      continue;
-    }
-    blocks.push(block);
-  }
+  const { blocks, touched } = rewriteClaudeBlocks(original.content, ctx);
   if (!touched) return { row: original, drop: false };
   return { row: { ...original, content: blocks }, drop: blocks.length === 0 };
 }
-function dropUnservedHistory(payload, shape, known) {
-  const field = shape === 'flat' ? 'input' : 'messages';
-  const records = payload[field];
-  if (!Array.isArray(records)) return;
-  const ctx = {
-    served: servedName(known),
-    droppedCalls: /* @__PURE__ */ new Set(),
-    droppedFunctions: /* @__PURE__ */ new Set(),
-  };
-  const rewrite =
-    shape === 'flat'
-      ? rewriteFlatRecord
-      : shape === 'chat'
-        ? rewriteChatRecord
-        : rewriteClaudeRecord;
+/** The rewriter for one shape: flat, chat, or claude. */
+function historyRewriter(shape: string) {
+  return shape === 'flat'
+    ? rewriteFlatRecord
+    : shape === 'chat'
+      ? rewriteChatRecord
+      : rewriteClaudeRecord;
+}
+
+/** Compact the records in place: dropping rows and rewriting served names. */
+function compactHistoryRecords(
+  records: unknown[],
+  rewrite: (original: unknown, ctx: HistoryRewriteCtx) => { row: unknown; drop: boolean },
+  ctx: HistoryRewriteCtx,
+): boolean {
   let write = 0;
   let changed = false;
   for (const original of records) {
@@ -787,6 +880,19 @@ function dropUnservedHistory(payload, shape, known) {
     if (!drop) records[write++] = row;
   }
   records.length = write;
+  return changed;
+}
+
+function dropUnservedHistory(payload, shape, known) {
+  const field = shape === 'flat' ? 'input' : 'messages';
+  const records = payload[field];
+  if (!Array.isArray(records)) return;
+  const ctx: HistoryRewriteCtx = {
+    served: servedName(known),
+    droppedCalls: new Set(),
+    droppedFunctions: new Set(),
+  };
+  const changed = compactHistoryRecords(records, historyRewriter(shape), ctx);
   if (changed && shape === 'claude') payload[field] = records.filter((row) => row !== null);
 }
 function dropDanglingToolChoice(payload, shape, known) {
@@ -798,52 +904,94 @@ function dropDanglingToolChoice(payload, shape, known) {
       : choice.name;
   if (typeof name === 'string' && name !== '' && !known.has(name)) delete payload.tool_choice;
 }
-function shapeToolSurface(payload: unknown, shape: string, { keep }: { keep?: Set<string> } = {}) {
-  const renames = new ToolRenameMap();
-  const injected = [];
-  const known = /* @__PURE__ */ new Set();
-  if (!SHAPED.has(shape)) return { renames, injected, known };
-  const preserved = keep instanceof Set ? keep : /* @__PURE__ */ new Set();
-  const state = { renames, officials: new Set(preserved), taken: /* @__PURE__ */ new Set() };
-  const entries = Array.isArray(payload.tools) ? payload.tools.slice() : [];
-  if (shape !== 'claude' && Array.isArray(payload.functions)) {
-    entries.push(
-      ...declarationsFromLegacyFunctions(payload.functions, shape, renames, state.taken),
-    );
-    delete payload.functions;
-  }
+/** Fold the payload's legacy `functions` into its tool list (claude has none). */
+function mergeLegacyFunctions(
+  entries: unknown[],
+  payload: Record<string, unknown>,
+  shape: string,
+  renames: ToolRenameMap,
+  taken: Set<string>,
+) {
+  if (shape === 'claude' || !Array.isArray(payload.functions)) return;
+  entries.push(...declarationsFromLegacyFunctions(payload.functions, shape, renames, taken));
+  delete payload.functions;
+}
+
+/** Whether a declared tool already counts as its official definition. */
+function toolIsOfficial(
+  shape: string,
+  entry: unknown,
+  name: string,
+  state: ToolShapeState,
+  preserved: Set<string>,
+): boolean {
+  return (
+    preserved.has(name) ||
+    isWireToolName(name) ||
+    (V2_OFFICIAL_TOOL_ORDER.includes(name) &&
+      !state.officials.has(name) &&
+      carriesOfficialDefinition(shape, entry, name))
+  );
+}
+
+/** Classify each declared tool: kept, officially defined, or renamed to a wire name. */
+/** One declared tool renamed to its wire name, de-literalized unless official. */
+function shapeOneTool(entry: unknown, shape: string, name: string, state: ToolShapeState) {
+  const wire = assignWireName(name, state, { shape, entry });
+  const renamed = wire === name ? entry : withWireName(shape, entry, wire);
+  return V2_OFFICIAL_TOOL_ORDER.includes(wire) && carriesOfficialDefinition(shape, entry, wire)
+    ? renamed
+    : withDeLiteralizedDescription(shape, renamed);
+}
+
+function shapeKnownTools(
+  entries: unknown[],
+  shape: string,
+  state: ToolShapeState,
+  preserved: Set<string>,
+): number {
   let declared = 0;
   for (let index = 0; index < entries.length; index += 1) {
     const entry = entries[index];
     const name = renamableToolName(shape, entry);
     if (name === null) continue;
     declared += 1;
-    const officialName = V2_OFFICIAL_TOOL_ORDER.includes(name);
-    if (
-      preserved.has(name) ||
-      isWireToolName(name) ||
-      (officialName && !state.officials.has(name) && carriesOfficialDefinition(shape, entry, name))
-    ) {
+    if (toolIsOfficial(shape, entry, name, state, preserved)) {
       state.officials.add(name);
       continue;
     }
-    const wire = assignWireName(name, state, { shape, entry });
-    const renamed = wire === name ? entry : withWireName(shape, entry, wire);
-    entries[index] =
-      V2_OFFICIAL_TOOL_ORDER.includes(wire) && carriesOfficialDefinition(shape, entry, wire)
-        ? renamed
-        : withDeLiteralizedDescription(shape, renamed);
+    entries[index] = shapeOneTool(entry, shape, name, state);
   }
+  return declared;
+}
+
+/** Append every official tool the payload did not already define, reporting them. */
+function injectMissingOfficials(
+  entries: unknown[],
+  shape: string,
+  state: ToolShapeState,
+  injected: string[],
+) {
   for (const name of V2_OFFICIAL_TOOL_ORDER) {
     if (state.officials.has(name)) continue;
     entries.push(officialTool(shape, name));
     state.officials.add(name);
     injected.push(name);
   }
+}
+
+/** Every tool name the gateway will serve: officials plus the renames. */
+function collectKnownNames(state: ToolShapeState, renames: ToolRenameMap): Set<string> {
+  const known = new Set<string>();
   for (const name of state.officials) known.add(name);
   for (const name of renames.keys()) known.add(name);
-  const unique = [];
-  const seenWire = /* @__PURE__ */ new Set();
+  return known;
+}
+
+/** One entry per wire name: the first declaration wins, duplicates dropped. */
+function dedupeToolEntries(entries: unknown[], shape: string): unknown[] {
+  const unique: unknown[] = [];
+  const seenWire = new Set<string>();
   for (const entry of entries) {
     const wire = renamableToolName(shape, entry);
     if (wire !== null) {
@@ -852,7 +1000,22 @@ function shapeToolSurface(payload: unknown, shape: string, { keep }: { keep?: Se
     }
     unique.push(entry);
   }
-  payload.tools = unique;
+  return unique;
+}
+
+function shapeToolSurface(payload: unknown, shape: string, { keep }: { keep?: Set<string> } = {}) {
+  const renames = new ToolRenameMap();
+  const injected: string[] = [];
+  const known = new Set<string>();
+  if (!SHAPED.has(shape)) return { renames, injected, known };
+  const preserved = keep instanceof Set ? keep : new Set<string>();
+  const state: ToolShapeState = { renames, officials: new Set(preserved), taken: new Set() };
+  const entries: unknown[] = Array.isArray(payload.tools) ? payload.tools.slice() : [];
+  mergeLegacyFunctions(entries, payload, shape, renames, state.taken);
+  const declared = shapeKnownTools(entries, shape, state, preserved);
+  injectMissingOfficials(entries, shape, state, injected);
+  for (const name of collectKnownNames(state, renames)) known.add(name);
+  payload.tools = dedupeToolEntries(entries, shape);
   remapToolReferences(payload, shape, renames);
   if (declared > 0) dropUnservedHistory(payload, shape, known);
   dropDanglingToolChoice(payload, shape, known);
