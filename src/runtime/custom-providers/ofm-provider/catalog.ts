@@ -112,6 +112,17 @@ const KILO_REASONING_MANDATORY = [/^stepfun\//, /^liquid\//, /^thinkingmachines\
 const KILO_NO_DISABLE_IDS = new Set(['kilo-auto/free', 'openrouter/free']);
 
 /**
+ * One pi level's wire value against a declared menu: the level itself, the
+ * sibling it rides (`xhigh`↔`max`), or `null` when the upstream declares
+ * neither — pi's clamp drops a null level instead of sending a 400.
+ */
+function piLevelValue(set: Set<string>, level: string): string | null {
+  if (level === 'xhigh') return set.has('xhigh') ? 'xhigh' : set.has('max') ? 'max' : null;
+  if (level === 'max') return set.has('max') ? 'max' : set.has('xhigh') ? 'xhigh' : null;
+  return set.has(level) ? level : null;
+}
+
+/**
  * Map one declared effort menu onto pi's thinking levels.
  *
  * Every rung is a value the upstream actually declares; a level it does not
@@ -122,12 +133,7 @@ const KILO_NO_DISABLE_IDS = new Set(['kilo-auto/free', 'openrouter/free']);
 export function effortMap(declared: string[]) {
   const set = new Set(declared ?? []);
   const map: Record<string, string | null> = {};
-  for (const level of PI_LEVELS) {
-    if (level === 'xhigh') map[level] = set.has('xhigh') ? 'xhigh' : set.has('max') ? 'max' : null;
-    else if (level === 'max')
-      map[level] = set.has('max') ? 'max' : set.has('xhigh') ? 'xhigh' : null;
-    else map[level] = set.has(level) ? level : null;
-  }
+  for (const level of PI_LEVELS) map[level] = piLevelValue(set, level);
   map.off = set.has('none') || set.has('disabled') ? OPENECODE_OFF : null;
   return map;
 }
@@ -160,41 +166,74 @@ export function safeId(id: string) {
   return String(id).replace(/[:/]/g, '-');
 }
 
+/** Parse a listing payload, or fail loudly with the head of the body. */
+function parseListingPayload(text: string): any {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`listing was not JSON: ${text.slice(0, 200)}`);
+  }
+}
+
+/** Fuse the caller's signal with this fetch's own deadline. */
+function fusedSignal(caller: AbortSignal | undefined, controller: AbortController): AbortSignal {
+  return caller ? AbortSignal.any([caller, controller.signal]) : controller.signal;
+}
+
+/** A non-2xx listing is a failure carrying the head of the body. */
+function assertListingOk(response: Response, text: string): void {
+  if (!response.ok)
+    throw new Error(`listing answered HTTP ${response.status}: ${text.slice(0, 200)}`);
+}
+
+/**
+ * One listing fetch under its own deadline. The deadline is a real abort
+ * rather than a wrapper that only stops waiting: it is combined into the
+ * signal the fetch receives, so an overrunning listing is cancelled and the
+ * retry starts from a clean slate. Cleared in `finally`, because a throw on
+ * any path below would otherwise leave a timer armed for the full 20s.
+ */
+async function fetchListingResponse(
+  url: string,
+  headers: Record<string, string>,
+  signal: AbortSignal | undefined,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), LISTING_TIMEOUT_MS);
+  try {
+    const init: RequestInit = {
+      headers,
+      redirect: 'error',
+      signal: fusedSignal(signal, controller),
+    };
+    return await fetch(url, init);
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+/** Read one listing response into its payload, or fail with the cause. */
+async function fetchListingOnce(
+  url: string,
+  headers: Record<string, string>,
+  signal: AbortSignal | undefined,
+): Promise<any> {
+  const response = await fetchListingResponse(url, headers, signal);
+  const text = await response.text();
+  const payload = parseListingPayload(text);
+  assertListingOk(response, text);
+  return payload;
+}
+
 async function getJson(
   url: string,
   { headers = {}, signal }: { headers?: Record<string, string>; signal?: AbortSignal } = {},
 ) {
-  return withRetry(
-    async () => {
-      // The deadline is a real abort rather than a wrapper that only stops
-      // waiting: it is combined into the signal the fetch receives, so an
-      // overrunning listing is cancelled and the retry starts from a clean
-      // slate. Cleared in `finally`, because a throw on any of the four paths
-      // below would otherwise leave a timer armed for the full 20s.
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), LISTING_TIMEOUT_MS);
-      try {
-        const response = await fetch(url, {
-          headers,
-          redirect: 'error',
-          signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
-        });
-        const text = await response.text();
-        let payload;
-        try {
-          payload = JSON.parse(text);
-        } catch {
-          throw new Error(`listing was not JSON: ${text.slice(0, 200)}`);
-        }
-        if (!response.ok)
-          throw new Error(`listing answered HTTP ${response.status}: ${text.slice(0, 200)}`);
-        return payload;
-      } finally {
-        clearTimeout(timeoutId);
-      }
-    },
-    { maxAttempts: 3, baseDelayMs: 1000, maxDelayMs: 10000 },
-  );
+  return withRetry(() => fetchListingOnce(url, headers, signal), {
+    maxAttempts: 3,
+    baseDelayMs: 1000,
+    maxDelayMs: 10000,
+  });
 }
 
 /** Fetch the OpenCode free lane's listing, wearing the client fingerprint. */
@@ -231,49 +270,87 @@ function freeCapabilitiesFor(base: string) {
   return { vision: false, contextWindow: 131072, maxOutput: 32768 };
 }
 
+/** The row's display name, or its id when the listing has none. */
+function modelName(row: any): string {
+  return typeof row.name === 'string' && row.name ? row.name : row.id;
+}
+
 /**
- * One OpenCode listing row -> pi chat model config, `null` when the row is not
- * a servable chat model.
- *
- * Rows the lane serves on another wire (`muse-spark` on `/responses`,
- * `union-alpha` on `/messages`, or an Anthropic/Google `base_url`) are skipped:
- * this extension speaks one wire, and an id on the wrong one fails every turn.
+ * The chat-completions block of a servable row, or `undefined` when the row
+ * must be skipped: not a free id (see {@link isOpencodeFreeId}) or served on
+ * another wire (`muse-spark` on `/responses`, `union-alpha` on `/messages`, or
+ * an Anthropic/Google `base_url`). This extension speaks one wire, and an id
+ * on the wrong one fails every turn.
  */
-export function opencodeModel(row: any) {
-  if (!row || typeof row.id !== 'string' || !isOpencodeFreeId(row.id)) return null;
-  const api = row.api ?? {};
-  const chat = api['chat-completions'];
-  if (chat === undefined || chat === null) return null;
-  const caps = freeCapabilitiesFor(row.id);
+function servableChatApi(row: any): any {
+  if (!row || typeof row.id !== 'string' || !isOpencodeFreeId(row.id)) return undefined;
+  const chat = (row.api ?? {})['chat-completions'];
+  return chat === undefined || chat === null ? undefined : chat;
+}
+
+/** The row's declared effort menu when it is a non-empty array, else none. */
+function declaredEfforts(caps: any, row: any): string[] | undefined {
   const declared = Array.isArray(caps.efforts) ? caps.efforts : row.capabilities?.reasoning?.effort;
-  const reasoning = Array.isArray(declared) && declared.length > 0;
+  return Array.isArray(declared) && declared.length > 0 ? declared : undefined;
+}
+
+/** The served capacities: override wins, family next, conservative default. */
+function opencodeCapabilities(
+  row: any,
+  caps: any,
+): {
+  vision: boolean;
+  contextWindow: number;
+  maxTokens: number;
+} {
   const limit = row.limit ?? {};
   const vision =
     caps.vision === true ||
     (row.modalities?.input ?? []).some((m: string) => String(m).startsWith('image/'));
-  const model: any = {
-    id: safeId(row.id),
-    name: typeof row.name === 'string' && row.name ? row.name : row.id,
-    reasoning,
-    input: vision ? ['text', 'image'] : ['text'],
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+  return {
+    vision,
     contextWindow: caps.contextWindow ?? limit.context ?? 200000,
     maxTokens: caps.maxOutput ?? limit.output ?? 32000,
   };
-  if (reasoning) model.thinkingLevelMap = effortMap(declared);
+}
+
+/**
+ * One OpenCode listing row -> pi chat model config, `null` when the row is not
+ * a servable chat model.
+ */
+export function opencodeModel(row: any) {
+  const chat = servableChatApi(row);
+  if (chat === undefined) return null;
+  const caps = freeCapabilitiesFor(row.id);
+  const efforts = declaredEfforts(caps, row);
+  const { vision, contextWindow, maxTokens } = opencodeCapabilities(row, caps);
+  const model: any = {
+    id: safeId(row.id),
+    name: modelName(row),
+    reasoning: efforts !== undefined,
+    input: vision ? ['text', 'image'] : ['text'],
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    contextWindow,
+    maxTokens,
+  };
+  if (efforts !== undefined) model.thinkingLevelMap = effortMap(efforts);
   if (typeof chat.base_url === 'string' && chat.base_url) model.baseUrl = chat.base_url;
   return model;
 }
 
+/** Only a free row with a real id becomes a model. */
+function kiloRowIsFree(row: any): boolean {
+  return !!row && row.isFree === true && typeof row.id === 'string' && row.id.trim() !== '';
+}
+
 /** One Kilo listing row -> pi chat model config, `null` when the row is not free. */
 export function kiloModel(row: any) {
-  if (!row || row.isFree !== true || typeof row.id !== 'string' || row.id.trim() === '')
-    return null;
+  if (!kiloRowIsFree(row)) return null;
   const map = kiloEffortMap(row);
   const vision = (row.architecture?.input_modalities ?? []).includes('image');
   const model: any = {
     id: safeId(row.id),
-    name: typeof row.name === 'string' && row.name ? row.name : row.id,
+    name: modelName(row),
     reasoning: map !== undefined,
     input: vision ? ['text', 'image'] : ['text'],
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
@@ -594,35 +671,37 @@ export function upstreamIdMap(rows: any[], mapper: (row: any) => any) {
  * listing answers, and a refresh that learned nothing keeps both the last live
  * roster and everything already learned.
  */
+/**
+ * Fold one answered listing into the wire-id map. An empty free slice is
+ * authoritative — the gateway saying it serves nothing free right now — and
+ * answers `null` so the caller degrades instead of resurrecting a roster the
+ * upstream just withdrew.
+ */
+function acceptKiloListing(rows: any[], wireIds: Map<string, string>): any[] | null {
+  const models = rows.map(kiloModel).filter(Boolean);
+  if (models.length === 0) return null;
+  for (const [id, wire] of upstreamIdMap(rows, kiloModel)) wireIds.set(id, wire);
+  return models;
+}
+
+/**
+ * The Kilo roster: `models` registers the last live roster else the offline
+ * snapshot, `wireId` maps a registered id to its upstream spelling on every
+ * path, `accept` folds an answered listing (an empty free slice degrades — see
+ * {@link acceptKiloListing}), and `degrade` keeps the last live roster when a
+ * refresh delivered nothing (aborted, timed out, or refused).
+ */
 export function createKiloRoster() {
-  /** The last roster a live listing actually served, if it ever did. */
   let live: any = null;
-  /** `safeId -> wire id`; the snapshot seeds it, a live listing tops it up. */
   const wireIds = new Map(staticUpstreamIds());
   return {
-    /** The models to register: the last live roster, else the snapshot. */
     models: () => live ?? staticKiloModels(),
-    /** The upstream spelling for a registered id, safe on every path. */
     wireId: (id: string) => wireIds.get(id) ?? id,
-    /**
-     * A listing answered. An empty free slice is authoritative — the gateway
-     * saying it serves nothing free right now — so it degrades like a failure
-     * instead of resurrecting a roster the upstream just withdrew.
-     */
     accept: (rows: any[]) => {
-      const models = rows.map(kiloModel).filter(Boolean);
-      if (models.length === 0) {
-        live = null;
-        return staticKiloModels();
-      }
+      const models = acceptKiloListing(rows, wireIds);
       live = models;
-      for (const [id, wire] of upstreamIdMap(rows, kiloModel)) wireIds.set(id, wire);
-      return models;
+      return models ?? staticKiloModels();
     },
-    /**
-     * The refresh delivered no roster: aborted, timed out, or refused. Keep the
-     * last live roster and every wire id already learned.
-     */
     degrade: () => live ?? staticKiloModels(),
   };
 }
