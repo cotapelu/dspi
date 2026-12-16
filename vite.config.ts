@@ -527,15 +527,6 @@ export default defineConfig({
       },
       {
         // Excluded until FULL-ORDER-AUDIT.md Task Queue Q-1 clears it.
-        files: ['src/interactive-mode/ui-panels.ts'],
-        rules: {
-          'eslint/max-lines-per-function': 'off',
-          'eslint/complexity': 'off',
-          'eslint/max-depth': 'off',
-        },
-      },
-      {
-        // Excluded until FULL-ORDER-AUDIT.md Task Queue Q-1 clears it.
         files: ['src/interactive-mode/ui-streaming.ts'],
         rules: {
           'eslint/max-lines-per-function': 'off',

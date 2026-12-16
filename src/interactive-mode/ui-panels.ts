@@ -496,90 +496,92 @@ export function toggleLoopMode(ctx: UIContext): void {
 }
 
 /** Stepped settings submenu (additional settings groups). */
+/** The settings submenu's groups: editor, session, display, advanced. */
+const SETTINGS_SUBMENU_STEPS = [
+  {
+    key: 'editor',
+    title: 'Editor Settings',
+    description: 'Configure editor behavior',
+    options: () => [
+      {
+        value: 'editorPadding',
+        label: 'Editor padding',
+        description: 'Padding around editor text',
+      },
+      {
+        value: 'outputPadding',
+        label: 'Output padding',
+        description: 'Padding around output blocks',
+      },
+      {
+        value: 'autocompleteMaxVisible',
+        label: 'Autocomplete max visible',
+        description: 'Maximum items in autocomplete list',
+      },
+    ],
+  },
+  {
+    key: 'session',
+    title: 'Session Settings',
+    description: 'Configure session behavior',
+    options: () => [
+      {
+        value: 'doubleEscapeAction',
+        label: 'Double Escape action',
+        description: 'Action on double Escape press',
+      },
+      {
+        value: 'treeFilterMode',
+        label: 'Tree filter mode',
+        description: 'Default filter mode for session tree',
+      },
+    ],
+  },
+  {
+    key: 'display',
+    title: 'Display Settings',
+    description: 'Configure display behavior',
+    options: () => [
+      {
+        value: 'cacheMissNotices',
+        label: 'Cache miss notices',
+        description: 'Show notices when cache misses occur',
+      },
+      {
+        value: 'collapseChangelog',
+        label: 'Collapse changelog',
+        description: 'Collapse changelog entries by default',
+      },
+      { value: 'quietStartup', label: 'Quiet startup', description: 'Suppress startup messages' },
+    ],
+  },
+  {
+    key: 'advanced',
+    title: 'Advanced Settings',
+    description: 'Configure advanced options',
+    options: () => [
+      {
+        value: 'installTelemetry',
+        label: 'Install telemetry',
+        description: 'Enable installation telemetry',
+      },
+      {
+        value: 'defaultProjectTrust',
+        label: 'Default project trust',
+        description: 'Default trust level for projects',
+      },
+      {
+        value: 'terminalProgress',
+        label: 'Terminal progress (OSC 9;4)',
+        description: 'Show terminal progress indicator',
+      },
+    ],
+  },
+];
+
 export async function openSettingsSubmenu(ctx: UIContext): Promise<void> {
-  const steps = [
-    {
-      key: 'editor',
-      title: 'Editor Settings',
-      description: 'Configure editor behavior',
-      options: () => [
-        {
-          value: 'editorPadding',
-          label: 'Editor padding',
-          description: 'Padding around editor text',
-        },
-        {
-          value: 'outputPadding',
-          label: 'Output padding',
-          description: 'Padding around output blocks',
-        },
-        {
-          value: 'autocompleteMaxVisible',
-          label: 'Autocomplete max visible',
-          description: 'Maximum items in autocomplete list',
-        },
-      ],
-    },
-    {
-      key: 'session',
-      title: 'Session Settings',
-      description: 'Configure session behavior',
-      options: () => [
-        {
-          value: 'doubleEscapeAction',
-          label: 'Double Escape action',
-          description: 'Action on double Escape press',
-        },
-        {
-          value: 'treeFilterMode',
-          label: 'Tree filter mode',
-          description: 'Default filter mode for session tree',
-        },
-      ],
-    },
-    {
-      key: 'display',
-      title: 'Display Settings',
-      description: 'Configure display behavior',
-      options: () => [
-        {
-          value: 'cacheMissNotices',
-          label: 'Cache miss notices',
-          description: 'Show notices when cache misses occur',
-        },
-        {
-          value: 'collapseChangelog',
-          label: 'Collapse changelog',
-          description: 'Collapse changelog entries by default',
-        },
-        { value: 'quietStartup', label: 'Quiet startup', description: 'Suppress startup messages' },
-      ],
-    },
-    {
-      key: 'advanced',
-      title: 'Advanced Settings',
-      description: 'Configure advanced options',
-      options: () => [
-        {
-          value: 'installTelemetry',
-          label: 'Install telemetry',
-          description: 'Enable installation telemetry',
-        },
-        {
-          value: 'defaultProjectTrust',
-          label: 'Default project trust',
-          description: 'Default trust level for projects',
-        },
-        {
-          value: 'terminalProgress',
-          label: 'Terminal progress (OSC 9;4)',
-          description: 'Show terminal progress indicator',
-        },
-      ],
-    },
-  ];
   const submenu = new SteppedSubmenu(
-    steps,
+    SETTINGS_SUBMENU_STEPS,
     (context) => {
       ctx.add('Settings Submenu', `Completed: ${JSON.stringify(context)}`);
     },
@@ -607,10 +609,17 @@ export async function openSettingsSubmenu(ctx: UIContext): Promise<void> {
  * source is attached at all, the whole browser degrades to the same notice the
  * old selector printed, and nothing throws.
  */
-export async function openConfigSelector(ctx: UIContext): Promise<void> {
+/** The config browser's synchronous sources: theme rows, namespaces, skills. */
+function collectConfigSources(ctx: UIContext): {
+  rows: ConfigRow[];
+  notices: string[];
+  skills:
+    | { list(options?: { cwd?: string; signal?: AbortSignal }): Promise<ConfigSkillRecord[]> }
+    | undefined;
+  settingsAvailable: boolean;
+} {
   const notices: string[] = [];
   const rows: ConfigRow[] = [...builtinThemeRows(getAvailableThemes())];
-
   const settings = ctx.runtime.ctx.get('settings') as
     | { describe(options?: { redactSecrets?: boolean }): ConfigNamespaceDescriptor[] }
     | undefined;
@@ -626,7 +635,6 @@ export async function openConfigSelector(ctx: UIContext): Promise<void> {
     if (descriptors.length === 0) notices.push('No configurable plugin rows in this profile.');
     for (const descriptor of descriptors) rows.push(namespaceConfigRow(descriptor));
   }
-
   const skills = ctx.runtime.ctx.get('skills') as
     | {
         list(options?: { cwd?: string; signal?: AbortSignal }): Promise<ConfigSkillRecord[]>;
@@ -635,15 +643,17 @@ export async function openConfigSelector(ctx: UIContext): Promise<void> {
   if (skills === undefined) {
     notices.push('Skills unavailable — the skills registry is not loaded yet.');
   }
-  if (settings === undefined && skills === undefined) {
-    ctx.add('Config', 'Config browser unavailable — the settings service is not loaded yet.');
-    return;
-  }
+  return { rows, notices, skills, settingsAvailable: settings !== undefined };
+}
 
-  // Skills discovery is lazy: the panel opens with the synchronous sources and
-  // fills the skill rows once the registry answers (or not, if it was closed).
-  const discovery = new AbortController();
-  const browser = new ConfigSelectorComponent({
+/** The config browser panel, with each row kind routed to its own surface. */
+function createConfigBrowser(
+  ctx: UIContext,
+  rows: ConfigRow[],
+  notices: string[],
+  discovery: AbortController,
+): ConfigSelectorComponent {
+  return new ConfigSelectorComponent({
     rows,
     home: homedir(),
     notices,
@@ -675,9 +685,16 @@ export async function openConfigSelector(ctx: UIContext): Promise<void> {
       ctx.dismissPanel(true);
     },
   });
-  ctx.showPanel(browser);
+}
 
-  if (skills === undefined) return;
+/** The lazy skill rows: the panel opens synchronous, the registry fills in. */
+function fillConfigSkillRows(
+  browser: ConfigSelectorComponent,
+  rows: ConfigRow[],
+  skills: { list(options?: { cwd?: string; signal?: AbortSignal }): Promise<ConfigSkillRecord[]> },
+  ctx: UIContext,
+  discovery: AbortController,
+): void {
   void (async () => {
     let skillRows: ConfigRow[] = [];
     try {
@@ -693,6 +710,26 @@ export async function openConfigSelector(ctx: UIContext): Promise<void> {
     browser.setRows([...rows, ...skillRows]);
     ctx.tui.requestRender();
   })();
+}
+
+export async function openConfigSelector(ctx: UIContext): Promise<void> {
+  const { rows, notices, skills, settingsAvailable } = collectConfigSources(ctx);
+  // With neither source the browser would be an empty frame — refuse instead.
+  if (!settingsAvailable && skills === undefined) {
+    ctx.add('Config', 'Config browser unavailable — the settings service is not loaded yet.');
+    return;
+  }
+  // Skills discovery is lazy: the panel opens with the synchronous sources and
+  // fills the skill rows once the registry answers (or not, if it was closed).
+  const discovery = new AbortController();
+  const browser = createConfigBrowser(ctx, rows, notices, discovery);
+  // The dismissal path is the browser's own onCancel/onExit handlers (see
+  // createConfigBrowser), which also abort the lazy fill — showing first and
+  // filling after is the panel's design, not a leaked overlay.
+  // oxlint-disable-next-line dspi/panel-dismiss-in-finally
+  ctx.showPanel(browser);
+  if (skills === undefined) return;
+  fillConfigSkillRows(browser, rows, skills, ctx, discovery);
 }
 
 /**
@@ -776,6 +813,51 @@ export async function openTreeSelector(ctx: UIContext): Promise<void> {
   ctx.showPanel(selector);
 }
 
+/** Parse a session JSONL file: one event per non-empty line, bad lines skipped. */
+async function parseSessionFile(path: string): Promise<unknown[]> {
+  const { readFile } = await import('node:fs/promises');
+  const raw = await readFile(path, 'utf8');
+  return raw
+    .split('\n')
+    .map((line: string) => line.trim())
+    .filter((line: string) => line !== '')
+    .flatMap((line: string) => {
+      try {
+        return [JSON.parse(line) as unknown];
+      } catch {
+        return [];
+      }
+    });
+}
+
+/** Write the parsed events into a fresh session, then close it. */
+async function importSessionEvents(
+  persistence: {
+    create(session: { version: number; id: string; createdAt: number; cwd: string }): Promise<{
+      append(events: readonly unknown[]): Promise<void>;
+      flush(): Promise<void>;
+      close(): Promise<void>;
+    }>;
+  },
+  events: unknown[],
+  cwd: string,
+): Promise<void> {
+  const { SessionId, SESSION_FORMAT_VERSION } = await import('../runtime/contract.ts');
+  const now = Date.now();
+  const handle = await persistence.create({
+    version: SESSION_FORMAT_VERSION,
+    id: SessionId('session-' + now.toString(36) + Math.random().toString(36).slice(2, 8)),
+    createdAt: now,
+    cwd,
+  });
+  try {
+    await handle.append(events);
+    await handle.flush();
+  } finally {
+    await handle.close();
+  }
+}
+
 /**
  * Import a session from a JSONL event log: read the file, parse each line as
  * a session event, create a fresh session through DSH's persistence service
@@ -784,7 +866,7 @@ export async function openTreeSelector(ctx: UIContext): Promise<void> {
 export async function openImportSession(ctx: UIContext): Promise<void> {
   const persistence = ctx.runtime.ctx.get('sessionPersistence') as
     | {
-        create(header: Record<string, unknown>): Promise<{
+        create(session: { version: number; id: string; createdAt: number; cwd: string }): Promise<{
           append(events: readonly unknown[]): Promise<void>;
           flush(): Promise<void>;
           close(): Promise<void>;
@@ -798,39 +880,14 @@ export async function openImportSession(ctx: UIContext): Promise<void> {
   const path = await ctx.ask('Path to the session JSONL file (Esc to cancel)');
   if (path === null || path.trim() === '') return;
   await ctx.runBusy(async () => {
-    const { readFile } = await import('node:fs/promises');
-    const { SessionId, SESSION_FORMAT_VERSION } = await import('../runtime/contract.ts');
     // Note: node:fs/promises and runtime/contract.ts are kept as dynamic imports
     // because they are only used in this import session path.
-    const raw = await readFile(path.trim(), 'utf8');
-    const events = raw
-      .split('\n')
-      .map((line: string) => line.trim())
-      .filter((line: string) => line !== '')
-      .flatMap((line: string) => {
-        try {
-          return [JSON.parse(line) as unknown];
-        } catch {
-          return [];
-        }
-      });
+    const events = await parseSessionFile(path.trim());
     if (events.length === 0) {
       ctx.add('Import', 'No events could be parsed from that file.');
       return;
     }
-    const now = Date.now();
-    const handle = await persistence.create({
-      version: SESSION_FORMAT_VERSION,
-      id: SessionId('session-' + now.toString(36) + Math.random().toString(36).slice(2, 8)),
-      createdAt: now,
-      cwd: ctx.options.cwd,
-    });
-    try {
-      await handle.append(events);
-      await handle.flush();
-    } finally {
-      await handle.close();
-    }
+    await importSessionEvents(persistence, events, ctx.options.cwd);
     ctx.add('Import', `Imported ${events.length} events from ${path.trim()}`);
   });
 }
@@ -921,6 +978,44 @@ export function openSessionPicker(ctx: UIContext): void {
 }
 
 /** Session management picker (archive/restore/pin/unpin). */
+/** Which sessions an action can act on: archived ones for restore, the complement otherwise. */
+function sessionsForAction(
+  records: readonly import('../runtime/contract.ts').SessionSummary[],
+  sessionAction: string,
+): import('../runtime/contract.ts').SessionSummary[] {
+  return records.filter((record) =>
+    sessionAction === 'restore'
+      ? record.archived
+      : !record.archived &&
+        (sessionAction === 'pin'
+          ? !record.pinned
+          : sessionAction === 'unpin'
+            ? record.pinned
+            : true),
+  );
+}
+
+/** Fill a session-action picker with the sessions the action can act on. */
+function fillSessionActionPicker(
+  ctx: UIContext,
+  picker: { setItems(items: unknown[]): void },
+  records: readonly import('../runtime/contract.ts').SessionSummary[],
+): void {
+  // `selecting` is true while a picker panel is open, so the items are
+  // filled in only then; a dismissed picker is left untouched.
+  if (!ctx.selecting) return;
+  picker.setItems(
+    records.map((record) => ({
+      value: record.id,
+      label: record.title,
+      description: [record.id === ctx.runtime.session?.id ? 'Current' : '', record.directory]
+        .filter(Boolean)
+        .join(' · '),
+    })),
+  );
+  ctx.tui.requestRender();
+}
+
 export function openSessionActionPicker(ctx: UIContext, sessionAction: string): void {
   const title = {
     archive: 'Archive conversation',
@@ -934,46 +1029,23 @@ export function openSessionActionPicker(ctx: UIContext, sessionAction: string): 
       await ctx.runtime.manageSession(id, sessionAction as 'archive' | 'restore' | 'pin' | 'unpin');
       if (sessionAction === 'archive' && ctx.runtime.session?.id === id)
         await ctx.connect(ctx.route as import('../runtime/contract.ts').Route);
-      const label = {
-        archive: 'Archived',
-        restore: 'Restored',
-        pin: 'Pinned',
-        unpin: 'Unpinned',
-      }[sessionAction] as string;
       ctx.add(
-        label,
-        records.find((record: import('../runtime/contract.ts').SessionSummary) => record.id === id)
-          ?.title ?? id,
+        {
+          archive: 'Archived',
+          restore: 'Restored',
+          pin: 'Pinned',
+          unpin: 'Unpinned',
+        }[sessionAction] as string,
+        records.find((record) => record.id === id)?.title ?? id,
       );
     });
   });
   picker.setLoading();
   void ctx.runtime
     .sessions()
-    .then((next: import('../runtime/contract.ts').SessionSummary[]) => {
-      records = next.filter((record: import('../runtime/contract.ts').SessionSummary) =>
-        sessionAction === 'restore'
-          ? record.archived
-          : !record.archived &&
-            (sessionAction === 'pin'
-              ? !record.pinned
-              : sessionAction === 'unpin'
-                ? record.pinned
-                : true),
-      );
-      // `selecting` is true while a picker panel is open, so the items are
-      // filled in only then; a dismissed picker is left untouched.
-      if (!ctx.selecting) return;
-      picker.setItems(
-        records.map((record: import('../runtime/contract.ts').SessionSummary) => ({
-          value: record.id,
-          label: record.title,
-          description: [record.id === ctx.runtime.session?.id ? 'Current' : '', record.directory]
-            .filter(Boolean)
-            .join(' · '),
-        })),
-      );
-      ctx.tui.requestRender();
+    .then((next) => {
+      records = sessionsForAction(next, sessionAction);
+      fillSessionActionPicker(ctx, picker, records);
     })
     .catch((error: unknown) => {
       if (ctx.selecting) ctx.dismissPanel();
