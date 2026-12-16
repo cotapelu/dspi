@@ -174,7 +174,7 @@ export function upgradeCommand(plan: UpgradePlan) {
 
 export async function upgrade(packageRoot: string) {
   const plan = await upgradePlan(packageRoot);
-  console.log(upgradeCommand(plan));
+  process.stdout.write(`${upgradeCommand(plan)}\n`);
   await new Promise<void>((resolve, reject) => {
     const child = spawn(plan.manager, plan.args, {
       cwd: plan.cwd,

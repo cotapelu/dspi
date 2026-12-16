@@ -179,7 +179,7 @@ export async function handleSlashCommand(
       ...allLines.map((line: string, idx: number) => `[${idx}] ${line}`),
     ].join('\n');
     ctx.add('Debug', `Debug log: ${allLines.length} lines rendered`);
-    console.log(debugText);
+    process.stdout.write(`${debugText}\n`);
     return { handled: true, shouldReturn: true };
   }
   if (trimmed === '/copy') {

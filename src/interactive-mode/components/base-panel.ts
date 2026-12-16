@@ -1,4 +1,4 @@
-import { Box, Container, Text } from '@earendil-works/pi-tui';
+import { Box, Container, Text, type Component } from '@earendil-works/pi-tui';
 import { theme } from '../theme/theme.ts';
 
 /**
@@ -13,7 +13,7 @@ export interface BasePanelOptions {
   /** Custom border color function */
   borderColor?: (text: string) => string;
   /** Panel content (child components) */
-  children?: any[];
+  children?: Component[];
   /** Panel width (for internal Box) */
   width?: number;
 }

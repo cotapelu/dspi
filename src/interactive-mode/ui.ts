@@ -1179,6 +1179,7 @@ export async function runUI(
     process.off('SIGINT', signalHandler);
     process.off('SIGTERM', signalHandler);
     process.off('SIGHUP', signalHandler);
-    if (st.continuationId) console.log(continuationCommand(st.continuationId, initial.resumeArgs));
+    if (st.continuationId)
+      process.stdout.write(`${continuationCommand(st.continuationId, initial.resumeArgs)}\n`);
   }
 }

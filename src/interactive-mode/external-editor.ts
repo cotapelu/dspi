@@ -6,7 +6,7 @@
  */
 
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
@@ -31,10 +31,10 @@ export async function editInExternalEditor(options: {
   content: string;
   command: string;
 }): Promise<ExternalEditorResult> {
-  const directory = mkdtempSync(join(tmpdir(), 'dspi-editor-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dspi-editor-'));
   const filePath = join(directory, 'prompt.md');
   try {
-    writeFileSync(filePath, options.content, 'utf-8');
+    await writeFile(filePath, options.content, 'utf-8');
     // Do not use spawnSync: synchronous child_process calls can keep Node's
     // console input read active after stdin is paused, racing the editor for
     // the input buffer. `null` means the editor could not be launched.
@@ -60,14 +60,14 @@ export async function editInExternalEditor(options: {
       };
     return {
       status: 'complete',
-      content: stripVTControlCharacters(stripBom(readFileSync(filePath, 'utf-8'))).replace(
+      content: stripVTControlCharacters(stripBom(await readFile(filePath, 'utf-8'))).replace(
         /\n$/,
         '',
       ),
     };
   } finally {
     try {
-      rmSync(directory, { recursive: true, force: true });
+      await rm(directory, { recursive: true, force: true });
     } catch {
       // Cleanup is best effort.
     }

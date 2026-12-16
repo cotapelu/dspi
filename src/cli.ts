@@ -154,8 +154,14 @@ async function main() {
   const args = positionals.slice(1);
   if (command !== undefined && !['ask', 'resume', 'login', 'logout', 'upgrade'].includes(command))
     throw new Error(`Unknown command: ${command}. Run dspi --help for available commands.`);
-  if (values.help) return console.log(command ? commandHelp(command) : help);
-  if (values.version) return console.log(`dspi ${packageVersion()}`);
+  if (values.help) {
+    process.stdout.write(`${command ? commandHelp(command) : help}\n`);
+    return;
+  }
+  if (values.version) {
+    process.stdout.write(`dspi ${packageVersion()}\n`);
+    return;
+  }
   if (command === 'resume' && args.length > 1)
     throw new Error('resume accepts at most one session ID. Run dspi resume --help.');
   if (command === 'resume' && args.length === 1 && !args[0].trim())
@@ -190,10 +196,10 @@ async function main() {
   if (values.list) {
     const { providers, models } = await import('./runtime/catalog.ts');
     for (const id of providers)
-      console.log(
+      process.stdout.write(
         `${id}\n${models(id)
           .map((m) => `  ${m.id}`)
-          .join('\n')}`,
+          .join('\n')}\n`,
       );
     return;
   }

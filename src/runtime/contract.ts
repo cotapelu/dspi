@@ -186,6 +186,7 @@ import type { AutocompleteItem } from '@earendil-works/pi-tui';
 import type { SessionStats } from '../utils/stats.ts';
 import type { AdmittedPromptContentPart } from '@deepseek-ai/dsh-attachment';
 import type { CommandDescriptor } from '@deepseek-ai/dsh-commands/types';
+import type { CommandId } from '@deepseek-ai/dsh-commands/brand';
 import { SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session';
 import { AuthorizationDeclinedError } from '@deepseek-ai/dsh-authorization';
 import { activeAtToken } from '@deepseek-ai/dsh-file-reference/grammar';
@@ -395,6 +396,7 @@ export interface ToolDefinition {
 export type { AdmittedPromptContentPart };
 export type { CommandDescriptor };
 export { SessionId };
+export type { CommandId };
 export type { SessionEvent };
 export type { AskUserQuestionItem };
 export type { AskUserQuestionAnswer };

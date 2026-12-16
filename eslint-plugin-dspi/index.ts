@@ -24,6 +24,7 @@ export const configs = {
 };
 
 export default {
+  meta: { name: 'dspi' },
   rules,
   configs,
 };

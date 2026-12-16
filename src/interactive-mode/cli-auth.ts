@@ -171,7 +171,9 @@ export function createCliAuthHost(runtime: Runtime, signal: AbortSignal): AuthHo
       // eslint-disable-next-line @typescript-eslint/no-base-to-string
       formatted = String(text);
     }
-    console.log(formatNotification(label, formatted, terminalColor(process.stdout)));
+    process.stdout.write(
+      `${formatNotification(label, formatted, terminalColor(process.stdout))}\n`,
+    );
   };
   return {
     runtime,
@@ -241,12 +243,12 @@ export async function cliLogout(runtime: Runtime, provider: string | undefined):
     const stored = await storedCredentialOptions(runtime);
     if (stored.length === 0) {
       // Same notice the TUI /logout flow shows: env vars and config stay put.
-      console.log(
-        formatNotification(
+      process.stdout.write(
+        `${formatNotification(
           'Logout',
           'No stored credentials to remove. /logout only removes credentials saved by /login; environment variables and models.json config are unchanged.',
           terminalColor(process.stdout),
-        ),
+        )}\n`,
       );
       return;
     }
@@ -254,10 +256,10 @@ export async function cliLogout(runtime: Runtime, provider: string | undefined):
   }
   const remaining = await runtime.logout(target);
   if (remaining === undefined) {
-    console.log(`logout: Not logged in to ${target}.`);
+    process.stdout.write(`logout: Not logged in to ${target}.\n`);
     return;
   }
-  console.log(`logged out: ${target}`);
+  process.stdout.write(`logged out: ${target}\n`);
   if (remaining.length)
     console.error(
       `Credentials are still available from ${remaining.join(', ')}. Unset them to disconnect.`,

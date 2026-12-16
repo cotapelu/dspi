@@ -1,3 +1,5 @@
+import type { Rule, VisitorObject } from 'oxlint/plugins-dev';
+
 const SYNC_IO_METHODS = new Set([
   // fs
   'readFileSync',
@@ -120,7 +122,7 @@ const asyncAlternatives = {
   inflateRawSync: 'inflateRaw',
 };
 
-module.exports = {
+const rule: Rule = {
   meta: {
     type: 'problem',
     docs: {
@@ -133,15 +135,19 @@ module.exports = {
         'Synchronous I/O "{{method}}" blocks the event loop. Use the async alternative (e.g., {{asyncAlternative}}) or move to a worker thread.',
     },
   },
-  create(context) {
+  create(context): VisitorObject {
     return {
       CallExpression(node) {
         const callee = node.callee;
-        if (callee.type !== 'MemberExpression') return;
-        if (callee.property.type !== 'Identifier') return;
-
-        const methodName = callee.property.name;
-        if (!SYNC_IO_METHODS.has(methodName)) return;
+        // Both call shapes block the event loop: `fs.readFileSync(f)` and the
+        // destructured/imported bare binding `readFileSync(f)`.
+        const methodName =
+          callee.type === 'MemberExpression' && callee.property.type === 'Identifier'
+            ? callee.property.name
+            : callee.type === 'Identifier'
+              ? callee.name
+              : undefined;
+        if (methodName === undefined || !SYNC_IO_METHODS.has(methodName)) return;
 
         const filename = context.filename;
         if (filename.includes('/test/') || filename.includes('/scripts/')) return;
@@ -159,3 +165,5 @@ module.exports = {
     };
   },
 };
+
+export default rule;

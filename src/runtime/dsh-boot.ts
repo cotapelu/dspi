@@ -1,5 +1,6 @@
 // Adapted from @deepseek-ai/dsh 0.2.2-rc.2 (MIT, Copyright (c) 2026 DeepSeek).
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+import { access, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import type { Context } from '@deepseek-ai/cordis';
@@ -116,8 +117,12 @@ async function composeProfile(name: string, patchFiles: readonly string[]) {
   const profile = loadProfile(NAME, name, INSTALL_ANCHOR, undefined, { userLayer: true });
   reportSkippedBundles(NAME, profile);
   const profileRootPath = join(profile.dir, PROFILE_ROOT_FILENAME);
-  if (!existsSync(profileRootPath)) {
-    writeFileSync(profileRootPath, '[]\n');
+  try {
+    await access(profileRootPath);
+  } catch {
+    // The profile root list does not exist yet: seed an empty one before the
+    // overlays are read. A constant payload makes the TOCTOU window harmless.
+    await writeFile(profileRootPath, '[]\n');
   }
   return {
     profile,
