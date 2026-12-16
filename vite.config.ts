@@ -490,15 +490,6 @@ export default defineConfig({
         },
       },
       {
-        // Excluded until FULL-ORDER-AUDIT.md Task Queue Q-1 clears it.
-        files: ['src/interactive-mode/ui-connect.ts'],
-        rules: {
-          'eslint/max-lines-per-function': 'off',
-          'eslint/complexity': 'off',
-          'eslint/max-depth': 'off',
-        },
-      },
-      {
         // max-lines ≤50 is now CLEAN (was 13 violations, extracted
         // 2026-12-16: buildSuffix 132 → 7 per-tool helpers, getTarget 67 →
         // targetFor, record 82 → createToolEntry/finishBashEntry/

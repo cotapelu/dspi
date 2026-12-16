@@ -35,7 +35,140 @@ export interface ConnectOptions {
   keepTranscript?: boolean;
 }
 
-/** How many history rows to replay on resume before virtualizing the rest. */
+/**
+ * Resume into the requested directory when the route asked for one: the
+ * caller's own `directory`, or the remembered startup resume directory. The
+ * remembered entry is consumed once applied.
+ */
+async function applyResumeDirectory(
+  ctx: UIContext,
+  runtime: Runtime,
+  sessionId: string | undefined,
+  directory: string | undefined,
+): Promise<string | undefined> {
+  const requestedDirectory =
+    directory ??
+    (sessionId !== undefined && sessionId === ctx.initial.resume ? ctx.resumeDirectory : undefined);
+  if (sessionId !== undefined && requestedDirectory !== undefined) {
+    await runtime.cd(requestedDirectory);
+    if (ctx.resumeDirectory === requestedDirectory) ctx.resumeDirectory = undefined;
+  }
+  return requestedDirectory;
+}
+
+/**
+ * Seed the footer bar for the freshly opened session. The provider count
+ * reads the runtime, which is only live after the deferred plugins attach;
+ * seed it here rather than during first paint. The footer snapshots the
+ * session (model/thinking/routed model) at creation time, so refresh it on
+ * every (re)connect — otherwise a newly selected model never reaches the
+ * footer bar. The footer is cosmetic; never block the session on it.
+ */
+function refreshFooterForSession(ctx: UIContext, runtime: Runtime): void {
+  try {
+    ctx.footerDataProvider.setAvailableProviderCount(runtime.authProviders().length);
+    ctx.footerDataProvider.setCwd(ctx.options.cwd);
+    const footer = ctx.ensureFooter();
+    footer.setSession(ctx.footerSession());
+    footer.invalidate();
+  } catch {
+    // The footer is cosmetic; never block the session on it.
+  }
+}
+
+/** Wire the opened session into the orchestrator state and the transcript. */
+async function applyConnectedSession(
+  ctx: UIContext,
+  runtime: Runtime,
+  id: string,
+  nextRoute: Route,
+  state: {
+    sessionId?: string;
+    notifyModel: boolean;
+    keepTranscript: boolean;
+    requestedDirectory: string | undefined;
+  },
+): Promise<void> {
+  ctx.commands = commandMenu(await runtime.commands());
+  ctx.options.cwd = await runtime.cd();
+  ctx.setAutocomplete();
+  ctx.continuationId = id;
+  ctx.pendingFiles = [];
+  ctx.toolLog.entries.clear();
+  ctx.clearQueue();
+  if (!state.keepTranscript) ctx.transcript.clear();
+  if (state.sessionId) await replayHistory(ctx, runtime, id);
+  else {
+    ctx.footerDataProvider.setTodos([]);
+    ctx.footerDataProvider.setSubagents([]);
+  }
+  ctx.route = nextRoute;
+  if (state.notifyModel) ctx.add('Model', `${nextRoute.provider} / ${nextRoute.model}`);
+  ctx.stats = undefined;
+  await ctx.refreshStats();
+  ctx.resume = undefined;
+  if (state.sessionId) ctx.add('Resumed', id);
+  if (state.requestedDirectory !== undefined) ctx.add('Directory', state.requestedDirectory);
+  void ctx.probeCredentialSource(nextRoute.provider);
+}
+
+/** The one-line failure the transcript shows, with the actionable next step. */
+function connectionErrorMessage(error: unknown, nextRoute: Route): string {
+  const detail = error instanceof Error ? error.message : String(error);
+  const hint = isAuthFailure(error)
+    ? `Run /login ${nextRoute.provider}, then resend.`
+    : 'Run /model to choose another model.';
+  return `${detail}\n${hint}`;
+}
+
+/**
+ * Hold the startup connection for a retry, auto-cleared after 5 minutes so a
+ * failed boot cannot leave an orphaned pending connection behind.
+ */
+function deferStartupRetry(ctx: UIContext, nextRoute: Route, sessionId: string | undefined): void {
+  ctx.pendingStartupConnection = { route: nextRoute, sessionId };
+  setTimeout(
+    () => {
+      if (ctx.pendingStartupConnection?.route === nextRoute)
+        ctx.pendingStartupConnection = undefined;
+    },
+    5 * 60 * 1000,
+  );
+}
+
+/**
+ * Surface a failed open: close the runtime, then either defer (startup auth)
+ * or report the error with its next step.
+ */
+async function reportConnectionFailure(
+  ctx: UIContext,
+  runtime: Runtime,
+  nextRoute: Route,
+  error: unknown,
+  sessionId: string | undefined,
+  startup: boolean,
+): Promise<void> {
+  ctx.decision?.(null);
+  try {
+    await runtime.close();
+  } catch (closeError) {
+    ctx.add(
+      'Error',
+      `Failed to close runtime: ${closeError instanceof Error ? closeError.message : String(closeError)}`,
+    );
+  }
+  if (startup && isAuthFailure(error)) deferStartupRetry(ctx, nextRoute, sessionId);
+  else if (!ctx.closing) ctx.add('Error', connectionErrorMessage(error, nextRoute));
+}
+
+/**
+ * Release one unit of the submit gate and repaint unless the app is closing.
+ * Shared by both connection paths so the gate cannot leak asymmetrically.
+ */
+function releaseGate(ctx: UIContext): void {
+  ctx.busyDepth = Math.max(0, ctx.busyDepth - 1);
+  if (!ctx.closing) ctx.update();
+}
 
 /**
  * Open (or resume) a session on `nextRoute`.
@@ -68,83 +201,19 @@ export async function connect(
       resume: sessionId,
     });
     if (ctx.closing) return;
-    const requestedDirectory =
-      directory ??
-      (sessionId !== undefined && sessionId === ctx.initial.resume
-        ? ctx.resumeDirectory
-        : undefined);
-    if (sessionId !== undefined && requestedDirectory !== undefined) {
-      await runtime.cd(requestedDirectory);
-      if (ctx.resumeDirectory === requestedDirectory) ctx.resumeDirectory = undefined;
-    }
+    const requestedDirectory = await applyResumeDirectory(ctx, runtime, sessionId, directory);
     await ctx.persistSelection();
-    // The provider count reads the runtime, which is only live after the
-    // deferred plugins attach; seed it here rather than during first paint.
-    try {
-      ctx.footerDataProvider.setAvailableProviderCount(runtime.authProviders().length);
-      ctx.footerDataProvider.setCwd(ctx.options.cwd);
-      const footer = ctx.ensureFooter();
-      // The footer snapshots the session (model/thinking/routed model) at
-      // creation time, so refresh it on every (re)connect — otherwise a
-      // newly selected model never reaches the footer bar.
-      footer.setSession(ctx.footerSession());
-      footer.invalidate();
-    } catch {
-      // The footer is cosmetic; never block the session on it.
-    }
-    ctx.commands = commandMenu(await runtime.commands());
-    ctx.options.cwd = await runtime.cd();
-    ctx.setAutocomplete();
-    ctx.continuationId = id;
-    ctx.pendingFiles = [];
-    ctx.toolLog.entries.clear();
-    ctx.clearQueue();
-    if (!keepTranscript) ctx.transcript.clear();
-    if (sessionId) await replayHistory(ctx, runtime, id);
-    else {
-      ctx.footerDataProvider.setTodos([]);
-      ctx.footerDataProvider.setSubagents([]);
-    }
-    ctx.route = nextRoute;
-    if (notifyModel) ctx.add('Model', `${nextRoute.provider} / ${nextRoute.model}`);
-    ctx.stats = undefined;
-    await ctx.refreshStats();
-    ctx.resume = undefined;
-    if (sessionId) ctx.add('Resumed', id);
-    if (requestedDirectory !== undefined) ctx.add('Directory', requestedDirectory);
-    void ctx.probeCredentialSource(nextRoute.provider);
+    refreshFooterForSession(ctx, runtime);
+    await applyConnectedSession(ctx, runtime, id, nextRoute, {
+      sessionId,
+      notifyModel,
+      keepTranscript,
+      requestedDirectory,
+    });
   } catch (error) {
-    ctx.decision?.(null);
-    try {
-      await runtime.close();
-    } catch (closeError) {
-      ctx.add(
-        'Error',
-        `Failed to close runtime: ${closeError instanceof Error ? closeError.message : String(closeError)}`,
-      );
-    }
-    if (startup && isAuthFailure(error)) {
-      ctx.pendingStartupConnection = { route: nextRoute, sessionId };
-      // Auto-clear after 5 minutes to avoid an orphaned pending connection.
-      setTimeout(
-        () => {
-          if (ctx.pendingStartupConnection?.route === nextRoute)
-            ctx.pendingStartupConnection = undefined;
-        },
-        5 * 60 * 1000,
-      );
-    } else if (!ctx.closing)
-      ctx.add(
-        'Error',
-        `${error instanceof Error ? error.message : String(error)}\n${
-          isAuthFailure(error)
-            ? `Run /login ${nextRoute.provider}, then resend.`
-            : 'Run /model to choose another model.'
-        }`,
-      );
+    await reportConnectionFailure(ctx, runtime, nextRoute, error, sessionId, startup);
   } finally {
-    ctx.busyDepth = Math.max(0, ctx.busyDepth - 1);
-    if (!ctx.closing) ctx.update();
+    releaseGate(ctx);
   }
 }
 
@@ -189,6 +258,43 @@ async function replayHistory(ctx: UIContext, runtime: Runtime, id: string): Prom
   }).catch(() => {});
 }
 
+/** Open the new route on the live session and wire it through (light path). */
+async function applySwitchedModel(
+  ctx: UIContext,
+  runtime: Runtime,
+  nextRoute: Route,
+  targetSession: string,
+  notifyModel: boolean,
+): Promise<void> {
+  await runtime.open(nextRoute, { resume: targetSession });
+  if (ctx.closing) return;
+  await ctx.persistSelection();
+  refreshFooterForSession(ctx, runtime);
+  ctx.route = nextRoute;
+  if (notifyModel) ctx.add('Model', `${nextRoute.provider} / ${nextRoute.model}`);
+  ctx.stats = undefined;
+  await ctx.refreshStats();
+}
+
+/** Run the light path under the submit gate: one unit, released exactly once. */
+async function runLightSwitch(
+  ctx: UIContext,
+  runtime: Runtime,
+  nextRoute: Route,
+  targetSession: string,
+  notifyModel: boolean,
+): Promise<void> {
+  ctx.busyDepth += 1;
+  ctx.update();
+  try {
+    await applySwitchedModel(ctx, runtime, nextRoute, targetSession, notifyModel);
+  } catch (error) {
+    if (!ctx.closing) ctx.add('Error', error instanceof Error ? error.message : String(error));
+  } finally {
+    releaseGate(ctx);
+  }
+}
+
 /**
  * Switch model/provider without rebuilding the transcript or dropping queued
  * prompts/attachments. Used by `/model` so a model change applies at the next
@@ -205,33 +311,9 @@ export async function switchModel(
   const targetSession = sessionId ?? runtime.session?.id;
   // Only the light path is safe when a session already exists. Startup/no-session
   // switches keep the full connect flow (pending startup connection, history, …).
-  if (runtime.session?.id === undefined || targetSession !== runtime.session.id) {
+  if (targetSession === undefined || targetSession !== runtime.session?.id) {
     await connect(ctx, nextRoute, connection);
     return;
   }
-  ctx.busyDepth += 1;
-  ctx.update();
-  try {
-    await runtime.open(nextRoute, { resume: targetSession });
-    if (ctx.closing) return;
-    await ctx.persistSelection();
-    try {
-      ctx.footerDataProvider.setAvailableProviderCount(runtime.authProviders().length);
-      ctx.footerDataProvider.setCwd(ctx.options.cwd);
-      const footer = ctx.ensureFooter();
-      footer.setSession(ctx.footerSession());
-      footer.invalidate();
-    } catch {
-      // cosmetic only
-    }
-    ctx.route = nextRoute;
-    if (notifyModel) ctx.add('Model', `${nextRoute.provider} / ${nextRoute.model}`);
-    ctx.stats = undefined;
-    await ctx.refreshStats();
-  } catch (error) {
-    if (!ctx.closing) ctx.add('Error', error instanceof Error ? error.message : String(error));
-  } finally {
-    ctx.busyDepth = Math.max(0, ctx.busyDepth - 1);
-    if (!ctx.closing) ctx.update();
-  }
+  await runLightSwitch(ctx, runtime, nextRoute, targetSession, notifyModel);
 }
