@@ -513,6 +513,21 @@ export default defineConfig({
         },
       },
       {
+        // max-lines ≤50 is now CLEAN (was 11 violations, extracted
+        // 2026-12-16 — the streaming core: executeTurn 276 → streamTurn +
+        // 12 helpers, handleSubmit 116 → gate/credential/record helpers,
+        // renderSessionEvent 111 → status/side-effects/row helpers).
+        // Enforced from now on.
+        // Complexity (6 functions, 2-4 points over — the notification
+        // dispatcher and the submit gates) still open — next Q-1 round.
+        files: ['src/interactive-mode/ui-streaming.ts'],
+        rules: {
+          'eslint/max-lines-per-function': ['error', { max: 50 }],
+          'eslint/complexity': 'off',
+          'eslint/max-depth': 'off',
+        },
+      },
+      {
         // Excluded until FULL-ORDER-AUDIT.md Task Queue Q-1 clears it.
         files: ['src/interactive-mode/ui-keybindings.ts'],
         rules: {
@@ -524,15 +539,6 @@ export default defineConfig({
       {
         // Excluded until FULL-ORDER-AUDIT.md Task Queue Q-1 clears it.
         files: ['src/interactive-mode/ui-lifecycle.ts'],
-        rules: {
-          'eslint/max-lines-per-function': 'off',
-          'eslint/complexity': 'off',
-          'eslint/max-depth': 'off',
-        },
-      },
-      {
-        // Excluded until FULL-ORDER-AUDIT.md Task Queue Q-1 clears it.
-        files: ['src/interactive-mode/ui-streaming.ts'],
         rules: {
           'eslint/max-lines-per-function': 'off',
           'eslint/complexity': 'off',
