@@ -473,15 +473,6 @@ export default defineConfig({
       },
       {
         // Excluded until FULL-ORDER-AUDIT.md Task Queue Q-1 clears it.
-        files: ['src/interactive-mode/tools.ts'],
-        rules: {
-          'eslint/max-lines-per-function': 'off',
-          'eslint/complexity': 'off',
-          'eslint/max-depth': 'off',
-        },
-      },
-      {
-        // Excluded until FULL-ORDER-AUDIT.md Task Queue Q-1 clears it.
         files: ['src/interactive-mode/ui-callbacks.ts'],
         rules: {
           'eslint/max-lines-per-function': 'off',
@@ -503,6 +494,20 @@ export default defineConfig({
         files: ['src/interactive-mode/ui-connect.ts'],
         rules: {
           'eslint/max-lines-per-function': 'off',
+          'eslint/complexity': 'off',
+          'eslint/max-depth': 'off',
+        },
+      },
+      {
+        // max-lines ≤50 is now CLEAN (was 13 violations, extracted
+        // 2026-12-16: buildSuffix 132 → 7 per-tool helpers, getTarget 67 →
+        // targetFor, record 82 → createToolEntry/finishBashEntry/
+        // readImageResultText). Enforced from now on.
+        // Complexity/depth (7 functions — switch-dispatch and condition-heavy
+        // render code) still open — next Q-1 round.
+        files: ['src/interactive-mode/tools.ts'],
+        rules: {
+          'eslint/max-lines-per-function': ['error', { max: 50 }],
           'eslint/complexity': 'off',
           'eslint/max-depth': 'off',
         },

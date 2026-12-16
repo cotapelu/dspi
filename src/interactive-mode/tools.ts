@@ -15,6 +15,9 @@ import type { TuiHost } from '../runtime/contract.ts';
 type ToolState = 'calling' | 'running' | 'success' | 'error' | 'truncated';
 
 /** Union type for tool entry rows - either a generic ToolRow or a BashExecutionComponent for bash tools */
+/** A tool call's settled output: the ToolOutput union's result/error variant. */
+type ToolResultOutput = Extract<ToolOutput, { kind: 'result' | 'error' }>;
+
 interface ToolEntry {
   row: ToolRow | BashExecutionComponent;
   label: string;
@@ -308,6 +311,43 @@ export class ToolRow implements Component {
   }
 
   /** Extract target from label or arguments (cached) */
+  /** The row's one-line target: what the call pointed at, in the tool's idiom. */
+  private targetFor(toolName: string, args: Record<string, unknown>): string {
+    const fileArg = (): string =>
+      (getStringArg(args, 'file_path') as string) ||
+      (getStringArg(args, 'filePath') as string) ||
+      (getStringArg(args, 'path') as string) ||
+      '';
+    switch (toolName) {
+      case 'read': {
+        const path = fileArg();
+        const offset = getStringArg(args, 'offset') ? Number(getStringArg(args, 'offset')) : 1;
+        const limit = getStringArg(args, 'limit') ? Number(getStringArg(args, 'limit')) : 0;
+        if (path && limit > 0) return `${path}:${offset}-${offset + limit - 1}`;
+        return path ? `${path}:${offset}-` : '';
+      }
+      case 'write':
+      case 'edit':
+        return fileArg();
+      case 'grep':
+        return getStringArg(args, 'path')
+          ? `"${getStringArg(args, 'pattern')}" ${getStringArg(args, 'path')}`
+          : `"${getStringArg(args, 'pattern')}"`;
+      case 'glob':
+        return (getStringArg(args, 'pattern') as string) || '';
+      case 'find':
+        return getStringArg(args, 'path')
+          ? `${getStringArg(args, 'path')} ${getStringArg(args, 'pattern')}`
+          : (getStringArg(args, 'pattern') as string) || '';
+      case 'ls':
+        return (getStringArg(args, 'path') as string) || '';
+      case 'bash':
+        return (getStringArg(args, 'command') as string) || '';
+      default:
+        return this.label;
+    }
+  }
+
   private getTarget(): string {
     const argsKey = this.argumentsText || '';
     if (this.cachedArgsKey === argsKey && this.cachedTarget !== undefined) {
@@ -316,62 +356,7 @@ export class ToolRow implements Component {
     this.cachedArgsKey = argsKey;
 
     const args = this.getParsedArgs();
-    if (!args) {
-      this.cachedTarget = this.label;
-      return this.cachedTarget;
-    }
-
-    const toolName = this.getToolName();
-    let target = '';
-    switch (toolName) {
-      case 'read': {
-        const path =
-          getStringArg(args, 'file_path') ||
-          getStringArg(args, 'filePath') ||
-          getStringArg(args, 'path');
-        const offset = getStringArg(args, 'offset') ? Number(getStringArg(args, 'offset')) : 1;
-        const limit = getStringArg(args, 'limit') ? Number(getStringArg(args, 'limit')) : 0;
-        if (path && limit > 0) target = `${path}:${offset}-${offset + limit - 1}`;
-        else if (path) target = `${path}:${offset}-`;
-        else target = path || '';
-        break;
-      }
-      case 'write':
-        target =
-          getStringArg(args, 'file_path') ||
-          getStringArg(args, 'filePath') ||
-          getStringArg(args, 'path') ||
-          '';
-        break;
-      case 'edit':
-        target =
-          getStringArg(args, 'file_path') ||
-          getStringArg(args, 'filePath') ||
-          getStringArg(args, 'path') ||
-          '';
-        break;
-      case 'grep':
-        target = getStringArg(args, 'path')
-          ? `"${getStringArg(args, 'pattern')}" ${getStringArg(args, 'path')}`
-          : `"${getStringArg(args, 'pattern')}"`;
-        break;
-      case 'glob':
-        target = getStringArg(args, 'pattern') || '';
-        break;
-      case 'find':
-        target = getStringArg(args, 'path')
-          ? `${getStringArg(args, 'path')} ${getStringArg(args, 'pattern')}`
-          : getStringArg(args, 'pattern') || '';
-        break;
-      case 'ls':
-        target = getStringArg(args, 'path') || '';
-        break;
-      case 'bash':
-        target = getStringArg(args, 'command') || '';
-        break;
-      default:
-        target = this.label;
-    }
+    const target = args ? this.targetFor(this.getToolName(), args) : this.label;
     this.cachedTarget = target;
     return target;
   }
@@ -388,6 +373,97 @@ export class ToolRow implements Component {
     return this.parsedArgsCache;
   }
 
+  /** The read row's suffix: range, truncation, and byte size. */
+  private suffixForRead(metaObj: unknown, text: string): string {
+    const m = metaObj as ReadMeta | undefined;
+    let suffix = '';
+    if (
+      m &&
+      typeof m.totalLines === 'number' &&
+      m.offset !== undefined &&
+      m.lines &&
+      Array.isArray(m.lines)
+    ) {
+      const end = m.offset + m.lines.length - 1;
+      suffix += ` ${m.offset}-${end}/${m.totalLines}`;
+    }
+    const truncated =
+      m?.truncated === true ||
+      (m &&
+        typeof m.totalLines === 'number' &&
+        m.lines &&
+        Array.isArray(m.lines) &&
+        m.lines.length < m.totalLines);
+    if (truncated) suffix += ` ${fg.warning('[trunc]')}`;
+    if (typeof text === 'string' && text.length > 0) suffix += ` ${formatBytes(text.length)}`;
+    return suffix;
+  }
+
+  /** The write row's suffix: create/update and byte size. */
+  private suffixForWrite(metaObj: unknown, text: string): string {
+    const m = metaObj as WriteMeta | undefined;
+    const op = m?.operation === 'create' ? 'CREATE' : 'UPDATE';
+    let suffix = ` [${op}]`;
+    if (typeof text === 'string') suffix += ` ${formatBytes(text.length)}`;
+    return suffix;
+  }
+
+  /** The edit row's suffix: the mode, and the added/removed line counts. */
+  private suffixForEdit(metaObj: unknown): string {
+    const args = this.getParsedArgs();
+    const m = metaObj as EditMeta | undefined;
+    const count = m?.diffs && Array.isArray(m.diffs) ? m.diffs.length : 1;
+    const mode = args?.replace_all === true ? 'all' : `1/${count}`;
+    const added =
+      m?.diffs?.reduce(
+        (sum: number, d: DiffItem) =>
+          sum + (d.newText?.split('\n').length || 0) - (d.oldText?.split('\n').length || 0),
+        0,
+      ) || 0;
+    const removed =
+      m?.diffs?.reduce(
+        (sum: number, d: DiffItem) =>
+          sum + (d.oldText?.split('\n').length || 0) - (d.newText?.split('\n').length || 0),
+        0,
+      ) || 0;
+    let suffix = ` ${mode}`;
+    if (added || removed) suffix += ` +${added}/-${removed}`;
+    return suffix;
+  }
+
+  /** The grep row's suffix: match/file counts, the first preview, truncation. */
+  private suffixForGrep(metaObj: unknown): string {
+    const m = metaObj as GrepMeta | undefined;
+    const matches = m?.items
+      ? m.items.reduce((sum: number, f: GrepMatch) => {
+          const lines: unknown = f.lines;
+          return sum + (typeof lines === 'string' ? 1 : Array.isArray(lines) ? lines.length : 0);
+        }, 0)
+      : 0;
+    const files = m?.items?.length || 0;
+    let suffix = ` ${matches}/${files}`;
+    // First match preview
+    if (m?.items?.[0]) {
+      const first = m.items[0];
+      const lineText = typeof first.lines === 'string' ? first.lines : first.lines?.[0];
+      if (lineText) suffix += ` L${first.lineNumber}:${lineText.slice(0, 40)}`;
+    }
+    if (m?.truncated) suffix += ` ${fg.warning('[trunc]')}`;
+    return suffix;
+  }
+
+  /** The bash row's suffix: exit code and the first output line. */
+  private suffixForBash(metaObj: unknown, text: string): string {
+    const m = metaObj as BashMeta | undefined;
+    const exitCode = m?.exitCode ?? 0;
+    let suffix = ` [${exitCode}]`;
+    if (typeof text === 'string' && text.length > 0) {
+      const firstLine = text.trim().split('\n')[0].slice(0, 50);
+      suffix += ` L1:"${firstLine}"`;
+    }
+    return suffix;
+  }
+
   private buildSuffix(
     status: 'ok' | 'error',
     text: string,
@@ -401,124 +477,37 @@ export class ToolRow implements Component {
 
     const metaObj = meta as ToolMeta | undefined;
     const toolName = this.getToolName();
-    let suffix = '';
 
     try {
       switch (toolName) {
-        case 'read': {
-          const m = metaObj as ReadMeta | undefined;
-          if (
-            m &&
-            typeof m.totalLines === 'number' &&
-            m.offset !== undefined &&
-            m.lines &&
-            Array.isArray(m.lines)
-          ) {
-            const end = m.offset + m.lines.length - 1;
-            suffix += ` ${m.offset}-${end}/${m.totalLines}`;
-          }
-          const truncated =
-            m?.truncated === true ||
-            (m &&
-              typeof m.totalLines === 'number' &&
-              m.lines &&
-              Array.isArray(m.lines) &&
-              m.lines.length < m.totalLines);
-          if (truncated) {
-            suffix += ` ${fg.warning('[trunc]')}`;
-          }
-          if (typeof text === 'string' && text.length > 0) {
-            suffix += ` ${formatBytes(text.length)}`;
-          }
-          break;
-        }
-        case 'write': {
-          const m = metaObj as WriteMeta | undefined;
-          const op = m?.operation === 'create' ? 'CREATE' : 'UPDATE';
-          suffix += ` [${op}]`;
-          if (typeof text === 'string') {
-            suffix += ` ${formatBytes(text.length)}`;
-          }
-          break;
-        }
-        case 'edit': {
-          const args = this.getParsedArgs();
-          const m = metaObj as EditMeta | undefined;
-          const count = m?.diffs && Array.isArray(m.diffs) ? m.diffs.length : 1;
-          const mode = args?.replace_all === true ? 'all' : `1/${count}`;
-          const added =
-            m?.diffs?.reduce(
-              (sum: number, d: DiffItem) =>
-                sum + (d.newText?.split('\n').length || 0) - (d.oldText?.split('\n').length || 0),
-              0,
-            ) || 0;
-          const removed =
-            m?.diffs?.reduce(
-              (sum: number, d: DiffItem) =>
-                sum + (d.oldText?.split('\n').length || 0) - (d.newText?.split('\n').length || 0),
-              0,
-            ) || 0;
-          suffix += ` ${mode}`;
-          if (added || removed) suffix += ` +${added}/-${removed}`;
-          break;
-        }
-        case 'grep': {
-          const m = metaObj as GrepMeta | undefined;
-          const matches = m?.items
-            ? m.items.reduce((sum: number, f: GrepMatch) => {
-                const lines: unknown = f.lines;
-                return (
-                  sum + (typeof lines === 'string' ? 1 : Array.isArray(lines) ? lines.length : 0)
-                );
-              }, 0)
-            : 0;
-          const files = m?.items?.length || 0;
-          suffix += ` ${matches}/${files}`;
-          // First match preview
-          if (m?.items?.[0]) {
-            const first = m.items[0];
-            const lineText = typeof first.lines === 'string' ? first.lines : first.lines?.[0];
-            if (lineText) {
-              suffix += ` L${first.lineNumber}:${lineText.slice(0, 40)}`;
-            }
-          }
-          if (m?.truncated) suffix += ` ${fg.warning('[trunc]')}`;
-          break;
-        }
+        case 'read':
+          return this.suffixForRead(metaObj, text);
+        case 'write':
+          return this.suffixForWrite(metaObj, text);
+        case 'edit':
+          return this.suffixForEdit(metaObj);
+        case 'grep':
+          return this.suffixForGrep(metaObj);
         case 'glob':
-        case 'find': {
-          const m = metaObj as GlobFindMeta | undefined;
-          const count = m?.matches?.length || 0;
-          suffix += ` ${count}`;
-          break;
-        }
+        case 'find':
+          return ` ${(metaObj as GlobFindMeta | undefined)?.matches?.length || 0}`;
         case 'ls': {
           const m = metaObj as LsMeta | undefined;
-          const dirs = m?.dirs?.length || 0;
-          const files = m?.files?.length || 0;
-          suffix += ` ${dirs}D/${files}F`;
-          break;
+          return ` ${m?.dirs?.length || 0}D/${m?.files?.length || 0}F`;
         }
-        case 'bash': {
-          const m = metaObj as BashMeta | undefined;
-          const exitCode = m?.exitCode ?? 0;
-          suffix += ` [${exitCode}]`;
-          if (typeof text === 'string' && text.length > 0) {
-            const firstLine = text.trim().split('\n')[0].slice(0, 50);
-            suffix += ` L1:"${firstLine}"`;
-          }
-          break;
-        }
+        case 'bash':
+          return this.suffixForBash(metaObj, text);
+        default:
+          return '';
       }
     } catch {
       // Fallback: show first line of result
       if (text) {
         const firstLine = text.trim().split('\n')[0].slice(0, 50);
-        suffix += ` "${firstLine}"`;
+        return ` "${firstLine}"`;
       }
+      return '';
     }
-
-    return suffix;
   }
 
   private getErrorCode(reason?: string): string {
@@ -721,85 +710,94 @@ export class ToolLog {
     return row;
   }
 
+  /** The row a fresh tool call creates: bash gets its own execution card. */
+  private createToolEntry(output: ToolOutput, tui?: TuiHost) {
+    const preview = output.kind === 'tool' ? target(output.text) : '';
+    const label =
+      output.kind === 'tool' ? `${safeText(output.name)}${preview ? ` ${preview}` : ''}` : 'tool';
+    const isBash = output.kind === 'tool' && output.name === 'bash';
+    if (isBash && tui) {
+      // Create BashExecutionComponent for bash tool calls
+      const excludeFromContext = false; // Could be detected from arguments if needed
+      const command = target(output.text); // extract command from JSON args
+      return {
+        row: new BashExecutionComponent(command, tui, excludeFromContext),
+        callId: output.callId,
+        label,
+        isBash: true,
+        tui,
+      };
+    }
+    return {
+      row: new ToolRow(`· ${label}`),
+      callId: output.callId,
+      label,
+      isBash: false,
+    };
+  }
+
+  /** A bash card settles with its captured output and real exit code. */
+  private finishBashEntry(
+    key: string,
+    entry: ToolEntry & { row: BashExecutionComponent },
+    output: ToolResultOutput,
+  ): void {
+    // The bash tool's captured output arrives with the result; feed it to
+    // the card before settling so the transcript shows what ran, not just
+    // the exit code. Guard against empty output (no-op, like runBash).
+    if (typeof output.text === 'string' && output.text.trim() !== '') {
+      entry.row.appendOutput(output.text);
+    }
+    // Prefer the real exit code from tool metadata; fall back to a binary
+    // ok/error when the tool did not report one.
+    const meta = output.meta as { exitCode?: number } | undefined;
+    const exitCode =
+      typeof meta?.exitCode === 'number' ? meta.exitCode : output.kind === 'error' ? 1 : 0;
+    entry.row.setComplete(exitCode, false, undefined, undefined);
+    this.entries.delete(key);
+    this.forget(entry as Parameters<ToolLog['forget']>[0]);
+  }
+
+  /** The read_image row's result text, shaped by the image display settings. */
+  private readImageResultText(entry: { label: string }, output: ToolResultOutput): string {
+    let resultText = output.text;
+    const isReadImage = entry.label.startsWith('read_image');
+    if (!isReadImage || output.kind === 'error') return resultText;
+    const meta = output.meta as
+      | { width?: number; height?: number; bytes?: number; mediaType?: string }
+      | undefined;
+    if (this.imageSettings.blockImages) resultText = '[Image blocked]';
+    else if (!this.imageSettings.showImages) resultText = '[Image hidden]';
+    else if (meta?.width && meta?.height) {
+      const bytes = meta.bytes ? ` · ${formatBytes(meta.bytes)}` : '';
+      resultText = `Image ${meta.width}×${meta.height}${bytes}`;
+    }
+    return resultText;
+  }
+
   record(output: ToolOutput, tui?: TuiHost): ToolRow | BashExecutionComponent | undefined {
     const key = JSON.stringify([output.sessionId, output.callId]);
     let entry = this.entries.get(key);
     const created = !entry;
-    const isBash = output.kind === 'tool' && output.name === 'bash';
     if (!entry) {
-      const preview = output.kind === 'tool' ? target(output.text) : '';
-      const label =
-        output.kind === 'tool' ? `${safeText(output.name)}${preview ? ` ${preview}` : ''}` : 'tool';
-      if (isBash && tui) {
-        // Create BashExecutionComponent for bash tool calls
-        const excludeFromContext = false; // Could be detected from arguments if needed
-        const command = target(output.text); // extract command from JSON args
-        const bashComponent = new BashExecutionComponent(command, tui, excludeFromContext);
-        entry = {
-          row: bashComponent,
-          callId: output.callId,
-          label,
-          isBash: true,
-          tui,
-        };
-      } else {
-        entry = {
-          row: new ToolRow(`· ${label}`),
-          callId: output.callId,
-          label,
-          isBash: false,
-        };
-      }
+      entry = this.createToolEntry(output, tui);
       this.entries.set(key, entry);
       this.remember(key, entry);
     }
     if (output.kind === 'tool') {
-      if (entry.row instanceof ToolRow) {
-        entry.row.setCall(output.text);
-      }
-    } else {
-      if (entry.row instanceof BashExecutionComponent) {
-        const isError = output.kind === 'error';
-        // The bash tool's captured output arrives with the result; feed it to
-        // the card before settling so the transcript shows what ran, not just
-        // the exit code. Guard against empty output (no-op, like runBash).
-        if (typeof output.text === 'string' && output.text.trim() !== '') {
-          entry.row.appendOutput(output.text);
-        }
-        // Prefer the real exit code from tool metadata; fall back to a binary
-        // ok/error when the tool did not report one.
-        const meta = output.meta as { exitCode?: number } | undefined;
-        const exitCode = typeof meta?.exitCode === 'number' ? meta.exitCode : isError ? 1 : 0;
-        entry.row.setComplete(exitCode, false, undefined, undefined);
-        this.entries.delete(key);
-        this.forget(entry);
-      } else if (entry.row instanceof ToolRow) {
-        // For read_image results, append image info based on display settings.
-        let resultText = output.text;
-        const isReadImage = entry.label.startsWith('read_image');
-        if (isReadImage && output.kind !== 'error') {
-          const meta = output.meta as
-            | { width?: number; height?: number; bytes?: number; mediaType?: string }
-            | undefined;
-          if (this.imageSettings.blockImages) {
-            resultText = '[Image blocked]';
-          } else if (!this.imageSettings.showImages) {
-            resultText = '[Image hidden]';
-          } else if (meta?.width && meta?.height) {
-            const bytes = meta.bytes ? ` · ${formatBytes(meta.bytes)}` : '';
-            resultText = `Image ${meta.width}×${meta.height}${bytes}`;
-          }
-        }
-        entry.row.finish(
-          output.kind === 'error' ? 'error' : 'ok',
-          resultText,
-          output.reason,
-          output.meta,
-          output.durationMs,
-        );
-        this.entries.delete(key);
-        this.forget(entry);
-      }
+      if (entry.row instanceof ToolRow) entry.row.setCall(output.text);
+    } else if (entry.row instanceof BashExecutionComponent) {
+      this.finishBashEntry(key, entry as ToolEntry & { row: BashExecutionComponent }, output);
+    } else if (entry.row instanceof ToolRow) {
+      entry.row.finish(
+        output.kind === 'error' ? 'error' : 'ok',
+        this.readImageResultText(entry, output),
+        output.reason,
+        output.meta,
+        output.durationMs,
+      );
+      this.entries.delete(key);
+      this.forget(entry);
     }
     return created ? entry.row : undefined;
   }
