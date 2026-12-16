@@ -260,14 +260,15 @@ export default defineConfig({
         },
       },
       {
-        // Excluded until FULL-ORDER-AUDIT.md Task Queue Q-1 clears it.
-        // Progress 2026-12-16: 24 -> 5 violations (flattenTree 138,
-        // applyFilter 93 + its 57-line closure, handleInput 124 all extracted).
-        // Left: recalculateVisualStructure 112, render 97, getEntryDisplayText 91,
-        // getSearchableText 59, handleNavigationKey 51.
+        // max-lines ≤50 is now CLEAN (was 24 violations, all extracted
+        // 2026-12-16: flattenTree 138, applyFilter 93+57, handleInput 124,
+        // recalculateVisualStructure 112, render 97, getEntryDisplayText 91,
+        // getSearchableText 59, seedChildStack 56, handleNavigationKey 54).
+        // Enforced from now on. Complexity/depth (13 functions, mostly
+        // switch-dispatch render code) still open — next Q-1 round.
         files: ['src/interactive-mode/components/tree-selector.ts'],
         rules: {
-          'eslint/max-lines-per-function': 'off',
+          'eslint/max-lines-per-function': ['error', { max: 50 }],
           'eslint/complexity': 'off',
           'eslint/max-depth': 'off',
         },

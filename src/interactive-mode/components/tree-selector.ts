@@ -91,6 +91,51 @@ const FILTER_MODES: readonly FilterMode[] = [
   'all',
 ];
 
+/** Children ordered so the branch containing the active leaf comes first. */
+function orderByActiveBranch(
+  children: readonly SessionTreeNode[],
+  containsActive: Map<SessionTreeNode, boolean>,
+): SessionTreeNode[] {
+  const prioritized: SessionTreeNode[] = [];
+  const rest: SessionTreeNode[] = [];
+  for (const child of children) {
+    if (containsActive.get(child)) prioritized.push(child);
+    else rest.push(child);
+  }
+  return [...prioritized, ...rest];
+}
+
+/** One pending node in the flatten walk: its node plus the visual state to draw it with. */
+type StackFrame = [
+  SessionTreeNode,
+  number, // indent
+  boolean, // justBranched
+  boolean, // showConnector
+  boolean, // isLast
+  { position: number; show: boolean }[], // gutters
+  boolean, // isVirtualRootChild
+];
+
+/** One pending node in the visible-layout walk (same shape as StackFrame). */
+type LayoutFrame = [
+  string,
+  number,
+  boolean,
+  boolean,
+  boolean,
+  { position: number; show: boolean }[],
+  boolean,
+];
+
+/** Where a node sits visually: indent, connector, gutters, and its root status. */
+interface VisualSlot {
+  indent: number;
+  showConnector: boolean;
+  isLast: boolean;
+  gutters: { position: number; show: boolean }[];
+  isVirtualRootChild: boolean;
+}
+
 interface TreeRow {
   gutter: string;
   body: string;
@@ -330,38 +375,14 @@ class TreeList {
 
   /** Push one node's children, ordered so the active branch comes first. */
   private seedChildStack(
-    stack: [
-      SessionTreeNode,
-      number,
-      boolean,
-      boolean,
-      boolean,
-      { position: number; show: boolean }[],
-      boolean,
-    ][],
-    frame: [
-      SessionTreeNode,
-      number,
-      boolean,
-      boolean,
-      boolean,
-      { position: number; show: boolean }[],
-      boolean,
-    ],
+    stack: StackFrame[],
+    frame: StackFrame,
     containsActive: Map<SessionTreeNode, boolean>,
     multipleRoots: boolean,
   ): void {
     const [node, indent, justBranched, showConnector, isLast, gutters, isVirtualRootChild] = frame;
-    const children = node.children;
-    const multipleChildren = children.length > 1;
-    // Order children so the branch containing the active leaf comes first
-    const prioritized: SessionTreeNode[] = [];
-    const rest: SessionTreeNode[] = [];
-    for (const child of children) {
-      if (containsActive.get(child)) prioritized.push(child);
-      else rest.push(child);
-    }
-    const orderedChildren = [...prioritized, ...rest];
+    const orderedChildren = orderByActiveBranch(node.children, containsActive);
+    const multipleChildren = orderedChildren.length > 1;
     const childIndent = this.childIndentFor(indent, multipleChildren, justBranched);
     const childGutters = this.childGuttersFor(
       gutters,
@@ -532,24 +553,43 @@ class TreeList {
    */
   recalculateVisualStructure(): void {
     if (this.filteredNodes.length === 0) return;
+    const { visibleParent, visibleChildren } = this.buildVisibleTree();
+    this.multipleRoots = (visibleChildren.get(null) ?? []).length > 1;
+    const filteredNodeMap = new Map<string, FlatNode>();
+    for (const flatNode of this.filteredNodes)
+      filteredNodeMap.set(flatNode.node.entry.id, flatNode);
+    for (const [nodeId, visual] of this.walkVisibleLayout(visibleChildren)) {
+      const flatNode = filteredNodeMap.get(nodeId);
+      if (!flatNode) continue;
+      Object.assign(flatNode, visual);
+    }
+    // Store visible tree maps for ancestor/descendant lookups in navigation
+    this.visibleParentMap = visibleParent;
+    this.visibleChildrenMap = visibleChildren;
+  }
+
+  /**
+   * The visible tree: each node's nearest visible ancestor, and each parent's
+   * visible children in filtered order. Hidden nodes re-parent onto the
+   * closest visible ancestor, so the drawn tree never shows a gap.
+   */
+  private buildVisibleTree(): {
+    visibleParent: Map<string, string | null>;
+    visibleChildren: Map<string | null, string[]>;
+  } {
     const visibleIds = new Set(this.filteredNodes.map((n) => n.node.entry.id));
     // Build entry map for efficient parent lookup (using full tree)
     const entryMap = new Map<string, FlatNode>();
-    for (const flatNode of this.flatNodes) {
-      entryMap.set(flatNode.node.entry.id, flatNode);
-    }
+    for (const flatNode of this.flatNodes) entryMap.set(flatNode.node.entry.id, flatNode);
     // Find nearest visible ancestor for a node
     const findVisibleAncestor = (nodeId: string): string | null => {
       let currentId = entryMap.get(nodeId)?.node.entry.parentId ?? null;
       while (currentId !== null) {
-        if (visibleIds.has(currentId)) {
-          return currentId;
-        }
+        if (visibleIds.has(currentId)) return currentId;
         currentId = entryMap.get(currentId)?.node.entry.parentId ?? null;
       }
       return null;
     };
-    // Build visible tree structure:
     // - visibleParent: nodeId → nearest visible ancestor (or null for roots)
     // - visibleChildren: parentId → list of visible children (in filteredNodes order)
     const visibleParent = new Map<string, string | null>();
@@ -559,71 +599,47 @@ class TreeList {
       const nodeId = flatNode.node.entry.id;
       const ancestorId = findVisibleAncestor(nodeId);
       visibleParent.set(nodeId, ancestorId);
-      if (!visibleChildren.has(ancestorId)) {
-        visibleChildren.set(ancestorId, []);
-      }
+      if (!visibleChildren.has(ancestorId)) visibleChildren.set(ancestorId, []);
       visibleChildren.get(ancestorId)!.push(nodeId);
     }
-    // Update multipleRoots based on visible roots
-    const visibleRootIds = visibleChildren.get(null) ?? [];
-    this.multipleRoots = visibleRootIds.length > 1;
-    // Build a map for quick lookup: nodeId → FlatNode
-    const filteredNodeMap = new Map<string, FlatNode>();
-    for (const flatNode of this.filteredNodes) {
-      filteredNodeMap.set(flatNode.node.entry.id, flatNode);
-    }
-    const stack: [
-      string,
-      number,
-      boolean,
-      boolean,
-      boolean,
-      { position: number; show: boolean }[],
-      boolean,
-    ][] = [];
-    // Add visible roots in reverse order (to process in forward order via stack)
+    return { visibleParent, visibleChildren };
+  }
+
+  /** The visible roots as the initial layout stack, in reverse (stack = forward order). */
+  private seedVisibleRoots(visibleRootIds: string[]): LayoutFrame[] {
+    const stack: LayoutFrame[] = [];
+    // Add visible roots in reverse order so a stack pops them in forward order
     for (let i = visibleRootIds.length - 1; i >= 0; i--) {
       const isLast = i === visibleRootIds.length - 1;
-      stack.push([
-        visibleRootIds[i],
-        this.multipleRoots ? 1 : 0,
-        this.multipleRoots,
-        this.multipleRoots,
-        isLast,
-        [],
-        this.multipleRoots,
-      ]);
+      const roots = this.multipleRoots;
+      stack.push([visibleRootIds[i], roots ? 1 : 0, roots, roots, isLast, [], roots]);
     }
+    return stack;
+  }
+
+  /** Assign each visible node its indent/connector/gutter slot, depth-first. */
+  private walkVisibleLayout(
+    visibleChildren: Map<string | null, string[]>,
+  ): Map<string, VisualSlot> {
+    const layout = new Map<string, VisualSlot>();
+    const stack: LayoutFrame[] = this.seedVisibleRoots(visibleChildren.get(null) ?? []);
     while (stack.length > 0) {
       const [nodeId, indent, justBranched, showConnector, isLast, gutters, isVirtualRootChild] =
         stack.pop()!;
-      const flatNode = filteredNodeMap.get(nodeId);
-      if (!flatNode) continue;
       // Update this node's visual properties
-      flatNode.indent = indent;
-      flatNode.showConnector = showConnector;
-      flatNode.isLast = isLast;
-      flatNode.gutters = gutters;
-      flatNode.isVirtualRootChild = isVirtualRootChild;
-      // Get visible children of this node
+      layout.set(nodeId, { indent, showConnector, isLast, gutters, isVirtualRootChild });
       const children = visibleChildren.get(nodeId) || [];
       const multipleChildren = children.length > 1;
-      // Child indent follows flattenTree(): branch points (and first generation after a branch) shift +1
-      let childIndent: number;
-      if (multipleChildren) {
-        childIndent = indent + 1;
-      } else if (justBranched && indent > 0) {
-        childIndent = indent + 1;
-      } else {
-        childIndent = indent;
-      }
-      // Child gutters follow flattenTree() connector/gutter rules
-      const connectorDisplayed = showConnector && !isVirtualRootChild;
-      const currentDisplayIndent = this.multipleRoots ? Math.max(0, indent - 1) : indent;
-      const connectorPosition = Math.max(0, currentDisplayIndent - 1);
-      const childGutters = connectorDisplayed
-        ? [...gutters, { position: connectorPosition, show: !isLast }]
-        : gutters;
+      // Child indent and gutters follow the same rules as flattenTree().
+      const childIndent = this.childIndentFor(indent, multipleChildren, justBranched);
+      const childGutters = this.childGuttersFor(
+        gutters,
+        showConnector,
+        isVirtualRootChild,
+        isLast,
+        indent,
+        this.multipleRoots,
+      );
       // Add children in reverse order (to process in forward order via stack)
       for (let i = children.length - 1; i >= 0; i--) {
         const childIsLast = i === children.length - 1;
@@ -638,39 +654,21 @@ class TreeList {
         ]);
       }
     }
-    // Store visible tree maps for ancestor/descendant lookups in navigation
-    this.visibleParentMap = visibleParent;
-    this.visibleChildrenMap = visibleChildren;
+    return layout;
   }
 
   /** Get searchable text content from a node */
   getSearchableText(node: { entry: TreeEntry; label?: string }): string {
     const entry = node.entry;
     const parts: string[] = [];
-    if (node.label) {
-      parts.push(node.label);
-    }
+    if (node.label) parts.push(node.label);
     switch (entry.type) {
-      case 'message': {
-        const msg = entry.message!;
-        parts.push(msg.role);
-        if ('content' in msg && msg.content) {
-          parts.push(this.extractContent(msg.content));
-        }
-        if (msg.role === 'bashExecution') {
-          if (msg.command) parts.push(msg.command);
-        }
+      case 'message':
+        parts.push(...this.messageSearchParts(entry.message!));
         break;
-      }
-      case 'custom_message': {
-        parts.push(entry.customType!);
-        if (typeof entry.content === 'string') {
-          parts.push(entry.content);
-        } else {
-          parts.push(this.extractContent(entry.content!));
-        }
+      case 'custom_message':
+        parts.push(entry.customType!, ...this.customMessageSearchParts(entry));
         break;
-      }
       case 'compaction':
         parts.push('compaction');
         break;
@@ -702,6 +700,20 @@ class TreeList {
         break;
     }
     return parts.join(' ');
+  }
+
+  /** What a message entry is searchable by: its role, content, and bash command. */
+  private messageSearchParts(msg: NonNullable<TreeEntry['message']>): string[] {
+    const parts: string[] = [msg.role];
+    if ('content' in msg && msg.content) parts.push(this.extractContent(msg.content));
+    if (msg.role === 'bashExecution' && msg.command) parts.push(msg.command);
+    return parts;
+  }
+
+  /** What a custom message entry is searchable by: its stored content. */
+  private customMessageSearchParts(entry: TreeEntry): string[] {
+    if (typeof entry.content === 'string') return [entry.content];
+    return [this.extractContent(entry.content!)];
   }
 
   invalidate(): void {}
@@ -760,83 +772,11 @@ class TreeList {
       lines.push(truncateToWidth(theme.fg('muted', `  (0/0)${this.getStatusLabels()}`), width));
       return lines;
     }
-    const startIndex = Math.max(
-      0,
-      Math.min(
-        this.selectedIndex - Math.floor(this.maxVisibleLines / 2),
-        this.filteredNodes.length - this.maxVisibleLines,
-      ),
-    );
-    const endIndex = Math.min(startIndex + this.maxVisibleLines, this.filteredNodes.length);
+    // The visible window keeps the selection roughly centered.
+    const { startIndex, endIndex } = this.visibleWindow();
     const renderedRows: TreeRow[] = [];
     for (let i = startIndex; i < endIndex; i++) {
-      const flatNode = this.filteredNodes[i];
-      const entry = flatNode.node.entry;
-      const isSelected = i === this.selectedIndex;
-      // Build line: cursor + prefix + path marker + label + content
-      const cursor = isSelected ? theme.fg('accent', '› ') : '  ';
-      // If multiple roots, shift display (roots at 0, not 1)
-      const displayIndent = this.multipleRoots ? Math.max(0, flatNode.indent - 1) : flatNode.indent;
-      // Build prefix with gutters at their correct positions
-      // Each gutter has a position (displayIndent where its connector was shown)
-      const connector =
-        flatNode.showConnector && !flatNode.isVirtualRootChild
-          ? flatNode.isLast
-            ? '└─ '
-            : '├─ '
-          : '';
-      const connectorPosition = connector ? displayIndent - 1 : -1;
-      // Build prefix char by char, placing gutters and connector at their positions
-      const totalChars = displayIndent * 3;
-      const prefixChars: string[] = [];
-      const isFolded = this.foldedNodes.has(entry.id);
-      for (let j = 0; j < totalChars; j++) {
-        const level = Math.floor(j / 3);
-        const posInLevel = j % 3;
-        // Check if there's a gutter at this level
-        const gutter = flatNode.gutters.find((g) => g.position === level);
-        if (gutter) {
-          if (posInLevel === 0) {
-            prefixChars.push(gutter.show ? '│' : ' ');
-          } else {
-            prefixChars.push(' ');
-          }
-        } else if (connector && level === connectorPosition) {
-          // Connector at this level, with fold indicator
-          if (posInLevel === 0) {
-            prefixChars.push(flatNode.isLast ? '└' : '├');
-          } else if (posInLevel === 1) {
-            const foldable = this.isFoldable(entry.id);
-            prefixChars.push(isFolded ? '⊞' : foldable ? '⊟' : '─');
-          } else {
-            prefixChars.push(' ');
-          }
-        } else {
-          prefixChars.push(' ');
-        }
-      }
-      const prefix = prefixChars.join('');
-      // Fold marker for nodes without connectors (roots)
-      const showsFoldInConnector = flatNode.showConnector && !flatNode.isVirtualRootChild;
-      const foldMarker = isFolded && !showsFoldInConnector ? theme.fg('accent', '⊞ ') : '';
-      // Active path marker - shown right before the entry text
-      const isOnActivePath = this.activePathIds.has(entry.id);
-      const pathMarker = isOnActivePath ? theme.fg('accent', '• ') : '';
-      const label = flatNode.node.label ? theme.fg('warning', `[${flatNode.node.label}] `) : '';
-      const labelTimestamp =
-        this.showLabelTimestamps && flatNode.node.label && flatNode.node.labelTimestamp
-          ? theme.fg('muted', `${this.formatLabelTimestamp(flatNode.node.labelTimestamp)} `)
-          : '';
-      const content = this.getEntryDisplayText(flatNode.node, isSelected);
-      const prefixPart = theme.fg('dim', prefix) + foldMarker + pathMarker;
-      const anchorCol = visibleWidth(prefixPart);
-      let gutter = cursor;
-      let body = prefixPart + label + labelTimestamp + content;
-      if (isSelected) {
-        gutter = theme.bg('selectedBg', gutter);
-        body = theme.bg('selectedBg', body);
-      }
-      renderedRows.push({ gutter, body, anchorCol, bodyWidth: visibleWidth(body), isSelected });
+      renderedRows.push(this.renderTreeRow(this.filteredNodes[i], i === this.selectedIndex));
     }
     lines.push(...renderHorizontalViewport(renderedRows, width));
     lines.push(
@@ -851,86 +791,118 @@ class TreeList {
     return lines;
   }
 
+  /** The index range on screen: the selection centered, clamped to the list. */
+  private visibleWindow(): { startIndex: number; endIndex: number } {
+    const startIndex = Math.max(
+      0,
+      Math.min(
+        this.selectedIndex - Math.floor(this.maxVisibleLines / 2),
+        this.filteredNodes.length - this.maxVisibleLines,
+      ),
+    );
+    return {
+      startIndex,
+      endIndex: Math.min(startIndex + this.maxVisibleLines, this.filteredNodes.length),
+    };
+  }
+
+  /** One tree row: gutter, tree prefix, markers, label, and the entry's text. */
+  private renderTreeRow(flatNode: FlatNode, isSelected: boolean): TreeRow {
+    const entry = flatNode.node.entry;
+    // Build line: cursor + prefix + path marker + label + content
+    const cursor = isSelected ? theme.fg('accent', '› ') : '  ';
+    const prefix = this.buildTreePrefix(flatNode);
+    // Fold marker for nodes without connectors (roots)
+    const isFolded = this.foldedNodes.has(entry.id);
+    const showsFoldInConnector = flatNode.showConnector && !flatNode.isVirtualRootChild;
+    const foldMarker = isFolded && !showsFoldInConnector ? theme.fg('accent', '⊞ ') : '';
+    // Active path marker - shown right before the entry text
+    const pathMarker = this.activePathIds.has(entry.id) ? theme.fg('accent', '• ') : '';
+    const label = flatNode.node.label ? theme.fg('warning', `[${flatNode.node.label}] `) : '';
+    const labelTimestamp =
+      this.showLabelTimestamps && flatNode.node.label && flatNode.node.labelTimestamp
+        ? theme.fg('muted', `${this.formatLabelTimestamp(flatNode.node.labelTimestamp)} `)
+        : '';
+    const content = this.getEntryDisplayText(flatNode.node, isSelected);
+    const prefixPart = theme.fg('dim', prefix) + foldMarker + pathMarker;
+    let gutter = cursor;
+    let body = prefixPart + label + labelTimestamp + content;
+    if (isSelected) {
+      gutter = theme.bg('selectedBg', gutter);
+      body = theme.bg('selectedBg', body);
+    }
+    return {
+      gutter,
+      body,
+      anchorCol: visibleWidth(prefixPart),
+      bodyWidth: visibleWidth(body),
+      isSelected,
+    };
+  }
+
+  /**
+   * The tree prefix: indentation at 3 columns per level, each level showing
+   * its inherited gutter, the node's own connector, and the fold indicator.
+   */
+  private buildTreePrefix(flatNode: FlatNode): string {
+    const entry = flatNode.node.entry;
+    // If multiple roots, shift display (roots at 0, not 1)
+    const displayIndent = this.multipleRoots ? Math.max(0, flatNode.indent - 1) : flatNode.indent;
+    // Each gutter carries a position (the displayIndent where its connector was shown)
+    const connector =
+      flatNode.showConnector && !flatNode.isVirtualRootChild
+        ? flatNode.isLast
+          ? '└─ '
+          : '├─ '
+        : '';
+    const connectorPosition = connector ? displayIndent - 1 : -1;
+    const isFolded = this.foldedNodes.has(entry.id);
+    const prefixChars: string[] = [];
+    for (let j = 0; j < displayIndent * 3; j++) {
+      const level = Math.floor(j / 3);
+      const posInLevel = j % 3;
+      // Check if there's a gutter at this level
+      const gutter = flatNode.gutters.find((g) => g.position === level);
+      if (gutter) {
+        prefixChars.push(posInLevel === 0 ? (gutter.show ? '│' : ' ') : ' ');
+      } else if (connector && level === connectorPosition) {
+        // Connector at this level, with fold indicator
+        if (posInLevel === 0) prefixChars.push(flatNode.isLast ? '└' : '├');
+        else if (posInLevel === 1)
+          prefixChars.push(isFolded ? '⊞' : this.isFoldable(entry.id) ? '⊟' : '─');
+        else prefixChars.push(' ');
+      } else {
+        prefixChars.push(' ');
+      }
+    }
+    return prefixChars.join('');
+  }
+
   getEntryDisplayText(node: { entry: TreeEntry; label?: string }, isSelected: boolean): string {
     const entry = node.entry;
-    let result = '';
     const normalize = (s: string) => s.replace(/[\n\t]/g, ' ').trim();
+    let result = '';
     switch (entry.type) {
-      case 'message': {
-        const msg = entry.message!;
-        const role = msg.role;
-        if (role === 'user') {
-          const content = normalize(this.extractContent(msg.content!));
-          result = theme.fg('accent', 'user: ') + content;
-        } else if (role === 'assistant') {
-          const textContent = normalize(this.extractContent(msg.content!));
-          if (textContent) {
-            result = theme.fg('success', 'assistant: ') + textContent;
-          } else if (msg.stopReason === 'aborted') {
-            result = theme.fg('success', 'assistant: ') + theme.fg('muted', '(aborted)');
-          } else if (msg.errorMessage) {
-            const errMsg = normalize(msg.errorMessage).slice(0, 80);
-            result = theme.fg('success', 'assistant: ') + theme.fg('error', errMsg);
-          } else {
-            result = theme.fg('success', 'assistant: ') + theme.fg('muted', '(no content)');
-          }
-        } else if (role === 'toolResult') {
-          const toolCall = msg.toolCallId ? this.toolCallMap.get(msg.toolCallId) : undefined;
-          if (toolCall) {
-            result = theme.fg('muted', this.formatToolCall(toolCall.name, toolCall.arguments));
-          } else {
-            result = theme.fg('muted', `[${msg.toolName ?? 'tool'}]`);
-          }
-        } else if (role === 'bashExecution') {
-          result = theme.fg('dim', `[bash]: ${normalize(msg.command ?? '')}`);
-        } else {
-          result = theme.fg('dim', `[${String(role)}]`);
-        }
+      case 'message':
+        result = this.messageDisplayText(entry.message!, normalize);
         break;
-      }
-      case 'custom_message': {
-        const content = entry.content
-          ? typeof entry.content === 'string'
-            ? entry.content
-            : entry.content
-                .filter((c) => c.type === 'text')
-                .map((c) => c.text)
-                .join('')
-          : '';
-        result = theme.fg('customMessageLabel', `[${entry.customType}]: `) + normalize(content);
+      case 'custom_message':
+        result =
+          theme.fg('customMessageLabel', `[${entry.customType}]: `) +
+          normalize(this.customMessageContent(entry));
         break;
-      }
-      case 'compaction': {
-        const tokens = Math.round((entry.tokensBefore ?? 0) / 1000);
-        result = theme.fg('borderAccent', `[compaction: ${tokens}k tokens]`);
-        break;
-      }
+      case 'compaction':
       case 'branch_summary':
-        result = theme.fg('warning', `[branch summary]: `) + normalize(entry.summary!);
-        break;
       case 'model_change':
-        result = theme.fg('dim', `[model: ${entry.modelId}]`);
-        break;
       case 'thinking_level_change':
-        result = theme.fg('dim', `[thinking: ${entry.thinkingLevel}]`);
-        break;
       case 'custom':
-        result = theme.fg('dim', `[custom: ${entry.customType}]`);
-        break;
       case 'context_edit':
-        result = theme.fg(
-          'dim',
-          `[context ${entry.replacement === null ? 'omit' : 'replace'}: ${entry.targetId}]`,
-        );
-        break;
       case 'label':
-        result = theme.fg('dim', `[label: ${entry.label ?? '(cleared)'}]`);
+        result = this.simpleEntryText(entry, normalize);
         break;
       case 'session_info':
         result = entry.name
-          ? [theme.fg('dim', '[title: '), theme.fg('dim', entry.name), theme.fg('dim', ']')].join(
-              '',
-            )
+          ? theme.fg('dim', `[title: ${entry.name}]`)
           : [
               theme.fg('dim', '[title: '),
               theme.italic(theme.fg('dim', 'empty')),
@@ -941,6 +913,70 @@ class TreeList {
         result = '';
     }
     return isSelected ? theme.bold(result) : result;
+  }
+
+  /** One message entry, by role: user text, assistant answer, tool result, bash. */
+  private messageDisplayText(
+    msg: NonNullable<TreeEntry['message']>,
+    normalize: (s: string) => string,
+  ): string {
+    if (msg.role === 'user')
+      return theme.fg('accent', 'user: ') + normalize(this.extractContent(msg.content!));
+    if (msg.role === 'assistant') {
+      const textContent = normalize(this.extractContent(msg.content!));
+      const head = theme.fg('success', 'assistant: ');
+      if (textContent) return head + textContent;
+      if (msg.stopReason === 'aborted') return head + theme.fg('muted', '(aborted)');
+      if (msg.errorMessage)
+        return head + theme.fg('error', normalize(msg.errorMessage).slice(0, 80));
+      return head + theme.fg('muted', '(no content)');
+    }
+    if (msg.role === 'toolResult') {
+      const toolCall = msg.toolCallId ? this.toolCallMap.get(msg.toolCallId) : undefined;
+      return toolCall
+        ? theme.fg('muted', this.formatToolCall(toolCall.name, toolCall.arguments))
+        : theme.fg('muted', `[${msg.toolName ?? 'tool'}]`);
+    }
+    if (msg.role === 'bashExecution')
+      return theme.fg('dim', `[bash]: ${normalize(msg.command ?? '')}`);
+    return theme.fg('dim', `[${String(msg.role)}]`);
+  }
+
+  /** The text of a custom message, whether stored as a string or blocks. */
+  /** The single-line entry kinds: one format each, no branching on content. */
+  private simpleEntryText(entry: TreeEntry, normalize: (s: string) => string): string {
+    switch (entry.type) {
+      case 'compaction': {
+        const tokens = Math.round((entry.tokensBefore ?? 0) / 1000);
+        return theme.fg('borderAccent', `[compaction: ${tokens}k tokens]`);
+      }
+      case 'branch_summary':
+        return theme.fg('warning', `[branch summary]: `) + normalize(entry.summary!);
+      case 'model_change':
+        return theme.fg('dim', `[model: ${entry.modelId}]`);
+      case 'thinking_level_change':
+        return theme.fg('dim', `[thinking: ${entry.thinkingLevel}]`);
+      case 'custom':
+        return theme.fg('dim', `[custom: ${entry.customType}]`);
+      case 'context_edit':
+        return theme.fg(
+          'dim',
+          `[context ${entry.replacement === null ? 'omit' : 'replace'}: ${entry.targetId}]`,
+        );
+      case 'label':
+        return theme.fg('dim', `[label: ${entry.label ?? '(cleared)'}]`);
+      default:
+        return '';
+    }
+  }
+
+  private customMessageContent(entry: TreeEntry): string {
+    if (!entry.content) return '';
+    if (typeof entry.content === 'string') return entry.content;
+    return entry.content
+      .filter((c) => c.type === 'text')
+      .map((c) => c.text)
+      .join('');
   }
 
   formatLabelTimestamp(timestamp: string): string {
@@ -1087,26 +1123,10 @@ class TreeList {
         this.selectedIndex === this.filteredNodes.length - 1 ? 0 : this.selectedIndex + 1;
       return true;
     }
-    if (kb.matches(keyData, 'app.tree.foldOrUp')) {
-      const currentId = this.filteredNodes[this.selectedIndex]?.node.entry.id;
-      if (currentId && this.isFoldable(currentId) && !this.foldedNodes.has(currentId)) {
-        this.foldedNodes.add(currentId);
-        this.applyFilter();
-      } else {
-        this.selectedIndex = this.findBranchSegmentStart('up');
-      }
-      return true;
-    }
-    if (kb.matches(keyData, 'app.tree.unfoldOrDown')) {
-      const currentId = this.filteredNodes[this.selectedIndex]?.node.entry.id;
-      if (currentId && this.foldedNodes.has(currentId)) {
-        this.foldedNodes.delete(currentId);
-        this.applyFilter();
-      } else {
-        this.selectedIndex = this.findBranchSegmentStart('down');
-      }
-      return true;
-    }
+    // Fold hides the subtree (or walks to the previous branch); unfold reverses
+    // it (or walks to the next branch).
+    if (kb.matches(keyData, 'app.tree.foldOrUp')) return (this.toggleFoldOrWalk('up'), true);
+    if (kb.matches(keyData, 'app.tree.unfoldOrDown')) return (this.toggleFoldOrWalk('down'), true);
     if (kb.matches(keyData, 'tui.editor.cursorLeft') || kb.matches(keyData, 'tui.select.pageUp')) {
       // Page up
       this.selectedIndex = Math.max(0, this.selectedIndex - this.maxVisibleLines);
@@ -1129,6 +1149,26 @@ class TreeList {
       return true;
     }
     return false;
+  }
+
+  /** Fold/unfold the selected subtree, or move along the branch when it cannot be. */
+  private toggleFoldOrWalk(direction: 'up' | 'down'): void {
+    const currentId = this.filteredNodes[this.selectedIndex]?.node.entry.id;
+    if (direction === 'up') {
+      if (currentId && this.isFoldable(currentId) && !this.foldedNodes.has(currentId)) {
+        this.foldedNodes.add(currentId);
+        this.applyFilter();
+      } else {
+        this.selectedIndex = this.findBranchSegmentStart('up');
+      }
+      return;
+    }
+    if (currentId && this.foldedNodes.has(currentId)) {
+      this.foldedNodes.delete(currentId);
+      this.applyFilter();
+    } else {
+      this.selectedIndex = this.findBranchSegmentStart('down');
+    }
   }
 
   /** Filter modes: the five direct toggles and the two cycles. */
