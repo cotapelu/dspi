@@ -120,9 +120,18 @@ export async function checkTmuxKeyboardSetup(): Promise<string | undefined> {
 }
 
 /**
- * Ensure required tools are available (fd, rg, etc.).
+ * Report the tools that are absent from PATH, or `undefined` when they are
+ * all present.
+ *
+ * The list is forward-looking: nothing in dspi shells out to `fd` or `rg`
+ * today — the glob and grep tools run the ripgrep binary bundled in
+ * `@vscode/ripgrep` and never consult `$PATH`. The check exists so a tool a
+ * future feature does invoke is reported as a warning rather than discovered
+ * as a dead feature, and so a missing tool can never take down a session that
+ * started fine. Reporting, never blocking: an absent optional binary is the
+ * caller's business, not a reason to exit a live TUI.
  */
-export async function ensureToolsAvailable(ui: TUI): Promise<void> {
+export async function ensureToolsAvailable(): Promise<string | undefined> {
   const tools: readonly string[] = REQUIRED_STARTUP_TOOLS;
   const missing: string[] = [];
 
@@ -134,18 +143,14 @@ export async function ensureToolsAvailable(ui: TUI): Promise<void> {
     }
   }
 
-  if (missing.length > 0) {
-    ui.stop();
-    console.error(`Missing required tools: ${missing.join(', ')}`);
-    console.error('Please install them and try again.');
-    process.exit(1);
-  }
+  if (missing.length === 0) return undefined;
+  return `Tools not on PATH: ${missing.join(', ')} — features that shell out to them will be unavailable. Install fd and ripgrep to enable them.`;
 }
 
 /**
  * Run all startup checks and return any warnings.
  */
-export async function runStartupChecks(ui: TUI, _runtime: Runtime): Promise<string[]> {
+export async function runStartupChecks(_ui: TUI, _runtime: Runtime): Promise<string[]> {
   const warnings: string[] = [];
 
   // Check for new version
@@ -161,8 +166,9 @@ export async function runStartupChecks(ui: TUI, _runtime: Runtime): Promise<stri
     warnings.push(tmuxWarning);
   }
 
-  // Ensure tools available
-  await ensureToolsAvailable(ui);
+  // Report absent optional tools — a warning row, never a session blocker
+  const toolWarning = await ensureToolsAvailable();
+  if (toolWarning) warnings.push(toolWarning);
 
   return warnings;
 }
