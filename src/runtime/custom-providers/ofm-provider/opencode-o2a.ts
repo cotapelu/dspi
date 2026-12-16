@@ -568,73 +568,93 @@ function assignWireName(name, state, { shape, entry } = {}) {
   state.renames.add(name, minted);
   return minted;
 }
-function remapToolReferences(payload, shape, renames) {
-  if (renames.size === 0) return;
-  const named = (value) => {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
-    if (typeof value.name !== 'string') return value;
-    const wire = renames.wireOf(value.name);
-    return wire === void 0 || wire === value.name ? value : { ...value, name: wire };
-  };
-  const nested = (value) => {
-    if (!value || typeof value !== 'object') return value;
-    const fn = named(value.function);
-    return fn === value.function ? value : { ...value, function: fn };
-  };
-  const mapped = (owner, key, convert) => {
-    if (!Array.isArray(owner[key])) return owner;
-    const original = owner[key];
-    let replacement;
-    for (let index = 0; index < original.length; index += 1) {
-      const converted = convert(original[index]);
-      if (converted === original[index]) continue;
-      replacement ??= original.slice();
-      replacement[index] = converted;
-    }
-    return replacement === void 0 ? owner : { ...owner, [key]: replacement };
-  };
-  const choice = payload.tool_choice;
-  if (choice && typeof choice === 'object' && !Array.isArray(choice)) {
-    if (shape === 'chat') {
-      payload.tool_choice =
-        choice.function && typeof choice.function === 'object' ? nested(choice) : named(choice);
-    } else {
-      const rewritten = named(choice);
-      payload.tool_choice =
-        shape === 'flat' ? mapped(rewritten, 'allowed_tools', named) : rewritten;
-    }
+/** One tool reference with its name rewritten to the gateway's wire name. */
+function namedTool(value, renames) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  if (typeof value.name !== 'string') return value;
+  const wire = renames.wireOf(value.name);
+  return wire === void 0 || wire === value.name ? value : { ...value, name: wire };
+}
+
+/** One `{ function: … }` wrapper with the inner reference rewritten. */
+function nestedTool(value, renames) {
+  if (!value || typeof value !== 'object') return value;
+  const fn = namedTool(value.function, renames);
+  return fn === value.function ? value : { ...value, function: fn };
+}
+
+/** An owner's array field with each entry rewritten (copy-on-write). */
+function mappedToolList(owner, key, convert) {
+  if (!Array.isArray(owner[key])) return owner;
+  const original = owner[key];
+  let replacement;
+  for (let index = 0; index < original.length; index += 1) {
+    const converted = convert(original[index]);
+    if (converted === original[index]) continue;
+    replacement ??= original.slice();
+    replacement[index] = converted;
   }
-  if (shape === 'chat') {
-    if (payload.function_call && typeof payload.function_call === 'object') {
-      payload.function_call = named(payload.function_call);
-    }
-    if (!Array.isArray(payload.messages)) return;
-    for (let index = 0; index < payload.messages.length; index += 1) {
-      const message = payload.messages[index];
-      if (!message || typeof message !== 'object') continue;
-      const fn = named(message.function_call);
-      const next = fn === message.function_call ? message : { ...message, function_call: fn };
-      payload.messages[index] = mapped(next, 'tool_calls', nested);
-    }
-    return;
-  }
-  if (shape === 'flat') {
-    if (!Array.isArray(payload.input)) return;
-    for (let index = 0; index < payload.input.length; index += 1) {
-      const item = payload.input[index];
-      if (item?.type === 'function_call' || item?.type === 'custom_tool_call')
-        payload.input[index] = named(item);
-    }
-    return;
+  return replacement === void 0 ? owner : { ...owner, [key]: replacement };
+}
+
+/** The tool_choice field, in whichever shape the request carries it. */
+function remapToolChoice(choice, shape, renames) {
+  if (!choice || typeof choice !== 'object' || Array.isArray(choice)) return choice;
+  if (shape === 'chat')
+    return choice.function && typeof choice.function === 'object'
+      ? nestedTool(choice, renames)
+      : namedTool(choice, renames);
+  const rewritten = namedTool(choice, renames);
+  return shape === 'flat' ? mappedToolList(rewritten, 'allowed_tools', namedTool) : rewritten;
+}
+
+/** The chat-shape tool references: function_call, and each message's tool_calls. */
+function remapChatMessages(payload, renames) {
+  if (payload.function_call && typeof payload.function_call === 'object') {
+    payload.function_call = namedTool(payload.function_call, renames);
   }
   if (!Array.isArray(payload.messages)) return;
   for (let index = 0; index < payload.messages.length; index += 1) {
     const message = payload.messages[index];
     if (!message || typeof message !== 'object') continue;
-    payload.messages[index] = mapped(message, 'content', (block) =>
-      block?.type === 'tool_use' ? named(block) : block,
+    const fn = namedTool(message.function_call, renames);
+    const withCall = fn === message.function_call ? message : { ...message, function_call: fn };
+    payload.messages[index] = mappedToolList(withCall, 'tool_calls', (entry) =>
+      nestedTool(entry, renames),
     );
   }
+}
+
+/** The responses-shape tool references: each input item that is a tool call. */
+function remapFlatInput(payload, renames) {
+  if (!Array.isArray(payload.input)) return;
+  for (let index = 0; index < payload.input.length; index += 1) {
+    const item = payload.input[index];
+    if (item?.type === 'function_call' || item?.type === 'custom_tool_call')
+      payload.input[index] = namedTool(item, renames);
+  }
+}
+
+/** The anthropic-shape tool references: tool_use blocks inside message content. */
+function remapAnthropicMessages(payload, renames) {
+  if (!Array.isArray(payload.messages)) return;
+  for (let index = 0; index < payload.messages.length; index += 1) {
+    const message = payload.messages[index];
+    if (!message || typeof message !== 'object') continue;
+    payload.messages[index] = mappedToolList(message, 'content', (block) =>
+      block?.type === 'tool_use' ? namedTool(block, renames) : block,
+    );
+  }
+}
+
+/** Rewrite every tool reference in a request payload to the gateway's wire names. */
+function remapToolReferences(payload, shape, renames) {
+  if (renames.size === 0) return;
+  if (payload.tool_choice !== undefined)
+    payload.tool_choice = remapToolChoice(payload.tool_choice, shape, renames);
+  if (shape === 'chat') return remapChatMessages(payload, renames);
+  if (shape === 'flat') return remapFlatInput(payload, renames);
+  remapAnthropicMessages(payload, renames);
 }
 function carriesContent(message) {
   for (const key of ['content', 'reasoning_content', 'reasoning']) {

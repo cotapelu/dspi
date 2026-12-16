@@ -689,6 +689,11 @@ export default defineConfig({
       },
       {
         // Excluded until FULL-ORDER-AUDIT.md Task Queue Q-1 clears it.
+        // Progress 2026-12-16: 22 -> 8 (remapToolReferences 68 split into
+        // 7 pure helpers with copy-on-write preserved). Left: shapeToolSurface 60,
+        // rewriteChatRecord 44, injectOfficialPrompt 35, gatewayHeaders 31,
+        // rewriteClaudeRecord 29, officialEnvironment 25, dropUnservedHistory 25,
+        // declarationsFromLegacyFunctions 24.
         files: ['src/runtime/custom-providers/ofm-provider/opencode-o2a.ts'],
         rules: {
           'eslint/max-lines-per-function': 'off',
