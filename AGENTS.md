@@ -11,7 +11,7 @@ wraps the Agent in a `Runtime` class for the TUI.
   `src/runtime/plugin-patch.ts`)
 - UI: `@earendil-works/pi-tui` (React-like component system)
 - Language: TypeScript ESM, Node ≥ 24.9, bundled by `vite-plus`
-- Suite: 402/402 · `npm run check` (format + lint + types) · `npm run build`
+- Suite: 506/506 · `npm run check` (format + lint + types) · `npm run build`
 
 ## Architecture (3 layers + contracts)
 
@@ -130,7 +130,7 @@ Events (`runtime-events.ts`): `session.event` (DSH events, incl. `llm/retry`,
 
 ```bash
 npm run check    # format + lint + types (must be warning-free)
-npm test         # vitest — 402 tests, 73 files
+npm test         # vitest — 506 tests, 84 files
 npm run build    # vite-plus bundle → dist/
 node dist/cli.mjs --version
 ```
@@ -170,7 +170,7 @@ node dist/cli.mjs --list    # providers/models without a session
 ## Status
 
 Core complete. ui.ts refactored from 2,802 lines to ~1089 lines across 8
-extracted modules with full type safety. All 402 tests pass, build clean.
+extracted modules with full type safety. All 506 tests pass, build clean.
 Also in place: the hook foundation (`hook-host.ts` / `hook-manifest.ts`) that
 custom plugins declare through, and the runtime-level loop and vibe drivers.
 Remaining: theme creator UI (theme picker currently offers two built-in
@@ -222,19 +222,34 @@ leave it out — queueing merely defers, applying mid-turn corrupts.
 
 ---
 
-## ESLint Rules Reference (Source of Truth)
+## Lint Rules Reference (Source of Truth)
 
 The following rules **replace prose guidelines** in this document. They are the
-authoritative enforcement mechanism.
+authoritative enforcement mechanism, and every one of them is verified live by
+`npm run lint` — the same probe set that proved them firing is pinned in
+`test/dspi-rule-*.test.ts`.
 
-| Rule                                 | Purpose                      | File                                                   |
-| ------------------------------------ | ---------------------------- | ------------------------------------------------------ |
-| `no-restricted-imports` (layering)   | Enforce 3-layer architecture | `eslint.config.mjs`                                    |
-| `@typescript-eslint/no-explicit-any` | Ban unsafe `any`             | `eslint.config.mjs`                                    |
-| `@typescript-eslint/no-unused-vars`  | Catch dead code              | `eslint.config.mjs`                                    |
-| `dspi/no-sync-io-in-async`           | Prevent event-loop blocking  | `eslint-plugin-dspi/rules/no-sync-io-in-async.ts`      |
-| `dspi/panel-dismiss-in-finally`      | Guarantee overlay cleanup    | `eslint-plugin-dspi/rules/panel-dismiss-in-finally.ts` |
-| `dspi/ctx-function-wrapper`          | Preserve `ctx` binding       | `eslint-plugin-dspi/rules/ctx-function-wrapper.ts`     |
+**Toolchain reality (verified 2026-12-15):** `vp lint` runs **oxlint** with the
+rule set configured in `vite.config.ts` → `lint` (rules, overrides, jsPlugins,
+ignorePatterns). The three `dspi/*` rules load as an oxlint **JS plugin**
+(`eslint-plugin-dspi/index.ts`, TypeScript loaded natively via Node
+type-stripping). An earlier `eslint.config.mjs` claimed the same rules but could
+never load — it imported `typescript-eslint`, a package this tree does not
+install (its `typescript@7` stub has no compiler API) — so the entire rule set
+was dead while `npm run check` reported green. That file was deleted; the rules
+now execute and are tested.
 
-**To add a new architectural constraint:** Write an ESLint rule, not a prose rule.
-See `eslint-plugin-dspi/` for the plugin structure.
+| Rule                                      | Purpose                                       | Where                                                  |
+| ----------------------------------------- | --------------------------------------------- | ------------------------------------------------------ |
+| `eslint/no-restricted-imports` (layering) | Enforce 3-layer architecture                  | `vite.config.ts` → `lint.overrides`                    |
+| `typescript/no-explicit-any`              | Ban unsafe `any` (except ofm-provider, tests) | `vite.config.ts` → `lint.rules` + `lint.overrides`     |
+| `eslint/no-console` (allow warn/error)    | No stray console writes in library code       | `vite.config.ts` → `lint.rules`                        |
+| `dspi/no-sync-io-in-async`                | Prevent event-loop blocking                   | `eslint-plugin-dspi/rules/no-sync-io-in-async.ts`      |
+| `dspi/panel-dismiss-in-finally`           | Guarantee overlay cleanup                     | `eslint-plugin-dspi/rules/panel-dismiss-in-finally.ts` |
+| `dspi/ctx-function-wrapper`               | Preserve `ctx` binding                        | `eslint-plugin-dspi/rules/ctx-function-wrapper.ts`     |
+
+**To add a new architectural constraint:** Write a rule, not a prose rule —
+oxlint built-ins go in `vite.config.ts` → `lint.rules` (with `overrides` for
+directory scope); anything oxlint cannot express goes in `eslint-plugin-dspi/`
+as a JS-plugin rule, with its cases pinned in `test/dspi-rule-<name>.test.ts`
+via oxlint's `RuleTester` (`oxlint/plugins-dev`).

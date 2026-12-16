@@ -9,13 +9,16 @@ analysis). Both were rewritten the same day and are the source of truth for
 
 ---
 
-## State of the repo (2026-12-11)
+## State of the repo (2026-12-15, measured — see FULL-ORDER-AUDIT.md §1)
 
-- `npm run check` — clean (337 files formatted, 289 files no lint/type errors)
-- `npm test` — **402 passed / 73 test files**
-- `npm run build` — OK (40 files, 857.76 kB) with 5 INEFFECTIVE_DYNAMIC_IMPORT warnings
-- Dead code from the 2026-12 wave: ~2,600 lines remained at 2026-12-11;
-  **~2,300 lines deleted 2026-12-14** (Phase 7 resolved — see §Open work history)
+- `npm run check` — clean (336 files formatted, 290 files no lint/type errors)
+- `npm test` — **506 passed / 84 test files** (503/81 before the 3 rule suites)
+- `npm run build` — OK (37 files, 913.61 kB), 0 warnings; artifact verified
+- `npm run test:cov` — **38.99% stmts / 34.61% branch / 39.8% lines** — gate FAIL
+- Lint gates: all 6 rules live again (oxlint + jsPlugins — see FULL-ORDER-AUDIT C-1);
+  `vp lint` 0 warning / 0 error on 291 files / 119 rules
+- Coverage of `runtime.ts` 2.05%, `loop-mode.ts` 13.4%, `vibe-mode.ts` 16.2% —
+  the next work (Task Queue P1)
 
 ---
 

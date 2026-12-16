@@ -277,9 +277,16 @@ coverage
 
 ---
 
-## 9. ESLint Layering (Tùy chọn)
+## 9. Lint Layering (Tùy chọn)
 
-Nếu dự án có quy tắc phân lớp (ví dụ: `runtime/` không được import từ `interactive-mode/`), tạo `eslint.config.mjs`:
+> **Lưu ý thực tại (2026-12-15):** repo này **không dùng ESLint** — `vp lint`
+> chạy oxlint với rule trong `vite.config.ts` → `lint`. Mẫu ESLint bên dưới chỉ
+> áp dụng nếu dự án có eslint + typescript-eslint thật (repo này pin
+> `typescript@7`, stub không có compiler API nên typescript-eslint không cài
+> được). Rule phân lớp thực tế của repo: `vite.config.ts` → `lint.overrides`
+> (`eslint/no-restricted-imports` cho `runtime/**` và `utils/**`).
+
+Nếu dự án có quy tắc phân lớp (ví dụ: `runtime/` không được import từ `interactive-mode/`) và dùng ESLint thật, tạo `eslint.config.mjs`:
 
 ```js
 import tseslint from 'typescript-eslint';

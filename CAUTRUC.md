@@ -15,8 +15,9 @@ utils/*            →  nothing local
 root (cli, plugin, contracts) → may reference both layers
 ```
 
-Enforced by `eslint.config.mjs` `no-restricted-imports` for `runtime/**` and
-`utils/**`; `interactive-mode/**` is the only layer allowed to import both.
+Enforced by the lint gate (`vite.config.ts` → `lint.overrides`,
+`eslint/no-restricted-imports`) for `runtime/**` and `utils/**`;
+`interactive-mode/**` is the only layer allowed to import both.
 
 ## Root (4 files)
 

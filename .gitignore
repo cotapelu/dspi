@@ -9,6 +9,8 @@ node_modules/
 dist/
 .vite/
 *.cpuprofile
+# Coverage artifacts (npm run test:cov)
+coverage/
 # Temp OFM test profiles
 dspi-ofm-*/
 

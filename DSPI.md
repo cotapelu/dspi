@@ -63,7 +63,8 @@ src/
 
 **Dependency rule:** `interactive-mode/` may import contracts, `utils/`, `runtime/`; `runtime/` imports contracts (`runtime/contract.ts`) and `utils/` only; `utils/` and the contracts import nothing local. Root files may reference both layers.
 
-Enforced by `eslint.config.mjs` `no-restricted-imports` for `runtime/**` and `utils/**`; `interactive-mode/**` is the only layer allowed to import both.
+Enforced by the lint gate (`vite.config.ts` → `lint.overrides`,
+`eslint/no-restricted-imports`) for `runtime/**` and `utils/**`; `interactive-mode/**` is the only layer allowed to import both.
 
 ---
 

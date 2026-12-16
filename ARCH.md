@@ -32,8 +32,8 @@ User input (keyboard/mouse)
 **runtime/ (60 files incl. custom providers)** — everything DSH: the `Runtime`
 class, two-phase boot (`dsh-boot.ts`, `deferred.ts`, `plugin-patch.ts`,
 `telemetry-patch.ts`), catalog/provider, DSH-native commands, preferences,
-pending-runtime proxy, upgrade. No pi-tui imports — enforced by
-`eslint.config.mjs` (`no-restricted-imports`). Custom provider routes
+pending-runtime proxy, upgrade. No pi-tui imports — enforced by the lint gate
+(`vite.config.ts` → `lint.overrides`: `eslint/no-restricted-imports`). Custom provider routes
 (`kilo`, `ofm-kilo`, `ofm-opencode`) are declared as `llm-pi-ai` configuration
 in `custom-providers/`; the Bun-tunnel transport and the OpenCode client
 fingerprint live in `custom-providers/ofm-provider/` (see `CAUTRUC.md` for live/dead status).
