@@ -795,15 +795,6 @@ export default defineConfig({
       },
       {
         // Excluded until FULL-ORDER-AUDIT.md Task Queue Q-1 clears it.
-        files: ['src/runtime/custom-providers/ofm-provider/transport.ts'],
-        rules: {
-          'eslint/max-lines-per-function': 'off',
-          'eslint/complexity': 'off',
-          'eslint/max-depth': 'off',
-        },
-      },
-      {
-        // Excluded until FULL-ORDER-AUDIT.md Task Queue Q-1 clears it.
         files: ['src/runtime/deferred.ts'],
         rules: {
           'eslint/max-lines-per-function': 'off',
