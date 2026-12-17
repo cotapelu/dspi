@@ -110,12 +110,67 @@ let bridgeStarting: Promise<void> | null = null;
  * port. `undici`-style fetch is the global one; a 1s timeout keeps a wedged
  * listener from stalling boot.
  */
+/** Adopt the shim a prior run left behind: same url, nothing to own. */
+function adoptRunningBridge(): void {
+  bridge = { url: BRIDGE_BASE_URL, close: () => {} };
+}
+
+/** Wait for a just-starting shim to answer; false when it never does. */
+async function awaitRunningBridge(attempts: number, everyMs: number): Promise<boolean> {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (await probe()) return true;
+    await new Promise((r) => setTimeout(r, everyMs));
+  }
+  return false;
+}
+
+/** Lost a race with a just-starting shim: wait for it, adopt it, or fail. */
+async function adoptOrFail(resolve: () => void, reject: (error: Error) => void): Promise<void> {
+  if (await awaitRunningBridge(50, 100)) {
+    adoptRunningBridge();
+    resolve();
+    return;
+  }
+  reject(new Error('port held but no healthy bridge answered'));
+}
+
+/**
+ * Listen for this run's shim, losing gracefully to a just-starting one: on
+ * EADDRINUSE, wait for it to answer rather than assuming the port is usable.
+ */
+function listenBridge(server: ReturnType<typeof createServer>): Promise<void> {
+  return new Promise((resolve, reject) => {
+    server.once('error', (error: NodeJS.ErrnoException) => {
+      if (error.code !== 'EADDRINUSE') {
+        reject(error);
+        return;
+      }
+      void adoptOrFail(resolve, reject);
+    });
+    server.listen(BRIDGE_PORT, '127.0.0.1', () => {
+      bridge = { url: BRIDGE_BASE_URL, close: () => server.close() };
+      resolve();
+    });
+  });
+}
+
+/** Best-effort shutdown hook so a run never leaves the port held. */
+function exitHook(server: ReturnType<typeof createServer>): void {
+  process.once('exit', () => {
+    try {
+      server.close();
+    } catch {
+      // best-effort
+    }
+  });
+}
+
 export async function ensureBridge(): Promise<string> {
   if (bridge) return bridge.url;
   if (!bridgeStarting) {
     bridgeStarting = (async () => {
       if (await probe()) {
-        bridge = { url: BRIDGE_BASE_URL, close: () => {} };
+        adoptRunningBridge();
         return;
       }
       const server = createServer((req, res) => {
@@ -123,39 +178,8 @@ export async function ensureBridge(): Promise<string> {
           sendError(res, error instanceof Error ? error : new Error(String(error)));
         });
       });
-      await new Promise<void>((resolve, reject) => {
-        server.once('error', (error: NodeJS.ErrnoException) => {
-          if (error.code === 'EADDRINUSE') {
-            // Lost a race with a just-starting shim: wait for it to answer
-            // rather than assuming the port is usable.
-            void (async () => {
-              for (let attempt = 0; attempt < 50; attempt += 1) {
-                if (await probe()) {
-                  bridge = { url: BRIDGE_BASE_URL, close: () => {} };
-                  resolve();
-                  return;
-                }
-                await new Promise((r) => setTimeout(r, 100));
-              }
-              reject(new Error('port held but no healthy bridge answered'));
-            })();
-            return;
-          }
-          reject(error);
-        });
-        server.listen(BRIDGE_PORT, '127.0.0.1', () => {
-          bridge = { url: BRIDGE_BASE_URL, close: () => server.close() };
-          resolve();
-        });
-      });
-      const stop = () => {
-        try {
-          server.close();
-        } catch {
-          // best-effort
-        }
-      };
-      process.once('exit', stop);
+      await listenBridge(server);
+      exitHook(server);
     })();
   }
   await bridgeStarting;
@@ -186,37 +210,134 @@ export function closeBridge(): void {
 }
 
 // ── HTTP handling ──────────────────────────────────────────────────────────────
-async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const url = new URL(req.url ?? '/', `http://127.0.0.1:${BRIDGE_PORT}`);
+
+/** One SSE chunk line for the streaming answer. */
+function chatChunkLine(
+  chunkId: string,
+  model: string,
+  delta: Record<string, unknown>,
+  finish: string | null = null,
+): string {
+  const chunk = {
+    id: chunkId,
+    object: 'chat.completion.chunk',
+    created: Math.floor(Date.now() / 1000),
+    model,
+    choices: [{ index: 0, delta, finish_reason: finish }],
+  };
+  return `data: ${JSON.stringify(chunk)}\n\n`;
+}
+
+/** The SSE error frame a failed turn writes before its DONE. */
+function chatErrorLine(error: unknown): string {
+  return `data: ${JSON.stringify({
+    error: {
+      message: error instanceof Error ? error.message : String(error),
+      type: 'server_error',
+    },
+  })}\n\n`;
+}
+
+/** The generate call under its own deadline, so a wedged feed cannot hang the turn. */
+function generateWithDeadline(sdk: any, sessionID: string, promptText: string): Promise<any> {
+  return Promise.race([
+    sdk.session.generate({ sessionID, prompt: promptText }),
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('generate exceeded its time budget')), TURN_TIMEOUT_MS),
+    ),
+  ]);
+}
+
+/**
+ * Run the turn and stream it: ONE `session.generate` call (the light path — no
+ * agent loop, no tool execution; it still sends the build-agent system prompt
+ * and tool list, which is the fingerprint the free-tier gate checks). Returns
+ * the session so the caller can clean it up.
+ */
+async function streamBridgeTurn(
+  sdk: any,
+  model: string,
+  promptText: string,
+  sendDelta: (delta: Record<string, unknown>, finish?: string | null) => void,
+): Promise<string> {
+  const session = await sdk.session.create({
+    model: { id: model, providerID: GATEWAY_PROVIDER },
+    agent: FREE_LANE_AGENT,
+  });
+  const out = await generateWithDeadline(sdk, session.id, promptText);
+  const text = String(out?.text ?? '');
+  sendDelta(text === '' ? {} : { content: text }, 'stop');
+  return session.id;
+}
+
+/** A finished session is interrupted and removed; both are best-effort. */
+function cleanupSession(sdk: any, sessionID: string): void {
+  void sdk.session.interrupt({ sessionID }).catch((err: unknown) => {
+    console.error('Failed to interrupt session:', err);
+  });
+  void sdk.session.remove({ sessionID }).catch((err: unknown) => {
+    console.error('Failed to remove session:', err);
+  });
+}
+
+/** The listing and 404 routes, answered here; true when a response was sent. */
+function answerRoute(req: IncomingMessage, res: ServerResponse, url: URL): boolean {
   // Health/listing route the reuse probe (and OpenAI clients) hit.
   if (req.method === 'GET' && url.pathname.endsWith('/models')) {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ object: 'list', data: [] }));
-    return;
+    return true;
   }
   if (req.method !== 'POST' || !url.pathname.endsWith('/chat/completions')) {
     res.writeHead(404, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: { message: 'Not found. Use POST /v1/chat/completions.' } }));
-    return;
+    return true;
   }
-  const body = await readBody(req);
+  return false;
+}
+
+/** The parsed request body, or `undefined` when it was refused. */
+async function parseChatBody(
+  req: IncomingMessage,
+  res: ServerResponse,
+): Promise<Record<string, any> | undefined> {
   let request: Record<string, any>;
   try {
-    request = JSON.parse(body);
+    request = JSON.parse(await readBody(req));
   } catch {
     sendError(res, new Error('Request body is not valid JSON'));
-    return;
+    return undefined;
   }
+  return request;
+}
+
+/**
+ * The validated chat request, or `undefined` when a response was already sent
+ * (the listing route, an unknown route, a bad body, or an empty prompt).
+ */
+async function parseChatRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  url: URL,
+): Promise<{ model: string; promptText: string } | undefined> {
+  if (answerRoute(req, res, url)) return undefined;
+  const request = await parseChatBody(req, res);
+  if (request === undefined) return undefined;
   const model = String(request.model ?? '');
   const messages = Array.isArray(request.messages) ? request.messages : [];
   const promptText = messagesToPrompt(messages);
   if (promptText.trim() === '') {
     sendError(res, new Error('No user message to send'));
-    return;
+    return undefined;
   }
+  return { model, promptText };
+}
 
-  const sdk = await ensureServe();
-
+/** Open the SSE response and hand back its delta writer. */
+function openSseStream(
+  res: ServerResponse,
+  model: string,
+): (delta: Record<string, unknown>, finish?: string | null) => void {
   res.writeHead(200, {
     'content-type': 'text/event-stream; charset=utf-8',
     'cache-control': 'no-cache',
@@ -224,75 +345,66 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     'x-accel-buffering': 'no',
   });
   const chunkId = `chatcmpl-${Math.random().toString(36).slice(2)}`;
-  const sendDelta = (delta: Record<string, unknown>, finish: string | null = null) => {
-    res.write(
-      `data: ${JSON.stringify({
-        id: chunkId,
-        object: 'chat.completion.chunk',
-        created: Math.floor(Date.now() / 1000),
-        model,
-        choices: [{ index: 0, delta, finish_reason: finish }],
-      })}\n\n`,
-    );
+  return (delta: Record<string, unknown>, finish: string | null = null) => {
+    res.write(chatChunkLine(chunkId, model, delta, finish));
   };
+}
+
+/** Close the SSE stream: clean the session, write DONE, end. */
+function closeSseStream(res: ServerResponse, sdk: any, sessionID: string | undefined): void {
+  if (sessionID !== undefined) cleanupSession(sdk, sessionID);
+  res.write('data: [DONE]\n\n');
+  res.end();
+}
+
+/** Stream one Chat-Completions answer as SSE, from role to DONE. */
+async function streamChatCompletion(
+  res: ServerResponse,
+  sdk: any,
+  model: string,
+  promptText: string,
+): Promise<void> {
+  const sendDelta = openSseStream(res, model);
   // Announce the role once so OpenAI clients assemble a message.
   sendDelta({ role: 'assistant' });
 
   let sessionID: string | undefined;
   try {
-    const session = await sdk.session.create({
-      model: { id: model, providerID: GATEWAY_PROVIDER },
-      agent: FREE_LANE_AGENT,
-    });
-    sessionID = session.id;
-    // The light path: ONE model call (`session.generate`), no agent loop and no
-    // tool execution. It still sends the build-agent system prompt + tool list,
-    // which is the fingerprint the free-tier gate checks, but opencode does the
-    // least possible work — one forward, one answer.
-    const out = await Promise.race([
-      sdk.session.generate({ sessionID, prompt: promptText }),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('generate exceeded its time budget')), TURN_TIMEOUT_MS),
-      ),
-    ]);
-    const text = String(out?.text ?? '');
-    if (text !== '') sendDelta({ content: text }, 'stop');
-    else sendDelta({}, 'stop');
+    sessionID = await streamBridgeTurn(sdk, model, promptText, sendDelta);
   } catch (error) {
     sendDelta({}, 'stop');
-    res.write(
-      `data: ${JSON.stringify({
-        error: {
-          message: error instanceof Error ? error.message : String(error),
-          type: 'server_error',
-        },
-      })}\n\n`,
-    );
+    res.write(chatErrorLine(error));
   } finally {
-    if (sessionID !== undefined) {
-      void sdk.session.interrupt({ sessionID }).catch((err: unknown) => {
-        console.error('Failed to interrupt session:', err);
-      });
-      void sdk.session.remove({ sessionID }).catch((err: unknown) => {
-        console.error('Failed to remove session:', err);
-      });
-    }
-    res.write('data: [DONE]\n\n');
-    res.end();
+    closeSseStream(res, sdk, sessionID);
   }
 }
 
+async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const url = new URL(req.url ?? '/', `http://127.0.0.1:${BRIDGE_PORT}`);
+  const chat = await parseChatRequest(req, res, url);
+  if (chat === undefined) return;
+  const sdk = await ensureServe();
+  await streamChatCompletion(res, sdk, chat.model, chat.promptText);
+}
+
+/** One message's prompt pieces: its text parts, or its string content. */
+function messagePieces(message: any): string[] {
+  if (Array.isArray(message.content)) {
+    const pieces: string[] = [];
+    for (const piece of message.content)
+      if (piece?.type === 'text' && typeof piece.text === 'string') pieces.push(piece.text);
+    return pieces;
+  }
+  if (typeof message.content === 'string') return [message.content];
+  return [];
+}
+
 /** Flatten an OpenAI messages array into one prompt string. */
-function messagesToPrompt(messages: any[]): string {
+export function messagesToPrompt(messages: any[]): string {
   const parts: string[] = [];
   for (const message of messages) {
     if (!message || typeof message !== 'object') continue;
-    if (Array.isArray(message.content)) {
-      for (const piece of message.content)
-        if (piece?.type === 'text' && typeof piece.text === 'string') parts.push(piece.text);
-    } else if (typeof message.content === 'string') {
-      parts.push(message.content);
-    }
+    parts.push(...messagePieces(message));
   }
   return parts.join('\n\n');
 }
