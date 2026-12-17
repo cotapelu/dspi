@@ -736,7 +736,7 @@ async function streamTurn(
     const result = await ctx.runtime.run(
       prompt,
       createTurnEventHandler(ctx, state, scheduleRender),
-      ctx.pendingFiles,
+      attachments,
     );
 
     turnReason = result.finishReason;

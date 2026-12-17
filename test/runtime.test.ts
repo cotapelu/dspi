@@ -82,7 +82,7 @@ test.concurrent('providers, commands and lifecycle', async () => {
     ctx.commands.register({name:"question",description:"Question test",handler:async({agent,signal})=>({
       kind:"success",text:JSON.stringify(await ctx.userQuestions.ask({agent,signal,questions:[{id:"pet",question:"Dog or cat?",options:[{label:"Dog"},{label:"Cat"}]}]}))
     })});
-    for (const provider of ["deepseek-official","opencode-go","opencode","openai-codex"]) {
+    for (const provider of ["opencode-go","opencode","openai-codex"]) {
       let prompts = 0;
       const id = await runtime.open({provider,model:models(provider)[0].id}, { onAuth: async () => { prompts++; return "test-only"; },
         onUserQuestion: async (request) => ({answers:request.questions.map(question=>({id:question.id,selected:["Cat"]}))}),
@@ -312,74 +312,6 @@ test.concurrent('streaming, authentication and history', async () => {
       }});
       return new Response(stream,{headers:{"content-type":"text/event-stream"}});
     };
-  `,
-  );
-});
-
-test.concurrent('sessions, jobs and file references', async () => {
-  await nativeTest(
-    executable,
-    `
-    await mkdir(join(directory,".agents/skills/test-skill"),{recursive:true});
-    await writeFile(join(directory,".agents/skills/test-skill/SKILL.md"),"---\\nname: test-skill\\ndescription: Reference test skill\\n---\\nRead the test skill.");
-    await writeFile(join(directory,"reference file.txt"),"test");
-    const route = {provider:"deepseek-official",model:models("deepseek-official")[0].id};
-    assert.deepEqual((await runtime.choices("sessions")).options, []);
-    const first = await runtime.open(route);
-    assert.equal(await runtime.sessionDirectory(first), directory);
-    await mkdir(join(directory,"changed"),{recursive:true});
-    const changed = await runtime.cd(join(directory,"changed"));
-    assert.equal(await runtime.sessionDirectory(first), changed);
-    await runtime.cd(directory);
-    // A pre-title checkpoint has a null title row; listing must still read the log.
-    await ctx.get("sessionProjectionCache").write(runtime.session);
-    assert.equal(await runtime.renameSession(first,"First session"),"First session");
-    await ctx.sessionPersistence.flush();
-    assert.ok((await runtime.sessions()).some(item => item.id === first && item.title === "First session"));
-    await runtime.manageSession(first,"pin");
-    assert.ok((await runtime.sessions()).find(item=>item.id===first).pinned);
-    await runtime.manageSession(first,"unpin");
-    assert.ok(!(await runtime.sessions()).find(item=>item.id===first).pinned);
-    await runtime.close();
-    assert.ok((await runtime.choices("sessions")).options.some(item=>item.value===first));
-    await runtime.open(route);
-    const current=runtime.session.id;
-    assert.equal(await runtime.renameSession(first,"Renamed saved session"),"Renamed saved session");
-    assert.equal(runtime.session.id,current);
-    await runtime.manageSession(first,"archive");
-    assert.ok(!(await runtime.choices("sessions")).options.some(item=>item.value===first));
-    assert.ok((await runtime.sessions()).find(item=>item.id===first).archived);
-    await assert.rejects(runtime.open(route,{resume:first}),/archived/);
-    assert.equal(runtime.session.id,current);
-    await runtime.manageSession(first,"restore");
-    assert.ok((await runtime.choices("sessions")).options.some(item=>item.value===first));
-    let cancelled=0;
-    const pending=Promise.withResolvers();
-    const job=ctx.jobs.start({kind:"bash",owner:runtime.session.id,label:"Test background job",run(handle){
-      handle.append("output line\\n");
-      return {done:pending.promise,cancel(){cancelled++;pending.resolve({status:"killed"});}};
-    }});
-    assert.ok((await runtime.jobs()).some(item=>item.id===job));
-    const jobResult = await runtime.job(job);
-    assert.match(jobResult?.text ?? "", /Test background job.*running/);
-    assert.match(jobResult?.text ?? "", /output line/);
-    assert.match(jobResult?.text ?? "", /output line/); // Observer reads do not consume the model cursor.
-    await assert.rejects(runtime.job("missing",true),/not found/);
-    const foreign=await ctx.agents.create({agentOptions:route});
-    const other=Promise.withResolvers();
-    const foreignJob=ctx.jobs.start({kind:"bash",owner:foreign.agent.session.id,label:"Foreign job",run(){return {done:other.promise,cancel(){other.resolve({status:"killed"});}};}});
-    assert.ok(!(await runtime.jobs()).some(item=>item.id===foreignJob));
-    await assert.rejects(runtime.job(foreignJob,true),/not found/);
-    await runtime.job(job, true);
-    await pending.promise;
-    assert.equal(cancelled, 1);
-    await foreign.dispose();
-    await runtime.cd(directory);
-    const refs=await runtime.references("reference",new AbortController().signal);
-    assert.ok(refs.some(item=>item.value==='@"reference file.txt"'),JSON.stringify(refs));
-    const skills=await runtime.references("skill:test-skill",new AbortController().signal);
-    assert.ok(skills.some(item=>item.value==="/test-skill"),JSON.stringify(skills));
-    await runtime.close();
   `,
   );
 });

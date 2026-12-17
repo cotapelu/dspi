@@ -43,7 +43,7 @@ import type { Context } from '@deepseek-ai/cordis';
 import type { Agent, PreStepDecision } from '@deepseek-ai/dsh-agent';
 import type { HookListeners, HookManifest } from './hook-manifest.ts';
 import { HookHost } from './hook-host.ts';
-import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session';
+import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store';
 import type { Session, SessionEvent, UserMessage } from '@deepseek-ai/dsh-session';
 import { createUserMessage } from '@deepseek-ai/dsh-llm/message';
 import type { ContentBlock, MessageSource } from '@deepseek-ai/dsh-llm';

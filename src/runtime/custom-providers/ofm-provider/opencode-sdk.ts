@@ -40,7 +40,18 @@ import { OFM_OPENCODE_SDK_MODELS } from '../ofm-opencode-sdk-models.js';
 import { BRIDGE_BASE_URL } from './opencode-bridge.js';
 import { withRetry } from '../../../utils/resilience.js';
 
-/** Provider id, also the pi model prefix: `ofm-opencode-sdk/<model>`. */
+/**
+ * Provider id, also the pi model prefix: `ofm-opencode/<model>`.
+ *
+ * Deliberately the SAME id the direct-to-cloud route declares in
+ * `ofm-opencode-config.ts`: the two lanes are mutually exclusive transports of
+ * one free tier, not two providers. The catalog route ships through `llm-pi-ai`
+ * configuration (DSH owns tool execution); this lane serves the same models
+ * through a local `opencode serve` shim. Only one of the two is mounted at a
+ * time — `ofm-provider/index.ts` registers this one, the profile patch mounts
+ * that one — so the shared id names the lane, and `/ofm saver stats`
+ * (`saver-stats.ts`) reads both transports' savings from this single key.
+ */
 export const PROVIDER_ID = 'ofm-opencode';
 /** Display name shown by selectors and configuration surfaces. */
 export const OFM_OPENCODE_SDK_DISPLAY_NAME = 'OFM OpenCode Free';

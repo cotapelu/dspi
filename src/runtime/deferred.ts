@@ -1,4 +1,5 @@
-import type { Context, Plugin } from '@deepseek-ai/cordis';
+import { Context } from '@deepseek-ai/cordis';
+import type { Plugin } from '@deepseek-ai/cordis';
 import { interpolate } from '@deepseek-ai/cordis-plugin-loader';
 import { isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -331,7 +332,7 @@ export async function activateDeferredPlugins(
   onProgress?: (loaded: number, total: number, id: string) => void,
 ): Promise<void> {
   if (plugins.length === 0) return;
-  const root = ctx.root;
+  const root = ctx[Context.root];
   const total = plugins.length;
   let loaded = 0;
   const results = await Promise.allSettled(

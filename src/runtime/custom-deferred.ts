@@ -15,7 +15,8 @@
  * ]
  */
 
-import type { Context, Plugin } from '@deepseek-ai/cordis';
+import { Context } from '@deepseek-ai/cordis';
+import type { Plugin } from '@deepseek-ai/cordis';
 import { interpolate } from '@deepseek-ai/cordis-plugin-loader';
 import type { HookGrant } from './hook-manifest.ts';
 import { readFile } from 'node:fs/promises';
@@ -132,7 +133,7 @@ export async function activateCustomPlugins(
   const plugins = await loadCustomPlugins(configPath);
   if (plugins.length === 0) return;
 
-  const root = ctx.root;
+  const root = ctx[Context.root];
   const total = plugins.length;
   let loaded = 0;
 

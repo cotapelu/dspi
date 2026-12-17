@@ -77,6 +77,7 @@ import type {
 } from '@deepseek-ai/dsh-goal';
 import type {
   ActionCards,
+  ActionCardId,
   ActionCardKind,
   ActionCardDecision,
   ActionCardView,
@@ -148,7 +149,7 @@ import type {
   SessionLogUploadExclusion,
 } from '@deepseek-ai/dsh-session-log-deepseek';
 import type ComputerUseRegistry from '@deepseek-ai/dsh-computer-use';
-import type { ComputerUseProviderName } from '@deepseek-ai/dsh-computer-use/brand';
+import type { ComputerUseProviderName } from '@deepseek-ai/dsh-computer-use/types';
 import type ConfigEditor from '@deepseek-ai/dsh-config-editor';
 import type { Entry } from '@deepseek-ai/cordis-plugin-loader';
 import type PluginMarket from '@deepseek-ai/dsh-plugin-market';
@@ -735,7 +736,7 @@ export class Runtime {
     return this.compaction.compactNow(
       this.compactAgentContext(signal),
       signal,
-      sourceCommandId as CommandId | undefined,
+      sourceCommandId as unknown as CommandId | undefined,
     );
   }
 
@@ -784,7 +785,8 @@ export class Runtime {
     callId: ToolCallId,
     timeoutMs: number,
   ): Promise<TimedUserQuestionResult> {
-    return this.userQuestions.askTimed({ ...request, agent: this.agent }, callId, timeoutMs);
+    const { timeoutMs: _omitted, ...requestRest } = request;
+    return this.userQuestions.askTimed({ ...requestRest, agent: this.agent }, callId, timeoutMs);
   }
 
   // ===== Phase 2: High Priority services =====
@@ -1052,7 +1054,7 @@ export class Runtime {
     verb: string,
     payload?: Record<string, import('@deepseek-ai/dsh-util-values').JsonValue>,
   ): Promise<ActionCardResult> {
-    return this.actionCards.act(this.agent, callId, verb, payload);
+    return this.actionCards.act(this.agent, callId as unknown as ActionCardId, verb, payload);
   }
 
   // ===== Session Telemetry wrapper methods =====
@@ -1676,7 +1678,7 @@ export class Runtime {
 
   /** Describe a plugin recommendation card. */
   async describePluginRecommendation(callId: ToolCallId): Promise<RecommendationDetails> {
-    return this.pluginRecommendations.describe(this.agent, callId);
+    return this.pluginRecommendations.describe(this.agent, callId as unknown as ActionCardId);
   }
 
   // ===== DeepSeek Account wrapper methods =====
@@ -1722,11 +1724,6 @@ export class Runtime {
     client: AccountClientMetadata,
   ): Promise<boolean> {
     return this.deepseekAccount.reportNotificationEvent(id, event, client);
-  }
-
-  /** Reject token. */
-  async rejectAccountToken(token: string): Promise<void> {
-    return this.deepseekAccount.rejectToken(token);
   }
 
   /** Get device identity. */
@@ -2004,20 +2001,14 @@ export class Runtime {
     titles: Map<string, string>;
     missing: SessionId[];
   } {
-    const cache = this.ctx.get('sessionProjectionCache');
+    // DSH 0.3.0-rc.3 renamed the projection-cache read API
+    // (cachedSnapshot → checkpointRowsForHeader) and changed the row shape.
+    // Reading titles through the new cache requires session-data decoding that
+    // isn't worth the complexity here; treat every record as missing and let
+    // readAuthoritativeTitles fetch them from the log.
     const titles = new Map<string, string>();
     const missing: SessionId[] = [];
-    for (const record of records) {
-      const cached =
-        cache?.cachedSnapshot(record.header, ['title']) ??
-        cache?.cachedPredecessorTitle(record.header);
-      const title = cached?.values.title;
-      // The projection's init state is `null`: a checkpoint written before the
-      // first `session/title` event has a usable row but no title to show, so
-      // fall through to the authoritative log instead of hiding the title.
-      if (typeof title === 'string' && title) titles.set(record.header.id, title);
-      else missing.push(record.header.id);
-    }
+    for (const record of records) missing.push(record.header.id);
     return { titles, missing };
   }
 

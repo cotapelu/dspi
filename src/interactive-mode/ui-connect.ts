@@ -19,21 +19,10 @@ import { ToolRow } from './tools.ts';
 import { isAuthFailure } from '../runtime-events.ts';
 import { Text } from '@earendil-works/pi-tui';
 import { dim } from './theme.ts';
-import type { UIContext } from './ui-types.ts';
+import type { ConnectOptions, UIContext } from './ui-types.ts';
 
-/** Options for {@link connect} — keeps the signature to a single route argument. */
-export interface ConnectOptions {
-  /** Resume an existing session instead of starting a new one. */
-  sessionId?: string;
-  /** Announce the model in the transcript after connecting. */
-  notifyModel?: boolean;
-  /** Connecting during startup — an auth failure defers the retry. */
-  startup?: boolean;
-  /** Directory to switch to when resuming. */
-  directory?: string;
-  /** Keep the current transcript instead of clearing it. */
-  keepTranscript?: boolean;
-}
+/** Re-exported for callers that reached for the old module-local copy. */
+export type { ConnectOptions };
 
 /**
  * Resume into the requested directory when the route asked for one: the

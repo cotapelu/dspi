@@ -179,7 +179,7 @@ export async function runProfile(options: RunProfileOptions) {
       startedBundles: composed.profile.layers.map((layer) => layer.packageName),
       cwd: process.cwd(),
       home: resolveDshHome(),
-      overlays: composed.overlays,
+      overlayPaths: options.patchFiles,
       telemetryDisabledEnv: process.env.DSH_TELEMETRY_DISABLED,
     };
     const patches = withTelemetryExporterDisabled(

@@ -125,7 +125,7 @@ import type {
   SessionLogUploadExclusion,
 } from '@deepseek-ai/dsh-session-log-deepseek';
 import type ComputerUseRegistry from '@deepseek-ai/dsh-computer-use';
-import type { ComputerUseProviderName } from '@deepseek-ai/dsh-computer-use/brand';
+import type { ComputerUseProviderName } from '@deepseek-ai/dsh-computer-use/types';
 import type ConfigEditor from '@deepseek-ai/dsh-config-editor';
 import type { Entry } from '@deepseek-ai/cordis-plugin-loader';
 import type PluginMarket from '@deepseek-ai/dsh-plugin-market';
@@ -186,7 +186,7 @@ import type { AutocompleteItem } from '@earendil-works/pi-tui';
 import type { SessionStats } from '../utils/stats.ts';
 import type { AdmittedPromptContentPart } from '@deepseek-ai/dsh-attachment';
 import type { CommandDescriptor } from '@deepseek-ai/dsh-commands/types';
-import type { CommandId } from '@deepseek-ai/dsh-commands/brand';
+import type { CommandId } from '@deepseek-ai/dsh-commands';
 import { SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session';
 import { AuthorizationDeclinedError } from '@deepseek-ai/dsh-authorization';
 import { activeAtToken } from '@deepseek-ai/dsh-file-reference/grammar';

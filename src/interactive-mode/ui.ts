@@ -107,7 +107,7 @@ export {
 } from './ui-helpers.ts';
 import { safeRead, safeSessionId, safeLeafId, displayDirectory } from './ui-helpers.ts';
 import { createAliasedContext } from './ui-context.ts';
-import type { UIContext, FooterEntry } from './ui-types.ts';
+import type { ConnectOptions, UIContext, FooterEntry } from './ui-types.ts';
 import { setupKeybindings } from './ui-keybindings.ts';
 import { createCallbacks } from './ui-callbacks.ts';
 import { handleSubmit, executeTurn } from './ui-streaming.ts';
@@ -376,19 +376,6 @@ export async function runUI(
     gndspTimer: undefined as ReturnType<typeof setTimeout> | undefined,
   };
 
-  /** Options for {@link connect} — keeps the signature to a single route argument. */
-  interface ConnectOptions {
-    /** Resume an existing session instead of starting a new one. */
-    sessionId?: string;
-    /** Announce the model in the transcript after connecting. */
-    notifyModel?: boolean;
-    /** Connecting during startup — an auth failure defers the retry. */
-    startup?: boolean;
-    /** Directory to switch to when resuming. */
-    directory?: string;
-    /** Keep the current transcript instead of clearing it. */
-    keepTranscript?: boolean;
-  }
   // Aliased, not spread: `{ ...st }` snapshotted the primitive fields, so
   // `ctx.stats = …` from an extracted module never reached `st.stats`.
   const ctx = createAliasedContext(st) as unknown as UIContext;
