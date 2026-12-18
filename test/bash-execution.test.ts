@@ -6,7 +6,7 @@ import { BashExecutionComponent } from '../src/interactive-mode/bash-execution.t
 
 const ui = new TuiMainScreen(new ProcessTerminal());
 
-const plain = (lines: string[]) => stripVTControlCharacters(lines.join('\n'));
+const plain = (lines: readonly string[]) => stripVTControlCharacters(lines.join('\n'));
 
 test('an excluded (!!) run still renders its command and output in the card', () => {
   const card = new BashExecutionComponent('secret-cli --token', ui, true);

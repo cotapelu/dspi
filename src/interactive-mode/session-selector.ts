@@ -151,7 +151,7 @@ class SessionSelectorHeader {
 
   invalidate(): void {}
 
-  render(width: number): string[] {
+  render(width: number): readonly string[] {
     const title = theme.bold(
       this.scope === 'current' ? 'Resume Session (Current Folder)' : 'Resume Session (All)',
     );
@@ -252,7 +252,7 @@ export class SessionSelector extends Container {
     return Math.max(10, columns - 2 - overhead);
   }
 
-  render(width: number): string[] {
+  render(width: number): readonly string[] {
     // Rebuild the list when the terminal width changes so labels are fitted to
     // the actual render width instead of the (possibly stale) process columns.
     if (width !== this.renderWidth) {

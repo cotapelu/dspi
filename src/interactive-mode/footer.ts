@@ -10,7 +10,8 @@
 import { truncateToWidth, visibleWidth } from '@earendil-works/pi-tui';
 import { homedir } from 'node:os';
 import { theme } from './theme.ts';
-import { formatTokens, formatCwdForFooter, FooterDataProvider } from './footer-data-provider.ts';
+import { formatCwdForFooter, FooterDataProvider } from './footer-data-provider.ts';
+import { formatTokens } from '../utils/format.ts';
 import { sanitizeStatusText } from './shared-utils.ts';
 import { todoSummary } from './todo-hud.ts';
 import { subagentSummary } from './subagent-hud.ts';

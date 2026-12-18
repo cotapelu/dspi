@@ -180,7 +180,7 @@ export class OAuthSelectorComponent extends Container {
   }
 
   private lastListUpdateMs = 0;
-  render(width: number): string[] {
+  render(width: number): readonly string[] {
     // Only rebuild the list when the brand animation actually needs a repaint;
     // throttling avoids rebuilding the whole container on every frame.
     if (this.stopAnimation && this.getSelectedBrandStyle()) {

@@ -14,15 +14,6 @@ import { sanitizeStatusText } from './shared-utils.ts';
 import type { TodoItem } from './todo-hud.ts';
 import type { SubagentInfo } from '../runtime/contract.ts';
 
-/** Format token counts for compact display */
-export function formatTokens(count: number): string {
-  if (count < 1000) return count.toString();
-  if (count < 10000) return `${(count / 1000).toFixed(1)}k`;
-  if (count < 1000000) return `${Math.round(count / 1000)}k`;
-  if (count < 10000000) return `${(count / 1000000).toFixed(1)}M`;
-  return `${Math.round(count / 1000000)}M`;
-}
-
 /** Format CWD for footer display, replacing home with ~ */
 export function formatCwdForFooter(cwd: string, home?: string): string {
   if (!home) return cwd;

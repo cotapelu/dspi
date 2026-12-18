@@ -195,6 +195,16 @@ interface FlatNode {
   isVirtualRootChild: boolean;
 }
 
+/** Session info name parts: title plus optional name. */
+function sessionInfoNameParts(entry: TreeEntry): string[] {
+  return entry.name ? [entry.name] : [];
+}
+
+/** Context edit action: 'omit' or 'replace'. */
+function contextEditAction(entry: TreeEntry): string {
+  return entry.replacement === null ? 'omit' : 'replace';
+}
+
 class TreeList {
   flatNodes: FlatNode[] = [];
   filteredNodes: FlatNode[] = [];
@@ -463,18 +473,8 @@ class TreeList {
   /** Whether one node survives the current filter mode and search tokens. */
   private passesTreeFilter(flatNode: FlatNode, searchTokens: string[]): boolean {
     const entry = flatNode.node.entry;
-    if (entry.type === 'usage') return false;
-    const isCurrentLeaf = entry.id === this.currentLeafId;
-    // Skip assistant messages with only tool calls (no text) unless
-    // error/aborted. Always show current leaf so active position is visible.
-    if (entry.type === 'message' && entry.message?.role === 'assistant' && !isCurrentLeaf) {
-      const msg = entry.message;
-      const hasText = this.hasTextContent(msg.content);
-      const isErrorOrAborted =
-        msg.stopReason && msg.stopReason !== 'stop' && msg.stopReason !== 'toolUse';
-      // Only hide if no text AND not an error/aborted message
-      if (!hasText && !isErrorOrAborted) return false;
-    }
+    if (this.isUsageEntry(entry)) return false;
+    if (this.shouldHideAssistantMessage(flatNode)) return false;
     if (!this.passesFilterMode(flatNode, entry)) return false;
     // Apply search filter
     if (searchTokens.length > 0) {
@@ -484,25 +484,46 @@ class TreeList {
     return true;
   }
 
-  /** The filter-mode verdict for one entry (default hides settings/bookkeeping). */
-  private passesFilterMode(flatNode: FlatNode, entry: FlatNode['node']['entry']): boolean {
-    // Entry types hidden in default view (settings/bookkeeping)
-    const isSettingsEntry =
+  /** `usage` entries are never shown in the tree. */
+  private isUsageEntry(entry: TreeEntry): boolean {
+    return entry.type === 'usage';
+  }
+
+  /** Hide assistant messages that carry only tool calls (no text), unless they
+   *  are an error/aborted message or the current leaf (active position stays visible). */
+  private shouldHideAssistantMessage(flatNode: FlatNode): boolean {
+    const entry = flatNode.node.entry;
+    if (entry.type !== 'message' || entry.message?.role !== 'assistant') return false;
+    if (entry.id === this.currentLeafId) return false;
+    const msg = entry.message;
+    const hasText = this.hasTextContent(msg.content);
+    const isErrorOrAborted =
+      msg.stopReason && msg.stopReason !== 'stop' && msg.stopReason !== 'toolUse';
+    return !hasText && !isErrorOrAborted;
+  }
+
+  /** Whether one entry type is a settings/bookkeeping entry hidden in default view. */
+  private isSettingsEntry(entry: TreeEntry): boolean {
+    return (
       entry.type === 'label' ||
       entry.type === 'context_edit' ||
       entry.type === 'custom' ||
       entry.type === 'model_change' ||
       entry.type === 'thinking_level_change' ||
-      entry.type === 'session_info';
+      entry.type === 'session_info'
+    );
+  }
+
+  /** The filter-mode verdict for one entry (default hides settings/bookkeeping). */
+  private passesFilterMode(flatNode: FlatNode, entry: FlatNode['node']['entry']): boolean {
+    const isSettings = this.isSettingsEntry(entry);
     switch (this.filterMode) {
       case 'user-only':
         // Just user messages
         return entry.type === 'message' && entry.message?.role === 'user';
       case 'no-tools':
         // Default minus tool results
-        return (
-          !isSettingsEntry && !(entry.type === 'message' && entry.message?.role === 'toolResult')
-        );
+        return !isSettings && !(entry.type === 'message' && entry.message?.role === 'toolResult');
       case 'labeled-only':
         // Just labeled entries
         return flatNode.node.label !== undefined;
@@ -511,7 +532,7 @@ class TreeList {
         return true;
       default:
         // Default mode: hide settings/bookkeeping entries
-        return !isSettingsEntry;
+        return !isSettings;
     }
   }
 
@@ -685,18 +706,13 @@ class TreeList {
         parts.push('custom', entry.customType!);
         break;
       case 'context_edit':
-        parts.push(
-          'context edit',
-          entry.replacement === null ? 'omit' : 'replace',
-          entry.targetId!,
-        );
+        parts.push('context edit', contextEditAction(entry), entry.targetId!);
         break;
       case 'label':
         parts.push('label', entry.label ?? '');
         break;
       case 'session_info':
-        parts.push('title');
-        if (entry.name) parts.push(entry.name);
+        parts.push('title', ...sessionInfoNameParts(entry));
         break;
     }
     return parts.join(' ');
@@ -809,20 +825,14 @@ class TreeList {
   /** One tree row: gutter, tree prefix, markers, label, and the entry's text. */
   private renderTreeRow(flatNode: FlatNode, isSelected: boolean): TreeRow {
     const entry = flatNode.node.entry;
-    // Build line: cursor + prefix + path marker + label + content
-    const cursor = isSelected ? theme.fg('accent', '› ') : '  ';
+    const cursor = this.renderCursor(isSelected);
     const prefix = this.buildTreePrefix(flatNode);
-    // Fold marker for nodes without connectors (roots)
     const isFolded = this.foldedNodes.has(entry.id);
     const showsFoldInConnector = flatNode.showConnector && !flatNode.isVirtualRootChild;
-    const foldMarker = isFolded && !showsFoldInConnector ? theme.fg('accent', '⊞ ') : '';
-    // Active path marker - shown right before the entry text
-    const pathMarker = this.activePathIds.has(entry.id) ? theme.fg('accent', '• ') : '';
-    const label = flatNode.node.label ? theme.fg('warning', `[${flatNode.node.label}] `) : '';
-    const labelTimestamp =
-      this.showLabelTimestamps && flatNode.node.label && flatNode.node.labelTimestamp
-        ? theme.fg('muted', `${this.formatLabelTimestamp(flatNode.node.labelTimestamp)} `)
-        : '';
+    const foldMarker = this.renderFoldMarker(isFolded, showsFoldInConnector);
+    const pathMarker = this.renderPathMarker(entry.id);
+    const label = this.renderLabel(flatNode);
+    const labelTimestamp = this.renderLabelTimestamp(flatNode);
     const content = this.getEntryDisplayText(flatNode.node, isSelected);
     const prefixPart = theme.fg('dim', prefix) + foldMarker + pathMarker;
     let gutter = cursor;
@@ -840,42 +850,94 @@ class TreeList {
     };
   }
 
+  /** Cursor marker for the selected row. */
+  private renderCursor(isSelected: boolean): string {
+    return isSelected ? theme.fg('accent', '› ') : '  ';
+  }
+
+  /** Fold marker: shown when node is folded and connector doesn't already carry it. */
+  private renderFoldMarker(isFolded: boolean, showsFoldInConnector: boolean): string {
+    return isFolded && !showsFoldInConnector ? theme.fg('accent', '⊞ ') : '';
+  }
+
+  /** Active path marker: shown right before entry text when on the active path. */
+  private renderPathMarker(entryId: string): string {
+    return this.activePathIds.has(entryId) ? theme.fg('accent', '• ') : '';
+  }
+
+  /** Label chip: shown when entry has a label. */
+  private renderLabel(flatNode: FlatNode): string {
+    return flatNode.node.label ? theme.fg('warning', `[${flatNode.node.label}] `) : '';
+  }
+
+  /** Label timestamp chip: shown when labels and timestamps are enabled. */
+  private renderLabelTimestamp(flatNode: FlatNode): string {
+    if (!this.showLabelTimestamps || !flatNode.node.label || !flatNode.node.labelTimestamp) {
+      return '';
+    }
+    return theme.fg('muted', `${this.formatLabelTimestamp(flatNode.node.labelTimestamp)} `);
+  }
+
   /**
    * The tree prefix: indentation at 3 columns per level, each level showing
    * its inherited gutter, the node's own connector, and the fold indicator.
    */
   private buildTreePrefix(flatNode: FlatNode): string {
     const entry = flatNode.node.entry;
-    // If multiple roots, shift display (roots at 0, not 1)
-    const displayIndent = this.multipleRoots ? Math.max(0, flatNode.indent - 1) : flatNode.indent;
-    // Each gutter carries a position (the displayIndent where its connector was shown)
-    const connector =
-      flatNode.showConnector && !flatNode.isVirtualRootChild
-        ? flatNode.isLast
-          ? '└─ '
-          : '├─ '
-        : '';
+    const displayIndent = this.computeDisplayIndent(flatNode);
+    const connector = this.computeConnector(flatNode);
     const connectorPosition = connector ? displayIndent - 1 : -1;
     const isFolded = this.foldedNodes.has(entry.id);
     const prefixChars: string[] = [];
     for (let j = 0; j < displayIndent * 3; j++) {
-      const level = Math.floor(j / 3);
-      const posInLevel = j % 3;
-      // Check if there's a gutter at this level
-      const gutter = flatNode.gutters.find((g) => g.position === level);
-      if (gutter) {
-        prefixChars.push(posInLevel === 0 ? (gutter.show ? '│' : ' ') : ' ');
-      } else if (connector && level === connectorPosition) {
-        // Connector at this level, with fold indicator
-        if (posInLevel === 0) prefixChars.push(flatNode.isLast ? '└' : '├');
-        else if (posInLevel === 1)
-          prefixChars.push(isFolded ? '⊞' : this.isFoldable(entry.id) ? '⊟' : '─');
-        else prefixChars.push(' ');
-      } else {
-        prefixChars.push(' ');
-      }
+      prefixChars.push(this.renderGutterChar(j, connectorPosition, connector, flatNode, isFolded));
     }
     return prefixChars.join('');
+  }
+
+  /** Display indent accounting for multiple-roots mode (roots at 0, not 1). */
+  private computeDisplayIndent(flatNode: FlatNode): number {
+    return this.multipleRoots ? Math.max(0, flatNode.indent - 1) : flatNode.indent;
+  }
+
+  /** Connector glyph for a node, or empty when it is not shown. */
+  private computeConnector(flatNode: FlatNode): string {
+    if (!flatNode.showConnector || flatNode.isVirtualRootChild) return '';
+    return flatNode.isLast ? '└─ ' : '├─ ';
+  }
+
+  /** Render one character of the gutter at position j. */
+  private renderGutterChar(
+    j: number,
+    connectorPosition: number,
+    connector: string,
+    flatNode: FlatNode,
+    isFolded: boolean,
+  ): string {
+    const level = Math.floor(j / 3);
+    const posInLevel = j % 3;
+    const gutter = flatNode.gutters.find((g) => g.position === level);
+    if (gutter) return this.renderGutterCharGutter(posInLevel, gutter);
+    if (connector && level === connectorPosition)
+      return this.renderGutterCharConnector(posInLevel, flatNode, isFolded);
+    return ' ';
+  }
+
+  /** Render a gutter character for a gutter entry. */
+  private renderGutterCharGutter(posInLevel: number, gutter: { show: boolean }): string {
+    return posInLevel === 0 ? (gutter.show ? '│' : ' ') : ' ';
+  }
+
+  /** Render a gutter character for a connector entry. */
+  private renderGutterCharConnector(
+    posInLevel: number,
+    flatNode: FlatNode,
+    isFolded: boolean,
+  ): string {
+    if (posInLevel === 0) return flatNode.isLast ? '└' : '├';
+    if (posInLevel === 1)
+      return isFolded ? '⊞' : this.isFoldable(flatNode.node.entry.id) ? '⊟' : '─';
+    return ' ';
   }
 
   getEntryDisplayText(node: { entry: TreeEntry; label?: string }, isSelected: boolean): string {
@@ -884,12 +946,10 @@ class TreeList {
     let result = '';
     switch (entry.type) {
       case 'message':
-        result = this.messageDisplayText(entry.message!, normalize);
+        result = this.renderMessageEntry(entry.message!, normalize);
         break;
       case 'custom_message':
-        result =
-          theme.fg('customMessageLabel', `[${entry.customType}]: `) +
-          normalize(this.customMessageContent(entry));
+        result = this.renderCustomMessageEntry(entry, normalize);
         break;
       case 'compaction':
       case 'branch_summary':
@@ -901,13 +961,7 @@ class TreeList {
         result = this.simpleEntryText(entry, normalize);
         break;
       case 'session_info':
-        result = entry.name
-          ? theme.fg('dim', `[title: ${entry.name}]`)
-          : [
-              theme.fg('dim', '[title: '),
-              theme.italic(theme.fg('dim', 'empty')),
-              theme.fg('dim', ']'),
-            ].join('');
+        result = this.renderSessionInfoEntry(entry);
         break;
       default:
         result = '';
@@ -915,41 +969,108 @@ class TreeList {
     return isSelected ? theme.bold(result) : result;
   }
 
+  /** Render a message entry (user/assistant/toolResult/bashExecution). */
+  private renderMessageEntry(
+    msg: NonNullable<TreeEntry['message']>,
+    normalize: (s: string) => string,
+  ): string {
+    return this.messageDisplayText(msg, normalize);
+  }
+
+  /** Render a custom_message entry. */
+  private renderCustomMessageEntry(entry: TreeEntry, normalize: (s: string) => string): string {
+    return (
+      theme.fg('customMessageLabel', `[${entry.customType}]: `) +
+      normalize(this.customMessageContent(entry))
+    );
+  }
+
+  /** Render a session_info entry (title or empty placeholder). */
+  private renderSessionInfoEntry(entry: TreeEntry): string {
+    return entry.name
+      ? theme.fg('dim', `[title: ${entry.name}]`)
+      : [
+          theme.fg('dim', '[title: '),
+          theme.italic(theme.fg('dim', 'empty')),
+          theme.fg('dim', ']'),
+        ].join('');
+  }
+
   /** One message entry, by role: user text, assistant answer, tool result, bash. */
   private messageDisplayText(
     msg: NonNullable<TreeEntry['message']>,
     normalize: (s: string) => string,
   ): string {
-    if (msg.role === 'user')
-      return theme.fg('accent', 'user: ') + normalize(this.extractContent(msg.content!));
-    if (msg.role === 'assistant') {
-      const textContent = normalize(this.extractContent(msg.content!));
-      const head = theme.fg('success', 'assistant: ');
-      if (textContent) return head + textContent;
-      if (msg.stopReason === 'aborted') return head + theme.fg('muted', '(aborted)');
-      if (msg.errorMessage)
-        return head + theme.fg('error', normalize(msg.errorMessage).slice(0, 80));
-      return head + theme.fg('muted', '(no content)');
+    switch (msg.role) {
+      case 'user':
+        return this.renderUserMessage(msg, normalize);
+      case 'assistant':
+        return this.renderAssistantMessage(msg, normalize);
+      case 'toolResult':
+        return this.renderToolResultMessage(msg, normalize);
+      case 'bashExecution':
+        return this.renderBashMessage(msg, normalize);
+      default:
+        return theme.fg('dim', `[${String(msg.role)}]`);
     }
-    if (msg.role === 'toolResult') {
-      const toolCall = msg.toolCallId ? this.toolCallMap.get(msg.toolCallId) : undefined;
-      return toolCall
-        ? theme.fg('muted', this.formatToolCall(toolCall.name, toolCall.arguments))
-        : theme.fg('muted', `[${msg.toolName ?? 'tool'}]`);
-    }
-    if (msg.role === 'bashExecution')
-      return theme.fg('dim', `[bash]: ${normalize(msg.command ?? '')}`);
-    return theme.fg('dim', `[${String(msg.role)}]`);
+  }
+
+  /** Render a user message entry. */
+  private renderUserMessage(
+    msg: NonNullable<TreeEntry['message']>,
+    normalize: (s: string) => string,
+  ): string {
+    return theme.fg('accent', 'user: ') + normalize(this.extractContent(msg.content!));
+  }
+
+  /** Render an assistant message entry. */
+  private renderAssistantMessage(
+    msg: NonNullable<TreeEntry['message']>,
+    normalize: (s: string) => string,
+  ): string {
+    const textContent = normalize(this.extractContent(msg.content!));
+    const head = theme.fg('success', 'assistant: ');
+    if (textContent) return head + textContent;
+    if (msg.stopReason === 'aborted') return head + theme.fg('muted', '(aborted)');
+    if (msg.errorMessage) return head + theme.fg('error', normalize(msg.errorMessage).slice(0, 80));
+    return head + theme.fg('muted', '(no content)');
+  }
+
+  /** Render a tool result message entry. */
+  private renderToolResultMessage(
+    msg: NonNullable<TreeEntry['message']>,
+    _normalize: (s: string) => string,
+  ): string {
+    const toolCall = msg.toolCallId ? this.toolCallMap.get(msg.toolCallId) : undefined;
+    return toolCall
+      ? this.renderToolCallResult(toolCall)
+      : this.renderUnknownToolResult(msg.toolName);
+  }
+
+  /** Render a tool call result with its name and arguments. */
+  private renderToolCallResult(toolCall: { name: string; arguments: ToolCallArgs }): string {
+    return theme.fg('muted', this.formatToolCall(toolCall.name, toolCall.arguments));
+  }
+
+  /** Render an unknown tool result (no call mapping found). */
+  private renderUnknownToolResult(toolName: string | undefined): string {
+    return theme.fg('muted', `[${toolName ?? 'tool'}]`);
+  }
+
+  /** Render a bash execution message entry. */
+  private renderBashMessage(
+    msg: NonNullable<TreeEntry['message']>,
+    normalize: (s: string) => string,
+  ): string {
+    return theme.fg('dim', `[bash]: ${normalize(msg.command ?? '')}`);
   }
 
   /** The text of a custom message, whether stored as a string or blocks. */
   /** The single-line entry kinds: one format each, no branching on content. */
   private simpleEntryText(entry: TreeEntry, normalize: (s: string) => string): string {
     switch (entry.type) {
-      case 'compaction': {
-        const tokens = Math.round((entry.tokensBefore ?? 0) / 1000);
-        return theme.fg('borderAccent', `[compaction: ${tokens}k tokens]`);
-      }
+      case 'compaction':
+        return this.formatCompactionText(entry);
       case 'branch_summary':
         return theme.fg('warning', `[branch summary]: `) + normalize(entry.summary!);
       case 'model_change':
@@ -968,6 +1089,12 @@ class TreeList {
       default:
         return '';
     }
+  }
+
+  /** Format a compaction entry into a single-line summary. */
+  private formatCompactionText(entry: TreeEntry): string {
+    const tokens = Math.round((entry.tokensBefore ?? 0) / 1000);
+    return theme.fg('borderAccent', `[compaction: ${tokens}k tokens]`);
   }
 
   private customMessageContent(entry: TreeEntry): string {
@@ -1002,10 +1129,10 @@ class TreeList {
   }
 
   extractContent(content: unknown): string {
-    return this.extractFullContent(content).slice(0, 200);
+    return TreeList.extractFullContent(content).slice(0, 200);
   }
 
-  extractFullContent(content: unknown): string {
+  static extractFullContent(content: unknown): string {
     if (typeof content === 'string') return content;
     if (!Array.isArray(content)) return '';
     let result = '';
@@ -1019,30 +1146,40 @@ class TreeList {
 
   getEntryCopyText(node: { entry: TreeEntry }): string | undefined {
     const entry = node.entry;
-    let text: string | undefined;
-    switch (entry.type) {
-      case 'message':
-        if (entry.message?.role === 'bashExecution') {
-          text = entry.message.command;
-        } else if ('content' in entry.message!) {
-          text = this.extractFullContent(entry.message!.content!);
-          if (!text && entry.message!.role === 'assistant') {
-            text = entry.message!.errorMessage;
-          }
-        }
-        break;
-      case 'custom_message':
-        text = this.extractFullContent(entry.content!);
-        break;
-      case 'compaction':
-        text = entry.summary;
-        break;
-      case 'branch_summary':
-        text = entry.summary;
-        break;
-    }
+    const getter = TreeList.ENTRY_COPY_GETTERS[entry.type];
+    if (!getter) return undefined;
+    const text = getter(entry);
     return text?.trim() ? text : undefined;
   }
+
+  /** Copy text getters, keyed by entry type. */
+  private static readonly ENTRY_COPY_GETTERS: Record<
+    TreeEntry['type'],
+    (entry: TreeEntry) => string | undefined
+  > = {
+    custom_message: (entry) =>
+      entry.content ? TreeList.extractFullContent(entry.content) : undefined,
+    compaction: (entry) => entry.summary,
+    branch_summary: (entry) => entry.summary,
+    context_edit: (entry) => entry.summary,
+    custom: (entry) => entry.summary,
+    label: (entry) => entry.label ?? undefined,
+    message: (entry) => {
+      if (entry.message?.role === 'bashExecution') return entry.message.command;
+      if ('content' in entry.message!) {
+        const text = entry.message!.content
+          ? TreeList.extractFullContent(entry.message!.content)
+          : '';
+        if (!text && entry.message!.role === 'assistant') return entry.message!.errorMessage;
+        return text;
+      }
+      return undefined;
+    },
+    model_change: (entry) => entry.modelId ?? undefined,
+    session_info: (entry) => entry.name ?? undefined,
+    thinking_level_change: (entry) => entry.thinkingLevel ?? undefined,
+    usage: () => undefined,
+  };
 
   hasTextContent(content: unknown): boolean {
     if (typeof content === 'string') return content.trim().length > 0;
@@ -1058,48 +1195,40 @@ class TreeList {
   }
 
   formatToolCall(name: string, args: ToolCallArgs): string {
-    const shortenPath = (p: string) => p; // Simplified - could add home path shortening
-    switch (name) {
-      case 'read': {
-        const path = shortenPath(String(args.path ?? args.file_path ?? ''));
-        return `[read: ${path}]`;
-      }
-      case 'write': {
-        const path = shortenPath(String(args.path ?? args.file_path ?? ''));
-        return `[write: ${path}]`;
-      }
-      case 'edit': {
-        const path = shortenPath(String(args.path ?? args.file_path ?? ''));
-        return `[edit: ${path}]`;
-      }
-      case 'bash': {
-        const rawCmd = String(args.command ?? '');
-        const cmd = rawCmd
-          .replace(/[\n\t]/g, ' ')
-          .trim()
-          .slice(0, 50);
-        return `[bash: ${cmd}${rawCmd.length > 50 ? '...' : ''}]`;
-      }
-      case 'grep': {
-        const pattern = String(args.pattern ?? '');
-        const path = shortenPath(String(args.path ?? '.'));
-        return `[grep: /${pattern}/ in ${path}]`;
-      }
-      case 'find': {
-        const pattern = String(args.pattern ?? '');
-        const path = shortenPath(String(args.path ?? '.'));
-        return `[find: ${pattern} in ${path}]`;
-      }
-      case 'ls': {
-        const path = shortenPath(String(args.path ?? '.'));
-        return `[ls: ${path}]`;
-      }
-      default: {
-        const argsStr = JSON.stringify(args).slice(0, 40);
-        return `[${name}: ${argsStr}${JSON.stringify(args).length > 40 ? '...' : ''}]`;
-      }
-    }
+    return TreeList.TOOL_CALL_FORMATTERS[name]?.(args) ?? this.formatDefaultToolCall(name, args);
   }
+
+  /** Format the default tool call when no specific formatter exists. */
+  private formatDefaultToolCall(name: string, args: ToolCallArgs): string {
+    const argsStr = JSON.stringify(args).slice(0, 40);
+    return `[${name}: ${argsStr}${JSON.stringify(args).length > 40 ? '...' : ''}]`;
+  }
+
+  /** Tool call formatters, keyed by tool name. Static so they need no instance state. */
+  private static readonly TOOL_CALL_FORMATTERS: Record<string, (args: ToolCallArgs) => string> = {
+    read: (args) => `[read: ${String(args.path ?? args.file_path ?? '')}]`,
+    write: (args) => `[write: ${String(args.path ?? args.file_path ?? '')}]`,
+    edit: (args) => `[edit: ${String(args.path ?? args.file_path ?? '')}]`,
+    bash: (args) => {
+      const rawCmd = String(args.command ?? '');
+      const cmd = rawCmd
+        .replace(/[\n\t]/g, ' ')
+        .trim()
+        .slice(0, 50);
+      return `[bash: ${cmd}${rawCmd.length > 50 ? '...' : ''}]`;
+    },
+    grep: (args) => {
+      const pattern = String(args.pattern ?? '');
+      const path = String(args.path ?? '.');
+      return `[grep: /${pattern}/ in ${path}]`;
+    },
+    find: (args) => {
+      const pattern = String(args.pattern ?? '');
+      const path = String(args.path ?? '.');
+      return `[find: ${pattern} in ${path}]`;
+    },
+    ls: (args) => `[ls: ${String(args.path ?? '.')}]`,
+  };
 
   handleInput(keyData: string): void {
     // App actions (app.tree.*) live in the app keybindings manager, not
@@ -1113,6 +1242,15 @@ class TreeList {
 
   /** Cursor movement, folding, paging, and confirmation. */
   private handleNavigationKey(kb: ReturnType<typeof getAppKeybindings>, keyData: string): boolean {
+    if (this.handleCursorMovement(kb, keyData)) return true;
+    if (this.handleFoldKeys(kb, keyData)) return true;
+    if (this.handlePageKeys(kb, keyData)) return true;
+    if (this.handleConfirmKey(kb, keyData)) return true;
+    return false;
+  }
+
+  /** Handle up/down cursor movement. */
+  private handleCursorMovement(kb: ReturnType<typeof getAppKeybindings>, keyData: string): boolean {
     if (kb.matches(keyData, 'tui.select.up')) {
       this.selectedIndex =
         this.selectedIndex === 0 ? this.filteredNodes.length - 1 : this.selectedIndex - 1;
@@ -1123,12 +1261,19 @@ class TreeList {
         this.selectedIndex === this.filteredNodes.length - 1 ? 0 : this.selectedIndex + 1;
       return true;
     }
-    // Fold hides the subtree (or walks to the previous branch); unfold reverses
-    // it (or walks to the next branch).
+    return false;
+  }
+
+  /** Handle fold/unfold keys. */
+  private handleFoldKeys(kb: ReturnType<typeof getAppKeybindings>, keyData: string): boolean {
     if (kb.matches(keyData, 'app.tree.foldOrUp')) return (this.toggleFoldOrWalk('up'), true);
     if (kb.matches(keyData, 'app.tree.unfoldOrDown')) return (this.toggleFoldOrWalk('down'), true);
+    return false;
+  }
+
+  /** Handle page up/down keys. */
+  private handlePageKeys(kb: ReturnType<typeof getAppKeybindings>, keyData: string): boolean {
     if (kb.matches(keyData, 'tui.editor.cursorLeft') || kb.matches(keyData, 'tui.select.pageUp')) {
-      // Page up
       this.selectedIndex = Math.max(0, this.selectedIndex - this.maxVisibleLines);
       return true;
     }
@@ -1136,13 +1281,17 @@ class TreeList {
       kb.matches(keyData, 'tui.editor.cursorRight') ||
       kb.matches(keyData, 'tui.select.pageDown')
     ) {
-      // Page down
       this.selectedIndex = Math.min(
         this.filteredNodes.length - 1,
         this.selectedIndex + this.maxVisibleLines,
       );
       return true;
     }
+    return false;
+  }
+
+  /** Handle confirm key. */
+  private handleConfirmKey(kb: ReturnType<typeof getAppKeybindings>, keyData: string): boolean {
     if (kb.matches(keyData, 'tui.select.confirm')) {
       const selected = this.filteredNodes[this.selectedIndex];
       if (selected && this.onSelect) this.onSelect(selected.node.entry.id);
@@ -1173,39 +1322,67 @@ class TreeList {
 
   /** Filter modes: the five direct toggles and the two cycles. */
   private handleFilterModeKey(kb: ReturnType<typeof getAppKeybindings>, keyData: string): boolean {
-    const setMode = (mode: FilterMode) => {
-      this.filterMode = mode;
-      this.foldedNodes.clear();
-      this.applyFilter();
-    };
-    if (kb.matches(keyData, 'app.tree.filter.default')) return (setMode('default'), true);
-    if (kb.matches(keyData, 'app.tree.filter.noTools'))
-      return (setMode(this.filterMode === 'no-tools' ? 'default' : 'no-tools'), true);
-    if (kb.matches(keyData, 'app.tree.filter.userOnly'))
-      return (setMode(this.filterMode === 'user-only' ? 'default' : 'user-only'), true);
-    if (kb.matches(keyData, 'app.tree.filter.labeledOnly'))
-      return (setMode(this.filterMode === 'labeled-only' ? 'default' : 'labeled-only'), true);
-    if (kb.matches(keyData, 'app.tree.filter.all'))
-      return (setMode(this.filterMode === 'all' ? 'default' : 'all'), true);
-    // Cycle filters: default → no-tools → user-only → labeled-only → all → default
-    if (
-      kb.matches(keyData, 'app.tree.filter.cycleBackward') ||
-      kb.matches(keyData, 'app.tree.filter.cycleForward')
-    ) {
-      const step = kb.matches(keyData, 'app.tree.filter.cycleForward') ? 1 : -1;
-      const index = FILTER_MODES.indexOf(this.filterMode);
-      setMode(FILTER_MODES[(index + step + FILTER_MODES.length) % FILTER_MODES.length]);
-      return true;
-    }
-    if (kb.matches(keyData, 'tui.editor.deleteCharBackward')) {
-      if (this.searchQuery.length > 0) {
-        this.searchQuery = this.searchQuery.slice(0, -1);
-        this.foldedNodes.clear();
-        this.applyFilter();
+    if (this.handleDirectModeToggle(kb, keyData)) return true;
+    if (this.handleCycleFilter(kb, keyData)) return true;
+    if (this.handleDeleteCharBackward(kb, keyData)) return true;
+    return false;
+  }
+
+  /** Toggle between default and the filter's own mode for direct filter keys. */
+  private handleDirectModeToggle(
+    kb: ReturnType<typeof getAppKeybindings>,
+    keyData: string,
+  ): boolean {
+    const mappings: Array<[string, FilterMode]> = [
+      ['app.tree.filter.default', 'default'],
+      ['app.tree.filter.noTools', 'no-tools'],
+      ['app.tree.filter.userOnly', 'user-only'],
+      ['app.tree.filter.labeledOnly', 'labeled-only'],
+      ['app.tree.filter.all', 'all'],
+    ];
+    for (const [key, mode] of mappings) {
+      if (kb.matches(keyData, key as keyof Keybindings)) {
+        const target = this.filterMode === mode ? 'default' : mode;
+        this.setFilterMode(target);
+        return true;
       }
-      return true;
     }
     return false;
+  }
+
+  /** Cycle forward or backward through all filter modes. */
+  private handleCycleFilter(kb: ReturnType<typeof getAppKeybindings>, keyData: string): boolean {
+    if (
+      !kb.matches(keyData, 'app.tree.filter.cycleBackward') &&
+      !kb.matches(keyData, 'app.tree.filter.cycleForward')
+    ) {
+      return false;
+    }
+    const step = kb.matches(keyData, 'app.tree.filter.cycleForward') ? 1 : -1;
+    const index = FILTER_MODES.indexOf(this.filterMode);
+    this.setFilterMode(FILTER_MODES[(index + step + FILTER_MODES.length) % FILTER_MODES.length]);
+    return true;
+  }
+
+  /** Handle backspace in search: clear query and refilter. */
+  private handleDeleteCharBackward(
+    kb: ReturnType<typeof getAppKeybindings>,
+    keyData: string,
+  ): boolean {
+    if (!kb.matches(keyData, 'tui.editor.deleteCharBackward')) return false;
+    if (this.searchQuery.length > 0) {
+      this.searchQuery = this.searchQuery.slice(0, -1);
+      this.foldedNodes.clear();
+      this.applyFilter();
+    }
+    return true;
+  }
+
+  /** Set filter mode, clear folds, and refilter. */
+  private setFilterMode(mode: FilterMode): void {
+    this.filterMode = mode;
+    this.foldedNodes.clear();
+    this.applyFilter();
   }
 
   /** Copy, cancel, label editing, and timestamp visibility. */
@@ -1280,16 +1457,31 @@ class TreeList {
     const selectedId = this.filteredNodes[this.selectedIndex]?.node.entry.id;
     if (!selectedId) return this.selectedIndex;
     const indexByEntryId = new Map(this.filteredNodes.map((node, i) => [node.node.entry.id, i]));
+    return direction === 'down'
+      ? this.findBranchSegmentStartDown(selectedId, indexByEntryId)
+      : this.findBranchSegmentStartUp(selectedId, indexByEntryId);
+  }
+
+  /** Walk visible children downward to find a branch segment start. */
+  private findBranchSegmentStartDown(
+    selectedId: string,
+    indexByEntryId: Map<string, number>,
+  ): number {
     let currentId = selectedId;
-    if (direction === 'down') {
-      while (true) {
-        const children = this.visibleChildrenMap.get(currentId) ?? [];
-        if (children.length === 0) return indexByEntryId.get(currentId) ?? this.selectedIndex;
-        if (children.length > 1) return indexByEntryId.get(children[0]) ?? this.selectedIndex;
-        currentId = children[0];
-      }
+    while (true) {
+      const children = this.visibleChildrenMap.get(currentId) ?? [];
+      if (children.length === 0) return indexByEntryId.get(currentId) ?? this.selectedIndex;
+      if (children.length > 1) return indexByEntryId.get(children[0]) ?? this.selectedIndex;
+      currentId = children[0];
     }
-    // direction === "up"
+  }
+
+  /** Walk visible parents upward to find a branch segment start. */
+  private findBranchSegmentStartUp(
+    selectedId: string,
+    indexByEntryId: Map<string, number>,
+  ): number {
+    let currentId = selectedId;
     while (true) {
       const parentId = this.visibleParentMap.get(currentId) ?? null;
       if (parentId === null) return indexByEntryId.get(currentId) ?? this.selectedIndex;

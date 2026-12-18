@@ -265,7 +265,7 @@ export class AssistantMessageComponent extends Box {
     };
   }
 
-  render(width: number): string[] {
+  render(width: number): readonly string[] {
     const lines = super.render(width);
     if (this.hasToolCalls || lines.length === 0) return lines;
     // The Box pads above and below the content: mark the first and last content

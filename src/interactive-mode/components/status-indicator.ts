@@ -150,7 +150,7 @@ export class IdleStatus extends Container {
     // No cached state to invalidate.
   }
 
-  render(width: number): string[] {
+  render(width: number): readonly string[] {
     return super.render(width);
   }
 

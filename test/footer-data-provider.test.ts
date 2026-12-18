@@ -23,8 +23,8 @@ vi.mock('node:child_process', async () => ({
 import {
   createFooterDataProvider,
   formatCwdForFooter,
-  formatTokens,
 } from '../src/interactive-mode/footer-data-provider.ts';
+import { formatTokens } from '../src/utils/format.ts';
 import { FooterComponent } from '../src/interactive-mode/footer.ts';
 
 const plain = (component: FooterComponent, width = 100) =>
@@ -104,7 +104,7 @@ test('token and cwd formatting stay compact', () => {
   assert.equal(formatTokens(42), '42');
   assert.equal(formatTokens(1500), '1.5k');
   assert.equal(formatTokens(15000), '15k');
-  assert.equal(formatTokens(1500000), '1.5M');
+  assert.equal(formatTokens(1500000), '1.5m');
   assert.equal(formatCwdForFooter('/home/me/work', '/home/me'), '~/work');
   assert.equal(formatCwdForFooter('/elsewhere', '/home/me'), '/elsewhere');
 });

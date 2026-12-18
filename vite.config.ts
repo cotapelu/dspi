@@ -269,7 +269,7 @@ export default defineConfig({
         files: ['src/interactive-mode/components/tree-selector.ts'],
         rules: {
           'eslint/max-lines-per-function': ['error', { max: 50 }],
-          'eslint/complexity': 'off',
+          'eslint/complexity': ['error', 15],
           'eslint/max-depth': 'off',
         },
       },

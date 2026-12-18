@@ -70,7 +70,7 @@ test('saved history restores prompts, replies and collapsed tool results in orde
     reply.data.usage = { inputTokens: 1200, cacheReadTokens: 300, outputTokens: 3200000 };
   assert.deepEqual(historyRows(large, 'session').at(-1), {
     kind: 'metrics',
-    text: '2s (↑1.5K ↓3.2M)',
+    text: '2s (↑1.5k ↓3.2m)',
   });
   // Expanding a restored row reveals the call it kept without dumping the log.
   const restored = rows[1];

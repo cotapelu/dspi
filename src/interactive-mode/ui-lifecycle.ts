@@ -461,7 +461,9 @@ export async function copyWithSelection(ctx: UIContext): Promise<void> {
 }
 
 /** Render a component to plain text (ANSI stripped) for the clipboard. */
-export function renderToText(component: { render(width: number): string[] }): string | undefined {
+export function renderToText(component: {
+  render(width: number): readonly string[];
+}): string | undefined {
   const rendered = component.render(80);
   if (rendered.length === 0) return undefined;
   return (

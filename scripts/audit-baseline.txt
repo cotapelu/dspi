@@ -7,7 +7,14 @@
 # each needs a semver-MAJOR upgrade of its framework package (deferred as the
 # "framework upgrade wave" in Task Queue S-1b), plus one DBE-only ReDoS
 # surface in this TUI. Do NOT silence them silently: fix when the wave runs.
+# 2026-12-17: MCP server SDK advisories (1242647/1242648/1242666) — transitive
+# DSH dependency via dsh-mcp-client/dsh-mcp-manager. dspi TUI does not expose
+# MCP server transport directly (mounts after first paint per AGENTS.md §Boot).
+# fixAvailable: false — requires semver-MAJOR framework upgrade (S-1b).
 1164782:fflate:moderate
+1242647:@modelcontextprotocol/server:high
+1242648:@modelcontextprotocol/server:high
+1242666:@modelcontextprotocol/server:moderate
 1243066:zod:high
 1243077:undici:moderate
 1243080:undici:moderate

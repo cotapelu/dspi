@@ -38,7 +38,7 @@ const whale = [
 
 export class StartupBanner implements Component {
   invalidate() {}
-  render(width: number): string[] {
+  render(width: number): readonly string[] {
     const toolDescription =
       'TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code.';
 

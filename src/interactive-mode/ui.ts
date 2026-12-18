@@ -862,7 +862,9 @@ export async function runUI(
     await copyWithSelectionFlow(ctx);
   }
 
-  function renderToText(component: Component): string | undefined {
+  function renderToText(component: {
+    render(width: number): readonly string[];
+  }): string | undefined {
     return renderToTextFlow(component);
   }
 
