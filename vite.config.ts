@@ -901,6 +901,52 @@ export default defineConfig({
           'eslint/max-depth': 'off',
         },
       },
+      // src/** gets node/no-sync to catch bare imports like
+      // `import { readFileSync } from 'fs'; readFileSync()` that the
+      // dspi/no-sync-io-in-async rule misses (it only catches member expressions).
+      // Exceptions: boot-time sync (cli.ts, dsh-boot.ts), ofm-provider (legacy),
+      // tui-console.ts (its job is sync I/O capture), startup config loading,
+      // false positive on disableAutoSync, session path resolution utility.
+      {
+        files: ['src/**'],
+        rules: { 'node/no-sync': 'error' },
+      },
+      {
+        files: ['src/cli.ts', 'src/runtime/dsh-boot.ts', 'src/interactive-mode/tui-console.ts'],
+        rules: { 'node/no-sync': 'off' },
+      },
+      {
+        files: ['src/runtime/custom-providers/ofm-provider/**'],
+        rules: { 'node/no-sync': 'off' },
+      },
+      // Startup-time config loading — runs before event loop, sync is fine.
+      {
+        files: [
+          'src/interactive-mode/theme/theme.ts',
+          'src/interactive-mode/keybindings.ts',
+          'src/interactive-mode/utils/version.ts',
+          'src/interactive-mode/settings-store.ts',
+          'src/interactive-mode/footer-data-provider.ts',
+          'src/runtime/plugin-patch.ts',
+        ],
+        rules: { 'node/no-sync': 'off' },
+      },
+      // False positive: disableAutoSync() is a method call, not fs.sync
+      {
+        files: ['src/interactive-mode/ui.ts'],
+        rules: { 'node/no-sync': 'off' },
+      },
+      // Session path resolution utility — pure helper, called from list building
+      {
+        files: ['src/interactive-mode/components/session-selector-search.ts'],
+        rules: { 'node/no-sync': 'off' },
+      },
+      // readFirstReadable: sync utility called from async contexts (timer, slash cmd).
+      // Should be converted to async (TODO), but pre-existing pattern.
+      {
+        files: ['src/interactive-mode/ui-helpers.ts'],
+        rules: { 'node/no-sync': 'off' },
+      },
       {
         files: ['test/**', 'scripts/**', 'packages/**'],
         rules: {

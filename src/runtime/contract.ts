@@ -52,6 +52,7 @@ import type {
 } from '@deepseek-ai/dsh-goal';
 import type {
   ActionCards,
+  ActionCardId,
   ActionCardKind,
   ActionCardDecision,
   ActionCardView,
@@ -69,6 +70,7 @@ import type {
   PluginManager,
   PluginInfo,
   BundleInfo,
+  BundleDetail,
   PluginSpecInspection,
   PluginVersionList,
   PluginUpdateResult,
@@ -78,6 +80,8 @@ import type {
   ListVersionsOptions,
   InspectOptions,
   PluginEntryId,
+  PluginInstallRequestId,
+  PluginInstallCancellation,
 } from '@deepseek-ai/dsh-plugin-manager';
 import type {
   TokenMeter,
@@ -193,6 +197,22 @@ import { activeAtToken } from '@deepseek-ai/dsh-file-reference/grammar';
 import { dshCachePath } from '@deepseek-ai/dsh-home-paths';
 
 export type { SessionStats };
+
+/** Service for managing session titles. */
+export type SessionTitleService = {
+  get(session: import('@deepseek-ai/dsh-session').Session): { title: string } | undefined;
+  rename(session: import('@deepseek-ai/dsh-session').Session, title: string): { title: string };
+};
+
+/** Session stat info from persistence. */
+export type SessionStat = {
+  header: {
+    id: string;
+    origin: string;
+    cwd: string;
+    createdAt: number;
+  };
+};
 
 export type { AutocompleteItem };
 
@@ -451,6 +471,7 @@ export type { GoalProjectionState };
 
 // dsh-action-cards
 export type { ActionCards };
+export type { ActionCardId };
 export type { ActionCardKind };
 export type { ActionCardDecision };
 export type { ActionCardView };
@@ -468,6 +489,7 @@ export type { SessionTelemetrySharingStatus };
 export type { PluginManager };
 export type { PluginInfo };
 export type { BundleInfo };
+export type { BundleDetail };
 export type { PluginSpecInspection };
 export type { PluginVersionList };
 export type { PluginUpdateResult };
@@ -477,6 +499,8 @@ export type { UpdateBundleOptions };
 export type { ListVersionsOptions };
 export type { InspectOptions };
 export type { PluginEntryId };
+export type { PluginInstallRequestId };
+export type { PluginInstallCancellation };
 
 // dsh-token-meter
 export type { TokenMeter };

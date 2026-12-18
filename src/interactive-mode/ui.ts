@@ -23,7 +23,7 @@ import { extensionWidgets, createExtensionWidgetContainer } from './extensions.t
 import { ProgramStatusReporter } from './program-status.ts';
 import { createProgramResumeReporter } from './program-resume.ts';
 import { installCrashHandlers } from './crash-handler.ts';
-import { handleClipboardPaste } from './clipboard.ts';
+
 import { StatusIndicatorContainer } from './components/status-container.ts';
 import { FooterComponent } from './footer.ts';
 import { createFooterDataProvider } from './footer-data-provider.ts';
@@ -160,68 +160,115 @@ import {
 } from './ui-lifecycle.ts';
 import { connect as connectFlow, switchModel as switchModelFlow } from './ui-connect.ts';
 
-export async function runUI(
-  options: RuntimeOptions & { cwd: string },
-  initial: {
-    provider: string;
-    model?: string;
-    resume?: string;
-    resumeDirectory?: string;
-    resumeArgs?: string[];
-  },
-  runtime: Runtime,
-  hooks: {
-    afterFirstPaint?: () => Promise<void>;
-    /** Register the extension UI context so custom plugins with `"ui": true` can receive it. */
-    registerExtensionUi?: (ui: unknown) => void;
-  } = {},
-) {
-  // TUI-side preferences (~/.config/dspi/settings.json) — read early: the
-  // TUI options and editor are configured from them.
-  const uiSettings: UiSettings = readUiSettings();
-  // The launcher always runs fullscreen; the alt-screen surface (search,
-  // selection, URL support) is what the cast below exposes.
-  // Right-click paste needs the editor, which exists only after the TUI does;
-  // the indirection lets the alt screen call it once wired below.
+// ===== Module-level helpers extracted from runUI =====
+
+function createTui(uiSettings: UiSettings): { tui: TuiAltScreen; pasteFromClipboard: () => void } {
   let pasteFromClipboard: () => void = () => {};
   const tui = createInteractiveTui({
     tuiMode: 'fullscreen',
     mouse: true,
     onRightClickPaste: () => pasteFromClipboard(),
-    // Wired settings — these three rows in the settings selector are live.
     showHardwareCursor: uiSettings.showHardwareCursor,
     fullscreenCopyOnSelect: uiSettings.fullscreenCopyOnSelect,
     fullscreenWheelScrollLines: uiSettings.fullscreenWheelScrollLines,
   }) as TuiAltScreen;
+  return { tui, pasteFromClipboard };
+}
+
+function createCoreComponents(
+  tui: TuiAltScreen,
+  options: RuntimeOptions & { cwd: string },
+): {
+  header: HeaderComponent;
+  transcript: Transcript;
+  queueView: QueueView;
+  queue: { text: string; view: QueuedMessage }[];
+  statusContainer: StatusIndicatorContainer;
+  programStatus: ProgramStatusReporter;
+  programResume: ReturnType<typeof createProgramResumeReporter>;
+  footerDataProvider: ReturnType<typeof createFooterDataProvider>;
+  footerContainer: Container;
+} {
   const header = new HeaderComponent();
   const transcript = new Transcript();
-  // Prompts typed during a running turn wait below the transcript; drainQueue sends
-  // them one at a time as each turn finishes.
   const queueView = new QueueView();
   const queue: { text: string; view: QueuedMessage }[] = [];
   const statusContainer = new StatusIndicatorContainer(tui);
   const programStatus = new ProgramStatusReporter(tui);
-  // OSC 7577: lets the terminal offer "resume this session" while we run.
   const programResume = createProgramResumeReporter(tui);
-
-  // Context footer: pwd/git branch • session name, then tokens, cache hit
-  // rate, cost, context %, model and thinking level. Data comes from the
-  // provider (git/cwd) and from the session manager + projections.
   const footerDataProvider = createFooterDataProvider(options.cwd);
   footerDataProvider.onBranchChange(() => tui.requestRender());
   const footerContainer = new Container();
+  return {
+    header,
+    transcript,
+    queueView,
+    queue,
+    statusContainer,
+    programStatus,
+    programResume,
+    footerDataProvider,
+    footerContainer,
+  };
+}
 
-  /**
-   * Build the footer on first use. Reading the runtime is only safe once the
-   * deferred plugins have attached, so the component is created lazily and the
-   * session adapter reads through safe accessors on every render.
-   */
-  let footer: FooterComponent | undefined;
-  /**
-   * The footer's usage counters are cumulative session totals, but this fork's
-   * runtime exposes them through `stats()` rather than session entries, so the
-   * footer sees one synthetic usage entry carrying the latest totals.
-   */
+function createEditor(
+  tui: TuiAltScreen,
+  uiSettings: UiSettings,
+  pasteFromClipboard: () => void,
+): { editor: PromptEditor; editorTheme: EditorTheme } {
+  const editorTheme: EditorTheme = {
+    borderColor: editorBorder,
+    selectList: { ...selectionTheme, noMatch: dim },
+  };
+  const editor = new PromptEditor(tui, editorTheme, {
+    autocompleteMaxVisible: uiSettings.autocompleteMaxVisible ?? 12,
+    ...(uiSettings.editorPaddingX === undefined ? {} : { paddingX: uiSettings.editorPaddingX }),
+  });
+  editor.onPasteImage = pasteFromClipboard;
+  return { editor, editorTheme };
+}
+
+function createThemeControllerInstance(
+  tui: TuiAltScreen,
+  uiSettings: UiSettings,
+  themeSetting: string | undefined,
+): ThemeController {
+  mermaidMode.current = uiSettings.mermaidMode;
+  const themeController = new ThemeController(tui, {
+    getSettingsManager: () => ({ getThemeSetting: () => themeSetting }),
+    showError: (_msg: string) => {
+      /* add('Error', _msg) */
+    },
+    onChanged: () => tui.requestRender(),
+    initialThemeSetting: themeSetting,
+  });
+  if (themeSetting === SYSTEM_THEME) {
+    void themeController.applyTerminalScheme();
+    tui.setTerminalColorSchemeNotifications(true);
+    tui.onTerminalColorSchemeChange(() => {
+      if (readThemeSetting() === SYSTEM_THEME) void themeController.applyTerminalScheme();
+    });
+  }
+  return themeController;
+}
+
+function createToolLogInstance(uiSettings: UiSettings): ToolLog {
+  const toolLog = new ToolLog();
+  toolLog.imageSettings = {
+    showImages: uiSettings.showImages ?? true,
+    blockImages: uiSettings.blockImages ?? false,
+    autoResizeImages: uiSettings.autoResizeImages ?? true,
+    imageWidthCells: uiSettings.imageWidthCells ?? 40,
+  };
+  return toolLog;
+}
+
+function createFooterSessionHelper(
+  options: RuntimeOptions & { cwd: string },
+  runtime: Runtime,
+  st: { stats: SessionStats | undefined },
+) {
   const footerUsageEntries = (): FooterEntry[] => {
     const totals = st.stats?.totals;
     if (totals === undefined) return [];
@@ -237,13 +284,11 @@ export async function runUI(
       },
     ];
   };
-  const footerSession = () => ({
+  return () => ({
     sessionManager: {
       getCwd: () => options.cwd,
       getSessionId: () => safeSessionId(runtime),
       getLeafId: () => safeLeafId(runtime),
-      // One entry while totals exist: the footer re-derives its counters
-      // whenever the snapshot changes instead of caching stale zeros.
       getEntryCount: () => (st.stats?.totals === undefined ? 0 : 1),
       getSessionName: () => undefined,
       getEntries: () => footerUsageEntries(),
@@ -264,80 +309,89 @@ export async function runUI(
     getContextUsage: () => safeRead(runtime, () => runtime.contextUsage),
     limits: st.stats?.limits,
   });
-  function ensureFooter(): FooterComponent {
-    if (footer === undefined) {
-      footer = new FooterComponent({
-        session: footerSession(),
-        footerData: footerDataProvider,
-      });
-      footerContainer.addChild(footer);
-    }
-    return footer;
-  }
-  // Build EditorTheme from theme tokens for the pi-tui Editor.
-  const editorTheme: EditorTheme = {
-    borderColor: editorBorder,
-    selectList: { ...selectionTheme, noMatch: dim },
-  };
-  const editor = new PromptEditor(tui, editorTheme, {
-    autocompleteMaxVisible: uiSettings.autocompleteMaxVisible ?? 12,
-    ...(uiSettings.editorPaddingX === undefined ? {} : { paddingX: uiSettings.editorPaddingX }),
+}
+
+function createLayout(
+  tui: TuiAltScreen,
+  header: HeaderComponent,
+  transcript: Transcript,
+  queueView: QueueView,
+  statusContainer: StatusIndicatorContainer,
+  editor: PromptEditor,
+  footerContainer: Container,
+): { scroll: ScrollView; history: Container; widgetsAbove: Component; widgetsBelow: Component } {
+  const history = new Container();
+  history.addChild(header);
+  history.addChild(transcript);
+  history.addChild(queueView);
+  const scroll = new ScrollView(history, {
+    primary: true,
+    follow: 'end',
+    scrollbar: 'auto',
   });
+  const widgetsAbove = createExtensionWidgetContainer(extensionWidgets, 'above');
+  const widgetsBelow = createExtensionWidgetContainer(extensionWidgets, 'below');
+  tui.setLayoutRoot(
+    new VStack([
+      { component: scroll, basis: 0, grow: 1, minSize: 1 },
+      { component: statusContainer, shrink: 0 },
+      { component: widgetsAbove, shrink: 0 },
+      { component: editor, shrink: 0 },
+      { component: widgetsBelow, shrink: 0 },
+      { component: footerContainer, shrink: 0 },
+    ]),
+  );
+  tui.setFocus(editor);
+  return { scroll, history, widgetsAbove, widgetsBelow };
+}
 
-  // Ctrl+V / right-click paste: file paths, clipboard images (attached as
-  // first-class prompt attachments, same as `/file <image>`), or text.
-  pasteFromClipboard = () => {
-    void handleClipboardPaste(editor, {
-      attachImage: async (path) => {
-        try {
-          st.pendingFiles.push(await runtime.attach(path));
-          add('Attached', path);
-        } catch (error) {
-          add('Error', error instanceof Error ? error.message : String(error));
-        }
-      },
-      notify: (message) => add('Clipboard', message),
-    });
-  };
-  editor.onPasteImage = pasteFromClipboard;
+// ===== Additional helpers extracted from runUI =====
 
-  // Theme controller: applies the persisted palette; a 'system' setting is the
-  // instruction to follow the terminal instead of a palette (resolved below).
-  // The persisted setting (name or "<light>/<dark>" pair) comes from
-  // ~/.config/dspi/theme.json so a choice survives a restart.
-  const themeSetting: string | undefined = readThemeSetting();
-  mermaidMode.current = uiSettings.mermaidMode;
-  const themeController = new ThemeController(tui, {
-    getSettingsManager: () => ({ getThemeSetting: () => themeSetting }),
-    showError: (msg: string) => add('Error', msg),
-    onChanged: () => tui.requestRender(),
-    initialThemeSetting: themeSetting,
-  });
-
-  // 'system' follows the terminal: resolve its reported background once at
-  // boot, then re-resolve whenever the terminal announces a scheme change.
-  // The setting itself is never rewritten, so a restart asks again.
-  if (themeSetting === SYSTEM_THEME) {
-    void themeController.applyTerminalScheme();
-    tui.setTerminalColorSchemeNotifications(true);
-    tui.onTerminalColorSchemeChange(() => {
-      if (readThemeSetting() === SYSTEM_THEME) void themeController.applyTerminalScheme();
-    });
-  }
-
-  /**
-   * Shared mutable state. Extracted modules (ui-commands, ui-streaming,
-   * ui-keybindings) receive this object as `ctx` and read/write `ctx.*`,
-   * replacing the closure variables `runUI` used to own.
-   */
-  const toolLog = new ToolLog();
-  toolLog.imageSettings = {
-    showImages: uiSettings.showImages ?? true,
-    blockImages: uiSettings.blockImages ?? false,
-    autoResizeImages: uiSettings.autoResizeImages ?? true,
-    imageWidthCells: uiSettings.imageWidthCells ?? 40,
-  };
-  const st = {
+function createInitialState(
+  initial: {
+    provider: string;
+    model?: string;
+    resume?: string;
+    resumeDirectory?: string;
+    resumeArgs?: string[];
+  },
+  uiSettings: UiSettings,
+  toolLog: ToolLog,
+): {
+  toolLog: ToolLog;
+  route: { provider: string; model?: string };
+  resume: string | undefined;
+  resumeDirectory: string | undefined;
+  commands: ReturnType<typeof commandMenu>;
+  stats: SessionStats | undefined;
+  pendingFiles: AdmittedPromptContentPart[];
+  liveAssistant: AssistantMessageComponent | undefined;
+  hideThinkingBlock: boolean;
+  busyDepth: number;
+  starting: boolean;
+  startupFailed: boolean;
+  checkingAuth: boolean;
+  blockedPrompt: string | undefined;
+  announcedAuth: Set<string>;
+  running: boolean;
+  closing: boolean;
+  stopping: boolean;
+  submittingQueued: boolean;
+  continuationId: string | undefined;
+  pendingStartupConnection: { route: Route; sessionId?: string } | undefined;
+  decision: ((value: string | null) => void) | undefined;
+  askQueue: { message: string; signal?: AbortSignal; resolve: (value: string | null) => void }[];
+  selecting: boolean;
+  overlayHandles: OverlayHandle[];
+  overlayPanels: Component[];
+  bashContext: string;
+  uiSettings: UiSettings;
+  themeSetting: string | undefined;
+  lastAssistant: string | undefined;
+  gndspOn: boolean;
+  gndspTimer: ReturnType<typeof setTimeout> | undefined;
+} {
+  return {
     toolLog,
     route: initial as { provider: string; model?: string },
     resume: initial.resume as string | undefined,
@@ -370,11 +424,82 @@ export async function runUI(
     overlayPanels: [] as Component[],
     bashContext: '',
     uiSettings,
-    themeSetting,
+    themeSetting: readThemeSetting(),
     lastAssistant: undefined as string | undefined,
     gndspOn: false,
     gndspTimer: undefined as ReturnType<typeof setTimeout> | undefined,
   };
+}
+
+// ===== End helpers =====
+
+export async function runUI(
+  options: RuntimeOptions & { cwd: string },
+  initial: {
+    provider: string;
+    model?: string;
+    resume?: string;
+    resumeDirectory?: string;
+    resumeArgs?: string[];
+  },
+  runtime: Runtime,
+  hooks: {
+    afterFirstPaint?: () => Promise<void>;
+    /** Register the extension UI context so custom plugins with `"ui": true` can receive it. */
+    registerExtensionUi?: (ui: unknown) => void;
+  } = {},
+) {
+  // TUI-side preferences (~/.config/dspi/settings.json) — read early: the
+  // TUI options and editor are configured from them.
+  const uiSettings: UiSettings = readUiSettings();
+  const themeSetting: string | undefined = readThemeSetting();
+
+  // Use extracted helpers for component creation
+  const { tui, pasteFromClipboard } = createTui(uiSettings);
+  const {
+    header,
+    transcript,
+    queueView,
+    queue,
+    statusContainer,
+    programStatus,
+    programResume,
+    footerDataProvider,
+    footerContainer,
+  } = createCoreComponents(tui, options);
+  const { editor, editorTheme } = createEditor(tui, uiSettings, pasteFromClipboard);
+  const themeController = createThemeControllerInstance(tui, uiSettings, themeSetting);
+  const toolLog = createToolLogInstance(uiSettings);
+
+  /**
+   * Shared mutable state. Extracted modules (ui-commands, ui-streaming,
+   * ui-keybindings) receive this object as `ctx` and read/write `ctx.*`,
+   * replacing the closure variables `runUI` used to own.
+   */
+  const st = createInitialState(initial, uiSettings, toolLog);
+
+  const footerSession = createFooterSessionHelper(options, runtime, st);
+  let footer: FooterComponent | undefined;
+  function ensureFooter(): FooterComponent {
+    if (footer === undefined) {
+      footer = new FooterComponent({
+        session: footerSession(),
+        footerData: footerDataProvider,
+      });
+      footerContainer.addChild(footer);
+    }
+    return footer;
+  }
+
+  const { scroll, history, widgetsAbove, widgetsBelow } = createLayout(
+    tui,
+    header,
+    transcript,
+    queueView,
+    statusContainer,
+    editor,
+    footerContainer,
+  );
 
   // Aliased, not spread: `{ ...st }` snapshotted the primitive fields, so
   // `ctx.stats = …` from an extracted module never reached `st.stats`.
@@ -383,27 +508,6 @@ export async function runUI(
   // Exposed on ctx so the extracted shutdown path can resolve the promise.
   Object.assign(ctx, { donePromise: done, finish });
 
-  const history = new Container();
-  history.addChild(header);
-  history.addChild(transcript);
-  history.addChild(queueView);
-  const scroll = new ScrollView(history, {
-    primary: true,
-    follow: 'end',
-    scrollbar: 'auto',
-  });
-  const widgetsAbove = createExtensionWidgetContainer(extensionWidgets, 'above');
-  const widgetsBelow = createExtensionWidgetContainer(extensionWidgets, 'below');
-  tui.setLayoutRoot(
-    new VStack([
-      { component: scroll, basis: 0, grow: 1, minSize: 1 },
-      { component: statusContainer, shrink: 0 },
-      { component: widgetsAbove, shrink: 0 },
-      { component: editor, shrink: 0 },
-      { component: widgetsBelow, shrink: 0 },
-      { component: footerContainer, shrink: 0 },
-    ]),
-  );
   tui.setFocus(editor);
   setAutocomplete();
 

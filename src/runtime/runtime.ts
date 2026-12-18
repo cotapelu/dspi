@@ -15,13 +15,12 @@ import {
 } from '@deepseek-ai/dsh-session';
 import { createUserMessage } from '@deepseek-ai/dsh-llm/message';
 import { bunFetch, shouldTunnel } from './custom-providers/ofm-provider/bun-fetch.js';
-import type { ReasoningEffortId, TokenUsage, ToolCallId } from '@deepseek-ai/dsh-llm';
+import type { ReasoningEffortId, TokenUsage } from '@deepseek-ai/dsh-llm';
 import { LoopMode } from './loop-mode.ts';
 import type { LoopConfig, LoopStatus } from './loop-mode.ts';
 import { HookHost } from './hook-host.ts';
 import { VibeMode } from './vibe-mode.ts';
 import type { VibeLevel } from './vibe-mode.ts';
-import type { HookGrant, HookManifest } from './hook-manifest.ts';
 import {
   credentialRef,
   credentialKey,
@@ -34,14 +33,9 @@ import { UserQuestionError } from '@deepseek-ai/dsh-user-questions';
 import type { AdmittedPromptContentPart, ImageMediaType } from '@deepseek-ai/dsh-attachment';
 import type { SubagentDescendantListEntry } from '@deepseek-ai/dsh-subagent';
 import type { SessionLogSnapshot } from '@deepseek-ai/dsh-session-query';
-import type {} from '@deepseek-ai/dsh-shell';
 import type ShellExecutor from '@deepseek-ai/dsh-shell';
 import type { ShellRunResult } from '@deepseek-ai/dsh-shell';
-import type {
-  ApprovalService,
-  ApprovalRequest as DshApprovalRequest,
-  ApprovalPolicy,
-} from '@deepseek-ai/dsh-user-approval';
+import type { ApprovalService } from '@deepseek-ai/dsh-user-approval';
 import type {
   CompactionEngine,
   CompactionAgentContext,
@@ -49,163 +43,36 @@ import type {
   CompactionResult,
   CompactionTrigger,
 } from '@deepseek-ai/dsh-compaction';
-import type {
-  UserQuestionService,
-  AskUserQuestionRequest as DshAskUserQuestionRequest,
-  AskUserQuestionAnswer as DshAskUserQuestionAnswer,
-  TimedUserQuestionResult,
-} from '@deepseek-ai/dsh-user-questions';
+import type { UserQuestionService } from '@deepseek-ai/dsh-user-questions';
 
 // Phase 2: High Priority services
 import type McpServerManager from '@deepseek-ai/dsh-mcp-manager';
-import type { McpManagedServerView, McpServerRegistration } from '@deepseek-ai/dsh-mcp-manager';
-import type { McpProbeOptions, McpProbeResult } from '@deepseek-ai/dsh-mcp-client';
-import type {
-  SessionReferenceResolver,
-  SessionReferenceCandidate,
-  SessionReferenceInput,
-  PreparedReferencedMessage,
-  SessionReferenceMentionCandidate,
-} from '@deepseek-ai/dsh-session-reference';
-import type {
-  GoalService,
-  GoalView,
-  CreateGoalRequest,
-  EditGoalRequest,
-  GoalRef,
-  GoalBlockReason,
-} from '@deepseek-ai/dsh-goal';
-import type {
-  ActionCards,
-  ActionCardId,
-  ActionCardKind,
-  ActionCardDecision,
-  ActionCardView,
-  ActionCardResult,
-} from '@deepseek-ai/dsh-action-cards';
-import type {
-  SessionTelemetryBackend,
-  SessionTelemetryRecord,
-} from '@deepseek-ai/dsh-session-telemetry';
-import type {
-  PluginManager,
-  PluginInfo,
-  BundleInfo,
-  PluginSpecInspection,
-  PluginVersionList,
-  PluginUpdateResult,
-  ChangeResult,
-  InstallBundleOptions,
-  UpdateBundleOptions,
-  ListVersionsOptions,
-  InspectOptions,
-  PluginEntryId,
-  BundleDetail,
-  PluginInstallRequestId,
-  PluginInstallCancellation,
-} from '@deepseek-ai/dsh-plugin-manager';
-import type {
-  TokenMeter,
-  ContextPressureProjection,
-  TokenMeasurement,
-} from '@deepseek-ai/dsh-token-meter';
+import type { McpManagedServerView } from '@deepseek-ai/dsh-mcp-manager';
+import type { SessionReferenceResolver } from '@deepseek-ai/dsh-session-reference';
+import type { GoalService, GoalView } from '@deepseek-ai/dsh-goal';
+import type { ActionCards, ActionCardKind } from '@deepseek-ai/dsh-action-cards';
+import type { SessionTelemetryBackend } from '@deepseek-ai/dsh-session-telemetry';
+import type { PluginManager } from '@deepseek-ai/dsh-plugin-manager';
+import type { TokenMeter } from '@deepseek-ai/dsh-token-meter';
 import type FileSystem from '@deepseek-ai/dsh-fs';
-import type {
-  FsTarget,
-  FsInfo,
-  FsWriteIntent,
-  FsWriteOutcome,
-  FsEditRequest,
-  FsEditOutcome,
-  FsDeleteOutcome,
-  FsMoveOutcome,
-  FsDirEntry,
-  FsPathInfo,
-  FsVersion,
-} from '@deepseek-ai/dsh-fs';
-import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox';
-import type { PatchHunk } from '@deepseek-ai/dsh-fs-patch';
+import type { FsTarget } from '@deepseek-ai/dsh-fs';
 
 // Phase 3: Medium Priority services
-import type { Lsp, LspProvider, LspQueryRequest, LspQueryResult } from '@deepseek-ai/dsh-lsp';
-import type {
-  ScheduleService,
-  ScheduleCatalogEntry,
-  ScheduleCreateRequest,
-  ScheduleListRequest,
-  ScheduleListResult,
-  ScheduleViewRequest,
-  ScheduleViewResult,
-  ScheduleDeliveryHistoryRequest,
-  ScheduleDeliveryHistoryResult,
-  ScheduleRunRequest,
-  ScheduleRunResult,
-  ScheduleEditRequest,
-  ScheduleEditResult,
-  ScheduleDeleteInactiveResult,
-} from '@deepseek-ai/dsh-schedule';
-import type {
-  SessionLogDeepSeekService,
-  SessionLogUploadExclusion,
-} from '@deepseek-ai/dsh-session-log-deepseek';
+import type { Lsp } from '@deepseek-ai/dsh-lsp';
+import type { ScheduleService } from '@deepseek-ai/dsh-schedule';
+import type { SessionLogDeepSeekService } from '@deepseek-ai/dsh-session-log-deepseek';
 import type ComputerUseRegistry from '@deepseek-ai/dsh-computer-use';
-import type { ComputerUseProviderName } from '@deepseek-ai/dsh-computer-use/types';
 import type ConfigEditor from '@deepseek-ai/dsh-config-editor';
-import type { Entry } from '@deepseek-ai/cordis-plugin-loader';
 import type PluginMarket from '@deepseek-ai/dsh-plugin-market';
-import type {
-  MarketIndexSummary,
-  MarketQuery,
-  MarketSearchResult,
-  MarketListingEntry,
-  PluginDetail,
-} from '@deepseek-ai/dsh-plugin-market';
-import type {
-  PtcRuntime,
-  PtcRunRequest,
-  PtcRunSpec,
-  PtcRunResult,
-} from '@deepseek-ai/dsh-ptc-runtime';
+import type { MarketIndexSummary } from '@deepseek-ai/dsh-plugin-market';
+import type { PtcRuntime } from '@deepseek-ai/dsh-ptc-runtime';
 
 // Phase 4: Low/Optional services
-import type { McpResourceRuntime, McpResourceProvider } from '@deepseek-ai/dsh-mcp-resources';
-import type {
-  PluginRecommendations,
-  RecommendationDetails,
-} from '@deepseek-ai/dsh-plugin-recommendations';
-import type {
-  DeepSeekAccount,
-  AccountView,
-  AccountDetails,
-  AccountClientMetadata,
-  AccountNotification,
-  AccountNotificationBatch,
-  AccountNotificationEvent,
-  AccountNotificationId,
-  AccountUpdate,
-  PlatformSession,
-  SignInAttemptId,
-  AccountUserId,
-} from '@deepseek-ai/dsh-deepseek-account';
-import type {
-  OfficeKit,
-  OfficeKitRequest,
-  OfficeKitResult,
-  OfficeConversionRequest,
-  OfficeFileResult,
-  OfficeImagesRequest,
-  OfficeImagesResult,
-  OfficeRecalculationRequest,
-  RenderedDocumentBytes,
-  OfficeKitGeneration,
-  OfficeKitPriority,
-} from '@deepseek-ai/dsh-office-kit';
-import type { WorkspaceFileScope } from '@deepseek-ai/dsh-api-workspace-files';
+import type { McpResourceRuntime } from '@deepseek-ai/dsh-mcp-resources';
+import type { PluginRecommendations } from '@deepseek-ai/dsh-plugin-recommendations';
+import type { DeepSeekAccount } from '@deepseek-ai/dsh-deepseek-account';
+import type { OfficeKit } from '@deepseek-ai/dsh-office-kit';
 
-import type {} from '@deepseek-ai/dsh-plan-mode';
-import type {} from '@deepseek-ai/dsh-permission-presets';
-import type {} from '@deepseek-ai/dsh-working-directory';
-import type {} from '@deepseek-ai/dsh-token-meter/client';
 import type { CommandDescriptor, CommandSubmitAttachment } from '@deepseek-ai/dsh-commands/types';
 import { resolveCommand } from '@deepseek-ai/dsh-commands/builtin';
 import { randomUUID } from 'node:crypto';
@@ -215,10 +82,6 @@ import { basename, join, resolve } from 'node:path';
 import { latestRequestStats } from '../utils/stats.ts';
 import { readLimits, type AccountLimits } from '../utils/limits.ts';
 import { MAX_FILE_SIZE, MAX_JOB_OUTPUT_LENGTH, MAX_OFM_SESSION_IDS } from '../utils/constants.ts';
-import type {} from '@deepseek-ai/dsh-session-title';
-import type {} from '@deepseek-ai/dsh-workspace';
-import type {} from '@deepseek-ai/dsh-file-reference';
-import type {} from '@deepseek-ai/dsh-skill';
 import { JobId } from '@deepseek-ai/dsh-jobs';
 import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar';
 import { builtinProviders } from './provider-catalog.ts';
@@ -371,7 +234,6 @@ import type {
   ChoiceSet,
   SessionStats,
   ModelConnectionTestResult,
-  ToolDefinition,
   SubagentInfo,
   CommandId,
 } from './contract.ts';
@@ -696,21 +558,6 @@ export class Runtime {
     return svc as UserQuestionService;
   }
 
-  // ===== Approval wrapper methods =====
-
-  /** Request approval for a tool call directly (bypasses callback). */
-  async requestApproval(req: DshApprovalRequest): Promise<import('./contract.ts').ApprovalOutcome> {
-    const outcome = await this.approval.request(req);
-    // Map DSH's outcome to our local type (which adds 'allowed-always')
-    if (outcome === 'unavailable') return 'cancelled';
-    return outcome as import('./contract.ts').ApprovalOutcome;
-  }
-
-  /** Set the session approval policy. */
-  setApprovalPolicy(policy: ApprovalPolicy): void {
-    this.approval.setPolicy(this.agent, policy);
-  }
-
   // ===== Compaction wrapper methods =====
 
   /** Check if compaction is needed and run it automatically. */
@@ -760,33 +607,6 @@ export class Runtime {
         }
       },
     };
-  }
-
-  // ===== User Questions wrapper methods =====
-
-  /** Ask a user question directly (tool-facing). */
-  async askUserQuestion(request: DshAskUserQuestionRequest): Promise<DshAskUserQuestionAnswer> {
-    return this.userQuestions.ask(request);
-  }
-
-  /** Answer a continued user question. */
-  answerUserQuestion(callId: ToolCallId, answer: DshAskUserQuestionAnswer): boolean {
-    return this.userQuestions.answer(this.agent, callId, answer);
-  }
-
-  /** Attach a timed wait stream for a question. */
-  attachWait(callId: ToolCallId, signal: AbortSignal): AsyncIterable<{ remainingMs: number }> {
-    return this.userQuestions.attachWait(this.agent, callId, signal);
-  }
-
-  /** Ask a timed user question (foreground wait). */
-  async askTimedUserQuestion(
-    request: DshAskUserQuestionRequest,
-    callId: ToolCallId,
-    timeoutMs: number,
-  ): Promise<TimedUserQuestionResult> {
-    const { timeoutMs: _omitted, ...requestRest } = request;
-    return this.userQuestions.askTimed({ ...requestRest, agent: this.agent }, callId, timeoutMs);
   }
 
   // ===== Phase 2: High Priority services =====
@@ -865,105 +685,9 @@ export class Runtime {
     return this.mcpManager.list();
   }
 
-  /** Register a new MCP server (plugin lifetime). */
-  registerMcpServer(name: string, entry: McpServerRegistration): () => void {
-    return this.mcpManager.register(name, entry);
-  }
-
-  /** Watch MCP server status changes. */
-  watchMcpServers(signal: AbortSignal): AsyncIterable<McpManagedServerView[]> {
-    return this.mcpManager.watch(signal);
-  }
-
-  /** Restart an MCP server. */
-  async restartMcpServer(name: string): Promise<void> {
-    return this.mcpManager.restart(name);
-  }
-
-  /** Probe an MCP server for management surface. */
-  async probeMcpServer(name: string, options?: McpProbeOptions): Promise<McpProbeResult> {
-    return this.mcpManager.probe(name, options);
-  }
-
-  /** Probe an MCP server from client. */
-  async probeMcpServerFromClient(name: string, signal: AbortSignal): Promise<McpProbeResult> {
-    return this.mcpManager.probeFromClient(name, signal);
-  }
-
-  // ===== Session Reference wrapper methods =====
-
-  /** List session reference candidates. */
-  async listSessionReferenceCandidates(
-    query?: string,
-    limit?: number,
-    signal?: AbortSignal,
-  ): Promise<SessionReferenceCandidate[]> {
-    return this.sessionReference.listCandidates(this.agent, query, limit, signal);
-  }
-
-  /** Prepare session references for a message. */
-  async prepareSessionReferences(
-    content: import('@deepseek-ai/dsh-llm').ContentBlock[],
-    references: SessionReferenceInput[],
-    route: { provider: string; model: string },
-    signal?: AbortSignal,
-  ): Promise<PreparedReferencedMessage> {
-    return this.sessionReference.prepare(this.agent, content, references, route, signal);
-  }
-
-  /** Remote export of session reference candidates. */
-  async remoteExportSessionReferenceCandidates(
-    query: string,
-    signal: AbortSignal,
-  ): Promise<SessionReferenceMentionCandidate[]> {
-    return this.sessionReference.remoteExportCandidates(this.agent, query, signal);
-  }
-
-  // ===== Goal wrapper methods =====
-
-  /** Get current goal. */
-  getGoal(): GoalView | undefined {
-    return this.goals.get(this.agent);
-  }
-
   /** Disarm current goal. */
   disarmGoal(): GoalView | undefined {
     return this.goals.disarm(this.agent);
-  }
-
-  /** Create a new goal. */
-  createGoal(request: CreateGoalRequest): GoalView {
-    return this.goals.create(this.agent, request);
-  }
-
-  /** Edit current goal. */
-  editGoal(ref: GoalRef, request: EditGoalRequest): GoalView {
-    return this.goals.edit(this.agent, ref, request);
-  }
-
-  /** Pause current goal. */
-  pauseGoal(ref: GoalRef): GoalView {
-    return this.goals.pause(this.agent, ref);
-  }
-
-  /** Resume current goal. */
-  resumeGoal(ref: GoalRef): GoalView {
-    return this.goals.resume(this.agent, ref);
-  }
-
-  /** Complete current goal. */
-  completeGoal(ref: GoalRef): GoalView {
-    return this.goals.complete(this.agent, ref);
-  }
-
-  /** Block current goal. */
-  blockGoal(ref: GoalRef, reason: GoalBlockReason): GoalView {
-    return this.goals.block(this.agent, ref, reason);
-  }
-
-  /** Clear current goal. */
-  clearGoal(ref: GoalRef): GoalRef {
-    return this.goals.clear(this.agent, ref);
   }
 
   // ===== Loop mode wrapper methods =====
@@ -1000,204 +724,11 @@ export class Runtime {
     return this.vibeMode.status(this.agent);
   }
 
-  // ===== Hook host wrapper methods =====
-
-  /**
-   * Grant one plugin's hook manifest and return its handle.
-   *
-   * This is the single door a custom plugin walks through: whatever the
-   * manifest declares — events across all four dispatch modes, tools, prompt
-   * sections, projections, providers, commands, cards, service registrations —
-   * is wired here and revoked by `dispose()` on the returned handle, or by
-   * {@link revokeHooks} when the runtime shuts down.
-   */
-  grantHooks(id: string, manifest: HookManifest): HookGrant {
-    return this.hooks.grant(id, manifest);
-  }
-
-  /** Revoke one plugin's grant, undoing everything it registered. */
-  revokeHooks(id: string): void {
-    this.hooks.revoke(id);
-  }
-
-  /** Audit trail of live grants, for `/debug` and `docs/HOOKS.md`. */
-  hookAudit(): readonly {
-    id: string;
-    events: readonly string[];
-    registrations: readonly string[];
-    rawContext: boolean;
-    at: number;
-  }[] {
-    return this.hooks.auditTrail();
-  }
-
   // ===== Action Cards wrapper methods =====
 
   /** Register an action card kind. */
   registerActionCardKind<Details>(kind: ActionCardKind<Details>): () => void {
     return this.actionCards.register(kind);
-  }
-
-  /** Record an action card decision. */
-  recordActionCardDecision(decision: ActionCardDecision): void {
-    this.actionCards.record(this.agent, decision);
-  }
-
-  /** View action cards for a session. */
-  viewActionCards(session: Session): ActionCardView {
-    return this.actionCards.view(session);
-  }
-
-  /** Act on an action card. */
-  async actOnActionCard(
-    callId: ToolCallId,
-    verb: string,
-    payload?: Record<string, import('@deepseek-ai/dsh-util-values').JsonValue>,
-  ): Promise<ActionCardResult> {
-    return this.actionCards.act(this.agent, callId as unknown as ActionCardId, verb, payload);
-  }
-
-  // ===== Session Telemetry wrapper methods =====
-
-  /** Emit a telemetry record. */
-  emitTelemetry(record: SessionTelemetryRecord): void {
-    this.sessionTelemetry.emit(record);
-  }
-
-  /** Flush telemetry backend. */
-  flushTelemetry(): void {
-    this.sessionTelemetry.flush?.();
-  }
-
-  /** Shutdown telemetry backend. */
-  async shutdownTelemetry(): Promise<void> {
-    return this.sessionTelemetry.shutdown();
-  }
-
-  // ===== Plugin Manager wrapper methods =====
-
-  /** Read bundle detail. */
-  async readBundleDetail(
-    name: string,
-    language: string,
-    options?: { npmFileSources?: import('@deepseek-ai/dsh-plugin-detail/types').NpmFileSource[] },
-  ): Promise<BundleDetail> {
-    return this.pluginManager.readBundleDetail(name, language, options);
-  }
-
-  /** List version exemptions. */
-  listVersionExemptions(): { exemptions: Record<string, string[]>; warnings: string[] } {
-    return this.pluginManager.listVersionExemptions();
-  }
-
-  /** Set version exemption. */
-  async setVersionExemption(
-    packageVersion: string,
-    runtimeVersion: string,
-    enabled: boolean,
-    acceptRisk?: boolean,
-  ): Promise<ChangeResult> {
-    return this.pluginManager.setVersionExemption(
-      packageVersion,
-      runtimeVersion,
-      enabled,
-      acceptRisk,
-    );
-  }
-
-  /** List plugins. */
-  async listPlugins(): Promise<PluginInfo[]> {
-    return this.pluginManager.listPlugins();
-  }
-
-  /** List bundles. */
-  async listBundles(): Promise<BundleInfo[]> {
-    return this.pluginManager.listBundles();
-  }
-
-  /** Inspect a plugin spec. */
-  async inspectPlugin(
-    spec: string,
-    options?: InspectOptions,
-    signal?: AbortSignal,
-  ): Promise<PluginSpecInspection> {
-    return this.pluginManager.inspect(spec, options, signal);
-  }
-
-  /** List plugin versions. */
-  async listPluginVersions(
-    name: string,
-    options?: ListVersionsOptions,
-    signal?: AbortSignal,
-  ): Promise<PluginVersionList> {
-    return this.pluginManager.listVersions(name, options, signal);
-  }
-
-  /** Update a bundle. */
-  async updateBundle(
-    name: string,
-    version: string,
-    options?: UpdateBundleOptions,
-  ): Promise<PluginUpdateResult> {
-    return this.pluginManager.updateBundle(name, version, options);
-  }
-
-  /** Install a bundle. */
-  async installBundle(spec: string, options?: InstallBundleOptions): Promise<ChangeResult> {
-    return this.pluginManager.installBundle(spec, options);
-  }
-
-  /** Wait for installation. */
-  async waitForInstall(requestId: PluginInstallRequestId): Promise<ChangeResult | null> {
-    return this.pluginManager.waitForInstall(requestId);
-  }
-
-  /** Cancel installation. */
-  async cancelInstall(requestId: PluginInstallRequestId): Promise<PluginInstallCancellation> {
-    return this.pluginManager.cancelInstall(requestId);
-  }
-
-  /** Remove a bundle. */
-  async removeBundle(name: string): Promise<ChangeResult> {
-    return this.pluginManager.removeBundle(name);
-  }
-
-  /** Set plugin enabled. */
-  async setPluginEnabled(id: PluginEntryId, enabled: boolean): Promise<ChangeResult> {
-    return this.pluginManager.setPluginEnabled(id, enabled);
-  }
-
-  /** Set bundle enabled. */
-  async setBundleEnabled(name: string, enabled: boolean): Promise<ChangeResult> {
-    return this.pluginManager.setBundleEnabled(name, enabled);
-  }
-
-  // ===== Token Meter wrapper methods =====
-
-  /** Get context pressure. */
-  getContextPressure(): Pick<ContextPressureProjection, 'pressureTokens' | 'contextWindow'> {
-    return this.tokenMeter.contextPressure(this.agent.session);
-  }
-
-  /** Measure token usage. */
-  measureTokens(requestHeader?: import('@deepseek-ai/dsh-session').EpochHeader): TokenMeasurement {
-    return this.tokenMeter.measure(this.agent.session, requestHeader);
-  }
-
-  /** Estimate message tokens. */
-  estimateMessageTokens(message: import('@deepseek-ai/dsh-llm').Message): number {
-    return this.tokenMeter.estimateMessage(message);
-  }
-
-  // ===== Filesystem wrapper methods =====
-
-  /** Watch a file or directory. */
-  async watchFs(
-    target: FsTarget,
-    changed: (error?: Error) => void,
-    signal: AbortSignal,
-  ): Promise<() => Promise<void>> {
-    return this.fs.watch(target, changed, signal);
   }
 
   /** Resolve a path to FsTarget. */
@@ -1208,129 +739,9 @@ export class Runtime {
     return this.fs.resolve(path, opts);
   }
 
-  /** Get process path for a target. */
-  processFsPath(target: FsTarget): string {
-    return this.fs.processPath(target);
-  }
-
-  /** Get process path from host path. */
-  processFsPathFromHostPath(hostPath: string): string | undefined {
-    return this.fs.processPathFromHostPath(hostPath);
-  }
-
-  /** Get file URL for a target. */
-  fileUrl(target: FsTarget): string {
-    return this.fs.fileUrl(target);
-  }
-
-  /** Check if parent contains child. */
-  containsFs(parent: FsTarget, child: FsTarget): boolean {
-    return this.fs.contains(parent, child);
-  }
-
-  /** Stat a target. */
-  async statFs(target: FsTarget, signal?: AbortSignal): Promise<FsInfo | undefined> {
-    return this.fs.stat(target, signal);
-  }
-
-  /** Lstat a path. */
-  async lstatFs(
-    path: string,
-    opts?: { cwd?: string },
-    signal?: AbortSignal,
-  ): Promise<FsPathInfo | undefined> {
-    return this.fs.lstat(path, opts, signal);
-  }
-
   /** Read text file. */
   async readTextFs(target: FsTarget, signal?: AbortSignal): Promise<string> {
     return this.fs.readText(target, signal);
-  }
-
-  /** Stream text file. */
-  async streamTextFs(target: FsTarget, signal?: AbortSignal): Promise<AsyncIterable<string>> {
-    return this.fs.streamText(target, signal);
-  }
-
-  /** Read bytes with max cap. */
-  async readBytesFs(
-    target: FsTarget,
-    signal: AbortSignal | undefined,
-    maxBytes: number,
-  ): Promise<Uint8Array> {
-    return this.fs.readBytes(target, signal, maxBytes);
-  }
-
-  /** Read byte range. */
-  async readByteRangeFs(
-    target: FsTarget,
-    range: { offset: number; length: number },
-    signal?: AbortSignal,
-  ): Promise<Uint8Array> {
-    return this.fs.readByteRange(target, range, signal);
-  }
-
-  /** List directory. */
-  async listDirFs(target: FsTarget, signal?: AbortSignal): Promise<FsDirEntry[]> {
-    return this.fs.listDir(target, signal);
-  }
-
-  /** Write text file. */
-  async writeTextFs(
-    target: FsTarget,
-    content: string,
-    expected?: FsWriteIntent,
-    signal?: AbortSignal,
-    sandboxPolicy?: SandboxExecutionPolicy,
-  ): Promise<FsWriteOutcome> {
-    return this.fs.writeText(target, content, expected, signal, sandboxPolicy);
-  }
-
-  /** Edit text file. */
-  async editTextFs(
-    target: FsTarget,
-    edit: FsEditRequest,
-    expected?: { version: FsVersion },
-    signal?: AbortSignal,
-    sandboxPolicy?: SandboxExecutionPolicy,
-  ): Promise<FsEditOutcome> {
-    return this.fs.editText(target, edit, expected, signal, sandboxPolicy);
-  }
-
-  /** Patch text file. */
-  async patchTextFs(
-    target: FsTarget,
-    hunks: readonly PatchHunk[],
-    expected?: { version: FsVersion },
-    signal?: AbortSignal,
-    sandboxPolicy?: SandboxExecutionPolicy,
-  ): Promise<FsEditOutcome> {
-    return this.fs.patchText(target, hunks, expected, signal, sandboxPolicy);
-  }
-
-  /** Delete file. */
-  async deleteFileFs(
-    target: FsTarget,
-    expected?: { version: FsVersion },
-    signal?: AbortSignal,
-    sandboxPolicy?: SandboxExecutionPolicy,
-  ): Promise<FsDeleteOutcome> {
-    return this.fs.deleteFile(target, expected, signal, sandboxPolicy);
-  }
-
-  /** Move file. */
-  async moveFileFs(
-    source: FsTarget,
-    destination: FsTarget,
-    options: {
-      hunks?: readonly PatchHunk[];
-      expectedSource?: { version: FsVersion };
-      expectedDestination?: FsWriteIntent;
-    },
-    signal?: AbortSignal,
-    sandboxPolicy?: SandboxExecutionPolicy,
-  ): Promise<FsMoveOutcome> {
-    return this.fs.moveFile(source, destination, options, signal, sandboxPolicy);
   }
 
   // ===== Phase 3: Medium Priority services =====
@@ -1400,152 +811,11 @@ export class Runtime {
     return svc as PtcRuntime;
   }
 
-  // ===== LSP wrapper methods =====
-
-  /** Register an LSP provider. */
-  registerLspProvider(provider: LspProvider): () => void {
-    return this.lsp.registerProvider(provider);
-  }
-
-  /** Query LSP servers. */
-  async queryLsp(request: LspQueryRequest, signal?: AbortSignal): Promise<LspQueryResult> {
-    return this.lsp.query(request, signal);
-  }
-
-  // ===== Schedule wrapper methods =====
-
-  /** Get delivery limits. */
-  deliveryLimits(): { readonly newSessionIntervalSeconds: number } {
-    return this.schedule.deliveryLimits();
-  }
-
-  /** Create a schedule task (remote). */
-  async createScheduleRemote(
-    request: ScheduleCreateRequest,
-    signal?: AbortSignal,
-  ): Promise<ScheduleCatalogEntry> {
-    return this.schedule.remoteCreate(request, signal);
-  }
-
-  /** Create a schedule task. */
-  async createSchedule(
-    request: ScheduleCreateRequest,
-    actorSessionId?: string,
-    signal?: AbortSignal,
-  ): Promise<ScheduleCatalogEntry> {
-    return this.schedule.create(request, actorSessionId as SessionId | undefined, signal);
-  }
-
-  /** List schedule tasks. */
-  async listSchedule(request?: ScheduleListRequest): Promise<ScheduleListResult> {
-    return this.schedule.list(request);
-  }
-
-  /** List schedule tasks (remote). */
-  async listScheduleRemote(request: ScheduleListRequest): Promise<ScheduleListResult> {
-    return this.schedule.remoteList(request);
-  }
-
-  /** Get all schedule tasks. */
-  async catalogSchedule(): Promise<ScheduleCatalogEntry[]> {
-    return this.schedule.catalog();
-  }
-
-  /** View a schedule task. */
-  async viewSchedule(request: ScheduleViewRequest): Promise<ScheduleViewResult> {
-    return this.schedule.view(request);
-  }
-
-  /** Get schedule history. */
-  async historySchedule(
-    request: ScheduleDeliveryHistoryRequest,
-  ): Promise<ScheduleDeliveryHistoryResult> {
-    return this.schedule.history(request);
-  }
-
-  /** Get schedule history (remote). */
-  async historyScheduleRemote(
-    request: ScheduleDeliveryHistoryRequest,
-  ): Promise<ScheduleDeliveryHistoryResult> {
-    return this.schedule.remoteHistory(request);
-  }
-
-  /** Run a schedule task now. */
-  async runSchedule(request: ScheduleRunRequest, signal?: AbortSignal): Promise<ScheduleRunResult> {
-    return this.schedule.run(request, signal);
-  }
-
-  /** Delete inactive schedule tasks. */
-  async deleteInactiveSchedule(): Promise<ScheduleDeleteInactiveResult> {
-    return this.schedule.deleteInactive();
-  }
-
-  /** Edit a schedule task (remote). */
-  async editScheduleRemote(
-    request: ScheduleEditRequest,
-    signal?: AbortSignal,
-  ): Promise<ScheduleEditResult> {
-    return this.schedule.remoteEdit(request, signal);
-  }
-
-  /** Edit a schedule task. */
-  async editSchedule(
-    request: ScheduleEditRequest,
-    actorSessionId?: string,
-    signal?: AbortSignal,
-  ): Promise<ScheduleEditResult> {
-    return this.schedule.edit(request, actorSessionId as SessionId | undefined, signal);
-  }
-
-  // ===== Session Log DeepSeek wrapper methods =====
-
-  /** Register an exclusion for session log upload. */
-  registerSessionLogExclusion(exclude: SessionLogUploadExclusion): () => Promise<void> {
-    return this.sessionLogDeepSeek.registerExclusion(exclude);
-  }
-
   // ===== Computer Use wrapper methods =====
 
   /** Get registered computer use provider name. */
   getComputerUseProviderName(): string | undefined {
     return this.computerUse.providerName;
-  }
-
-  /** Register a computer use provider. */
-  async registerComputerUseProvider(name: ComputerUseProviderName): Promise<() => Promise<void>> {
-    return this.computerUse.register(name);
-  }
-
-  // ===== Config Editor wrapper methods =====
-
-  /** Get config editor document path. */
-  getConfigEditorDocumentPath(): string {
-    return this.configEditor.documentPath;
-  }
-
-  /** Get config editor entries. */
-  getConfigEditorEntries(): Entry[] {
-    return this.configEditor.entries();
-  }
-
-  /** Get config editor configuration. */
-  getConfigEditorConfiguration(): Array<{
-    entry: Entry;
-    inherited: Record<string, unknown>;
-    override: Record<string, unknown>;
-  }> {
-    return this.configEditor.configuration();
-  }
-
-  /** Edit config editor entry. */
-  async editConfigEditor(
-    entry: Entry,
-    change: (
-      current: Record<string, unknown>,
-      inherited: Record<string, unknown>,
-    ) => Record<string, unknown>,
-  ): Promise<void> {
-    return this.configEditor.edit(entry, change);
   }
 
   // ===== Plugin Market wrapper methods =====
@@ -1555,85 +825,11 @@ export class Runtime {
     return this.pluginMarket.listIndexes();
   }
 
-  /** Set plugin market indexes. */
-  async setPluginMarketIndexes(urls: string[]): Promise<void> {
-    return this.pluginMarket.setIndexes(urls);
-  }
-
-  /** Search plugin market. */
-  async searchPluginMarket(url: string, query: MarketQuery): Promise<MarketSearchResult> {
-    return this.pluginMarket.search(url, query);
-  }
-
-  /** Get plugin market entry. */
-  async getPluginMarketEntry(url: string, name: string): Promise<MarketListingEntry | undefined> {
-    return this.pluginMarket.entry(url, name);
-  }
-
-  /** Read plugin market entry detail. */
-  async readPluginMarketEntryDetail(
-    url: string,
-    name: string,
-    version: string,
-    language: string,
-    options?: {
-      refresh?: boolean;
-      npmFileSources?: import('@deepseek-ai/dsh-plugin-detail/types').NpmFileSource[];
-    },
-  ): Promise<PluginDetail> {
-    return this.pluginMarket.readEntryDetail(url, name, version, language, options);
-  }
-
   // ===== PTC Runtime wrapper methods =====
 
   /** Get PTC runtime language. */
   getPtcRuntimeLanguage(): string {
     return this.ptcRuntime.language;
-  }
-
-  /** Get PTC runtime isolation. */
-  getPtcRuntimeIsolation(): string {
-    return this.ptcRuntime.isolation;
-  }
-
-  /** Get PTC runtime program format. */
-  getPtcRuntimeProgramFormat(): import('@deepseek-ai/dsh-ptc-runtime').PtcProgramFormat {
-    return this.ptcRuntime.programFormat;
-  }
-
-  /** Get PTC runtime retains state. */
-  getPtcRuntimeRetainsState(): boolean {
-    return this.ptcRuntime.retainsState;
-  }
-
-  /** Release PTC runtime owner. */
-  async releasePtcRuntime(owner: object): Promise<void> {
-    return this.ptcRuntime.release(owner);
-  }
-
-  /** Get PTC runtime execution instructions. */
-  getPtcRuntimeExecutionInstructions(): string {
-    return this.ptcRuntime.executionInstructions;
-  }
-
-  /** Get PTC runtime sandbox mode. */
-  getPtcRuntimeSandboxMode(): import('@deepseek-ai/dsh-sandbox').SandboxMode | undefined {
-    return this.ptcRuntime.sandboxMode;
-  }
-
-  /** Get PTC runtime timeout. */
-  getPtcRuntimeTimeout(): { defaultMs: number; maxMs: number } | undefined {
-    return this.ptcRuntime.timeout;
-  }
-
-  /** Resolve PTC run request. */
-  resolvePtcRuntime(request: PtcRunRequest): PtcRunSpec {
-    return this.ptcRuntime.resolve(request);
-  }
-
-  /** Run PTC runtime. */
-  async runPtcRuntime(spec: PtcRunSpec): Promise<PtcRunResult> {
-    return this.ptcRuntime.run(spec);
   }
 
   // ===== Phase 4: Low/Optional services =====
@@ -1667,170 +863,6 @@ export class Runtime {
     return svc as OfficeKit;
   }
 
-  // ===== MCP Resources wrapper methods =====
-
-  /** Register an MCP resource provider. */
-  registerMcpResourceProvider(server: string, provider: McpResourceProvider): () => void {
-    return this.mcpResources.register(server, provider);
-  }
-
-  // ===== Plugin Recommendations wrapper methods =====
-
-  /** Describe a plugin recommendation card. */
-  async describePluginRecommendation(callId: ToolCallId): Promise<RecommendationDetails> {
-    return this.pluginRecommendations.describe(this.agent, callId as unknown as ActionCardId);
-  }
-
-  // ===== DeepSeek Account wrapper methods =====
-
-  /** Get account state. */
-  async getAccountState(): Promise<AccountView> {
-    return this.deepseekAccount.getState();
-  }
-
-  /** Get platform profile. */
-  async getAccountProfile(
-    client: AccountClientMetadata,
-  ): Promise<AccountDetails['profile'] | null> {
-    return this.deepseekAccount.getProfile(client);
-  }
-
-  /** Get account balance. */
-  async getAccountBalance(
-    client: AccountClientMetadata,
-  ): Promise<AccountDetails['balance'] | null> {
-    return this.deepseekAccount.getBalance(client);
-  }
-
-  /** Get account notifications. */
-  async getAccountNotifications(
-    client: AccountClientMetadata,
-  ): Promise<AccountNotificationBatch | null> {
-    return this.deepseekAccount.getNotifications(client);
-  }
-
-  /** Get notification content. */
-  async getAccountNotificationContent(
-    id: AccountNotificationId,
-    client: AccountClientMetadata,
-  ): Promise<AccountNotification | null> {
-    return this.deepseekAccount.getNotificationContent(id, client);
-  }
-
-  /** Report notification event. */
-  async reportAccountNotificationEvent(
-    id: AccountNotificationId,
-    event: AccountNotificationEvent,
-    client: AccountClientMetadata,
-  ): Promise<boolean> {
-    return this.deepseekAccount.reportNotificationEvent(id, event, client);
-  }
-
-  /** Get device identity. */
-  async getAccountDeviceIdentity(): Promise<{
-    deviceId?: string;
-    userId?: AccountUserId;
-    osVersion: string;
-  }> {
-    return this.deepseekAccount.getDeviceIdentity();
-  }
-
-  /** Get platform session. */
-  async getAccountPlatformSession(): Promise<PlatformSession | null> {
-    return this.deepseekAccount.getPlatformSession();
-  }
-
-  /** Start sign in. */
-  async startAccountSignIn(
-    client: AccountClientMetadata,
-    callbackOrigin: string,
-    loginSource: 'web' | 'desktop',
-  ): Promise<AccountView> {
-    return this.deepseekAccount.startSignIn(client, callbackOrigin, loginSource);
-  }
-
-  /** Cancel sign in. */
-  async cancelAccountSignIn(attemptId: SignInAttemptId): Promise<AccountView> {
-    return this.deepseekAccount.cancelSignIn(attemptId);
-  }
-
-  /** Sign out. */
-  async signOutAccount(client: AccountClientMetadata): Promise<AccountView> {
-    return this.deepseekAccount.signOut(client);
-  }
-
-  /** Check running account tasks. */
-  hasRunningAccountTasks(): boolean {
-    return this.deepseekAccount.hasRunningAccountTasks();
-  }
-
-  /** Watch account expiry. */
-  watchAccountExpiry(signal: AbortSignal): AsyncIterable<'session-expired'> {
-    return this.deepseekAccount.watchExpiry(signal);
-  }
-
-  /** Watch account state. */
-  watchAccount(
-    signal: AbortSignal,
-    includeIdentityChanges?: boolean,
-  ): AsyncIterable<AccountUpdate> {
-    return this.deepseekAccount.watch(signal, includeIdentityChanges);
-  }
-
-  /** Watch account state (simple). */
-  watchAccountState(signal: AbortSignal): AsyncIterable<AccountUpdate> {
-    return this.deepseekAccount.watchState(signal);
-  }
-
-  // ===== Office Kit wrapper methods =====
-
-  /** Convert Office document to PDF. */
-  async convertOfficeKit(
-    request: OfficeKitRequest,
-    signal?: AbortSignal,
-  ): Promise<OfficeKitResult> {
-    return this.officeKit.convert(request, signal);
-  }
-
-  /** Render Office document as images. */
-  async renderOfficeKitImages(
-    request: OfficeImagesRequest,
-    signal?: AbortSignal,
-  ): Promise<OfficeImagesResult> {
-    return this.officeKit.renderImages(request, signal);
-  }
-
-  /** Convert Office document to another format. */
-  async convertOfficeKitTo(
-    request: OfficeConversionRequest,
-    signal?: AbortSignal,
-  ): Promise<OfficeFileResult> {
-    return this.officeKit.convertTo(request, signal);
-  }
-
-  /** Recalculate Office workbook. */
-  async recalculateOfficeKit(
-    request: OfficeRecalculationRequest,
-    signal?: AbortSignal,
-  ): Promise<OfficeFileResult> {
-    return this.officeKit.recalculate(request, signal);
-  }
-
-  /** Render Office file via workspace scope. */
-  async renderOfficeKitFile(
-    workspaceFileScope: WorkspaceFileScope,
-    path: string,
-    priority: OfficeKitPriority,
-    signal: AbortSignal,
-  ): Promise<RenderedDocumentBytes> {
-    return this.officeKit.render(workspaceFileScope, path, priority, signal);
-  }
-
-  /** Get Office Kit generation. */
-  async getOfficeKitGeneration(signal: AbortSignal): Promise<OfficeKitGeneration> {
-    return this.officeKit.getGeneration(signal);
-  }
-
   /**
    * Run a local shell command through DSH's executor, so the profile's sandbox
    * policy applies exactly as it does to the agent's own bash tool. Resolves
@@ -1852,17 +884,6 @@ export class Runtime {
     return await execution.result();
   }
 
-  getToolDefinition(name: string): ToolDefinition | undefined {
-    const tools = this.ctx.tools;
-    if (!tools) return undefined;
-    const tool = tools.get(name);
-    if (!tool) return undefined;
-    return {
-      name: tool.name ?? name,
-      description: tool.description,
-      parameters: tool.parameters,
-    };
-  }
   private selectModel(agent: Agent, route: Route) {
     const previous = agent.model.current();
     const reasoningEffort =
@@ -2373,13 +1394,16 @@ export class Runtime {
     const presets = this.ctx.get('permissionPresets');
     if (!presets) throw new Error('Permission presets are unavailable.');
     if (value !== undefined) presets.set(agent.session, value);
+    const catalog = presets.catalog();
     return {
       current: presets.current(agent.session),
-      options: presets.catalog().options.map((option) => ({
-        value: option.value,
-        label: option.name,
-        description: option.description,
-      })),
+      options: catalog.options.map(
+        (option: { value: string; name: string; description: string }) => ({
+          value: option.value,
+          label: option.name,
+          description: option.description,
+        }),
+      ),
     };
   }
   async cd(path?: string) {
