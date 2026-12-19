@@ -1,13 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis';
 import type { Agent, AgentHandle, ModelSelection } from '@deepseek-ai/dsh-agent';
-import {
-  SessionId,
-  SessionSeq,
-  SessionLogOffset,
-  buildForkSeed,
-  type SessionEvent,
-  type Session,
-} from '@deepseek-ai/dsh-session';
+import { SessionId, type SessionEvent, type Session } from '@deepseek-ai/dsh-session';
 import { bunFetch, shouldTunnel } from './custom-providers/ofm-provider/bun-fetch.js';
 import type { ReasoningEffortId, TokenUsage } from '@deepseek-ai/dsh-llm';
 import { LoopMode } from './loop-mode.ts';
@@ -38,6 +31,7 @@ import { RuntimeDeepSeekAccount } from './runtime-deepseek-account.ts';
 import { RuntimeOfficeKit } from './runtime-office-kit.ts';
 import { RuntimeCompaction } from './runtime-compaction.ts';
 import { RuntimeSession } from './runtime-session.ts';
+import { RuntimeSessions } from './runtime-sessions.ts';
 import { RuntimeStats } from './runtime-stats.ts';
 import { RuntimeRun } from './runtime-run.ts';
 import type { VibeLevel } from './vibe-mode.ts';
@@ -46,7 +40,7 @@ import { UserQuestionError } from '@deepseek-ai/dsh-user-questions';
 
 import type { AdmittedPromptContentPart, ImageMediaType } from '@deepseek-ai/dsh-attachment';
 import type { SubagentDescendantListEntry } from '@deepseek-ai/dsh-subagent';
-import type { SessionLogSnapshot } from '@deepseek-ai/dsh-session-query';
+
 import type ShellExecutor from '@deepseek-ai/dsh-shell';
 import type { ShellRunResult } from '@deepseek-ai/dsh-shell';
 import type { ApprovalService } from '@deepseek-ai/dsh-user-approval';
@@ -86,7 +80,6 @@ import type { DeepSeekAccount } from '@deepseek-ai/dsh-deepseek-account';
 import type { OfficeKit } from '@deepseek-ai/dsh-office-kit';
 
 import type { CommandDescriptor } from '@deepseek-ai/dsh-commands/types';
-import { randomUUID } from 'node:crypto';
 import { readFile, stat, readdir } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import type { AccountLimits } from '../utils/limits.ts';
@@ -385,6 +378,8 @@ export class Runtime {
   private runtimeCompaction!: RuntimeCompaction;
   /** Session lifecycle: open, close, resume, model switching. */
   private runtimeSession!: RuntimeSession;
+  /** Session listing, titles, forking, and management. */
+  private runtimeSessions!: RuntimeSessions;
   /** Session status row assembly. */
   private runtimeStats!: RuntimeStats;
   /** Core turn execution: run, runTurn, event handling, input preparation. */
@@ -427,6 +422,7 @@ export class Runtime {
     this.attachRuntimeSession(ctx);
     this.attachRuntimeStats(ctx);
     this.attachRuntimeRun(ctx);
+    this.attachRuntimeSessions(ctx);
   }
 
   /** Attach Phase 3 (Medium Priority) services. */
@@ -597,6 +593,15 @@ export class Runtime {
         ),
       () => this.wait(),
       (path) => this.cd(path),
+    );
+  }
+
+  /** Session listing, titles, forking, and management live in ./runtime-sessions.ts. */
+  private attachRuntimeSessions(ctx: Context): void {
+    this.runtimeSessions = new RuntimeSessions(
+      ctx,
+      () => this.handle,
+      () => this.close(),
     );
   }
 
@@ -1305,227 +1310,37 @@ export class Runtime {
       : undefined;
   }
   async history(): Promise<SessionEvent[]> {
+    if (!this.handle) return [];
     return [...this.agent.session.snapshotEvents()];
   }
-  async sessions() {
-    const query = this.ctx.get('sessionQuery');
-    if (!query) throw new Error('Session history is unavailable.');
-    const workspace = this.ctx.get('workspaceRegistry');
-    const records = (await query.listSessions()).filter(
-      (record) => record.persisted && record.header.origin !== 'subagent',
-    );
-    const titles = await this.sessionTitles(records);
-    const messageCounts = await this.sessionMessageCounts(records, query);
-    return records.map((record): SessionSummary => ({
-      id: record.header.id,
-      title: titles.get(record.header.id) ?? record.header.id,
-      directory: record.header.cwd,
-      archived: workspace?.archivedSessionIds.includes(record.header.id) ?? false,
-      pinned: workspace?.pinnedSessionIds.includes(record.header.id) ?? false,
-      modified: record.header.createdAt,
-      messageCount: messageCounts.get(record.header.id) ?? 0,
-    }));
-  }
-
-  /**
-   * Title per session: cached projection first, authoritative log for the
-   * sessions the cache cannot answer, and the connected Session's projection
-   * over both — a checkpoint can lag the live log (e.g. right after a rename).
-   */
-  private async sessionTitles(
-    records: readonly { header: { id: SessionId } }[],
-  ): Promise<Map<string, string>> {
-    const query = this.ctx.get('sessionQuery')!;
-    const scan = this.scanCachedTitles(records);
-    for (const [id, title] of await this.readAuthoritativeTitles(query, scan.missing))
-      scan.titles.set(id, title);
-    // A checkpoint can lag the live log (e.g. right after a rename); the
-    // connected Session's projection supersedes the cached value.
-    const current = this.session;
-    const liveTitle = current ? this.ctx.get('sessionTitle')?.get(current)?.title : undefined;
-    if (current && liveTitle) scan.titles.set(current.id, liveTitle);
-    return scan.titles;
-  }
-
-  /** Titles the projection cache can answer, plus the ids it cannot. */
-  private scanCachedTitles(records: readonly { header: { id: SessionId } }[]): {
-    titles: Map<string, string>;
-    missing: SessionId[];
-  } {
-    // DSH 0.3.0-rc.3 renamed the projection-cache read API
-    // (cachedSnapshot → checkpointRowsForHeader) and changed the row shape.
-    // Reading titles through the new cache requires session-data decoding that
-    // isn't worth the complexity here; treat every record as missing and let
-    // readAuthoritativeTitles fetch them from the log.
-    const titles = new Map<string, string>();
-    const missing: SessionId[] = [];
-    for (const record of records) missing.push(record.header.id);
-    return { titles, missing };
-  }
-
-  /** Titles for the sessions the cache could not answer, read from the log. */
-  private async readAuthoritativeTitles(
-    query: {
-      readTitleSnapshots(
-        ids: readonly SessionId[],
-      ): Promise<
-        readonly { status: string; sessionId: SessionId; value?: { title?: { title: string } } }[]
-      >;
-    },
-    missing: readonly SessionId[],
-  ): Promise<Map<string, string>> {
-    const titles = new Map<string, string>();
-    if (missing.length === 0) return titles;
-    for (const snapshot of await query.readTitleSnapshots(missing))
-      if (snapshot.status === 'fulfilled' && snapshot.value?.title)
-        titles.set(snapshot.sessionId, snapshot.value.title.title);
-    return titles;
-  }
-
-  /** User-message count per session, from the event log, memoized per Runtime. */
-  private async sessionMessageCounts(
-    records: readonly { header: { id: SessionId } }[],
-    query: { readSession(id: SessionId): Promise<SessionLogSnapshot> },
-  ): Promise<Map<string, number>> {
-    const messageCounts = new Map<string, number>();
-    await mapWithConcurrency(records, SESSION_LIST_READ_CONCURRENCY, async (record) => {
-      const cached = this.messageCounts.get(record.header.id);
-      if (cached !== undefined) {
-        messageCounts.set(record.header.id, cached);
-        return;
-      }
-      const count = await this.countUserMessages(record.header.id, query);
-      this.messageCounts.set(record.header.id, count);
-      messageCounts.set(record.header.id, count);
-    });
-    return messageCounts;
-  }
-
-  /** User messages in one session log; an unreadable log counts as empty. */
-  private async countUserMessages(
-    id: SessionId,
-    query: { readSession(id: SessionId): Promise<SessionLogSnapshot> },
-  ): Promise<number> {
-    try {
-      const snapshot = await query.readSession(id);
-      return snapshot.events.filter(
-        (event) => event.type === 'user/message' && event.data?.source?.kind === 'user',
-      ).length;
-    } catch {
-      return 0;
-    }
+  async sessions(): Promise<SessionSummary[]> {
+    return this.runtimeSessions.sessions();
   }
   /** The effective directory recorded by a saved session, including later `/cd` changes. */
-  async sessionDirectory(id: string) {
-    const query = this.ctx.get('sessionQuery');
-    if (!query) return undefined;
-    const snapshot = await query.readSession(SessionId(id));
-    let directory = snapshot.session.cwd;
-    for (const event of snapshot.events)
-      if (event.type === 'working-directory/change') directory = event.data.cwd;
-    return directory;
+  async sessionDirectory(id: string): Promise<string | undefined> {
+    return this.runtimeSessions.sessionDirectory(id);
   }
-  async renameSession(id: string, title: string) {
-    const titles = this.ctx.get('sessionTitle');
-    if (!titles) throw new Error('Session titles are unavailable.');
-    if (id === this.session?.id) return titles.rename(this.agent.session, title).title;
-    const saved = await this.ctx.get('sessionPersistence')?.stat(SessionId(id));
-    if (!saved || saved.header.origin === 'subagent')
-      throw new Error('Choose a saved root session.');
-    const current = this.agent.model.current()!;
-    const handle = await this.ctx.agents.resume({
-      resumeSessionId: SessionId(id),
-      agentOptions: current,
-    });
-    try {
-      return titles.rename(handle.agent.session, title).title;
-    } finally {
-      await handle.dispose();
-    }
+  async renameSession(id: string, title: string): Promise<string> {
+    return this.runtimeSessions.renameSession(id, title);
   }
-  async manageSession(id: string, action: 'archive' | 'restore' | 'pin' | 'unpin') {
-    const workspace = this.ctx.get('workspaceRegistry');
-    if (!workspace) throw new Error('Session management is unavailable.');
-    const sessionId = SessionId(id);
-    if (action === 'archive') await workspace.archiveSession(sessionId);
-    else if (action === 'restore') await workspace.unarchiveSession(sessionId);
-    else if (action === 'pin') await workspace.pinSession(sessionId);
-    else await workspace.unpinSession(sessionId);
+  async manageSession(id: string, action: 'archive' | 'restore' | 'pin' | 'unpin'): Promise<void> {
+    return this.runtimeSessions.manageSession(id, action);
   }
   forkPoints(): ForkPoint[] {
-    const events = this.agent.session.snapshotEvents();
-    return events
-      .filter((event) => event.type === 'turn/end')
-      .map((event) => ({
-        value: String(event.seq),
-        label: `Turn ${event.data.turn}`,
-        description: turnPromptText(events, event.seq),
-      }));
+    return this.runtimeSessions.forkPoints();
   }
-  async forkSession(boundary: number) {
-    this.assertForkable(boundary);
-    const child = await this.createForkedAgent(boundary, await this.cd());
-    await this.adoptForkedChild(child);
-    return child.agent.session.id;
+  async forkSession(boundary: number): Promise<string> {
+    const sessionId = await this.runtimeSessions.forkSession(boundary);
+    // Update runtime's handle to the forked child's handle
+    const childHandle = this.runtimeSessions.getOwnHandle();
+    if (childHandle) this.handle = childHandle;
+    return sessionId;
   }
-
-  /** Close the old session and take the forked child's handle as the live one. */
-  private async adoptForkedChild(child: { dispose(): Promise<void> }): Promise<void> {
-    try {
-      await this.close();
-    } catch (error) {
-      // A failed close must not leak the child we just created.
-      await child.dispose();
-      throw error;
-    }
-    this.handle = child as typeof this.handle;
-  }
-
-  /** A fork needs an idle agent and a completed turn to fork from. */
-  private assertForkable(boundary: number): void {
-    if (this.agent.status === 'running') throw new Error('Stop the response before forking.');
-    if (!this.forkPoints().some((point) => point.value === String(boundary)))
-      throw new Error('Choose a completed turn.');
-  }
-
-  /**
-   * The seeded child agent for a fork boundary, shared by both fork paths:
-   * a fresh session id, the seed built from the events below the boundary, and
-   * the active model options inherited unchanged.
-   */
-  private async createForkedAgent(boundary: number, cwd: string) {
-    const seed = buildForkSeed(this.agent.session.snapshotEvents(), SessionSeq(boundary));
-    return this.ctx.agents.create({
-      sessionId: SessionId('session-' + randomUUID().replaceAll('-', '')),
-      seed,
-      inheritedEventCount: SessionLogOffset(boundary + 1),
-      meta: { cwd, isSeeded: true },
-      agentOptions: this.agent.model.current()!,
-    });
-  }
-
-  /**
-   * Fork the session at a boundary and switch to the forked session,
-   * handling cwd mismatch by offering to change to the forked session's cwd.
-   */
   async switchToForkedSession(
     boundary: number,
   ): Promise<{ sessionId: string; cwdChanged: boolean; newCwd?: string }> {
-    this.assertForkable(boundary);
-    const currentCwd = await this.cd();
-    const child = await this.createForkedAgent(boundary, currentCwd);
-    await this.adoptForkedChild(child);
-    // The child session already has its own cwd from the fork; the TUI is told
-    // about the change so it can offer to follow, it does not follow itself.
-    const childCwd = await this.cd();
-    const cwdChanged = childCwd !== currentCwd;
-    return {
-      sessionId: child.agent.session.id,
-      cwdChanged,
-      newCwd: cwdChanged ? childCwd : undefined,
-    };
+    return this.runtimeSessions.switchToForkedSession(boundary);
   }
-
   async jobs(): Promise<JobInfo[]> {
     const registry = this.ctx.get('jobs');
     if (!registry) throw new Error('Background jobs are unavailable.');
@@ -2054,19 +1869,6 @@ export interface ProbeState {
   finishedAt?: number;
 }
 
-/** The user prompt text that started the turn at `seq`, as fork-point metadata. */
-function turnPromptText(events: readonly SessionEvent[], seq: number): string {
-  const prompt = events.findLast(
-    (item) => item.seq < seq && item.type === 'user/message' && item.data.source?.kind === 'user',
-  );
-  return prompt?.type === 'user/message'
-    ? prompt.data.content
-        .filter((part) => part.type === 'text')
-        .map((part) => part.text)
-        .join(' ')
-    : '';
-}
-
 const IMAGE_MEDIA_TYPES: Record<string, ImageMediaType> = {
   png: 'image/png',
   jpg: 'image/jpeg',
@@ -2104,9 +1906,6 @@ export function latestFailure(event: SessionEvent) {
   )
     return finish.chunk.reason.failure;
 }
-
-/** How many session logs may be read at once while listing sessions. */
-const SESSION_LIST_READ_CONCURRENCY = 8;
 
 /**
  * Run `task` over `items` with at most `limit` in flight.
