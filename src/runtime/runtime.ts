@@ -44,12 +44,9 @@ import { RuntimeDeepSeekAccount } from './runtime-deepseek-account.ts';
 import { RuntimeOfficeKit } from './runtime-office-kit.ts';
 import { RuntimeCompaction } from './runtime-compaction.ts';
 import { RuntimeSession } from './runtime-session.ts';
+import { RuntimeStats } from './runtime-stats.ts';
 import type { VibeLevel } from './vibe-mode.ts';
-import {
-  credentialRef,
-  type CredentialInfo,
-  type CredentialRecord,
-} from '@deepseek-ai/dsh-credentials';
+import type { CredentialInfo } from '@deepseek-ai/dsh-credentials';
 import { UserQuestionError } from '@deepseek-ai/dsh-user-questions';
 
 import type { AdmittedPromptContentPart, ImageMediaType } from '@deepseek-ai/dsh-attachment';
@@ -98,12 +95,11 @@ import { resolveCommand } from '@deepseek-ai/dsh-commands/builtin';
 import { randomUUID } from 'node:crypto';
 import { readFile, stat, readdir } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
-import { latestRequestStats } from '../utils/stats.ts';
-import { readLimits, type AccountLimits } from '../utils/limits.ts';
+import type { AccountLimits } from '../utils/limits.ts';
 import { MAX_FILE_SIZE, MAX_JOB_OUTPUT_LENGTH, MAX_OFM_SESSION_IDS } from '../utils/constants.ts';
 import { JobId } from '@deepseek-ai/dsh-jobs';
 import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar';
-import { builtinProviders } from './provider-catalog.ts';
+
 import {
   KILO_PROVIDER_ID,
   KILO_DISPLAY_NAME,
@@ -395,6 +391,8 @@ export class Runtime {
   private runtimeCompaction!: RuntimeCompaction;
   /** Session lifecycle: open, close, resume, model switching. */
   private runtimeSession!: RuntimeSession;
+  /** Session status row assembly. */
+  private runtimeStats!: RuntimeStats;
   authFailed = false;
   constructor(ctx: Context, options: RuntimeOptions = {}) {
     this.ctx = ctx;
@@ -431,6 +429,7 @@ export class Runtime {
     this.attachPhase3Modules(ctx);
     this.attachPhase4Modules(ctx);
     this.attachRuntimeSession(ctx);
+    this.attachRuntimeStats(ctx);
   }
 
   /** Attach Phase 3 (Medium Priority) services. */
@@ -577,6 +576,11 @@ export class Runtime {
   /** Session lifecycle live in ./runtime-session.ts. */
   private attachRuntimeSession(ctx: Context): void {
     this.runtimeSession = new RuntimeSession(ctx, this.options);
+  }
+
+  /** Session status row assembly live in ./runtime-stats.ts. */
+  private attachRuntimeStats(ctx: Context): void {
+    this.runtimeStats = new RuntimeStats(ctx, this.options);
   }
 
   /** Tool approvals: session grants short-circuit, otherwise the TUI decides. */
@@ -1757,124 +1761,35 @@ export class Runtime {
   }
 
   async stats(connect = false, onSnapshot?: (stats: SessionStats) => void): Promise<SessionStats> {
-    // A connection check sends a real (1-token) request. Running one while a
-    // turn is streaming doubles the request rate against the same account, so
-    // the probe is skipped for a busy agent and only local facts are reported.
     if (connect && this.agent.status === 'running') connect = false;
     if (connect) await this.probeConnectionForStats(onSnapshot);
-    if (this.authFailed) throw new Error('Login failed. Run /login.');
-    const current = this.agent.model.current()!;
-    const info = await this.ctx.llm.resolveModelInfo(current.provider, current.model);
-    const values = this.ctx.sessionProjections.snapshot(this.agent.session, [
-      'tokenUsage',
-      'contextPressure',
-    ]).values;
-    const conversation = latestRequestStats(this.agent.session.snapshotEvents());
-    const probe = conversation.latest ? undefined : this.connectionFacts;
-    return this.statsSnapshot(current, info, values, conversation, probe);
+    return this.buildStatsResult(onSnapshot);
   }
 
-  /** The optional live probe: a local snapshot first, then the real request. */
-  private async probeConnectionForStats(onSnapshot?: (stats: SessionStats) => void): Promise<void> {
-    if (onSnapshot && !this.authFailed) onSnapshot(await this.stats());
-    await this.runtimeAuth.probeConnection();
-    this.limits = await this.readConnectionLimits(this.agent.model.current()!.provider);
-  }
-
-  /** Assemble the status row: model, session, settings, limits, usage, probe. */
-  private async statsSnapshot(
-    current: { provider: string; model: string; reasoningEffort?: string },
-    info: StatsModelInfo,
-    values: { tokenUsage?: SessionStats['totals']; contextPressure?: StatsContextPressure },
-    conversation: ReturnType<typeof latestRequestStats>,
-    probe: NonNullable<Runtime['connection']> | undefined,
+  private async buildStatsResult(
+    onSnapshot?: (stats: SessionStats) => void,
   ): Promise<SessionStats> {
-    return {
-      model: this.statsModelInfo(current, info),
-      session: { id: this.agent.session.id, directory: await this.cd() },
-      settings: this.statsSettings(),
-      limits: this.limits,
-      totals: values.tokenUsage ?? EMPTY_TOKEN_USAGE,
-      context: this.statsContextValues(values, info),
-      ...conversation,
-      ...statsConnectionFacts(probe),
-    };
-  }
-
-  /** Quota facts for the active route, resolved through the provider's own checker. */
-  private async readConnectionLimits(provider: string): Promise<SessionStats['limits']> {
-    return readLimits(this.ctx.credentials, provider, this.options.signal, (route, record) =>
-      this.resolveRouteApiKey(route, record),
+    const stats = await this.runtimeStats.getStats(
+      this.agent,
+      this.authFailed,
+      this.connectionFacts,
+      false,
+      onSnapshot,
     );
-  }
-
-  /** The api-key checker a route uses, seeded with the stored credential when present. */
-  private async resolveRouteApiKey(
-    provider: string,
-    record: CredentialRecord | undefined,
-  ): Promise<string | undefined> {
-    const catalog = builtinProviders().find((item) => item.id === provider);
-    const auth = await catalog?.auth.apiKey?.resolve({
-      ctx: {
-        env: async (name) => (await this.ctx.credentials.resolve(credentialRef(name)))?.value,
-        fileExists: async () => false,
-      },
-      credential:
-        record?.kind === 'api-key'
-          ? { type: 'api_key' as const, key: record.key, env: record.env }
-          : undefined,
-      signal: this.options.signal ?? new AbortController().signal,
-    });
-    return auth?.auth.apiKey;
-  }
-
-  private statsModelInfo(
-    current: { provider: string; model: string; reasoningEffort?: string },
-    info: StatsModelInfo,
-  ): SessionStats['model'] {
     return {
-      provider: current.provider,
-      name: current.model,
-      effort:
-        current.reasoningEffort ??
-        info.reasoning?.defaultEffort ??
-        (info.reasoning?.efforts.length ? 'Provider default' : undefined),
-      maxOutput: this.agent.options.maxTokens ?? info.defaultMaxTokens,
+      ...stats,
+      session: { id: this.agent.session.id, directory: await this.cd() },
+      limits: this.limits,
     };
   }
 
-  /** Context pressure, with the provider window as the fallback when the projection lacks one. */
-  private statsContextValues(
-    values: { contextPressure?: StatsContextPressure },
-    info: StatsModelInfo,
-  ): SessionStats['context'] {
-    const pressure = values.contextPressure ?? {};
-    return {
-      ...pressure,
-      ...(pressure.contextWindow === undefined && info.context?.contextWindow
-        ? { contextWindow: info.context?.contextWindow }
-        : {}),
-    };
-  }
-
-  /** The mode, permission preset, and resolved policy shown in the status row. */
-  private statsSettings(): SessionStats['settings'] {
-    const permissions = this.ctx.get('permissionPresets');
-    const preset = permissions?.current(this.agent.session);
-    const policy = preset && preset !== 'custom' ? permissions?.resolve(preset) : undefined;
-    return {
-      mode: this.statsMode(),
-      permission: preset,
-      sandbox: policy?.sandbox,
-      approval: policy?.approval,
-    };
-  }
-
-  /** The plan mode the status row shows: 'Plan' when one is pending or active. */
-  private statsMode(): 'Plan' | 'Default' | undefined {
-    const mode = this.ctx.get('planMode')?.get(this.agent);
-    if (mode === undefined) return undefined;
-    return (mode.pending ?? mode.active) ? 'Plan' : 'Default';
+  /** Probe connection for stats — delegates to auth module. */
+  async probeConnectionForStats(onSnapshot?: (stats: SessionStats) => void): Promise<void> {
+    if (onSnapshot && !this.authFailed) onSnapshot(await this.stats(false));
+    await this.runtimeAuth.probeConnection();
+    this.limits = await this.runtimeStats.readConnectionLimits(
+      this.agent.model.current()!.provider,
+    );
   }
   async commands(): Promise<CommandDescriptor[]> {
     return [...this.ctx.commands.list(this.agent)];
@@ -2433,35 +2348,6 @@ export const KEYED_LOGIN_REFS: Record<string, { ref: string; message: string }> 
 export const FREE_LOGIN_REFS: Record<string, string> = {
   [OFM_KILO_PROVIDER_ID]: OFM_KILO_API_KEY_ENV,
   [OFM_OPENCODE_PROVIDER_ID]: 'OFM_OPENCODE_SDK_API_KEY',
-};
-
-/** The model facts the status row shows, as `statsModelInfo` reads them. */
-type StatsModelInfo = {
-  reasoning?: { defaultEffort?: string; efforts: readonly unknown[] };
-  defaultMaxTokens?: number;
-  context?: { contextWindow?: number };
-};
-
-/** Context pressure as `statsContextValues` reads it. */
-type StatsContextPressure = { contextWindow?: number } | undefined;
-
-/** The last connection probe's facts, labeled for the status row. */
-function statsConnectionFacts(probe: NonNullable<Runtime['connection']> | undefined) {
-  if (!probe) return {};
-  return {
-    latest: probe.latest,
-    generationMs: probe.generationMs,
-    outputTokensPerSecond: probe.outputTokensPerSecond,
-    latestSource: 'connection check' as const,
-  };
-}
-
-/** The zeroed usage a session with no recorded tokens reports. */
-const EMPTY_TOKEN_USAGE = {
-  uncachedInputTokens: 0,
-  cacheReadTokens: 0,
-  cacheWriteTokens: 0,
-  outputTokens: 0,
 };
 
 /** The last event of a kind in a turn's log, if the turn produced one. */
