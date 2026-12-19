@@ -43,6 +43,7 @@ import { RuntimePluginRecommendations } from './runtime-plugin-recommendations.t
 import { RuntimeDeepSeekAccount } from './runtime-deepseek-account.ts';
 import { RuntimeOfficeKit } from './runtime-office-kit.ts';
 import { RuntimeCompaction } from './runtime-compaction.ts';
+import { RuntimeSession } from './runtime-session.ts';
 import type { VibeLevel } from './vibe-mode.ts';
 import {
   credentialRef,
@@ -392,6 +393,8 @@ export class Runtime {
   private runtimeOfficeKit!: RuntimeOfficeKit;
   /** Compaction engine for session history summarization. */
   private runtimeCompaction!: RuntimeCompaction;
+  /** Session lifecycle: open, close, resume, model switching. */
+  private runtimeSession!: RuntimeSession;
   authFailed = false;
   constructor(ctx: Context, options: RuntimeOptions = {}) {
     this.ctx = ctx;
@@ -427,6 +430,7 @@ export class Runtime {
     this.attachRuntimeVibe(ctx);
     this.attachPhase3Modules(ctx);
     this.attachPhase4Modules(ctx);
+    this.attachRuntimeSession(ctx);
   }
 
   /** Attach Phase 3 (Medium Priority) services. */
@@ -568,6 +572,11 @@ export class Runtime {
   /** Compaction live in ./runtime-compaction.ts. */
   private attachRuntimeCompaction(ctx: Context): void {
     this.runtimeCompaction = new RuntimeCompaction(ctx);
+  }
+
+  /** Session lifecycle live in ./runtime-session.ts. */
+  private attachRuntimeSession(ctx: Context): void {
+    this.runtimeSession = new RuntimeSession(ctx, this.options);
   }
 
   /** Tool approvals: session grants short-circuit, otherwise the TUI decides. */
@@ -1228,57 +1237,31 @@ export class Runtime {
   async open(route: Route, callbacks: Callbacks = {}) {
     this.connectionFacts = undefined;
     this.limits = undefined;
-    const agentOptions = await this.buildAgentOptions(route);
     // Re-opening the session already attached is a model switch, not a resume:
     // select on the live agent and skip the session machinery entirely.
     if (callbacks.resume !== undefined && this.session?.id === callbacks.resume) {
-      this.selectModel(this.agent, route);
-      this.callbacks = callbacks;
-      this.authFailed = false;
-      return this.agent.session.id;
+      return this.switchModelAndReturnId(route, callbacks);
     }
-    if (callbacks.resume) await this.assertResumeAllowed(callbacks.resume);
-    await this.close();
-    this.callbacks = callbacks;
-    this.authFailed = false;
-    this.handle = await this.openHandle(route, callbacks.resume, agentOptions);
+    await this.openNewSession(route, callbacks);
     return this.agent.session.id;
   }
 
-  /** The route options for a connection: provider/model plus the reasoning effort when set. */
-  private async buildAgentOptions(route: Route) {
-    const options = {
-      ...route,
-      ...(this.options.reasoningEffort ? { reasoningEffort: this.options.reasoningEffort } : {}),
-    };
-    await this.ctx.llm.resolveCallConfig(options);
-    return options;
+  private switchModelAndReturnId(route: Route, callbacks: Callbacks): string {
+    this.runtimeSession.switchModel(route, this.options.reasoningEffort);
+    this.callbacks = callbacks;
+    this.authFailed = false;
+    return this.agent.session.id;
   }
 
-  /** Refuse a resume that the workspace registry or the session header forbids. */
-  private async assertResumeAllowed(resume: string): Promise<void> {
-    const ctx = this.ctx;
-    if (ctx.get('workspaceRegistry')?.archivedSessionIds.includes(SessionId(resume)))
-      throw new Error('Session is archived. Run /restore.');
-    const record = await ctx.get('sessionPersistence')?.stat(SessionId(resume));
-    if (record?.header.origin === 'subagent')
-      throw new Error('Resume the root session instead of a subagent.');
-  }
-
-  /** Resume the saved session, or create a fresh one from the route. */
-  private async openHandle(route: Route, resume: string | undefined, agentOptions: object) {
-    const ctx = this.ctx;
-    return resume
-      ? await ctx.agents.resume({
-          resumeSessionId: SessionId(resume),
-          agentOptions,
-          setup: (_scope, agent) => this.selectModel(agent, route),
-        })
-      : await ctx.agents.create({
-          sessionId: SessionId('session-' + randomUUID().replaceAll('-', '')),
-          meta: { cwd: this.options.cwd },
-          agentOptions,
-        });
+  private async openNewSession(route: Route, callbacks: Callbacks): Promise<void> {
+    if (callbacks.resume) await this.runtimeSession.assertResumeAllowed(callbacks.resume);
+    await this.close();
+    this.callbacks = callbacks;
+    this.authFailed = false;
+    this.handle = await this.runtimeSession.open(route, callbacks, this.options);
+    this.runtimeSession.setHandle(this.handle);
+    this.runtimeSession.setCallbacks(this.callbacks);
+    this.runtimeSession.setLimits(this.limits);
   }
   async efforts(): Promise<EffortsInfo> {
     const current = this.agent.model.current()!;
@@ -2309,6 +2292,7 @@ export class Runtime {
       await this.closing;
     } finally {
       if (this.handle === handle) this.handle = undefined;
+      await this.runtimeSession.close();
       this.closing = undefined;
     }
   }
