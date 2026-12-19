@@ -37,6 +37,7 @@ import { RuntimeRun } from './runtime-run.ts';
 import { RuntimeApproval } from './runtime-approval.ts';
 import { RuntimeUserQuestions } from './runtime-user-questions.ts';
 import { RuntimeShell } from './runtime-shell.ts';
+import { RuntimeCommands } from './runtime-commands.ts';
 import type { VibeLevel } from './vibe-mode.ts';
 import type { CredentialInfo } from '@deepseek-ai/dsh-credentials';
 import { UserQuestionError } from '@deepseek-ai/dsh-user-questions';
@@ -82,12 +83,139 @@ import type { DeepSeekAccount } from '@deepseek-ai/dsh-deepseek-account';
 import type { OfficeKit } from '@deepseek-ai/dsh-office-kit';
 
 import type { CommandDescriptor } from '@deepseek-ai/dsh-commands/types';
-import { readFile, stat, readdir } from 'node:fs/promises';
-import { basename, resolve } from 'node:path';
+import { readdir } from 'node:fs/promises';
 import type { AccountLimits } from '../utils/limits.ts';
-import { MAX_FILE_SIZE, MAX_JOB_OUTPUT_LENGTH, MAX_OFM_SESSION_IDS } from '../utils/constants.ts';
+import { MAX_JOB_OUTPUT_LENGTH, MAX_OFM_SESSION_IDS } from '../utils/constants.ts';
 import { JobId } from '@deepseek-ai/dsh-jobs';
 import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar';
+
+/** Validation error for input validation failures. */
+export class ValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ValidationError';
+  }
+}
+
+/** Validate a string is non-empty and not whitespace-only. */
+export function validateNonEmptyString(value: unknown, paramName: string): string {
+  if (value === null || value === undefined) {
+    throw new ValidationError(`${paramName} is required`);
+  }
+  if (typeof value !== 'string') {
+    throw new ValidationError(`${paramName} must be a string`);
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    throw new ValidationError(`${paramName} cannot be empty or whitespace-only`);
+  }
+  return trimmed;
+}
+
+/** Validate an optional string (can be undefined, but not null/empty if provided). */
+function validateOptionalString(value: unknown, paramName: string): string | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) {
+    throw new ValidationError(`${paramName} cannot be null`);
+  }
+  if (typeof value !== 'string') {
+    throw new ValidationError(`${paramName} must be a string`);
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    throw new ValidationError(`${paramName} cannot be empty or whitespace-only`);
+  }
+  return trimmed;
+}
+
+/** Validate AbortSignal or undefined. */
+function validateSignal(value: unknown, paramName: string): AbortSignal | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) {
+    throw new ValidationError(`${paramName} cannot be null`);
+  }
+  if (!(value instanceof AbortSignal)) {
+    throw new ValidationError(`${paramName} must be an AbortSignal`);
+  }
+  return value;
+}
+
+function validateFsTarget(value: unknown, paramName: string): { path: string; kind?: string } {
+  if (!value || typeof value !== 'object') {
+    throw new ValidationError(`${paramName} must be an object`);
+  }
+  const target = value as Record<string, unknown>;
+  if (isRealFsTarget(target)) return validateRealFsTarget(target, paramName);
+  return validateLegacyFsTarget(target, paramName);
+}
+
+function isRealFsTarget(target: Record<string, unknown>): boolean {
+  return target.targetKey !== undefined && target.displayPath !== undefined;
+}
+
+function validateRealFsTarget(
+  target: Record<string, unknown>,
+  paramName: string,
+): { path: string; kind?: string } {
+  if (typeof target.displayPath !== 'string') {
+    throw new ValidationError(`${paramName}.displayPath must be a string`);
+  }
+  return { path: target.displayPath as string, kind: target.kind as string | undefined };
+}
+
+function validateLegacyFsTarget(
+  target: Record<string, unknown>,
+  paramName: string,
+): { path: string; kind?: string } {
+  if (target.path === undefined || target.path === null || typeof target.path !== 'string') {
+    throw new ValidationError(`${paramName}.path must be a string`);
+  }
+  if (target.kind !== undefined && typeof target.kind !== 'string') {
+    throw new ValidationError(`${paramName}.kind must be a string if provided`);
+  }
+  return { path: target.path as string, kind: target.kind as string | undefined };
+}
+
+/** Validate positive number. */
+function validatePositiveNumber(value: unknown, paramName: string): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    throw new ValidationError(`${paramName} must be a positive number`);
+  }
+  return value;
+}
+
+/** Validate range object { offset, length }. */
+function validateRange(value: unknown, paramName: string): { offset: number; length: number } {
+  if (!value || typeof value !== 'object') {
+    throw new ValidationError(`${paramName} must be an object with offset and length`);
+  }
+  const range = value as Record<string, unknown>;
+  if (typeof range.offset !== 'number' || !Number.isFinite(range.offset) || range.offset < 0) {
+    throw new ValidationError(`${paramName}.offset must be a non-negative number`);
+  }
+  if (typeof range.length !== 'number' || !Number.isFinite(range.length) || range.length <= 0) {
+    throw new ValidationError(`${paramName}.length must be a positive number`);
+  }
+  return { offset: range.offset, length: range.length };
+}
+
+/** Detect path traversal attempts. */
+export function detectPathTraversal(path: string): boolean {
+  const normalized = path.replace(/\\/g, '/');
+  return normalized.includes('../') || normalized.startsWith('../') || normalized.includes('..\\');
+}
+
+/** Validate move file operation. */
+export function validateMoveFile(source: FsTarget, destination: FsTarget): void {
+  const src = validateFsTarget(source, 'source');
+  const dst = validateFsTarget(destination, 'destination');
+  if (src.path === dst.path) {
+    throw new ValidationError('source and destination must be different');
+  }
+  if (detectPathTraversal(src.path) || detectPathTraversal(dst.path)) {
+    throw new ValidationError('Path traversal detected');
+  }
+}
 
 import {
   KILO_PROVIDER_ID,
@@ -392,6 +520,8 @@ export class Runtime {
   private runtimeUserQuestions!: RuntimeUserQuestions;
   /** Local shell command execution. */
   private runtimeShell!: RuntimeShell;
+  /** Command listing and file attachments. */
+  private runtimeCommands!: RuntimeCommands;
   authFailed = false;
   constructor(ctx: Context, options: RuntimeOptions = {}) {
     this.ctx = ctx;
@@ -439,6 +569,7 @@ export class Runtime {
     this.attachRuntimeApproval(ctx);
     this.attachRuntimeUserQuestions(ctx);
     this.attachRuntimeShell(ctx);
+    this.attachRuntimeCommands(ctx);
   }
 
   /** Attach Phase 3 (Medium Priority) services. */
@@ -634,6 +765,15 @@ export class Runtime {
   /** Shell command execution live in ./runtime-shell.ts. */
   private attachRuntimeShell(ctx: Context): void {
     this.runtimeShell = new RuntimeShell(ctx);
+  }
+
+  /** Command listing and file attachments live in ./runtime-commands.ts. */
+  private attachRuntimeCommands(ctx: Context): void {
+    this.runtimeCommands = new RuntimeCommands(
+      ctx,
+      () => this.handle,
+      () => this.cd(),
+    );
   }
 
   /** Tool approvals: session grants short-circuit, otherwise the TUI decides. */
@@ -1017,11 +1157,15 @@ export class Runtime {
     path: string,
     opts?: { cwd?: string; signal?: AbortSignal },
   ): Promise<FsTarget> {
-    return this.runtimeFs.resolveFsPath(path, opts);
+    const validatedPath = validateNonEmptyString(path, 'path');
+    if (opts?.signal !== undefined) validateSignal(opts.signal, 'opts.signal');
+    return this.runtimeFs.resolveFsPath(validatedPath, opts);
   }
 
   /** Read text file. */
   async readTextFs(target: FsTarget, signal?: AbortSignal): Promise<string> {
+    validateFsTarget(target, 'target');
+    if (signal !== undefined) validateSignal(signal, 'signal');
     return this.runtimeFs.readTextFs(target, signal);
   }
 
@@ -1033,31 +1177,43 @@ export class Runtime {
     changed: (error?: Error) => void,
     signal: AbortSignal,
   ): Promise<() => Promise<void>> {
+    validateFsTarget(target, 'target');
+    validateSignal(signal, 'signal');
+    if (typeof changed !== 'function') {
+      throw new ValidationError('changed must be a function');
+    }
     return this.runtimeFs.watchFs(target, changed, signal);
   }
 
   /** Get process path for a target. */
   processFsPath(target: FsTarget): string {
+    validateFsTarget(target, 'target');
     return this.runtimeFs.processFsPath(target);
   }
 
   /** Get process path from host path. */
   processFsPathFromHostPath(hostPath: string): string | undefined {
-    return this.runtimeFs.processFsPathFromHostPath(hostPath);
+    const validated = validateOptionalString(hostPath, 'hostPath');
+    return validated ? this.runtimeFs.processFsPathFromHostPath(validated) : undefined;
   }
 
   /** Get file URL for a target. */
   fileUrl(target: FsTarget): string {
+    validateFsTarget(target, 'target');
     return this.runtimeFs.fileUrl(target);
   }
 
   /** Check if parent contains child. */
   containsFs(parent: FsTarget, child: FsTarget): boolean {
+    validateFsTarget(parent, 'parent');
+    validateFsTarget(child, 'child');
     return this.runtimeFs.containsFs(parent, child);
   }
 
   /** Stat a target. */
   async statFs(target: FsTarget, signal?: AbortSignal): Promise<FsInfo | undefined> {
+    validateFsTarget(target, 'target');
+    if (signal !== undefined) validateSignal(signal, 'signal');
     return this.runtimeFs.statFs(target, signal);
   }
 
@@ -1067,11 +1223,16 @@ export class Runtime {
     opts?: { cwd?: string },
     signal?: AbortSignal,
   ): Promise<FsPathInfo | undefined> {
-    return this.runtimeFs.lstatFs(path, opts, signal);
+    const validatedPath = validateOptionalString(path, 'path');
+    if (validatedPath !== undefined) validateNonEmptyString(validatedPath, 'path');
+    if (signal !== undefined) validateSignal(signal, 'signal');
+    return this.runtimeFs.lstatFs(validatedPath ?? '', opts, signal);
   }
 
   /** Stream text file. */
   async streamTextFs(target: FsTarget, signal?: AbortSignal): Promise<AsyncIterable<string>> {
+    validateFsTarget(target, 'target');
+    if (signal !== undefined) validateSignal(signal, 'signal');
     return this.runtimeFs.streamTextFs(target, signal);
   }
 
@@ -1081,6 +1242,9 @@ export class Runtime {
     signal: AbortSignal | undefined,
     maxBytes: number,
   ): Promise<Uint8Array> {
+    validateFsTarget(target, 'target');
+    if (signal !== undefined) validateSignal(signal, 'signal');
+    validatePositiveNumber(maxBytes, 'maxBytes');
     return this.runtimeFs.readBytesFs(target, signal, maxBytes);
   }
 
@@ -1090,11 +1254,16 @@ export class Runtime {
     range: { offset: number; length: number },
     signal?: AbortSignal,
   ): Promise<Uint8Array> {
+    validateFsTarget(target, 'target');
+    validateRange(range, 'range');
+    if (signal !== undefined) validateSignal(signal, 'signal');
     return this.runtimeFs.readByteRangeFs(target, range, signal);
   }
 
   /** List directory. */
   async listDirFs(target: FsTarget, signal?: AbortSignal): Promise<FsDirEntry[]> {
+    validateFsTarget(target, 'target');
+    if (signal !== undefined) validateSignal(signal, 'signal');
     return this.runtimeFs.listDirFs(target, signal);
   }
 
@@ -1106,6 +1275,9 @@ export class Runtime {
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteOutcome> {
+    validateFsTarget(target, 'target');
+    validateNonEmptyString(content, 'content');
+    if (signal !== undefined) validateSignal(signal, 'signal');
     return this.runtimeFs.writeTextFs(target, content, expected, signal, sandboxPolicy);
   }
 
@@ -1117,6 +1289,11 @@ export class Runtime {
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsEditOutcome> {
+    validateFsTarget(target, 'target');
+    if (!edit || typeof edit !== 'object') {
+      throw new ValidationError('edit must be an object');
+    }
+    if (signal !== undefined) validateSignal(signal, 'signal');
     return this.runtimeFs.editTextFs(target, edit, expected, signal, sandboxPolicy);
   }
 
@@ -1128,6 +1305,11 @@ export class Runtime {
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsEditOutcome> {
+    validateFsTarget(target, 'target');
+    if (!Array.isArray(hunks) || hunks.length === 0) {
+      throw new ValidationError('hunks must be a non-empty array');
+    }
+    if (signal !== undefined) validateSignal(signal, 'signal');
     return this.runtimeFs.patchTextFs(target, hunks, expected, signal, sandboxPolicy);
   }
 
@@ -1138,6 +1320,8 @@ export class Runtime {
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsDeleteOutcome> {
+    validateFsTarget(target, 'target');
+    if (signal !== undefined) validateSignal(signal, 'signal');
     return this.runtimeFs.deleteFileFs(target, expected, signal, sandboxPolicy);
   }
 
@@ -1153,6 +1337,8 @@ export class Runtime {
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsMoveOutcome> {
+    validateMoveFile(source, destination);
+    if (signal !== undefined) validateSignal(signal, 'signal');
     return this.runtimeFs.moveFileFs(source, destination, options, signal, sandboxPolicy);
   }
 
@@ -1261,7 +1447,14 @@ export class Runtime {
     command: string,
     options: { timeoutMs?: number; signal?: AbortSignal } = {},
   ): Promise<ShellRunResult> {
-    return this.runtimeShell.shell(command, options);
+    const validatedCommand = validateNonEmptyString(command, 'command');
+    if (options.timeoutMs !== undefined) {
+      validatePositiveNumber(options.timeoutMs, 'options.timeoutMs');
+    }
+    if (options.signal !== undefined) {
+      validateSignal(options.signal, 'options.signal');
+    }
+    return this.runtimeShell.shell(validatedCommand, options);
   }
 
   private selectModel(agent: Agent, route: Route) {
@@ -1570,10 +1763,11 @@ export class Runtime {
       ),
     };
   }
-  async cd(path?: string) {
-    return path === undefined
+  async cd(path?: string): Promise<string> {
+    const validated = validateOptionalString(path, 'path');
+    return validated === undefined
       ? this.ctx.workingDirectory.ensure(this.agent)
-      : this.ctx.workingDirectory.set(this.agent, path);
+      : this.ctx.workingDirectory.set(this.agent, validated);
   }
   // ===== Credentials & auth (delegating to ./runtime-auth.ts) =====
   authProviders() {
@@ -1643,25 +1837,10 @@ export class Runtime {
     );
   }
   async commands(): Promise<CommandDescriptor[]> {
-    return [...this.ctx.commands.list(this.agent)];
+    return this.runtimeCommands.commands();
   }
   async attach(path: string): Promise<AdmittedPromptContentPart> {
-    path = resolve(await this.cd(), path);
-    const info = await stat(path);
-    if (!info.isFile() || info.size > MAX_FILE_SIZE)
-      throw new Error('Choose a regular file up to 20 MiB.');
-    const data = (await readFile(path)).toString('base64');
-    const mime = imageMediaType(path);
-    if (mime)
-      return (
-        await this.ctx.attachments.admitPromptContent([
-          { type: 'image', data, mediaType: mime, name: basename(path) },
-        ])
-      )[0];
-    return {
-      type: 'file',
-      attachment: await this.ctx.attachments.admitEncodedFile({ data, name: basename(path) }),
-    };
+    return this.runtimeCommands.attach(path);
   }
   async run(
     text: string,
@@ -1864,7 +2043,7 @@ export function rememberSelection(state: AuthPromptState, answer: string): void 
 }
 
 /** The mutable state the auth prompt adapter shares with its attempt loop. */
-interface AuthPromptState {
+export interface AuthPromptState {
   /** Answers already chosen at selects, so a step back replays them. */
   selections: string[];
   /** How many replay answers this attempt already handed out. */
@@ -1897,7 +2076,7 @@ const IMAGE_MEDIA_TYPES: Record<string, ImageMediaType> = {
 };
 
 /** The image media type for a path by extension, or undefined when not an image. */
-function imageMediaType(path: string): ImageMediaType | undefined {
+export function imageMediaType(path: string): ImageMediaType | undefined {
   return IMAGE_MEDIA_TYPES[path.split('.').at(-1)?.toLowerCase() ?? ''];
 }
 

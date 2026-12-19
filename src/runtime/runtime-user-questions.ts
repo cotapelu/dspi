@@ -4,7 +4,6 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis';
-import type { UserQuestionService } from '@deepseek-ai/dsh-user-questions';
 
 export class RuntimeUserQuestions {
   private readonly ctx: Context;

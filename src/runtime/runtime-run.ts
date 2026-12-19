@@ -81,6 +81,10 @@ export class RuntimeRun {
     this.handle = handle;
   }
 
+  clearHandle(): void {
+    this.handle = undefined;
+  }
+
   private owns(agent: Agent): boolean {
     const handle = this.getHandle();
     if (!handle) return false;

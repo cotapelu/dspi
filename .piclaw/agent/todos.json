@@ -3,32 +3,57 @@
   "phases": [
     {
       "id": "phase-1",
-      "name": "Deep diff audit",
+      "name": "Fix lint and TypeScript errors",
       "tasks": [
         {
           "id": "task-1",
-          "content": "Đối chiếu 2 file bị xoá với file mới ở runtime/",
+          "content": "Remove unused imports in runtime.ts (resolve, MAX_FILE_SIZE)",
           "status": "completed"
         },
         {
           "id": "task-2",
-          "content": "Rút trích dòng bị xoá trong settings-store / clipboard / startup-checks / ui-panels",
-          "status": "in_progress"
+          "content": "Remove unused imports in runtime-commands.ts (ImageMediaType)",
+          "status": "completed"
         },
         {
           "id": "task-3",
-          "content": "Kiểm tra ofm-provider, plugin.ts, plugin-auto-save, tests, docs",
-          "status": "pending"
+          "content": "Remove unused imports in runtime-validation.ts (FsTarget)",
+          "status": "completed"
         },
         {
           "id": "task-4",
-          "content": "Tổng hợp báo cáo + xác nhận bug normalizeConfig",
-          "status": "pending"
+          "content": "Fix moveFileFs function length in runtime.ts (22 -> max 20 lines)",
+          "status": "completed"
+        },
+        {
+          "id": "task-5",
+          "content": "Fix attach function length in runtime-commands.ts (29 -> max 20 lines)",
+          "status": "completed"
+        },
+        {
+          "id": "task-6",
+          "content": "Fix toolEventFromSessionEvent function length in runtime-utils.ts (34 -> max 20 lines)",
+          "status": "completed"
+        },
+        {
+          "id": "task-7",
+          "content": "Export AuthPromptState from runtime.ts",
+          "status": "completed"
+        },
+        {
+          "id": "task-8",
+          "content": "Fix TypeScript type issues in runtime-utils.ts",
+          "status": "completed"
+        },
+        {
+          "id": "task-9",
+          "content": "Fix ValidationError import in test file",
+          "status": "completed"
         }
       ]
     }
   ],
-  "nextTaskId": 5,
+  "nextTaskId": 10,
   "nextPhaseId": 2,
-  "updatedAt": "2026-12-14T00:12:18.293Z"
+  "updatedAt": "2026-12-19T08:43:26.608Z"
 }
