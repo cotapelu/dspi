@@ -34,6 +34,9 @@ import { RuntimeSession } from './runtime-session.ts';
 import { RuntimeSessions } from './runtime-sessions.ts';
 import { RuntimeStats } from './runtime-stats.ts';
 import { RuntimeRun } from './runtime-run.ts';
+import { RuntimeApproval } from './runtime-approval.ts';
+import { RuntimeUserQuestions } from './runtime-user-questions.ts';
+import { RuntimeShell } from './runtime-shell.ts';
 import type { VibeLevel } from './vibe-mode.ts';
 import type { CredentialInfo } from '@deepseek-ai/dsh-credentials';
 import { UserQuestionError } from '@deepseek-ai/dsh-user-questions';
@@ -41,7 +44,6 @@ import { UserQuestionError } from '@deepseek-ai/dsh-user-questions';
 import type { AdmittedPromptContentPart, ImageMediaType } from '@deepseek-ai/dsh-attachment';
 import type { SubagentDescendantListEntry } from '@deepseek-ai/dsh-subagent';
 
-import type ShellExecutor from '@deepseek-ai/dsh-shell';
 import type { ShellRunResult } from '@deepseek-ai/dsh-shell';
 import type { ApprovalService } from '@deepseek-ai/dsh-user-approval';
 import type {
@@ -384,6 +386,12 @@ export class Runtime {
   private runtimeStats!: RuntimeStats;
   /** Core turn execution: run, runTurn, event handling, input preparation. */
   private runtimeRun!: RuntimeRun;
+  /** Tool approval service. */
+  private runtimeApproval!: RuntimeApproval;
+  /** User questions service. */
+  private runtimeUserQuestions!: RuntimeUserQuestions;
+  /** Local shell command execution. */
+  private runtimeShell!: RuntimeShell;
   authFailed = false;
   constructor(ctx: Context, options: RuntimeOptions = {}) {
     this.ctx = ctx;
@@ -403,9 +411,10 @@ export class Runtime {
     this.installGatewayHeaderHandler(ctx);
     this.installUserQuestionHandler(ctx, options);
     this.attachRuntimeModules(ctx);
+    this.attachNewModules(ctx);
   }
 
-  /** Attach all extracted runtime modules. */
+  /** Attach core runtime modules. */
   private attachRuntimeModules(ctx: Context): void {
     this.attachRuntimeMcp(ctx);
     this.attachRuntimeSessionRef(ctx);
@@ -423,6 +432,13 @@ export class Runtime {
     this.attachRuntimeStats(ctx);
     this.attachRuntimeRun(ctx);
     this.attachRuntimeSessions(ctx);
+  }
+
+  /** Attach newly added modules. */
+  private attachNewModules(ctx: Context): void {
+    this.attachRuntimeApproval(ctx);
+    this.attachRuntimeUserQuestions(ctx);
+    this.attachRuntimeShell(ctx);
   }
 
   /** Attach Phase 3 (Medium Priority) services. */
@@ -603,6 +619,21 @@ export class Runtime {
       () => this.handle,
       () => this.close(),
     );
+  }
+
+  /** Approval service live in ./runtime-approval.ts. */
+  private attachRuntimeApproval(ctx: Context): void {
+    this.runtimeApproval = new RuntimeApproval(ctx);
+  }
+
+  /** User questions service live in ./runtime-user-questions.ts. */
+  private attachRuntimeUserQuestions(ctx: Context): void {
+    this.runtimeUserQuestions = new RuntimeUserQuestions(ctx);
+  }
+
+  /** Shell command execution live in ./runtime-shell.ts. */
+  private attachRuntimeShell(ctx: Context): void {
+    this.runtimeShell = new RuntimeShell(ctx);
   }
 
   /** Tool approvals: session grants short-circuit, otherwise the TUI decides. */
@@ -820,9 +851,7 @@ export class Runtime {
 
   /** Approval service for tool call permissions. */
   get approval(): ApprovalService {
-    const svc = this.ctx.get('approval');
-    if (!svc) throw new Error('Approval service unavailable; deferred plugins not attached yet');
-    return svc as ApprovalService;
+    return this.runtimeApproval.getService();
   }
 
   /** Compaction engine for session history summarization. */
@@ -832,10 +861,7 @@ export class Runtime {
 
   /** User questions service for tool-facing human questions. */
   get userQuestions(): UserQuestionService {
-    const svc = this.ctx.get('userQuestions');
-    if (!svc)
-      throw new Error('User questions service unavailable; deferred plugins not attached yet');
-    return svc as UserQuestionService;
+    return this.runtimeUserQuestions.getService();
   }
 
   // ===== Compaction wrapper methods (delegating to ./runtime-compaction.ts) =====
@@ -1235,14 +1261,7 @@ export class Runtime {
     command: string,
     options: { timeoutMs?: number; signal?: AbortSignal } = {},
   ): Promise<ShellRunResult> {
-    // The unchecked accessor: this plugin does not inject `shell` (only the
-    // agent's bash tool consumes it), and an unmounted service must read as
-    // undefined rather than throwing.
-    const executor = this.ctx.get('shell') as ShellExecutor | undefined;
-    if (!executor) throw new Error('Shell executor is unavailable; is the tool set loaded?');
-    const spec = executor.resolve({ command, ...options });
-    const execution = await executor.execute(spec);
-    return await execution.result();
+    return this.runtimeShell.shell(command, options);
   }
 
   private selectModel(agent: Agent, route: Route) {
