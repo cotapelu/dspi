@@ -11,8 +11,8 @@ import { LoopMode } from './loop-mode.ts';
 export class RuntimeLoop {
   private readonly loopMode: LoopMode;
 
-  constructor(ctx: Context) {
-    this.loopMode = new LoopMode(ctx);
+  constructor(ctx: Context, loopMode?: LoopMode) {
+    this.loopMode = loopMode ?? new LoopMode(ctx);
   }
 
   /** Arm the automatic continuation loop for the current agent. */

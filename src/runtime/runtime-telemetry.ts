@@ -19,6 +19,11 @@ export class RuntimeTelemetry {
     return svc as import('./contract.ts').SessionTelemetryBackend;
   }
 
+  /** Expose the raw telemetry backend for getters that need it. */
+  getBackend(): import('./contract.ts').SessionTelemetryBackend {
+    return this.sessionTelemetry;
+  }
+
   /** Emit a telemetry record. */
   emitTelemetry(record: import('./contract.ts').SessionTelemetryRecord): void {
     this.sessionTelemetry.emit(record);

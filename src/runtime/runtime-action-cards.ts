@@ -21,6 +21,11 @@ export class RuntimeActionCards {
     return svc as import('./contract.ts').ActionCards;
   }
 
+  /** Expose the raw action cards for getters that need it. */
+  getActionCards(): import('./contract.ts').ActionCards {
+    return this.actionCards;
+  }
+
   /** Register an action card kind. */
   registerActionCardKind<Details>(
     kind: import('./contract.ts').ActionCardKind<Details>,

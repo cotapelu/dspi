@@ -21,6 +21,17 @@ import type { LoopConfig, LoopStatus } from './loop-mode.ts';
 import { HookHost } from './hook-host.ts';
 import { VibeMode } from './vibe-mode.ts';
 import { RuntimeAuth } from './runtime-auth.ts';
+import { RuntimeMCP } from './runtime-mcp.ts';
+import { RuntimeSessionRef } from './runtime-session-ref.ts';
+import { RuntimeTokenMeter } from './runtime-token-meter.ts';
+import { RuntimeFS } from './runtime-fs.ts';
+import { RuntimePluginManager } from './runtime-plugin-manager.ts';
+import { RuntimeTelemetry } from './runtime-telemetry.ts';
+import { RuntimeActionCards } from './runtime-action-cards.ts';
+import { RuntimeGoals } from './runtime-goals.ts';
+import { RuntimeLoop } from './runtime-loop.ts';
+import { RuntimeVibe } from './runtime-vibe.ts';
+import { RuntimeHooks } from './runtime-hooks.ts';
 import type { VibeLevel } from './vibe-mode.ts';
 import {
   credentialRef,
@@ -46,7 +57,8 @@ import type { UserQuestionService } from '@deepseek-ai/dsh-user-questions';
 
 // Phase 2: High Priority services
 import type McpServerManager from '@deepseek-ai/dsh-mcp-manager';
-import type { McpManagedServerView } from '@deepseek-ai/dsh-mcp-manager';
+import type { McpManagedServerView, McpServerRegistration } from '@deepseek-ai/dsh-mcp-manager';
+import type { McpProbeOptions, McpProbeResult } from '@deepseek-ai/dsh-mcp-client';
 import type { SessionReferenceResolver } from '@deepseek-ai/dsh-session-reference';
 import type { GoalService, GoalView } from '@deepseek-ai/dsh-goal';
 import type { ActionCards, ActionCardKind } from '@deepseek-ai/dsh-action-cards';
@@ -54,7 +66,6 @@ import type { SessionTelemetryBackend } from '@deepseek-ai/dsh-session-telemetry
 import type { PluginManager } from '@deepseek-ai/dsh-plugin-manager';
 import type { TokenMeter } from '@deepseek-ai/dsh-token-meter';
 import type FileSystem from '@deepseek-ai/dsh-fs';
-import type { FsTarget } from '@deepseek-ai/dsh-fs';
 
 // Phase 3: Medium Priority services
 import type { Lsp } from '@deepseek-ai/dsh-lsp';
@@ -210,6 +221,19 @@ export type {
   ChoiceSet,
   SessionStats,
   ToolDefinition,
+  FsTarget,
+  FsInfo,
+  FsWriteIntent,
+  FsWriteOutcome,
+  FsEditRequest,
+  FsEditOutcome,
+  FsDeleteOutcome,
+  FsMoveOutcome,
+  FsDirEntry,
+  FsPathInfo,
+  FsVersion,
+  SandboxExecutionPolicy,
+  PatchHunk,
 } from './contract.ts';
 import type {
   Route,
@@ -230,6 +254,19 @@ import type {
   SessionStats,
   SubagentInfo,
   CommandId,
+  FsTarget,
+  FsInfo,
+  FsWriteIntent,
+  FsWriteOutcome,
+  FsEditRequest,
+  FsEditOutcome,
+  FsDeleteOutcome,
+  FsMoveOutcome,
+  FsDirEntry,
+  FsPathInfo,
+  FsVersion,
+  SandboxExecutionPolicy,
+  PatchHunk,
 } from './contract.ts';
 
 export function describeCredentialRef(ref: string, info: CredentialInfo): CredentialSource {
@@ -303,14 +340,39 @@ export class Runtime {
   readonly hooks: HookHost;
   /** Route credentials, login/logout, auth retry and the connection probe. */
   private runtimeAuth!: RuntimeAuth;
+  /** MCP server management. */
+  private runtimeMcp!: RuntimeMCP;
+  /** Session reference resolver. */
+  private runtimeSessionRef!: RuntimeSessionRef;
+  /** Token meter for context pressure and token measurement. */
+  private runtimeTokenMeter!: RuntimeTokenMeter;
+  /** Filesystem operations. */
+  private runtimeFs!: RuntimeFS;
+  /** Plugin manager for profile composition. */
+  private runtimePluginManager!: RuntimePluginManager;
+  /** Session telemetry for event capture. */
+  private runtimeTelemetry!: RuntimeTelemetry;
+  /** Action cards for interactive action cards. */
+  private runtimeActionCards!: RuntimeActionCards;
+  /** Session goals. */
+  private runtimeGoals!: RuntimeGoals;
+  /** Loop mode for automatic continuation. */
+  private runtimeLoop!: RuntimeLoop;
+  /** Vibe mode for delegation latitude. */
+  private runtimeVibe!: RuntimeVibe;
+  /** Hook host for extension surface. */
+  private runtimeHooks!: RuntimeHooks;
   authFailed = false;
   constructor(ctx: Context, options: RuntimeOptions = {}) {
     this.ctx = ctx;
     this.options = options;
+    // Create hooks first (needed for loop-mode grant)
     this.hooks = new HookHost(ctx);
+    this.runtimeHooks = new RuntimeHooks(ctx, this.hooks);
     this.attachRuntimeAuth(ctx);
+    // Create loop mode, then grant its hook
     this.loopMode = new LoopMode(ctx);
-    this.hooks.grant('dspi.loop-mode', this.loopMode.manifest());
+    this.runtimeHooks.grantHooks('dspi.loop-mode', this.loopMode.manifest());
     // The vibe profile installs its prompt context on first arming, not here:
     // `systemPrompt` is a Phase 2 service and is not injected yet.
     this.vibeMode = new VibeMode(ctx);
@@ -318,6 +380,21 @@ export class Runtime {
     this.installApprovalHandler(ctx);
     this.installGatewayHeaderHandler(ctx);
     this.installUserQuestionHandler(ctx, options);
+    this.attachRuntimeModules(ctx);
+  }
+
+  /** Attach all extracted runtime modules. */
+  private attachRuntimeModules(ctx: Context): void {
+    this.attachRuntimeMcp(ctx);
+    this.attachRuntimeSessionRef(ctx);
+    this.attachRuntimeTokenMeter(ctx);
+    this.attachRuntimeFs(ctx);
+    this.attachRuntimePluginManager(ctx);
+    this.attachRuntimeTelemetry(ctx);
+    this.attachRuntimeActionCards(ctx);
+    this.attachRuntimeGoals(ctx);
+    this.attachRuntimeLoop(ctx);
+    this.attachRuntimeVibe(ctx);
   }
 
   /** Credentials, login/logout and the connection probe live in ./runtime-auth.ts. */
@@ -335,6 +412,56 @@ export class Runtime {
     this.runtimeAuth.onAuthFailed = (failed) => {
       this.authFailed = failed;
     };
+  }
+
+  /** MCP server management live in ./runtime-mcp.ts. */
+  private attachRuntimeMcp(ctx: Context): void {
+    this.runtimeMcp = new RuntimeMCP(ctx);
+  }
+
+  /** Session reference resolver live in ./runtime-session-ref.ts. */
+  private attachRuntimeSessionRef(ctx: Context): void {
+    this.runtimeSessionRef = new RuntimeSessionRef(ctx);
+  }
+
+  /** Token meter live in ./runtime-token-meter.ts. */
+  private attachRuntimeTokenMeter(ctx: Context): void {
+    this.runtimeTokenMeter = new RuntimeTokenMeter(ctx);
+  }
+
+  /** Filesystem operations live in ./runtime-fs.ts. */
+  private attachRuntimeFs(ctx: Context): void {
+    this.runtimeFs = new RuntimeFS(ctx);
+  }
+
+  /** Plugin manager live in ./runtime-plugin-manager.ts. */
+  private attachRuntimePluginManager(ctx: Context): void {
+    this.runtimePluginManager = new RuntimePluginManager(ctx);
+  }
+
+  /** Session telemetry live in ./runtime-telemetry.ts. */
+  private attachRuntimeTelemetry(ctx: Context): void {
+    this.runtimeTelemetry = new RuntimeTelemetry(ctx);
+  }
+
+  /** Action cards live in ./runtime-action-cards.ts. */
+  private attachRuntimeActionCards(ctx: Context): void {
+    this.runtimeActionCards = new RuntimeActionCards(ctx);
+  }
+
+  /** Goals live in ./runtime-goals.ts. */
+  private attachRuntimeGoals(ctx: Context): void {
+    this.runtimeGoals = new RuntimeGoals(ctx);
+  }
+
+  /** Loop mode live in ./runtime-loop.ts. */
+  private attachRuntimeLoop(ctx: Context): void {
+    this.runtimeLoop = new RuntimeLoop(ctx, this.loopMode);
+  }
+
+  /** Vibe mode live in ./runtime-vibe.ts. */
+  private attachRuntimeVibe(ctx: Context): void {
+    this.runtimeVibe = new RuntimeVibe(ctx, this.vibeMode);
   }
 
   /** Tool approvals: session grants short-circuit, otherwise the TUI decides. */
@@ -625,11 +752,11 @@ export class Runtime {
 
   // ===== Phase 2: High Priority services =====
 
+  // MCP manager getter and wrapper methods delegated to ./runtime-mcp.ts
+
   /** MCP server manager for managing MCP servers. */
   get mcpManager(): McpServerManager {
-    const svc = this.ctx.get('mcpManager');
-    if (!svc) throw new Error('MCP manager unavailable; deferred plugins not attached yet');
-    return svc as McpServerManager;
+    return this.runtimeMcp.getManager();
   }
 
   /**
@@ -642,100 +769,108 @@ export class Runtime {
    * report "not attached yet" forever.
    */
   get sessionReference(): SessionReferenceResolver {
-    const svc = this.ctx.get('sessionReferenceResolver');
-    if (!svc)
-      throw new Error('Session reference resolver unavailable; deferred plugins not attached yet');
-    return svc as SessionReferenceResolver;
+    return this.runtimeSessionRef.getResolver();
   }
 
   /** Goal service for session goals. */
   get goals(): GoalService {
-    const svc = this.ctx.get('goals');
-    if (!svc) throw new Error('Goal service unavailable; deferred plugins not attached yet');
-    return svc as GoalService;
+    return this.runtimeGoals.getGoals();
   }
 
   /** Action cards service for interactive action cards. */
   get actionCards(): ActionCards {
-    const svc = this.ctx.get('actionCards');
-    if (!svc)
-      throw new Error('Action cards service unavailable; deferred plugins not attached yet');
-    return svc as ActionCards;
+    return this.runtimeActionCards.getActionCards();
   }
 
   /** Session telemetry backend for event capture. */
   get sessionTelemetry(): SessionTelemetryBackend {
-    const svc = this.ctx.get('sessionTelemetry');
-    if (!svc)
-      throw new Error('Session telemetry backend unavailable; deferred plugins not attached yet');
-    return svc as SessionTelemetryBackend;
+    return this.runtimeTelemetry.getBackend();
   }
 
   /** Plugin manager for managing profile composition. */
   get pluginManager(): PluginManager {
-    const svc = this.ctx.get('pluginManager');
-    if (!svc) throw new Error('Plugin manager unavailable; deferred plugins not attached yet');
-    return svc as PluginManager;
+    return this.runtimePluginManager.getManager();
   }
 
   /** Token meter for context pressure and token measurement. */
   get tokenMeter(): TokenMeter {
-    const svc = this.ctx.get('tokenMeter');
-    if (!svc) throw new Error('Token meter unavailable; deferred plugins not attached yet');
-    return svc as TokenMeter;
+    return this.runtimeTokenMeter.getMeter();
   }
 
   /** Filesystem service for file operations. */
   get fs(): FileSystem {
-    const svc = this.ctx.get('fs');
-    if (!svc) throw new Error('Filesystem service unavailable; deferred plugins not attached yet');
-    return svc as FileSystem;
+    return this.runtimeFs.getFs();
   }
 
-  // ===== MCP Manager wrapper methods =====
+  // ===== MCP Manager wrapper methods (delegating to ./runtime-mcp.ts) =====
 
   /** List all managed MCP servers. */
   listMcpServers(): McpManagedServerView[] {
-    return this.mcpManager.list();
+    return this.runtimeMcp.listMcpServers();
+  }
+
+  /** Register a new MCP server (plugin lifetime). */
+  registerMcpServer(name: string, entry: McpServerRegistration): () => void {
+    return this.runtimeMcp.registerMcpServer(name, entry);
+  }
+
+  /** Watch MCP server status changes. */
+  watchMcpServers(signal: AbortSignal): AsyncIterable<McpManagedServerView[]> {
+    return this.runtimeMcp.watchMcpServers(signal);
+  }
+
+  /** Restart an MCP server. */
+  async restartMcpServer(name: string): Promise<void> {
+    return this.runtimeMcp.restartMcpServer(name);
+  }
+
+  /** Probe an MCP server for management surface. */
+  async probeMcpServer(name: string, options?: McpProbeOptions): Promise<McpProbeResult> {
+    return this.runtimeMcp.probeMcpServer(name, options);
+  }
+
+  /** Probe an MCP server from client. */
+  async probeMcpServerFromClient(name: string, signal: AbortSignal): Promise<McpProbeResult> {
+    return this.runtimeMcp.probeMcpServerFromClient(name, signal);
   }
 
   /** Disarm current goal. */
   disarmGoal(): GoalView | undefined {
-    return this.goals.disarm(this.agent);
+    return this.runtimeGoals.disarmGoal(this.agent);
   }
 
-  // ===== Loop mode wrapper methods =====
+  // ===== Loop mode wrapper methods (delegating to ./runtime-loop.ts) =====
 
   /** Arm the automatic continuation loop for the current agent. */
   startLoop(config: LoopConfig = {}): void {
-    this.loopMode.start(this.agent, config);
+    this.runtimeLoop.start(this.agent, config);
   }
 
   /** Stop the loop for the current agent and withdraw any pending round. */
   stopLoop(): void {
-    this.loopMode.stop(this.agent);
+    this.runtimeLoop.stop(this.agent);
   }
 
   /** Read the loop's live status for the current agent. */
   loopStatus(): LoopStatus {
-    return this.loopMode.status(this.agent);
+    return this.runtimeLoop.status(this.agent);
   }
 
-  // ===== Vibe mode wrapper methods =====
+  // ===== Vibe mode wrapper methods (delegating to ./runtime-vibe.ts) =====
 
   /** Arm the vibe profile for the current agent. */
   startVibe(level: VibeLevel = 'build'): void {
-    this.vibeMode.start(this.agent, level);
+    this.runtimeVibe.start(this.agent, level);
   }
 
   /** Stop the vibe profile for the current agent. */
   stopVibe(): void {
-    this.vibeMode.stop(this.agent);
+    this.runtimeVibe.stop(this.agent);
   }
 
   /** Read the vibe profile's live status for the current agent. */
   vibeStatus(): { enabled: boolean; level: VibeLevel } {
-    return this.vibeMode.status(this.agent);
+    return this.runtimeVibe.status(this.agent);
   }
 
   // ===== Action Cards wrapper methods =====
@@ -750,12 +885,143 @@ export class Runtime {
     path: string,
     opts?: { cwd?: string; signal?: AbortSignal },
   ): Promise<FsTarget> {
-    return this.fs.resolve(path, opts);
+    return this.runtimeFs.resolveFsPath(path, opts);
   }
 
   /** Read text file. */
   async readTextFs(target: FsTarget, signal?: AbortSignal): Promise<string> {
-    return this.fs.readText(target, signal);
+    return this.runtimeFs.readTextFs(target, signal);
+  }
+
+  // ===== Filesystem wrapper methods (delegating to ./runtime-fs.ts) =====
+
+  /** Watch a file or directory. */
+  async watchFs(
+    target: FsTarget,
+    changed: (error?: Error) => void,
+    signal: AbortSignal,
+  ): Promise<() => Promise<void>> {
+    return this.runtimeFs.watchFs(target, changed, signal);
+  }
+
+  /** Get process path for a target. */
+  processFsPath(target: FsTarget): string {
+    return this.runtimeFs.processFsPath(target);
+  }
+
+  /** Get process path from host path. */
+  processFsPathFromHostPath(hostPath: string): string | undefined {
+    return this.runtimeFs.processFsPathFromHostPath(hostPath);
+  }
+
+  /** Get file URL for a target. */
+  fileUrl(target: FsTarget): string {
+    return this.runtimeFs.fileUrl(target);
+  }
+
+  /** Check if parent contains child. */
+  containsFs(parent: FsTarget, child: FsTarget): boolean {
+    return this.runtimeFs.containsFs(parent, child);
+  }
+
+  /** Stat a target. */
+  async statFs(target: FsTarget, signal?: AbortSignal): Promise<FsInfo | undefined> {
+    return this.runtimeFs.statFs(target, signal);
+  }
+
+  /** Lstat a path. */
+  async lstatFs(
+    path: string,
+    opts?: { cwd?: string },
+    signal?: AbortSignal,
+  ): Promise<FsPathInfo | undefined> {
+    return this.runtimeFs.lstatFs(path, opts, signal);
+  }
+
+  /** Stream text file. */
+  async streamTextFs(target: FsTarget, signal?: AbortSignal): Promise<AsyncIterable<string>> {
+    return this.runtimeFs.streamTextFs(target, signal);
+  }
+
+  /** Read bytes with max cap. */
+  async readBytesFs(
+    target: FsTarget,
+    signal: AbortSignal | undefined,
+    maxBytes: number,
+  ): Promise<Uint8Array> {
+    return this.runtimeFs.readBytesFs(target, signal, maxBytes);
+  }
+
+  /** Read byte range. */
+  async readByteRangeFs(
+    target: FsTarget,
+    range: { offset: number; length: number },
+    signal?: AbortSignal,
+  ): Promise<Uint8Array> {
+    return this.runtimeFs.readByteRangeFs(target, range, signal);
+  }
+
+  /** List directory. */
+  async listDirFs(target: FsTarget, signal?: AbortSignal): Promise<FsDirEntry[]> {
+    return this.runtimeFs.listDirFs(target, signal);
+  }
+
+  /** Write text file. */
+  async writeTextFs(
+    target: FsTarget,
+    content: string,
+    expected?: FsWriteIntent,
+    signal?: AbortSignal,
+    sandboxPolicy?: SandboxExecutionPolicy,
+  ): Promise<FsWriteOutcome> {
+    return this.runtimeFs.writeTextFs(target, content, expected, signal, sandboxPolicy);
+  }
+
+  /** Edit text file. */
+  async editTextFs(
+    target: FsTarget,
+    edit: FsEditRequest,
+    expected?: { version: FsVersion },
+    signal?: AbortSignal,
+    sandboxPolicy?: SandboxExecutionPolicy,
+  ): Promise<FsEditOutcome> {
+    return this.runtimeFs.editTextFs(target, edit, expected, signal, sandboxPolicy);
+  }
+
+  /** Patch text file. */
+  async patchTextFs(
+    target: FsTarget,
+    hunks: readonly PatchHunk[],
+    expected?: { version: FsVersion },
+    signal?: AbortSignal,
+    sandboxPolicy?: SandboxExecutionPolicy,
+  ): Promise<FsEditOutcome> {
+    return this.runtimeFs.patchTextFs(target, hunks, expected, signal, sandboxPolicy);
+  }
+
+  /** Delete file. */
+  async deleteFileFs(
+    target: FsTarget,
+    expected?: { version: FsVersion },
+    signal?: AbortSignal,
+    sandboxPolicy?: SandboxExecutionPolicy,
+  ): Promise<FsDeleteOutcome> {
+    return this.runtimeFs.deleteFileFs(target, expected, signal, sandboxPolicy);
+  }
+
+  /** Move file. */
+  async moveFileFs(
+    source: FsTarget,
+    destination: FsTarget,
+    options: {
+      hunks?: readonly PatchHunk[];
+      expectedSource?: { version: FsVersion };
+      expectedDestination?: FsWriteIntent;
+    },
+    signal?: AbortSignal,
+    sandboxPolicy?: SandboxExecutionPolicy,
+  ): Promise<FsMoveOutcome> {
+    return this.runtimeFs.moveFileFs(source, destination, options, signal, sandboxPolicy);
   }
 
   // ===== Phase 3: Medium Priority services =====
@@ -2019,7 +2285,7 @@ export class Runtime {
       this.loopMode.stop(this.handle.agent);
       this.vibeMode.stop(this.handle.agent);
     }
-    this.hooks.dispose();
+    this.runtimeHooks.dispose();
     this.abortActivities();
     this.activity?.abort();
   }

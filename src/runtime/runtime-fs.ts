@@ -18,6 +18,11 @@ export class RuntimeFS {
     return svc as import('./contract.ts').FileSystem;
   }
 
+  /** Expose the raw filesystem for getters that need it. */
+  getFs(): import('./contract.ts').FileSystem {
+    return this.fs;
+  }
+
   /** Watch a file or directory. */
   async watchFs(
     target: import('./contract.ts').FsTarget,

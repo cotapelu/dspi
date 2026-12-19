@@ -11,8 +11,8 @@ import { VibeMode } from './vibe-mode.ts';
 export class RuntimeVibe {
   private readonly vibeMode: VibeMode;
 
-  constructor(ctx: Context) {
-    this.vibeMode = new VibeMode(ctx);
+  constructor(ctx: Context, vibeMode?: VibeMode) {
+    this.vibeMode = vibeMode ?? new VibeMode(ctx);
   }
 
   /** Arm the vibe profile for the current agent. */

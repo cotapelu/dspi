@@ -21,6 +21,11 @@ export class RuntimeMCP {
     return svc as McpServerManager;
   }
 
+  /** Expose the raw manager for getters that need it. */
+  getManager(): McpServerManager {
+    return this.mcpManager;
+  }
+
   /** List all managed MCP servers. */
   listMcpServers(): McpManagedServerView[] {
     return this.mcpManager.list();

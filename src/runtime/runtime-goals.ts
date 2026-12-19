@@ -19,6 +19,11 @@ export class RuntimeGoals {
     return svc as import('./contract.ts').GoalService;
   }
 
+  /** Expose the raw goals service for getters that need it. */
+  getGoals(): import('./contract.ts').GoalService {
+    return this.goals;
+  }
+
   /** Get current goal. */
   getGoal(agent: Agent): import('./contract.ts').GoalView | undefined {
     return this.goals.get(agent);

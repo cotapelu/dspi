@@ -18,6 +18,11 @@ export class RuntimePluginManager {
     return svc as import('./contract.ts').PluginManager;
   }
 
+  /** Expose the raw plugin manager for getters that need it. */
+  getManager(): import('./contract.ts').PluginManager {
+    return this.pluginManager;
+  }
+
   /** Read bundle detail. */
   async readBundleDetail(
     name: string,

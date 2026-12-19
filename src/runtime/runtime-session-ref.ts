@@ -21,6 +21,11 @@ export class RuntimeSessionRef {
     return svc as SessionReferenceResolver;
   }
 
+  /** Expose the raw resolver for getters that need it. */
+  getResolver(): SessionReferenceResolver {
+    return this.sessionReference;
+  }
+
   /** List session reference candidates. */
   async listSessionReferenceCandidates(
     agent: Agent,

@@ -19,6 +19,11 @@ export class RuntimeTokenMeter {
     return svc as import('./contract.ts').TokenMeter;
   }
 
+  /** Expose the raw token meter for getters that need it. */
+  getMeter(): import('./contract.ts').TokenMeter {
+    return this.tokenMeter;
+  }
+
   /** Get context pressure. */
   getContextPressure(
     agent: Agent,
