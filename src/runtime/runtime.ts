@@ -1,10 +1,5 @@
 import type { Context } from '@deepseek-ai/cordis';
-import type {
-  Agent,
-  AgentHandle,
-  AssistantStreamFrame,
-  ModelSelection,
-} from '@deepseek-ai/dsh-agent';
+import type { Agent, AgentHandle, ModelSelection } from '@deepseek-ai/dsh-agent';
 import {
   SessionId,
   SessionSeq,
@@ -13,7 +8,6 @@ import {
   type SessionEvent,
   type Session,
 } from '@deepseek-ai/dsh-session';
-import { createUserMessage } from '@deepseek-ai/dsh-llm/message';
 import { bunFetch, shouldTunnel } from './custom-providers/ofm-provider/bun-fetch.js';
 import type { ReasoningEffortId, TokenUsage } from '@deepseek-ai/dsh-llm';
 import { LoopMode } from './loop-mode.ts';
@@ -45,6 +39,7 @@ import { RuntimeOfficeKit } from './runtime-office-kit.ts';
 import { RuntimeCompaction } from './runtime-compaction.ts';
 import { RuntimeSession } from './runtime-session.ts';
 import { RuntimeStats } from './runtime-stats.ts';
+import { RuntimeRun } from './runtime-run.ts';
 import type { VibeLevel } from './vibe-mode.ts';
 import type { CredentialInfo } from '@deepseek-ai/dsh-credentials';
 import { UserQuestionError } from '@deepseek-ai/dsh-user-questions';
@@ -90,8 +85,7 @@ import type { PluginRecommendations } from '@deepseek-ai/dsh-plugin-recommendati
 import type { DeepSeekAccount } from '@deepseek-ai/dsh-deepseek-account';
 import type { OfficeKit } from '@deepseek-ai/dsh-office-kit';
 
-import type { CommandDescriptor, CommandSubmitAttachment } from '@deepseek-ai/dsh-commands/types';
-import { resolveCommand } from '@deepseek-ai/dsh-commands/builtin';
+import type { CommandDescriptor } from '@deepseek-ai/dsh-commands/types';
 import { randomUUID } from 'node:crypto';
 import { readFile, stat, readdir } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
@@ -118,7 +112,7 @@ import { gatewayHeaders, sessionFor } from './custom-providers/ofm-provider/fing
 import { registerCommands } from './native-commands.ts';
 import { ApprovalGrants, resolveApprovalOutcome } from './approvals.ts';
 import { ActivitySet } from './activities.ts';
-import { contentText, isAuthFailure, type RuntimeEvent } from '../runtime-events.ts';
+import { type RuntimeEvent } from '../runtime-events.ts';
 import type {
   ToolExecutionEndParams,
   ToolExecutionStartParams,
@@ -393,6 +387,8 @@ export class Runtime {
   private runtimeSession!: RuntimeSession;
   /** Session status row assembly. */
   private runtimeStats!: RuntimeStats;
+  /** Core turn execution: run, runTurn, event handling, input preparation. */
+  private runtimeRun!: RuntimeRun;
   authFailed = false;
   constructor(ctx: Context, options: RuntimeOptions = {}) {
     this.ctx = ctx;
@@ -430,6 +426,7 @@ export class Runtime {
     this.attachPhase4Modules(ctx);
     this.attachRuntimeSession(ctx);
     this.attachRuntimeStats(ctx);
+    this.attachRuntimeRun(ctx);
   }
 
   /** Attach Phase 3 (Medium Priority) services. */
@@ -581,6 +578,26 @@ export class Runtime {
   /** Session status row assembly live in ./runtime-stats.ts. */
   private attachRuntimeStats(ctx: Context): void {
     this.runtimeStats = new RuntimeStats(ctx, this.options);
+  }
+
+  /** Core turn execution live in ./runtime-run.ts. */
+  private attachRuntimeRun(ctx: Context): void {
+    this.runtimeRun = new RuntimeRun(
+      ctx,
+      () => this.handle,
+      (provider, signal) => this.runtimeAuth.hasCredentials(provider, signal),
+      (signal, options) => this.runtimeAuth.authenticate(signal, options),
+      (method, params) =>
+        this.emitToolEvent(
+          method as 'tool_execution_start' | 'tool_execution_update' | 'tool_execution_end',
+          params as
+            | import('../runtime-events.ts').ToolExecutionStartParams
+            | import('../runtime-events.ts').ToolExecutionUpdateParams
+            | import('../runtime-events.ts').ToolExecutionEndParams,
+        ),
+      () => this.wait(),
+      (path) => this.cd(path),
+    );
   }
 
   /** Tool approvals: session grants short-circuit, otherwise the TUI decides. */
@@ -1818,367 +1835,7 @@ export class Runtime {
     attachments: AdmittedPromptContentPart[] = [],
     options: RunOptions = {},
   ): Promise<RunResult> {
-    const opening = this.beginRun(text, onEvent, options);
-    try {
-      return await this.runTurn(text, attachments, options, opening);
-    } finally {
-      opening.disposers.forEach((dispose) => dispose());
-      opening.scope?.release();
-    }
-  }
-
-  /**
-   * Set the turn up: a command submitted while a turn streams joins it — no
-   * scope of its own, no event subscriptions, no waiting for the idle it did
-   * not start.
-   */
-  private beginRun(
-    text: string,
-    onEvent: ((event: RuntimeEvent) => void) | undefined,
-    options: RunOptions,
-  ): RunOpening {
-    const commandInput = options.commands !== false && text.trimStart().startsWith('/');
-    const concurrent = this.agent.status === 'running' && commandInput;
-    const scope = concurrent ? undefined : this.openRunScope();
-    const events: SessionEvent[] = [];
-    const state = this.runState(options);
-    const disposers = scope
-      ? this.installRunEventHandlers(this.ctx, this.agent, onEvent, events, state)
-      : [];
-    return { commandInput, concurrent, scope, events, state, disposers };
-  }
-
-  /** The per-attempt state its event handlers and result builder share. */
-  private runState(options: RunOptions): RunState {
-    return { retriedAuth: false, commandAuthDisabled: options.authenticate === false };
-  }
-
-  /** Resolve the input, wait out the turn, and build its result. */
-  private async runTurn(
-    text: string,
-    attachments: AdmittedPromptContentPart[],
-    options: RunOptions,
-    opening: RunOpening,
-  ): Promise<RunResult> {
-    const signal = opening.scope?.signal ?? new AbortController().signal;
-    const prepared = await this.prepareRunInput(
-      text,
-      attachments,
-      options,
-      opening.commandInput,
-      signal,
-    );
-    if (!opening.concurrent) await this.wait();
-    if (opening.state.failure) throw opening.state.failure;
-    return this.buildRunResult(this.agent, opening.events, prepared);
-  }
-
-  /** The abort scope one turn owns: its controller, combined signal, and release. */
-  private openRunScope(): { signal: AbortSignal; release(): void } {
-    const activity = new AbortController();
-    this.activity = activity;
-    const signal = this.options.signal
-      ? AbortSignal.any([activity.signal, this.options.signal])
-      : activity.signal;
-    return {
-      signal,
-      release: () => {
-        if (this.activity === activity) this.activity = undefined;
-      },
-    };
-  }
-
-  /**
-   * The live-event subscriptions one non-concurrent turn needs: session events
-   * (folded for the UI), agent errors, assistant stream deltas, and the
-   * auth-retry hook. Returns their disposers for the caller's `finally`.
-   */
-  private installRunEventHandlers(
-    ctx: Context,
-    agent: Agent,
-    onEvent: ((event: RuntimeEvent) => void) | undefined,
-    events: SessionEvent[],
-    state: RunState,
-  ): (() => void)[] {
-    return [
-      ctx.on('session/event', (session: Session, event: SessionEvent) =>
-        this.foldSessionEvent(session, event, agent, onEvent, events),
-      ),
-      ctx.on('agent/error', (event) => {
-        if (event.agent === agent) state.failure = event.error;
-      }),
-      ctx.on('agent/assistant-stream', (frame) => this.forwardAssistantStream(frame, onEvent)),
-      this.installAuthRetryHandler(ctx, agent, state),
-    ];
-  }
-
-  /**
-   * The model's reasoning streams as its own deltas, exactly like the answer
-   * text, so the UI can render it live (pi-style).
-   */
-  private forwardAssistantStream(
-    event: { agent: Agent; frame: AssistantStreamFrame },
-    onEvent: ((event: RuntimeEvent) => void) | undefined,
-  ): void {
-    const { agent: subject, frame } = event;
-    if (!this.owns(subject) || frame.type !== 'chunk') return;
-    const params = { sessionId: subject.session.id, attemptId: frame.attemptId };
-    const chunk = frame.chunk!;
-    if (chunk.type === 'reasoning-delta')
-      onEvent?.({
-        method: 'assistant.reasoning',
-        params: { ...params, text: chunk.text, index: chunk.index },
-      });
-    else if (chunk.type === 'text-delta')
-      onEvent?.({
-        method: 'assistant.delta',
-        params: { ...params, text: chunk.text, index: chunk.index },
-      });
-  }
-
-  /**
-   * The request-error hook: one expired token re-authenticates and retries the
-   * request. A second failure (or a caller that forbade interactive auth)
-   * refuses with the terminal-login hint.
-   */
-  private installAuthRetryHandler(ctx: Context, agent: Agent, state: RunState): () => void {
-    return ctx.on('agent/request-error', async (request, next) => {
-      if (request.agent !== agent || state.retriedAuth || !isAuthFailure(request.failure))
-        return next();
-      this.authFailed = true;
-      if (state.commandAuthDisabled)
-        throw new Error(
-          `Login required. Run dspi login ${agent.model.current()!.provider} in a terminal first.`,
-        );
-      state.retriedAuth = true;
-      await this.authenticate(request.signal, {
-        provider: agent.model.current()!.provider,
-        reauthenticate: true,
-      });
-      return { kind: 'retry' };
-    });
-  }
-
-  /** One session event: recorded for the caller, forwarded to the UI, tool cards folded. */
-  private foldSessionEvent(
-    session: Session,
-    event: SessionEvent,
-    agent: Agent,
-    onEvent: ((event: RuntimeEvent) => void) | undefined,
-    events: SessionEvent[],
-  ): void {
-    const ctx = this.ctx;
-    const subject = ctx.agents.get(session.id);
-    if (session !== agent.session && (!subject || !this.owns(subject))) return;
-    if (session === agent.session) events.push(event);
-    onEvent?.({ method: 'session.event', params: { sessionId: session.id, event } });
-    this.foldToolCard(event);
-  }
-
-  /**
-   * Emit the UI card for a tool event pair. DSH logs `tool/call` (the model's
-   * raw arguments string) and `tool/result` (model-facing content, failure
-   * state, and the tool-private `meta` its presenter reads back); the UI turns
-   * them into one card — pending on the call, settled on the result. A replayed
-   * log drives the same fold.
-   */
-  private foldToolCard(event: SessionEvent): void {
-    if (event.type !== 'tool/call' && event.type !== 'tool/result') return;
-    const folded = toolEventFromSessionEvent(event, {
-      isFirstCall: event.type === 'tool/call' && !this.toolCallArgs.has(String(event.data.callId)),
-    });
-    if (!folded) return;
-    if (event.type === 'tool/call')
-      this.toolCallArgs.set(String(event.data.callId), event.data.arguments);
-    else this.toolCallArgs.delete(String(event.data.message.toolCallId));
-    this.emitToolEvent(folded.method, folded.params);
-  }
-
-  /**
-   * Resolve the turn's input to either a command result, a skill's content, or
-   * a plain user message — the three shapes DSH accepts, in that order.
-   */
-  private async prepareRunInput(
-    text: string,
-    attachments: AdmittedPromptContentPart[],
-    options: RunOptions,
-    commandInput: boolean,
-    signal: AbortSignal,
-  ): Promise<{ commandText?: string; commandError: boolean }> {
-    // Handle /skill:name invocation: extract skill name after "skill:" prefix
-    const leading = commandInput ? /^\s*\/([^\s]+)/.exec(text)?.[1] : undefined;
-    const skillName = leading?.startsWith('skill:') ? leading.slice('skill:'.length) : leading;
-    const skill = skillName !== undefined && (await this.isUserSkill(skillName, leading, signal));
-    if (commandInput && !skill) return this.runCommandInput(text, attachments, signal);
-    if (skillName !== undefined && skillName !== leading)
-      await this.runSkillInput(skillName, attachments, signal);
-    else await this.runMessageInput(text, attachments, options, signal);
-    return { commandError: false };
-  }
-
-  /** Whether the input names a user-invocable skill rather than a command. */
-  private async isUserSkill(
-    skillName: string,
-    leading: string | undefined,
-    signal: AbortSignal,
-  ): Promise<boolean> {
-    const ctx = this.ctx;
-    if (leading === undefined || resolveCommand(leading, ctx.commands.list(this.agent)))
-      return false;
-    const skills = await ctx
-      .get('skills')
-      ?.list({ scope: this.agent, cwd: await this.cd(), signal });
-    return skills?.some((s) => s.name === skillName && s.invocation.userInvocable) ?? false;
-  }
-
-  /** The dsh command path: attachments must be images, then the command runs. */
-  private async runCommandInput(
-    text: string,
-    attachments: AdmittedPromptContentPart[],
-    signal: AbortSignal,
-  ): Promise<{ commandText?: string; commandError: boolean }> {
-    const ctx = this.ctx;
-    const agent = this.agent;
-    const submitted = await this.readCommandAttachments(attachments, signal);
-    const match = /^\s*\/([^\s]+)([\s\S]*)$/.exec(text)!;
-    const command = resolveCommand(match[1], ctx.commands.list(agent));
-    if (!command) throw new Error(`Unknown dsh command: /${match[1]}.`);
-    const execution = await ctx.commands.execute(
-      agent,
-      `/${command.name}${match[2]}`,
-      submitted,
-      signal,
-    );
-    if (!execution) throw new Error('Command unavailable.');
-    return { commandText: execution.result.text, commandError: execution.result.kind === 'error' };
-  }
-
-  /** Command inputs accept image attachments only; each is admitted as base64. */
-  private async readCommandAttachments(
-    attachments: AdmittedPromptContentPart[],
-    signal: AbortSignal,
-  ): Promise<CommandSubmitAttachment[]> {
-    const submitted: CommandSubmitAttachment[] = [];
-    for (const attachment of attachments) {
-      if (attachment.type !== 'image')
-        throw new Error('Attachments can only be sent with a message.');
-      const image = await this.ctx.attachments.readImage(attachment.attachment, signal);
-      submitted.push({
-        type: 'image',
-        data: Buffer.from(image.data).toString('base64'),
-        mediaType: image.ref.mediaType,
-        ...(image.ref.name ? { name: image.ref.name } : {}),
-      });
-    }
-    return submitted;
-  }
-
-  /** The /skill:name path: inject the skill's content as the user's message. */
-  private async runSkillInput(
-    skillName: string,
-    attachments: AdmittedPromptContentPart[],
-    signal: AbortSignal,
-  ): Promise<void> {
-    const ctx = this.ctx;
-    const skillDef = await ctx
-      .get('skills')
-      ?.get(skillName, { scope: this.agent, cwd: await this.cd(), signal });
-    if (!skillDef) throw new Error(`Skill not found: ${skillName}`);
-    this.agent.followup(
-      createUserMessage({
-        content: [{ type: 'text', text: skillDef.content }, ...attachments],
-        source: { kind: 'user' },
-      }),
-    );
-  }
-
-  /** The plain message path: the route must be logged in, then the text is sent. */
-  private async runMessageInput(
-    text: string,
-    attachments: AdmittedPromptContentPart[],
-    options: RunOptions,
-    signal: AbortSignal,
-  ): Promise<void> {
-    const provider = this.agent.model.current()?.provider;
-    if (provider !== undefined && !(await this.hasCredentials(provider, signal)))
-      throw new Error(
-        options.authenticate === false
-          ? `Login required. Run dspi login ${provider} in a terminal first.`
-          : `Not logged in to ${provider}. Run /login ${provider}.`,
-      );
-    this.agent.followup(
-      createUserMessage({
-        content: [{ type: 'text', text }, ...attachments],
-        source: { kind: 'user' },
-      }),
-    );
-  }
-
-  /** The turn's outcome: response text, finish reason, and the recorded events. */
-  private buildRunResult(
-    agent: Agent,
-    events: SessionEvent[],
-    prepared: { commandText?: string; commandError: boolean },
-  ): RunResult {
-    const assistant = lastEventOf(events, 'assistant/message');
-    const attempt = lastEventOf(events, 'assistant/attempt');
-    const error = attempt && latestFailure(attempt);
-    if (assistant) this.authFailed = false;
-    return {
-      sessionId: agent.session.id,
-      finalResponse: this.runAnswer(assistant, prepared, error),
-      finishReason: this.runFinishReason(
-        this.runOutcomeFacts(events, prepared, assistant, attempt, error),
-      ),
-      events,
-    };
-  }
-
-  /** The facts the finish reason is decided from, read once off the log. */
-  private runOutcomeFacts(
-    events: SessionEvent[],
-    prepared: { commandError: boolean },
-    assistant: Extract<SessionEvent, { type: 'assistant/message' }> | undefined,
-    attempt: Extract<SessionEvent, { type: 'assistant/attempt' }> | undefined,
-    error: { message: string } | undefined,
-  ) {
-    const end = lastEventOf(events, 'turn/end');
-    return {
-      aborted: end !== undefined && end.data.reason.kind === 'aborted',
-      commandError: prepared.commandError,
-      error,
-      assistant,
-      attempt,
-    };
-  }
-
-  /** What the turn answers with: the assistant's text, else the command's, else the error. */
-  private runAnswer(
-    assistant: Extract<SessionEvent, { type: 'assistant/message' }> | undefined,
-    prepared: { commandText?: string; commandError: boolean },
-    error?: { message: string },
-  ): string {
-    return assistant
-      ? contentText(assistant.data.message.content)
-      : (prepared.commandText ?? error?.message ?? '');
-  }
-
-  /**
-   * Aborted wins; then a failed command or an attempt that errored after the
-   * last assistant message; otherwise the turn completed.
-   */
-  private runFinishReason(facts: {
-    aborted: boolean;
-    commandError: boolean;
-    error?: { message: string };
-    assistant?: SessionEvent;
-    attempt?: SessionEvent;
-  }): RunResult['finishReason'] {
-    if (facts.aborted) return 'aborted';
-    if (facts.commandError) return 'error';
-    const { error, assistant, attempt } = facts;
-    if (error && (!assistant || attempt!.seq > assistant.seq)) return 'error';
-    return 'completed';
+    return this.runtimeRun.run(text, onEvent, attachments, options);
   }
 
   private async wait() {
@@ -2351,7 +2008,7 @@ export const FREE_LOGIN_REFS: Record<string, string> = {
 };
 
 /** The last event of a kind in a turn's log, if the turn produced one. */
-function lastEventOf<T extends SessionEvent['type']>(
+export function lastEventOf<T extends SessionEvent['type']>(
   events: readonly SessionEvent[],
   type: T,
 ): Extract<SessionEvent, { type: T }> | undefined {
@@ -2365,16 +2022,6 @@ export type AuthPrompt = (
   params: Record<string, unknown>,
   promptSignal?: AbortSignal,
 ) => Promise<string>;
-
-/** What one turn's setup hands its execution. */
-interface RunOpening {
-  commandInput: boolean;
-  concurrent: boolean;
-  scope: ReturnType<Runtime['openRunScope']> | undefined;
-  events: SessionEvent[];
-  state: RunState;
-  disposers: (() => void)[];
-}
 
 /** Record a chosen select answer, so a step back replays it. */
 export function rememberSelection(state: AuthPromptState, answer: string): void {
@@ -2390,16 +2037,6 @@ interface AuthPromptState {
   cursor: number;
   /** Set when a decline unwound one selection (a step back, not an exit). */
   goingBack: boolean;
-}
-
-/** What one folded tool event asks the UI to render. */
-interface RunState {
-  /** The agent error captured mid-turn, thrown after the wait. */
-  failure?: unknown;
-  /** Whether the auth-retry hook already fired (it fires at most once). */
-  retriedAuth: boolean;
-  /** Whether the caller forbade interactive authentication (`/login` hint instead). */
-  commandAuthDisabled: boolean;
 }
 
 /** Whether a probe chunk carries model output (answer text or reasoning). */
@@ -2455,7 +2092,7 @@ function parseArguments(raw: unknown): Record<string, unknown> {
   }
 }
 
-function latestFailure(event: SessionEvent) {
+export function latestFailure(event: SessionEvent) {
   if (event.type !== 'assistant/attempt') return;
   const finish = event.data.stream.findLast(
     (record) => record.type === 'chunk' && record.chunk.type === 'finish',
