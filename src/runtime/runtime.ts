@@ -32,6 +32,17 @@ import { RuntimeGoals } from './runtime-goals.ts';
 import { RuntimeLoop } from './runtime-loop.ts';
 import { RuntimeVibe } from './runtime-vibe.ts';
 import { RuntimeHooks } from './runtime-hooks.ts';
+import { RuntimeSchedule } from './runtime-schedule.ts';
+import { RuntimeSessionLogDeepSeek } from './runtime-session-log-deepseek.ts';
+import { RuntimeComputerUse } from './runtime-computer-use.ts';
+import { RuntimeConfigEditor } from './runtime-config-editor.ts';
+import { RuntimePluginMarket } from './runtime-plugin-market.ts';
+import { RuntimePtc } from './runtime-ptc.ts';
+import { RuntimeMcpResources } from './runtime-mcp-resources.ts';
+import { RuntimePluginRecommendations } from './runtime-plugin-recommendations.ts';
+import { RuntimeDeepSeekAccount } from './runtime-deepseek-account.ts';
+import { RuntimeOfficeKit } from './runtime-office-kit.ts';
+import { RuntimeCompaction } from './runtime-compaction.ts';
 import type { VibeLevel } from './vibe-mode.ts';
 import {
   credentialRef,
@@ -48,8 +59,6 @@ import type { ShellRunResult } from '@deepseek-ai/dsh-shell';
 import type { ApprovalService } from '@deepseek-ai/dsh-user-approval';
 import type {
   CompactionEngine,
-  CompactionAgentContext,
-  ManualCompactAgentContext,
   CompactionResult,
   CompactionTrigger,
 } from '@deepseek-ai/dsh-compaction';
@@ -253,7 +262,6 @@ import type {
   ChoiceSet,
   SessionStats,
   SubagentInfo,
-  CommandId,
   FsTarget,
   FsInfo,
   FsWriteIntent,
@@ -362,6 +370,28 @@ export class Runtime {
   private runtimeVibe!: RuntimeVibe;
   /** Hook host for extension surface. */
   private runtimeHooks!: RuntimeHooks;
+  /** Schedule service for reminders and recurring tasks. */
+  private runtimeSchedule!: RuntimeSchedule;
+  /** Session log DeepSeek service for incremental log uploads. */
+  private runtimeSessionLogDeepSeek!: RuntimeSessionLogDeepSeek;
+  /** Computer use registry for computer use providers. */
+  private runtimeComputerUse!: RuntimeComputerUse;
+  /** Config editor for persistent profile configuration edits. */
+  private runtimeConfigEditor!: RuntimeConfigEditor;
+  /** Plugin market for browsing and installing plugins. */
+  private runtimePluginMarket!: RuntimePluginMarket;
+  /** PTC runtime for executing model-written programs. */
+  private runtimePtc!: RuntimePtc;
+  /** MCP resources service for resource tools. */
+  private runtimeMcpResources!: RuntimeMcpResources;
+  /** Plugin recommendations for official plugin cards. */
+  private runtimePluginRecommendations!: RuntimePluginRecommendations;
+  /** DeepSeek account service for profile, balance, notifications. */
+  private runtimeDeepSeekAccount!: RuntimeDeepSeekAccount;
+  /** Office Kit for document conversion, rendering, recalculation. */
+  private runtimeOfficeKit!: RuntimeOfficeKit;
+  /** Compaction engine for session history summarization. */
+  private runtimeCompaction!: RuntimeCompaction;
   authFailed = false;
   constructor(ctx: Context, options: RuntimeOptions = {}) {
     this.ctx = ctx;
@@ -395,6 +425,27 @@ export class Runtime {
     this.attachRuntimeGoals(ctx);
     this.attachRuntimeLoop(ctx);
     this.attachRuntimeVibe(ctx);
+    this.attachPhase3Modules(ctx);
+    this.attachPhase4Modules(ctx);
+  }
+
+  /** Attach Phase 3 (Medium Priority) services. */
+  private attachPhase3Modules(ctx: Context): void {
+    this.attachRuntimeSchedule(ctx);
+    this.attachRuntimeSessionLogDeepSeek(ctx);
+    this.attachRuntimeComputerUse(ctx);
+    this.attachRuntimeConfigEditor(ctx);
+    this.attachRuntimePluginMarket(ctx);
+    this.attachRuntimePtc(ctx);
+    this.attachRuntimeCompaction(ctx);
+  }
+
+  /** Attach Phase 4 (Low/Optional) services. */
+  private attachPhase4Modules(ctx: Context): void {
+    this.attachRuntimeMcpResources(ctx);
+    this.attachRuntimePluginRecommendations(ctx);
+    this.attachRuntimeDeepSeekAccount(ctx);
+    this.attachRuntimeOfficeKit(ctx);
   }
 
   /** Credentials, login/logout and the connection probe live in ./runtime-auth.ts. */
@@ -462,6 +513,61 @@ export class Runtime {
   /** Vibe mode live in ./runtime-vibe.ts. */
   private attachRuntimeVibe(ctx: Context): void {
     this.runtimeVibe = new RuntimeVibe(ctx, this.vibeMode);
+  }
+
+  /** Schedule live in ./runtime-schedule.ts. */
+  private attachRuntimeSchedule(ctx: Context): void {
+    this.runtimeSchedule = new RuntimeSchedule(ctx);
+  }
+
+  /** Session log DeepSeek live in ./runtime-session-log-deepseek.ts. */
+  private attachRuntimeSessionLogDeepSeek(ctx: Context): void {
+    this.runtimeSessionLogDeepSeek = new RuntimeSessionLogDeepSeek(ctx);
+  }
+
+  /** Computer use live in ./runtime-computer-use.ts. */
+  private attachRuntimeComputerUse(ctx: Context): void {
+    this.runtimeComputerUse = new RuntimeComputerUse(ctx);
+  }
+
+  /** Config editor live in ./runtime-config-editor.ts. */
+  private attachRuntimeConfigEditor(ctx: Context): void {
+    this.runtimeConfigEditor = new RuntimeConfigEditor(ctx);
+  }
+
+  /** Plugin market live in ./runtime-plugin-market.ts. */
+  private attachRuntimePluginMarket(ctx: Context): void {
+    this.runtimePluginMarket = new RuntimePluginMarket(ctx);
+  }
+
+  /** PTC runtime live in ./runtime-ptc.ts. */
+  private attachRuntimePtc(ctx: Context): void {
+    this.runtimePtc = new RuntimePtc(ctx);
+  }
+
+  /** MCP resources live in ./runtime-mcp-resources.ts. */
+  private attachRuntimeMcpResources(ctx: Context): void {
+    this.runtimeMcpResources = new RuntimeMcpResources(ctx);
+  }
+
+  /** Plugin recommendations live in ./runtime-plugin-recommendations.ts. */
+  private attachRuntimePluginRecommendations(ctx: Context): void {
+    this.runtimePluginRecommendations = new RuntimePluginRecommendations(ctx);
+  }
+
+  /** DeepSeek account live in ./runtime-deepseek-account.ts. */
+  private attachRuntimeDeepSeekAccount(ctx: Context): void {
+    this.runtimeDeepSeekAccount = new RuntimeDeepSeekAccount(ctx);
+  }
+
+  /** Office Kit live in ./runtime-office-kit.ts. */
+  private attachRuntimeOfficeKit(ctx: Context): void {
+    this.runtimeOfficeKit = new RuntimeOfficeKit(ctx);
+  }
+
+  /** Compaction live in ./runtime-compaction.ts. */
+  private attachRuntimeCompaction(ctx: Context): void {
+    this.runtimeCompaction = new RuntimeCompaction(ctx);
   }
 
   /** Tool approvals: session grants short-circuit, otherwise the TUI decides. */
@@ -686,9 +792,7 @@ export class Runtime {
 
   /** Compaction engine for session history summarization. */
   get compaction(): CompactionEngine {
-    const svc = this.ctx.get('compaction');
-    if (!svc) throw new Error('Compaction service unavailable; deferred plugins not attached yet');
-    return svc as CompactionEngine;
+    return this.runtimeCompaction.getEngine();
   }
 
   /** User questions service for tool-facing human questions. */
@@ -699,21 +803,14 @@ export class Runtime {
     return svc as UserQuestionService;
   }
 
-  // ===== Compaction wrapper methods =====
+  // ===== Compaction wrapper methods (delegating to ./runtime-compaction.ts) =====
 
   /** Check if compaction is needed and run it automatically. */
   async compactIfNeeded(
     trigger: CompactionTrigger,
     signal: AbortSignal,
   ): Promise<CompactionResult | null> {
-    const agentContext: CompactionAgentContext = {
-      session: this.agent.session,
-      options: {
-        provider: this.agent.model.current()?.provider,
-        model: this.agent.model.current()?.model,
-      },
-    };
-    return this.compaction.compactIfNeeded(agentContext, trigger, signal);
+    return this.runtimeCompaction.compactIfNeeded(this.agent, trigger, signal);
   }
 
   /** Explicitly trigger compaction now (for /compact command). */
@@ -721,33 +818,7 @@ export class Runtime {
     signal: AbortSignal,
     sourceCommandId?: string,
   ): Promise<CompactionResult | null> {
-    return this.compaction.compactNow(
-      this.compactAgentContext(signal),
-      signal,
-      sourceCommandId as unknown as CommandId | undefined,
-    );
-  }
-
-  /**
-   * The context a manual compaction runs in: the live session, the active
-   * route, and a maintenance runner that borrows the activity tracker so a
-   * compaction cannot fire while the agent is busy.
-   */
-  private compactAgentContext(signal: AbortSignal): ManualCompactAgentContext {
-    const model = this.agent.model.current();
-    return {
-      session: this.agent.session,
-      options: { provider: model?.provider, model: model?.model },
-      runMaintenance: async <T>(task: (signal: AbortSignal) => Promise<T>): Promise<T> => {
-        // The agent must be idle for maintenance; we use the existing activity tracking
-        const activity = this.trackActivity(new AbortController());
-        try {
-          return await task(AbortSignal.any([signal, activity.signal]));
-        } finally {
-          this.activities.delete(activity);
-        }
-      },
-    };
+    return this.runtimeCompaction.compactNow(this.agent, signal, sourceCommandId);
   }
 
   // ===== Phase 2: High Priority services =====
@@ -1047,100 +1118,75 @@ export class Runtime {
 
   /** Schedule service for reminders and recurring tasks. */
   get schedule(): ScheduleService {
-    const svc = this.ctx.get('schedule');
-    if (!svc) throw new Error('Schedule service unavailable; deferred plugins not attached yet');
-    return svc as ScheduleService;
+    return this.runtimeSchedule.getSchedule();
   }
 
   /** Session log DeepSeek service for incremental log uploads. */
   get sessionLogDeepSeek(): SessionLogDeepSeekService {
-    const svc = this.ctx.get('sessionLogDeepSeek');
-    if (!svc)
-      throw new Error(
-        'Session log DeepSeek service unavailable; deferred plugins not attached yet',
-      );
-    return svc as SessionLogDeepSeekService;
+    return this.runtimeSessionLogDeepSeek.getService();
   }
 
   /** Computer use registry for computer use providers. */
   get computerUse(): ComputerUseRegistry {
-    const svc = this.ctx.get('computerUse');
-    if (!svc)
-      throw new Error('Computer use registry unavailable; deferred plugins not attached yet');
-    return svc as ComputerUseRegistry;
+    return this.runtimeComputerUse.getService();
   }
 
   /** Config editor for persistent profile configuration edits. */
   get configEditor(): ConfigEditor {
-    const svc = this.ctx.get('configEditor');
-    if (!svc) throw new Error('Config editor unavailable; deferred plugins not attached yet');
-    return svc as ConfigEditor;
+    return this.runtimeConfigEditor.getService();
   }
 
   /** Plugin market for browsing and installing plugins. */
   get pluginMarket(): PluginMarket {
-    const svc = this.ctx.get('pluginMarket');
-    if (!svc) throw new Error('Plugin market unavailable; deferred plugins not attached yet');
-    return svc as PluginMarket;
+    return this.runtimePluginMarket.getService();
   }
 
   /** PTC runtime for executing model-written programs. */
   get ptcRuntime(): PtcRuntime {
-    const svc = this.ctx.get('ptcRuntime');
-    if (!svc) throw new Error('PTC runtime unavailable; deferred plugins not attached yet');
-    return svc as PtcRuntime;
+    return this.runtimePtc.getService();
   }
 
-  // ===== Computer Use wrapper methods =====
+  // ===== Computer Use wrapper methods (delegating to ./runtime-computer-use.ts) =====
 
   /** Get registered computer use provider name. */
   getComputerUseProviderName(): string | undefined {
-    return this.computerUse.providerName;
+    return this.runtimeComputerUse.getProviderName();
   }
 
-  // ===== Plugin Market wrapper methods =====
+  // ===== Plugin Market wrapper methods (delegating to ./runtime-plugin-market.ts) =====
 
   /** List plugin market indexes. */
   listPluginMarketIndexes(): MarketIndexSummary[] {
-    return this.pluginMarket.listIndexes();
+    return this.runtimePluginMarket.listIndexes();
   }
 
-  // ===== PTC Runtime wrapper methods =====
+  // ===== PTC Runtime wrapper methods (delegating to ./runtime-ptc.ts) =====
 
   /** Get PTC runtime language. */
   getPtcRuntimeLanguage(): string {
-    return this.ptcRuntime.language;
+    return this.runtimePtc.getLanguage();
   }
 
-  // ===== Phase 4: Low/Optional services =====
+  // ===== Phase 4: Low/Optional services (delegating to extracted modules) =====
 
   /** MCP resources service for resource tools. */
   get mcpResources(): McpResourceRuntime {
-    const svc = this.ctx.get('mcpResources');
-    if (!svc) throw new Error('MCP resources unavailable; deferred plugins not attached yet');
-    return svc as McpResourceRuntime;
+    return this.runtimeMcpResources.getService();
   }
 
   /** Plugin recommendations for official plugin cards. */
   get pluginRecommendations(): PluginRecommendations {
-    const svc = this.ctx.get('pluginRecommendations');
-    if (!svc)
-      throw new Error('Plugin recommendations unavailable; deferred plugins not attached yet');
-    return svc as PluginRecommendations;
+    return this.runtimePluginRecommendations.getService();
   }
 
   /** DeepSeek account service for profile, balance, notifications. */
   get deepseekAccount(): DeepSeekAccount {
-    const svc = this.ctx.get('deepseekAccount');
-    if (!svc) throw new Error('DeepSeek account unavailable; deferred plugins not attached yet');
-    return svc as DeepSeekAccount;
+    return this.runtimeDeepSeekAccount.getService();
   }
 
   /** Office Kit for document conversion, rendering, recalculation. */
   get officeKit(): OfficeKit {
-    const svc = this.ctx.get('officeKit');
-    if (!svc) throw new Error('Office Kit unavailable; deferred plugins not attached yet');
-    return svc as OfficeKit;
+    return this.runtimeOfficeKit.getService();
   }
 
   /**
