@@ -15,7 +15,7 @@ export class RuntimeFS {
   private get fs(): import('./contract.ts').FileSystem {
     const svc = this.ctx.get('fs');
     if (!svc) throw new Error('Filesystem service unavailable; deferred plugins not attached yet');
-    return svc as import('./contract.ts').FileSystem;
+    return svc;
   }
 
   /** Expose the raw filesystem for getters that need it. */

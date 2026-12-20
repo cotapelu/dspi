@@ -16,7 +16,7 @@ export class RuntimeTelemetry {
     const svc = this.ctx.get('sessionTelemetry');
     if (!svc)
       throw new Error('Session telemetry backend unavailable; deferred plugins not attached yet');
-    return svc as import('./contract.ts').SessionTelemetryBackend;
+    return svc;
   }
 
   /** Expose the raw telemetry backend for getters that need it. */

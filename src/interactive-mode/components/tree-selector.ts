@@ -1032,7 +1032,7 @@ class TreeList {
     msg: NonNullable<TreeEntry['message']>,
     normalize: (s: string) => string
   ): string {
-    return theme.fg('accent', 'user: ') + normalize(this.extractContent(msg.content!));
+    return theme.fg('accent', 'user: ') + normalize(this.extractContent(msg.content));
   }
 
   /** Render an assistant message entry. */
@@ -1040,7 +1040,7 @@ class TreeList {
     msg: NonNullable<TreeEntry['message']>,
     normalize: (s: string) => string
   ): string {
-    const textContent = normalize(this.extractContent(msg.content!));
+    const textContent = normalize(this.extractContent(msg.content));
     const head = theme.fg('success', 'assistant: ');
     if (textContent) return head + textContent;
     if (msg.stopReason === 'aborted') return head + theme.fg('muted', '(aborted)');
@@ -1178,12 +1178,12 @@ class TreeList {
     custom: (entry) => entry.summary,
     label: (entry) => entry.label ?? undefined,
     message: (entry) => {
-      if (entry.message?.role === 'bashExecution') return entry.message.command;
-      if ('content' in entry.message!) {
-        const text = entry.message!.content
-          ? TreeList.extractFullContent(entry.message!.content)
+      if (entry.message && entry.message.role === 'bashExecution') return entry.message.command;
+      if (entry.message && 'content' in entry.message) {
+        const text = entry.message.content
+          ? TreeList.extractFullContent(entry.message.content)
           : '';
-        if (!text && entry.message!.role === 'assistant') return entry.message!.errorMessage;
+        if (!text && entry.message.role === 'assistant') return entry.message.errorMessage;
         return text;
       }
       return undefined;

@@ -590,7 +590,7 @@ function createTurnEventHandler(
       streamAssistantText(
         ctx,
         state,
-        notification as never,
+        notification,
         notification.method === 'assistant.reasoning',
         scheduleRender
       );

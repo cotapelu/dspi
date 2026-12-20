@@ -16,7 +16,7 @@ export class RuntimeCompaction {
   private get compaction(): import('./contract.ts').CompactionEngine {
     const svc = this.ctx.get('compaction');
     if (!svc) throw new Error('Compaction service unavailable; deferred plugins not attached yet');
-    return svc as import('./contract.ts').CompactionEngine;
+    return svc;
   }
 
   private get activities(): import('./activities.ts').ActivitySet {

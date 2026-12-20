@@ -15,7 +15,7 @@ export class RuntimeOfficeKit {
   private get officeKit(): import('./contract.ts').OfficeKit {
     const svc = this.ctx.get('officeKit');
     if (!svc) throw new Error('Office Kit unavailable; deferred plugins not attached yet');
-    return svc as import('./contract.ts').OfficeKit;
+    return svc;
   }
 
   /** Get the raw service for getters that need it. */

@@ -230,7 +230,7 @@ function parseSettings(doc: Record<string, unknown>): UiSettings {
 
   // Quiet Startup
   if (typeof doc.quietStartup === 'boolean' || doc.quietStartup === 'header')
-    result.quietStartup = doc.quietStartup as boolean | 'header';
+    result.quietStartup = doc.quietStartup;
 
   // Clear on Shrink
   if (typeof doc.clearOnShrink === 'boolean') result.clearOnShrink = doc.clearOnShrink;
@@ -264,7 +264,7 @@ function parseSettings(doc: Record<string, unknown>): UiSettings {
     Array.isArray(doc.scopedModelIds) &&
     doc.scopedModelIds.every((id) => typeof id === 'string')
   )
-    result.scopedModelIds = doc.scopedModelIds as string[];
+    result.scopedModelIds = doc.scopedModelIds;
 
   return result;
 }

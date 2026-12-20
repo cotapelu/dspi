@@ -233,7 +233,7 @@ export class OAuthSelectorComponent extends Container {
       const provider = this.filteredProviders[i];
       if (!provider) continue;
       const isSelected = i === this.selectedIndex;
-      const statusIndicator = formatAuthSelectorProviderStatus({ ...provider } as ProviderOption);
+      const statusIndicator = formatAuthSelectorProviderStatus({ ...provider });
       const partnerMarker = isSelected ? theme.fg('muted', ' ✦') : '';
       const authTypeLabel = this.showAuthTypeLabels
         ? theme.fg(

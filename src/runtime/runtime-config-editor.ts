@@ -15,7 +15,7 @@ export class RuntimeConfigEditor {
   private get configEditor(): import('./contract.ts').ConfigEditor {
     const svc = this.ctx.get('configEditor');
     if (!svc) throw new Error('Config editor unavailable; deferred plugins not attached yet');
-    return svc as import('./contract.ts').ConfigEditor;
+    return svc;
   }
 
   /** Get the raw service for getters that need it. */

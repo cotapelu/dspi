@@ -19,8 +19,8 @@ export interface BashIntent {
 export function parseBashMode(text: string): BashIntent | undefined {
   const match = /^(!{1,2})\s*(\S[\s\S]*)$/.exec(text.trim());
   if (match === null) return undefined;
-  const prefix = match[1]!;
-  const command = match[2]!.trim();
+  const prefix = match[1];
+  const command = match[2].trim();
   return { command, prefix, excludeFromContext: prefix === '!!' };
 }
 

@@ -15,7 +15,7 @@ export class RuntimePluginMarket {
   private get pluginMarket(): import('./contract.ts').PluginMarket {
     const svc = this.ctx.get('pluginMarket');
     if (!svc) throw new Error('Plugin market unavailable; deferred plugins not attached yet');
-    return svc as import('./contract.ts').PluginMarket;
+    return svc;
   }
 
   /** List plugin market indexes. */

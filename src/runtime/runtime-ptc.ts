@@ -15,7 +15,7 @@ export class RuntimePtc {
   private get ptcRuntime(): import('./contract.ts').PtcRuntime {
     const svc = this.ctx.get('ptcRuntime');
     if (!svc) throw new Error('PTC runtime unavailable; deferred plugins not attached yet');
-    return svc as import('./contract.ts').PtcRuntime;
+    return svc;
   }
 
   /** Get PTC runtime language. */

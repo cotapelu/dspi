@@ -227,7 +227,7 @@ function blankMessage(model: Model<Api>, modelId: string): AssistantMessage {
     role: 'assistant',
     content: [],
     api: 'openai-completions',
-    provider: (String(model.provider ?? 'openai') || 'openai') as ProviderId,
+    provider: (String(model.provider ?? 'openai') || 'openai'),
     model: modelId,
     usage: {
       input: 0,

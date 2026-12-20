@@ -278,7 +278,7 @@ function splitStrategyField(fields: string[]): {
   stickyLimit: number;
 } {
   if (fields.length >= 2) {
-    const matched = STRATEGY_FIELD.exec(fields[fields.length - 1]!);
+    const matched = STRATEGY_FIELD.exec(fields[fields.length - 1]);
     if (matched !== null) {
       return {
         links: fields.slice(0, -1),

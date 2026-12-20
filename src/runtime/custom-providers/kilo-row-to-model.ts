@@ -19,20 +19,18 @@ export function kiloRowToModel(row: Record<string, unknown>): null | {
   if (!row || typeof row.id !== 'string' || row.id.trim() === '') return null;
   if (row.isFree === true) return null;
 
-  const arch = (row as Record<string, unknown>)?.architecture as
-    | Record<string, unknown>
-    | undefined;
+  const arch = row?.architecture as Record<string, unknown> | undefined;
   const inputMods: string[] = Array.isArray(arch?.input_modalities)
-    ? (arch.input_modalities as string[])
+    ? arch.input_modalities as string[]
     : [];
   const vision = inputMods.includes('image');
-  const supported = (row as Record<string, unknown>)?.supported_parameters;
-  const params: string[] = Array.isArray(supported) ? (supported as string[]) : [];
+  const supported = row?.supported_parameters;
+  const params: string[] = Array.isArray(supported) ? supported as string[] : [];
   const reasoning = params.includes('reasoning') || params.includes('reasoning_effort');
 
-  const top = (row as Record<string, unknown>)?.top_provider as Record<string, unknown> | undefined;
+  const top = row?.top_provider as Record<string, unknown> | undefined;
   const pricing =
-    ((row as Record<string, unknown>)?.pricing as Record<string, unknown> | undefined) ?? {};
+    (row?.pricing as Record<string, unknown> | undefined) ?? {};
   const contextWindow =
     (typeof row?.context_length === 'number' && row.context_length) ||
     (typeof top?.context_length === 'number' && top.context_length) ||

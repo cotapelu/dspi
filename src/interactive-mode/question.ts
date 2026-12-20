@@ -264,7 +264,7 @@ export class QuestionPanel implements Component {
           label: `${index + 1}) ${checked}${label}`,
           description:
             options[index]?.description &&
-            safeText(options[index].description!).replace(/\s+/g, ' '),
+            safeText(options[index].description).replace(/\s+/g, ' '),
         };
       }),
       visible,

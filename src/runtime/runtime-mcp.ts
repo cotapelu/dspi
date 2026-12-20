@@ -20,7 +20,7 @@ export class RuntimeMCP {
   private get mcpManager(): McpServerManager {
     const svc = this.ctx.get('mcpManager');
     if (!svc) throw new Error('MCP manager unavailable; deferred plugins not attached yet');
-    return svc as McpServerManager;
+    return svc;
   }
 
   /** Expose the raw manager for getters that need it. */

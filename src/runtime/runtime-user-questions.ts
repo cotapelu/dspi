@@ -16,7 +16,7 @@ export class RuntimeUserQuestions {
     const svc = this.ctx.get('userQuestions');
     if (!svc)
       throw new Error('User questions service unavailable; deferred plugins not attached yet');
-    return svc as import('@deepseek-ai/dsh-user-questions').UserQuestionService;
+    return svc;
   }
 
   /** Get the raw user questions service for getters that need it. */

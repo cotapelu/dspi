@@ -215,7 +215,7 @@ export class RuntimeRun {
     const { agent: subject, frame } = event;
     if (!this.owns(subject) || frame.type !== 'chunk') return;
     const params = { sessionId: subject.session.id, attemptId: frame.attemptId };
-    const chunk = frame.chunk!;
+    const chunk = frame.chunk;
     if (chunk.type === 'reasoning-delta')
       onEvent?.({
         method: 'assistant.reasoning',

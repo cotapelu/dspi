@@ -106,7 +106,7 @@ export const markdownTheme = getMarkdownTheme();
  * persisted `UiSettings` when the UI starts.
  * Uses a shared mutable object so settings changes propagate to the transformer.
  */
-const mermaidMode = { current: DEFAULT_UI_SETTINGS.mermaidMode } as { current: MermaidMode };
+const mermaidMode = { current: DEFAULT_UI_SETTINGS.mermaidMode };
 
 /** Mermaid diagram transformer for assistant/user messages. */
 const mermaidTransformer = createMermaidMarkdownTransformer({
@@ -408,9 +408,9 @@ function createInitialState(
 } {
   return {
     toolLog,
-    route: initial as { provider: string; model?: string },
-    resume: initial.resume as string | undefined,
-    resumeDirectory: initial.resumeDirectory as string | undefined,
+    route: initial,
+    resume: initial.resume,
+    resumeDirectory: initial.resumeDirectory,
     commands: commandMenu(),
     stats: undefined as SessionStats | undefined,
     pendingFiles: [] as AdmittedPromptContentPart[],
@@ -1176,7 +1176,7 @@ export async function runUI(
     showPanel: (panel) => ctx.showPanel(panel),
     showPanelTracked: (panel) => {
       ctx.showPanel(panel);
-      return ctx.overlayHandles[ctx.overlayHandles.length - 1] as OverlayHandle;
+      return ctx.overlayHandles[ctx.overlayHandles.length - 1];
     },
     dismissPanel: (clearAll?: boolean) => ctx.dismissPanel(clearAll),
     panelHeight: () => ctx.panelHeight(),

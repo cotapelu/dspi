@@ -16,7 +16,7 @@ export class RuntimeApproval {
   private get approval(): ApprovalService {
     const svc = this.ctx.get('approval');
     if (!svc) throw new Error('Approval service unavailable; deferred plugins not attached yet');
-    return svc as ApprovalService;
+    return svc;
   }
 
   /** Get the raw approval service for getters that need it. */

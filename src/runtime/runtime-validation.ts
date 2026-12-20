@@ -64,10 +64,13 @@ export function validateFsTarget(
   }
   const target = value as Record<string, unknown>;
   // Only validate kind if present, allow empty path (service validates)
+  if (typeof target.path !== 'string') {
+    throw new ValidationError(`${paramName}.path must be a string`);
+  }
   if (target.kind !== undefined && typeof target.kind !== 'string') {
     throw new ValidationError(`${paramName}.kind must be a string if provided`);
   }
-  return { path: target.path as string, kind: target.kind as string | undefined };
+  return { path: target.path, kind: target.kind as string | undefined };
 }
 
 /** Validate positive number. */

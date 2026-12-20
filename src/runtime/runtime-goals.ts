@@ -16,7 +16,7 @@ export class RuntimeGoals {
   private get goals(): import('./contract.ts').GoalService {
     const svc = this.ctx.get('goals');
     if (!svc) throw new Error('Goal service unavailable; deferred plugins not attached yet');
-    return svc as import('./contract.ts').GoalService;
+    return svc;
   }
 
   /** Expose the raw goals service for getters that need it. */

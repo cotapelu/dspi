@@ -16,7 +16,7 @@ export class RuntimePluginRecommendations {
     const svc = this.ctx.get('pluginRecommendations');
     if (!svc)
       throw new Error('Plugin recommendations unavailable; deferred plugins not attached yet');
-    return svc as import('./contract.ts').PluginRecommendations;
+    return svc;
   }
 
   /** Get the raw service for getters that need it. */

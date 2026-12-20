@@ -477,7 +477,7 @@ export class RuntimeAuth {
     state: AuthPromptState
   ): Promise<string> {
     if (params.kind === 'select' && state.cursor < state.selections.length)
-      return state.selections[state.cursor++]!;
+      return state.selections[state.cursor++];
     const answer = await onAuth?.(
       'dspi/auth-prompt',
       authPromptDisplay(params, providerLabel),

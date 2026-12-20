@@ -40,9 +40,9 @@ class ModelCatalogRefreshCoordinator {
     }
     active.waiters++;
     return this.raceWithAbortSignal(active.promise, signal).finally(() => {
-      active!.waiters--;
-      if (active!.waiters === 0 && this.activeByRuntime.get(modelRuntime) === active) {
-        active!.controller.abort();
+      active.waiters--;
+      if (active.waiters === 0 && this.activeByRuntime.get(modelRuntime) === active) {
+        active.controller.abort();
       }
     });
   }

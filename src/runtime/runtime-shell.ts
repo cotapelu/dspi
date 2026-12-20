@@ -15,7 +15,7 @@ export class RuntimeShell {
   }
 
   private get executor(): ShellExecutor | undefined {
-    return this.ctx.get('shell') as ShellExecutor | undefined;
+    return this.ctx.get('shell');
   }
 
   /**

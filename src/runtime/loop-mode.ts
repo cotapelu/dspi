@@ -245,7 +245,7 @@ export function readLoopRecord(event: SessionEvent): LoopRecordData | undefined 
   if (record === undefined || record.type !== LOOP_RECORD_TYPE) return undefined;
   const data = record.data as Partial<LoopRecordData> | undefined;
   if (data === null || typeof data !== 'object') return undefined;
-  const config = (data.config ?? {}) as LoopConfig;
+  const config = data.config ?? {};
   return {
     enabled: data.enabled === true,
     config: {

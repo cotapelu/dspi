@@ -15,7 +15,7 @@ export class RuntimeDeepSeekAccount {
   private get deepseekAccount(): import('./contract.ts').DeepSeekAccount {
     const svc = this.ctx.get('deepseekAccount');
     if (!svc) throw new Error('DeepSeek account unavailable; deferred plugins not attached yet');
-    return svc as import('./contract.ts').DeepSeekAccount;
+    return svc;
   }
 
   /** Get the raw service for getters that need it. */

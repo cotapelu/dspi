@@ -15,7 +15,7 @@ export class RuntimeMcpResources {
   private get mcpResources(): import('./contract.ts').McpResourceRuntime {
     const svc = this.ctx.get('mcpResources');
     if (!svc) throw new Error('MCP resources unavailable; deferred plugins not attached yet');
-    return svc as import('./contract.ts').McpResourceRuntime;
+    return svc;
   }
 
   /** Get the raw service for getters that need it. */

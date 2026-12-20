@@ -18,7 +18,7 @@ export class RuntimeActionCards {
     const svc = this.ctx.get('actionCards');
     if (!svc)
       throw new Error('Action cards service unavailable; deferred plugins not attached yet');
-    return svc as import('./contract.ts').ActionCards;
+    return svc;
   }
 
   /** Expose the raw action cards for getters that need it. */

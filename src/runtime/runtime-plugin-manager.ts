@@ -15,7 +15,7 @@ export class RuntimePluginManager {
   private get pluginManager(): import('./contract.ts').PluginManager {
     const svc = this.ctx.get('pluginManager');
     if (!svc) throw new Error('Plugin manager unavailable; deferred plugins not attached yet');
-    return svc as import('./contract.ts').PluginManager;
+    return svc;
   }
 
   /** Expose the raw plugin manager for getters that need it. */

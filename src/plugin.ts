@@ -94,7 +94,7 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
       dshHome: config.home,
       signal: lifetime.signal,
     };
-    const plan = ctx.get('dspiDeferred') as DeferredPlan | undefined;
+    const plan = ctx.get('dspiDeferred');
     const fullDefer = plan?.full === true;
     const pending = fullDefer ? createPendingRuntime() : undefined;
     if (pending === undefined) await waitForRuntimeServices(ctx);

@@ -16,7 +16,7 @@ export class RuntimeComputerUse {
     const svc = this.ctx.get('computerUse');
     if (!svc)
       throw new Error('Computer use registry unavailable; deferred plugins not attached yet');
-    return svc as import('./contract.ts').ComputerUseRegistry;
+    return svc;
   }
 
   /** Get registered computer use provider name. */

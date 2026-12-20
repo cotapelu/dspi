@@ -16,7 +16,7 @@ export class RuntimeTokenMeter {
   private get tokenMeter(): import('./contract.ts').TokenMeter {
     const svc = this.ctx.get('tokenMeter');
     if (!svc) throw new Error('Token meter unavailable; deferred plugins not attached yet');
-    return svc as import('./contract.ts').TokenMeter;
+    return svc;
   }
 
   /** Expose the raw token meter for getters that need it. */

@@ -15,7 +15,7 @@ export class RuntimeSchedule {
   private get schedule(): import('./contract.ts').ScheduleService {
     const svc = this.ctx.get('schedule');
     if (!svc) throw new Error('Schedule service unavailable; deferred plugins not attached yet');
-    return svc as import('./contract.ts').ScheduleService;
+    return svc;
   }
 
   /** Get the raw schedule service for getters that need it. */

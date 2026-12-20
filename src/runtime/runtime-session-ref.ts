@@ -18,7 +18,7 @@ export class RuntimeSessionRef {
     const svc = this.ctx.get('sessionReferenceResolver');
     if (!svc)
       throw new Error('Session reference resolver unavailable; deferred plugins not attached yet');
-    return svc as SessionReferenceResolver;
+    return svc;
   }
 
   /** Expose the raw resolver for getters that need it. */

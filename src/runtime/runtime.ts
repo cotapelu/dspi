@@ -163,7 +163,7 @@ function validateRealFsTarget(
   if (typeof target.displayPath !== 'string') {
     throw new ValidationError(`${paramName}.displayPath must be a string`);
   }
-  return { path: target.displayPath as string, kind: target.kind as string | undefined };
+  return { path: target.displayPath, kind: target.kind as string | undefined };
 }
 
 function validateLegacyFsTarget(
@@ -176,7 +176,7 @@ function validateLegacyFsTarget(
   if (target.kind !== undefined && typeof target.kind !== 'string') {
     throw new ValidationError(`${paramName}.kind must be a string if provided`);
   }
-  return { path: target.path as string, kind: target.kind as string | undefined };
+  return { path: target.path, kind: target.kind };
 }
 
 /** Validate positive number. */
@@ -1604,7 +1604,7 @@ export class Runtime {
     return {
       text: `${job.label} · ${job.status} · ${job.id}\n${output.lossy || text.length > MAX_JOB_OUTPUT_LENGTH ? '[Earlier output omitted]\n' : ''}${text.slice(-MAX_JOB_OUTPUT_LENGTH)}`,
       lossy: output.lossy,
-      chunks: output.chunks as readonly unknown[],
+      chunks: output.chunks,
     };
   }
   async references(query: string, signal: AbortSignal): Promise<AutocompleteItem[]> {
@@ -2163,7 +2163,7 @@ async function drainWithWorkers<T>(
 ): Promise<void> {
   let cursor = 0;
   const worker = async (): Promise<void> => {
-    while (cursor < items.length) await run(items[cursor++]!);
+    while (cursor < items.length) await run(items[cursor++]);
   };
   await Promise.all(Array.from({ length: workers }, worker));
 }

@@ -18,7 +18,7 @@ export class RuntimeSessionLogDeepSeek {
       throw new Error(
         'Session log DeepSeek service unavailable; deferred plugins not attached yet'
       );
-    return svc as import('./contract.ts').SessionLogDeepSeekService;
+    return svc;
   }
 
   /** Get the raw service for getters that need it. */
