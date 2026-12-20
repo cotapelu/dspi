@@ -336,7 +336,8 @@ export class AssistantMessageComponent extends Box {
           const next = message.content[index];
           if (next.type !== 'thinking') break;
           const thinking = next.thinking?.trim();
-          if (thinking !== undefined && thinking !== '') thinkingBlocks.push(thinking);
+          if (thinking === undefined || thinking === '') continue;
+          thinkingBlocks.push(thinking);
         }
         index--;
         if (thinkingBlocks.length === 0) continue;

@@ -13,7 +13,11 @@ let cached: string | undefined;
 
 export function packageVersion(): string {
   if (cached !== undefined) return cached;
-  cached = 'dev';
+  cached = findDspiVersion() ?? 'dev';
+  return cached;
+}
+
+function findDspiVersion(): string | undefined {
   try {
     let dir = dirname(fileURLToPath(import.meta.url));
     for (let depth = 0; depth < 6; depth++) {
@@ -23,8 +27,7 @@ export function packageVersion(): string {
           version?: unknown;
         };
         if (manifest.name === 'dspi' && typeof manifest.version === 'string') {
-          cached = manifest.version;
-          break;
+          return manifest.version;
         }
       } catch {}
       const parent = dirname(dir);
@@ -32,5 +35,5 @@ export function packageVersion(): string {
       dir = parent;
     }
   } catch {}
-  return cached;
+  return undefined;
 }

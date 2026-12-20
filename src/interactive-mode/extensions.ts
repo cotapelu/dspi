@@ -62,15 +62,21 @@ export class ExtensionWidgetRegistry {
    * position first so they see input before the editor.
    */
   dispatchShortcut(data: string): boolean {
-    for (const position of ['above', 'below'] as const)
-      for (const widget of this.getWidgets(position)) {
-        if (widget.handleShortcut === undefined) continue;
-        try {
-          if (widget.handleShortcut(data) === true) return true;
-        } catch {
-          // A broken extension hook must not swallow the editor's input.
-        }
+    for (const position of ['above', 'below'] as const) {
+      if (this.handleShortcutForPosition(position, data)) return true;
+    }
+    return false;
+  }
+
+  private handleShortcutForPosition(position: 'above' | 'below', data: string): boolean {
+    for (const widget of this.getWidgets(position)) {
+      if (widget.handleShortcut === undefined) continue;
+      try {
+        if (widget.handleShortcut(data) === true) return true;
+      } catch {
+        // A broken extension hook must not swallow the editor's input.
       }
+    }
     return false;
   }
 }
