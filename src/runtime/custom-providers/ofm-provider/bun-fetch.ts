@@ -31,7 +31,6 @@ import {
 const BUN_TUNNEL_HOST = 'opencode.ai';
 
 // Constants for magic numbers
-const HTTP_INTERNAL_ERROR = 500;
 const HTTP_BAD_REQUEST = 400;
 const TUNNEL_TIMEOUT_MS = 120000;
 const ERROR_BODY_PREVIEW_LENGTH = 500;

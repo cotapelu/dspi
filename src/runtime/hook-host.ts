@@ -36,12 +36,6 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis';
-import type { CommandDefinition } from '@deepseek-ai/dsh-commands';
-import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection';
-import type { ToolDefinition } from '@deepseek-ai/dsh-tools';
-import type { ActionCardKind } from '@deepseek-ai/dsh-action-cards';
-import type { PromptContext, PromptSection } from '@deepseek-ai/dsh-system-prompt';
-import type { SubagentProvider } from '@deepseek-ai/dsh-subagent';
 
 import {
   type HookAuditRow,

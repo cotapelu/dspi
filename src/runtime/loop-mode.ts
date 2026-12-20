@@ -49,9 +49,6 @@ import { createUserMessage } from '@deepseek-ai/dsh-llm/message';
 import type { ContentBlock, MessageSource } from '@deepseek-ai/dsh-llm';
 import { LOOP_ITERATION_DELAY_MS } from '../utils/constants.ts';
 
-// Constants for magic numbers
-const MS_PER_SECOND = 1000;
-
 /** `Fiber.state` value for an active (live) fiber. */
 export const FIBER_STATE_ACTIVE = 2;
 

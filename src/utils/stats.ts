@@ -13,7 +13,6 @@ import type {
 
 // Constants for magic numbers
 const PERCENT_MULTIPLIER = 100;
-const BAR_WIDTH = 20;
 const DEFAULT_BAR_WIDTH = 20;
 const MS_PER_SECOND = 1000;
 

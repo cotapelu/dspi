@@ -9,13 +9,9 @@ import { formatDuration } from './format.ts';
 // Constants for magic numbers
 const SECONDS_IN_WEEK = 604800;
 const PERCENT_MAX = 100;
-const HTTP_OK = 200;
-const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
-const HTTP_INTERNAL_ERROR = 500;
 const REQUEST_TIMEOUT_MS = 10000;
-const FILE_PERM_PRIVATE = 0o600;
 
 export interface AccountLimits {
   plan?: string;

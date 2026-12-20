@@ -7,7 +7,6 @@ import {
   applyDeferredPatches,
   RUNTIME_SERVICE_NAMES,
   waitForRuntimeServices,
-  type DeferredPlan,
 } from './runtime/deferred.ts';
 import { activateCustomPlugins } from './runtime/custom-deferred.ts';
 import { createPendingRuntime } from './runtime/pending-runtime.ts';

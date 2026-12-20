@@ -84,7 +84,6 @@ import {
 import {
   DEFAULT_UI_SETTINGS,
   readUiSettings,
-  type MermaidMode,
   type UiSettings,
 } from './settings-store.ts';
 

@@ -342,6 +342,7 @@ class TreeList {
       const frame = stack.pop()!;
       const [node, indent, _justBranched, showConnector, isLast, gutters, isVirtualRootChild] =
         frame;
+      void _justBranched;
       this.collectToolCallsIntoMap(node.entry);
       result.push({ node, indent, showConnector, isLast, gutters, isVirtualRootChild });
       this.seedChildStack(stack, frame, containsActive, multipleRoots);

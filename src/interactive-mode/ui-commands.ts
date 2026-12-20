@@ -213,7 +213,6 @@ async function cmdChangelog(ctx: UIContext, trimmed: string): Promise<CommandRes
 
 async function cmdCompact(ctx: UIContext, trimmed: string): Promise<CommandResult | undefined> {
   if (trimmed !== '/compact' && !trimmed.startsWith('/compact ')) return undefined;
-  const _instructions = trimmed.slice(8).trim();
   if (!ctx.runtime.session) {
     ctx.add('Error', 'No active session. Run /model first.');
     return HANDLED;

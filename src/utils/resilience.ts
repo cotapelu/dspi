@@ -9,8 +9,6 @@ import { logger } from './logger.js';
 // Constants for magic numbers
 const DEFAULT_CIRCUIT_TIMEOUT_MS = 60000;
 const DEFAULT_MIN_HALF_OPEN_DURATION_MS = 30000;
-const DEFAULT_MAX_DELAY_MS = 30000;
-const DEFAULT_TIMEOUT_MS = 3600000; // 1 hour
 const DEFAULT_SYNC_TIMEOUT_MS = 5000;
 
 export interface RetryOptions {

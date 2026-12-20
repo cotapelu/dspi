@@ -24,17 +24,8 @@ const TIMESTAMP_SHIFT_BITS = 12;
 const TIMESTAMP_SHIFT = BigInt(1 << TIMESTAMP_SHIFT_BITS);
 const BYTE_BITS = 8;
 const BYTE_MASK = BigInt((1 << BYTE_BITS) - 1);
-const NIBBLE_BITS = 4;
-const NIBBLE_MASK = BigInt((1 << NIBBLE_BITS) - 1);
-const NIBBLE_MIN = BigInt(12);
-const NIBBLE_MAX = BigInt(15);
-const SESSION_COUNTER_MAX = BigInt(62);
 /** Session id entropy length (14 base62 chars). */
 const SESSION_ENTROPY_LEN = 14;
-/** Hex digits in session id prefix (12 = 6 bytes * 2). */
-const SESSION_HEX_DIGITS = 12;
-/** Total session id length (ses_ + 12 hex + 14 base62 = 3 + 12 + 14 = 29). */
-const SESSION_TOTAL_LEN = 29;
 /** Number of bytes in session id prefix (6 bytes = 12 hex digits). */
 const SESSION_ID_BYTES = 6;
 /** Hex radix for byte-to-hex conversion. */

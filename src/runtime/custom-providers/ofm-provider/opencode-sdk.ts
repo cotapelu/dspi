@@ -27,12 +27,9 @@ import {
   type Model,
   type SimpleStreamOptions,
   type TranscriptContext,
-  type ProviderId,
-  type ModelInputModality,
   type ModelCost,
   type TextContent,
   type ThinkingContent,
-  type ToolCall,
 } from '@earendil-works/pi-ai/compat';
 import { OpenCode } from '@opencode/client/promise';
 import { spawn } from 'node:child_process';
