@@ -103,41 +103,10 @@ export class LoadedResourcesComponent extends Container {
       this.addChild(new Text(accent('Loaded Resources'), 0, 0));
       this.addChild(new Spacer(1));
 
-      // Skills
-      if (this.skills.length > 0) {
-        this.addChild(new Text(accent(`Skills (${this.skills.length})`), 0, 0));
-        this.addChild(new Spacer(1));
-        for (const skill of this.skills) {
-          this.addChild(new Text(`  ${skill.name}: ${skill.description}`, 0, 0));
-          if (skill.invocations.length > 0) {
-            this.addChild(
-              new Text(`    ${dim('Invocations:')} ${skill.invocations.join(', ')}`, 0, 0)
-            );
-          }
-        }
-        this.addChild(new Spacer(1));
-      }
+      this.renderSkills();
+      this.renderPrompts();
 
-      // Prompts
-      if (this.prompts.length > 0) {
-        this.addChild(new Text(accent(`Prompts (${this.prompts.length})`), 0, 0));
-        this.addChild(new Spacer(1));
-        for (const prompt of this.prompts) {
-          this.addChild(new Text(`  ${prompt.name}: ${prompt.description}`, 0, 0));
-        }
-        this.addChild(new Spacer(1));
-      }
-
-      // Themes
-      if (this.themes.length > 0) {
-        this.addChild(new Text(accent(`Themes (${this.themes.length})`), 0, 0));
-        this.addChild(new Spacer(1));
-        for (const t of this.themes) {
-          const marker = t.isDefault ? ' (default)' : '';
-          this.addChild(new Text(`  ${t.name}${marker} ${dim(t.path)}`, 0, 0));
-        }
-        this.addChild(new Spacer(1));
-      }
+      this.renderThemes();
 
       // Extensions
       if (this.extensions.length > 0) {
@@ -183,5 +152,41 @@ export class LoadedResourcesComponent extends Container {
 
     this.addChild(new Spacer(1));
     this.addChild(new DynamicBorder((s) => theme.fg('accent', s)));
+  }
+
+  private renderSkills(): void {
+    if (this.skills.length === 0) return;
+    this.addChild(new Text(accent(`Skills (${this.skills.length})`), 0, 0));
+    this.addChild(new Spacer(1));
+    for (const skill of this.skills) {
+      this.addChild(new Text(`  ${skill.name}: ${skill.description}`, 0, 0));
+      if (skill.invocations.length > 0) {
+        this.addChild(
+          new Text(`    ${dim('Invocations:')} ${skill.invocations.join(', ')}`, 0, 0)
+        );
+      }
+    }
+    this.addChild(new Spacer(1));
+  }
+
+  private renderPrompts(): void {
+    if (this.prompts.length === 0) return;
+    this.addChild(new Text(accent(`Prompts (${this.prompts.length})`), 0, 0));
+    this.addChild(new Spacer(1));
+    for (const prompt of this.prompts) {
+      this.addChild(new Text(`  ${prompt.name}: ${prompt.description}`, 0, 0));
+    }
+    this.addChild(new Spacer(1));
+  }
+
+  private renderThemes(): void {
+    if (this.themes.length === 0) return;
+    this.addChild(new Text(accent(`Themes (${this.themes.length})`), 0, 0));
+    this.addChild(new Spacer(1));
+    for (const t of this.themes) {
+      const marker = t.isDefault ? ' (default)' : '';
+      this.addChild(new Text(`  ${t.name}${marker} ${dim(t.path)}`, 0, 0));
+    }
+    this.addChild(new Spacer(1));
   }
 }

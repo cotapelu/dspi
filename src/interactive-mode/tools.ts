@@ -38,13 +38,18 @@ function target(argumentsText: string): string {
   try {
     const args: unknown = JSON.parse(argumentsText);
     if (args && typeof args === 'object') {
-      for (const key of ['path', 'file_path', 'filePath', 'command', 'pattern', 'query', 'url']) {
-        const value: unknown = Reflect.get(args, key);
-        if (typeof value === 'string') return safeText(value).split('\n')[0].trim();
-      }
+      return findTargetKey(args);
     }
   } catch {
     /* Partial or non-JSON tool arguments have no target preview. */
+  }
+  return '';
+}
+
+function findTargetKey(args: unknown): string {
+  for (const key of ['path', 'file_path', 'filePath', 'command', 'pattern', 'query', 'url']) {
+    const value: unknown = Reflect.get(args as Record<string, unknown>, key);
+    if (typeof value === 'string') return safeText(value).split('\n')[0].trim();
   }
   return '';
 }

@@ -10,39 +10,44 @@ export function preferencesPath(home?: string) {
 }
 export async function loadModel(path: string): Promise<SavedRoute | undefined> {
   try {
-    const value = JSON.parse(await readFile(path, 'utf8'));
-    if (
-      value &&
-      typeof value === 'object' &&
-      typeof value.provider === 'string' &&
-      value.provider.trim() &&
-      typeof value.model === 'string' &&
-      value.model.trim()
-    ) {
-      // Ignore stale preferences that reference a provider no longer present
-      // in the catalog (e.g. after a provider is removed), so startup falls
-      // back to the default route instead of crashing on "Unknown provider".
-      try {
-        const catalog = await import('./catalog.ts');
-        const normalized = catalog.normalizeProvider(value.provider);
-        if (!catalog.providers.includes(value.provider) && !catalog.providers.includes(normalized))
-          return undefined;
-      } catch {
-        // If the catalog cannot be loaded, keep the previous behavior.
-      }
-      return {
-        provider: value.provider,
-        model: value.model,
-        ...(typeof value.effort === 'string' && value.effort.trim()
-          ? { effort: value.effort }
-          : {}),
-      };
+    const raw = JSON.parse(await readFile(path, 'utf8'));
+    if (!isValidSavedRoute(raw)) return undefined;
+    const value = raw as SavedRoute;
+
+    // Ignore stale preferences that reference a provider no longer present
+    // in the catalog (e.g. after a provider is removed), so startup falls
+    // back to the default route instead of crashing on "Unknown provider".
+    try {
+      const catalog = await import('./catalog.ts');
+      const normalized = catalog.normalizeProvider(value.provider);
+      if (!catalog.providers.includes(value.provider) && !catalog.providers.includes(normalized))
+        return undefined;
+    } catch {
+      // If the catalog cannot be loaded, keep the previous behavior.
     }
+    return {
+      provider: value.provider,
+      model: value.model,
+      ...(typeof value.effort === 'string' && value.effort.trim()
+        ? { effort: value.effort }
+        : {}),
+    };
   } catch (error) {
     if (!(error instanceof SyntaxError) && (error as NodeJS.ErrnoException).code !== 'ENOENT')
       throw error;
   }
 }
+function isValidSavedRoute(value: unknown): value is SavedRoute {
+  return (
+    value &&
+    typeof value === 'object' &&
+    typeof value.provider === 'string' &&
+    value.provider.trim() &&
+    typeof value.model === 'string' &&
+    value.model.trim()
+  );
+}
+
 export async function saveModel(path: string, route: SavedRoute) {
   await mkdir(dirname(path), { recursive: true });
   const temporary = path + '.' + process.pid + '.tmp';

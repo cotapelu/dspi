@@ -1197,15 +1197,12 @@ class TreeList {
 
   hasTextContent(content: unknown): boolean {
     if (typeof content === 'string') return content.trim().length > 0;
-    if (Array.isArray(content)) {
-      for (const c of content) {
-        if (typeof c === 'object' && c !== null && 'type' in c && c.type === 'text') {
-          const text = (c as { text: string }).text;
-          if (text && text.trim().length > 0) return true;
-        }
-      }
-    }
-    return false;
+    if (!Array.isArray(content)) return false;
+    return content.some((c) =>
+      typeof c === 'object' && c !== null && 'type' in c && c.type === 'text' &&
+      typeof (c as { text: string }).text === 'string' &&
+      (c as { text: string }).text.trim().length > 0
+    );
   }
 
   formatToolCall(name: string, args: ToolCallArgs): string {
