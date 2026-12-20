@@ -56,6 +56,7 @@
     "test:cov": "vp test --coverage",
     "lint": "vp lint",
     "lint:fix": "vp lint --fix",
+    "typecheck": "tsc --noEmit",
     "fmt": "vp fmt",
     "staged": "vp staged",
     "ci": "vp check && vp test --run && npm run build",
