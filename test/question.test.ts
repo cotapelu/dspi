@@ -40,7 +40,7 @@ test('the panel fits its height budget and keeps several options visible', () =>
         options: Array.from({ length: 8 }, (_, index) => ({ label: `Option ${index + 1}` })),
       },
     ],
-    12,
+    12
   );
   const lines = panel.render(80).map(stripVTControlCharacters);
   assert.ok(lines.length <= 12, `panel used ${lines.length} lines`);
@@ -57,7 +57,7 @@ test('a short panel drops its heading so the list still shows many options', () 
         options: Array.from({ length: 8 }, (_, index) => ({ label: `Option ${index + 1}` })),
       },
     ],
-    9,
+    9
   );
   const lines = panel.render(80).map(stripVTControlCharacters);
   assert.ok(lines.length <= 9, `panel used ${lines.length} lines`);
@@ -77,7 +77,7 @@ test('the panel never renders taller than its height budget', () => {
       const lines = new QuestionPanel([many], budget).render(width);
       assert.ok(
         lines.length <= budget,
-        `budget ${budget} at width ${width} rendered ${lines.length} lines`,
+        `budget ${budget} at width ${width} rendered ${lines.length} lines`
       );
       assert.ok(lines.length >= 1);
       assert.ok(lines.every((line) => visibleWidth(line) <= width));
@@ -96,7 +96,7 @@ test('the panel follows a live height budget when the terminal shrinks', () => {
         options: Array.from({ length: 8 }, (_, index) => ({ label: `Option ${index + 1}` })),
       },
     ],
-    () => budget,
+    () => budget
   );
   assert.ok(panel.render(80).length <= 12);
   budget = 5;
@@ -114,7 +114,7 @@ test('a short panel keeps choices on screen instead of clipping them', () => {
         options: Array.from({ length: 8 }, (_, index) => ({ label: `Option ${index + 1}` })),
       },
     ],
-    5,
+    5
   )
     .render(80)
     .map(stripVTControlCharacters);
@@ -131,7 +131,7 @@ test('a tall panel lists ten options at once and scrolls the rest', () => {
         options: Array.from({ length: 12 }, (_, index) => ({ label: `Option ${index + 1}` })),
       },
     ],
-    40,
+    40
   );
   const lines = panel.render(80).map(stripVTControlCharacters);
   assert.equal(lines.filter((line) => /^\s*(?:›\s*)?\d+\)\s/.test(line)).length, 10);

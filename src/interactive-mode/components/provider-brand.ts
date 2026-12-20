@@ -13,7 +13,7 @@ const RADIUS_PROVIDER_ID = 'radius';
 
 /** The animated style of a provider's name, or `undefined` when the provider has none. */
 export function getProviderBrandStyle(
-  providerId: string,
+  providerId: string
 ): ((text: string, elapsedMs: number) => string) | undefined {
   if (providerId === RADIUS_PROVIDER_ID) return radiusShimmer;
   if (providerId === 'openrouter') return openRouterGlow;
@@ -68,7 +68,7 @@ const ANIMATION_FRAME_MS = 50;
 /** Re-renders `tui` every animation frame while `isAnimating()` holds; returns the function that stops it. */
 export function startBrandAnimation(
   tui: { requestRender: () => void },
-  isAnimating: () => boolean,
+  isAnimating: () => boolean
 ): () => void {
   const timer = setInterval(() => {
     if (isAnimating()) tui.requestRender();

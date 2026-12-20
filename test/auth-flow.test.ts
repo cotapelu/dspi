@@ -45,7 +45,7 @@ interface FakeSeam {
 function fakeRuntime(
   providerId = 'acme',
   credentialKind = 'none',
-  ambient: string[] = [],
+  ambient: string[] = []
 ): FakeSeam {
   const asked: AskedPrompt[] = [];
   const runtime = {
@@ -56,7 +56,7 @@ function fakeRuntime(
     hasCredentials: async () => credentialKind !== 'none',
     authenticate: async (
       _signal: AbortSignal | undefined,
-      options?: { provider?: string; onAuth?: Callbacks['onAuth'] },
+      options?: { provider?: string; onAuth?: Callbacks['onAuth'] }
     ) => {
       const answer = await options?.onAuth?.('dspi/auth-prompt', {
         kind: 'secret',
@@ -185,7 +185,7 @@ test('Esc at the API-key step returns to the provider picker', async () => {
   assert.equal(panels[0]!.dismissed, true, 'the picker is dismissed while the step runs');
   assert.deepEqual(
     asks.map((ask) => ask.message),
-    ['Acme API key'],
+    ['Acme API key']
   );
 
   await press(panels[1]!.panel, '\x1b');
@@ -298,7 +298,7 @@ test('an empty answer keeps the API-key dialog open', async () => {
   const answers: (string | null)[] = [];
   const dialog = new LoginDialog(
     { kind: 'secret', message: 'Acme API key', title: 'Acme API Key' },
-    { requestRender: () => {} },
+    { requestRender: () => {} }
   );
   void dialog.whenDone().then((value) => answers.push(value));
   await press(dialog, '\r');
@@ -326,7 +326,7 @@ test('the picker lists a provider ambient sources and explains them', () => {
       { id: 'anthropic', name: 'Anthropic', authType: 'api_key' },
     ],
     () => {},
-    () => {},
+    () => {}
   );
   const shown = plain(selector);
   assert.match(shown, /Detected credential sources:/);
@@ -352,7 +352,7 @@ test('a provider with no ambient source still says no login is required', () => 
       },
     ],
     () => {},
-    () => {},
+    () => {}
   );
   const shown = plain(selector);
   assert.match(shown, /No ambient credential sources detected\./);

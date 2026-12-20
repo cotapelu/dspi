@@ -31,7 +31,7 @@ export class RuntimeSessionRef {
     agent: Agent,
     query?: string,
     limit?: number,
-    signal?: AbortSignal,
+    signal?: AbortSignal
   ): Promise<import('./contract.ts').SessionReferenceCandidate[]> {
     return this.sessionReference.listCandidates(agent, query, limit, signal);
   }
@@ -42,7 +42,7 @@ export class RuntimeSessionRef {
     content: import('@deepseek-ai/dsh-llm').ContentBlock[],
     references: import('./contract.ts').SessionReferenceInput[],
     route: { provider: string; model: string },
-    signal?: AbortSignal,
+    signal?: AbortSignal
   ): Promise<import('./contract.ts').PreparedReferencedMessage> {
     return this.sessionReference.prepare(agent, content, references, route, signal);
   }
@@ -51,7 +51,7 @@ export class RuntimeSessionRef {
   async remoteExportSessionReferenceCandidates(
     agent: Agent,
     query: string,
-    signal: AbortSignal,
+    signal: AbortSignal
   ): Promise<import('./contract.ts').SessionReferenceMentionCandidate[]> {
     return this.sessionReference.remoteExportCandidates(agent, query, signal);
   }

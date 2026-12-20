@@ -43,7 +43,7 @@ export function registerMetric(
   help: string,
   defaultLabels: Record<string, string> = {},
   buckets?: number[],
-  maxAgeMs?: number,
+  maxAgeMs?: number
 ): void {
   const key = metricKey(name, defaultLabels);
   if (!metrics.has(key)) {
@@ -66,7 +66,7 @@ export function registerMetric(
 export function incrementCounter(
   name: string,
   labels: Record<string, string> = {},
-  value = 1,
+  value = 1
 ): void {
   const key = metricKey(name, labels);
   const metric = metrics.get(key);
@@ -94,7 +94,7 @@ export function setGauge(name: string, labels: Record<string, string> = {}, valu
 export function observeHistogram(
   name: string,
   labels: Record<string, string> = {},
-  value: number,
+  value: number
 ): void {
   const key = metricKey(name, labels);
   const metric = metrics.get(key);
@@ -122,7 +122,7 @@ export function recordHttpRequest(
   method: string,
   path: string,
   status: number,
-  durationMs: number,
+  durationMs: number
 ): void {
   const labels = { method, path: normalizePath(path), status: String(status) };
   incrementCounter('http_requests_total', labels);
@@ -139,7 +139,7 @@ export function recordError(type: string, component: string): void {
 export function recordBusinessMetric(
   name: string,
   labels: Record<string, string> = {},
-  value = 1,
+  value = 1
 ): void {
   incrementCounter(`business_${name}_total`, labels, value);
 }
@@ -222,7 +222,7 @@ export function initDefaultMetrics(): void {
     'histogram',
     'HTTP request duration in seconds',
     { method: 'GET', path: '/', status: '200' },
-    DEFAULT_BUCKETS,
+    DEFAULT_BUCKETS
   );
   registerMetric('errors_total', 'counter', 'Total errors', {
     type: 'unknown',

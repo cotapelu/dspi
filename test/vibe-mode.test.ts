@@ -52,7 +52,7 @@ describe('readVibeRecord', () => {
         time: 1,
         data: {},
         ignorable: true,
-      } as unknown as SessionEvent),
+      } as unknown as SessionEvent)
     ).toBeUndefined();
   });
 
@@ -65,7 +65,7 @@ describe('readVibeRecord', () => {
 
   it('reports disarmed for a record that says so', () => {
     expect(readVibeRecord(record({ enabled: false, level: 'anything' }, true))?.enabled).toBe(
-      false,
+      false
     );
   });
 });

@@ -137,7 +137,7 @@ export function compressText(text: string, stats: RtkStats, shape: string): stri
 export function compressRequest(
   payload: unknown,
   wire: 'chat' | 'messages' | 'responses',
-  options: boolean | { enabled?: boolean } = true,
+  options: boolean | { enabled?: boolean } = true
 ): RtkResult {
   const enabled = resolveEnabled(options);
   const stats: RtkStats = { enabled, bytesBefore: 0, bytesAfter: 0, saved: 0, hits: [] };
@@ -160,7 +160,7 @@ export function compressRequest(
       compressResponsesPayload(payload as Record<string, unknown>, stats);
   } catch (error) {
     console.warn(
-      `[rtk] compressRequest error: ${error instanceof Error ? error.message : String(error)}`,
+      `[rtk] compressRequest error: ${error instanceof Error ? error.message : String(error)}`
     );
     // Roll back any partial in-place mutation so payload stays consistent.
     if (snapshot !== undefined && payload && typeof payload === 'object') {
@@ -207,7 +207,7 @@ function compressChatPayload(payload: Record<string, unknown>, stats: RtkStats) 
         (part as Record<string, unknown>).text = compressText(
           (part as Record<string, unknown>).text as string,
           stats,
-          'openai-tool-array',
+          'openai-tool-array'
         );
       }
     }
@@ -242,7 +242,7 @@ function compressMessagesPayload(payload: Record<string, unknown>, stats: RtkSta
           (part as Record<string, unknown>).text = compressText(
             (part as Record<string, unknown>).text as string,
             stats,
-            'claude-array',
+            'claude-array'
           );
         }
       }
@@ -272,7 +272,7 @@ function compressResponsesPayload(payload: Record<string, unknown>, stats: RtkSt
         (part as Record<string, unknown>).text = compressText(
           (part as Record<string, unknown>).text as string,
           stats,
-          'openai-responses-array',
+          'openai-responses-array'
         );
       }
     }

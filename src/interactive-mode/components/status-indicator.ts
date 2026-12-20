@@ -27,7 +27,7 @@ export class StatusIndicator extends CancellableLoader {
     spinnerColorFn: (text: string) => string,
     messageColorFn: (text: string) => string,
     message: string,
-    indicator?: LoaderIndicatorOptions,
+    indicator?: LoaderIndicatorOptions
   ) {
     super(narrowedUi(ui), spinnerColorFn, messageColorFn, message, indicator);
     this.kind = kind;
@@ -38,7 +38,7 @@ export class StatusIndicator extends CancellableLoader {
     return truncateToWidth(
       line.startsWith(' ') ? line.slice(1).trimEnd() : line.trimEnd(),
       width,
-      '',
+      ''
     );
   }
 
@@ -56,7 +56,7 @@ export class WorkingStatusIndicator extends StatusIndicator {
     ui: TuiHost,
     message: string,
     indicator?: LoaderIndicatorOptions,
-    colorFn?: (text: string) => string,
+    colorFn?: (text: string) => string
   ) {
     super(
       'working',
@@ -64,7 +64,7 @@ export class WorkingStatusIndicator extends StatusIndicator {
       colorFn ?? ((text: string) => theme.fg('accent', text)),
       colorFn ?? ((text: string) => theme.fg('muted', text)),
       message,
-      indicator,
+      indicator
     );
   }
 }
@@ -79,7 +79,7 @@ export class RetryStatusIndicator extends StatusIndicator {
       ui,
       (spinner: string) => theme.fg('warning', spinner),
       (text: string) => theme.fg('muted', text),
-      retryMessage(Math.ceil(delayMs / 1000)),
+      retryMessage(Math.ceil(delayMs / 1000))
     );
     this.countdown = new CountdownTimer(
       delayMs,
@@ -89,7 +89,7 @@ export class RetryStatusIndicator extends StatusIndicator {
       },
       () => {
         this.countdown = undefined;
-      },
+      }
     );
   }
 
@@ -112,7 +112,7 @@ export class CompactionStatusIndicator extends StatusIndicator {
       ui,
       colorFn ?? ((spinner: string) => theme.fg('accent', spinner)),
       colorFn ?? ((text: string) => theme.fg('muted', text)),
-      label,
+      label
     );
   }
 }
@@ -124,7 +124,7 @@ export class BranchSummaryStatusIndicator extends StatusIndicator {
       ui,
       (spinner: string) => theme.fg('accent', spinner),
       (text: string) => theme.fg('muted', text),
-      `Summarizing branch... (${keyText('app.interrupt')} to cancel)`,
+      `Summarizing branch... (${keyText('app.interrupt')} to cancel)`
     );
   }
 }

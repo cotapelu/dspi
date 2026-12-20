@@ -31,7 +31,7 @@ test('the save key is reachable on a terminal that only reports plain keys', () 
   // The component's own dispatch must recognise it.
   const component = new ScopedModelsSelectorComponent(
     { allModels: [], enabledModelIds: null },
-    { onChange: () => {}, onPersist: () => {}, onCancel: () => {} },
+    { onChange: () => {}, onPersist: () => {}, onCancel: () => {} }
   );
   const seen: unknown[] = [];
   (component as unknown as { callbacks: { onPersist: (v: unknown) => void } }).callbacks.onPersist =
@@ -62,7 +62,7 @@ test('patching keeps fields the whitelist does not know about', async () => {
   try {
     await writeFile(
       uiSettingsPath(dir),
-      JSON.stringify({ confirmExit: true, someFutureSetting: { keep: true } }),
+      JSON.stringify({ confirmExit: true, someFutureSetting: { keep: true } })
     );
     await patchUiSettings({ scopedModelIds: ['a/b'] }, dir);
     const back = JSON.parse(await readFile(uiSettingsPath(dir), 'utf8'));
@@ -92,7 +92,7 @@ test('a full write through the typed settings still persists the selection', asy
   try {
     await writeUiSettings(
       { confirmExit: false, mermaidMode: 'final', scopedModelIds: ['x/y'] } as never,
-      dir,
+      dir
     );
     assert.deepEqual(readUiSettings(dir).scopedModelIds, ['x/y']);
   } finally {

@@ -90,7 +90,7 @@ export class ThinkingSelectorComponent extends Container {
     this.addChild(new Text('Thinking Level', 0, 0));
     this.addChild(new Spacer(1));
     this.addChild(
-      new Text(`${keyDisplayText('app.thinking.cycle')} cycles thinking levels in-session`, 0, 0),
+      new Text(`${keyDisplayText('app.thinking.cycle')} cycles thinking levels in-session`, 0, 0)
     );
     this.addChild(new Spacer(1));
 
@@ -108,11 +108,11 @@ export class ThinkingSelectorComponent extends Container {
       new Text(
         theme.fg(
           'dim',
-          `  ${keyDisplayText('tui.select.confirm')} to select · ${keyDisplayText('app.thinking.save')} to set as default · ${keyDisplayText('tui.select.cancel')} to cancel`,
+          `  ${keyDisplayText('tui.select.confirm')} to select · ${keyDisplayText('app.thinking.save')} to set as default · ${keyDisplayText('tui.select.cancel')} to cancel`
         ),
         0,
-        0,
-      ),
+        0
+      )
     );
     // Add bottom border
     this.addChild(new DynamicBorder());
@@ -123,7 +123,7 @@ export class ThinkingSelectorComponent extends Container {
       items,
       Math.max(1, items.length),
       getSelectListTheme(),
-      THINKING_SELECT_LIST_LAYOUT,
+      THINKING_SELECT_LIST_LAYOUT
     );
     const currentIndex = items.findIndex((item) => item.value === preselect);
     if (currentIndex !== -1) {

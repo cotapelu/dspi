@@ -29,7 +29,7 @@ function codeSpan(line: string): string {
   const content = line || '\u00a0';
   const longestBacktickRun = Math.max(
     0,
-    ...Array.from(content.matchAll(/`+/g), (match) => match[0].length),
+    ...Array.from(content.matchAll(/`+/g), (match) => match[0].length)
   );
   const fence = '`'.repeat(longestBacktickRun + 1);
   const padding = content.startsWith('`') || content.endsWith('`') ? ' ' : '';
@@ -57,7 +57,7 @@ function styleSpan(span: { text: string; role: string }, theme: MermaidTheme): s
 
 function themedLines(
   art: { styled: { text: string; role: string }[][] },
-  theme: MermaidTheme,
+  theme: MermaidTheme
 ): string[] {
   return art.styled.map((row) => row.map((span) => styleSpan(span, theme)).join(''));
 }
@@ -71,7 +71,7 @@ export interface MermaidTransformerOptions {
 export function createMermaidMarkdownTransformer(options: MermaidTransformerOptions) {
   return (
     markdown: string,
-    context: { messageType?: string; isStreaming?: boolean; availableWidth: number },
+    context: { messageType?: string; isStreaming?: boolean; availableWidth: number }
   ) => {
     const mode = options.getMode();
     if (

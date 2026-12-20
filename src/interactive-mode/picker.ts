@@ -47,7 +47,7 @@ export class SearchPicker extends Box {
     limit: number,
     selected?: string,
     searchable = true,
-    extraHints: PickerHints = [],
+    extraHints: PickerHints = []
   ) {
     super(2, 0);
     this.title = title;
@@ -92,7 +92,7 @@ export class SearchPicker extends Box {
       hints.push(dim('Loading…'));
     } else {
       hints.push(
-        `${keyHint('tui.select.down', 'move')} · ${keyHint('tui.select.confirm', 'select')} · ${keyHint('tui.select.cancel', 'back')}`,
+        `${keyHint('tui.select.down', 'move')} · ${keyHint('tui.select.confirm', 'select')} · ${keyHint('tui.select.cancel', 'back')}`
       );
       if (this.searchable) hints.push(dim('type to filter'));
       if (!this.searchable && this.items.length > 0) hints.push(dim('1-9 quick pick'));
@@ -141,7 +141,7 @@ export class SearchPicker extends Box {
     }
     if (
       (['up', 'down', 'enter', 'escape', 'pageUp', 'pageDown'] as const).some((key) =>
-        matchesKey(data, key),
+        matchesKey(data, key)
       )
     )
       this.list.handleInput(data);

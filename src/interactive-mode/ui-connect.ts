@@ -33,7 +33,7 @@ async function applyResumeDirectory(
   ctx: UIContext,
   runtime: Runtime,
   sessionId: string | undefined,
-  directory: string | undefined,
+  directory: string | undefined
 ): Promise<string | undefined> {
   const requestedDirectory =
     directory ??
@@ -76,7 +76,7 @@ async function applyConnectedSession(
     notifyModel: boolean;
     keepTranscript: boolean;
     requestedDirectory: string | undefined;
-  },
+  }
 ): Promise<void> {
   ctx.commands = commandMenu(await runtime.commands());
   ctx.options.cwd = await runtime.cd();
@@ -121,7 +121,7 @@ function deferStartupRetry(ctx: UIContext, nextRoute: Route, sessionId: string |
       if (ctx.pendingStartupConnection?.route === nextRoute)
         ctx.pendingStartupConnection = undefined;
     },
-    5 * 60 * 1000,
+    5 * 60 * 1000
   );
 }
 
@@ -135,7 +135,7 @@ async function reportConnectionFailure(
   nextRoute: Route,
   error: unknown,
   sessionId: string | undefined,
-  startup: boolean,
+  startup: boolean
 ): Promise<void> {
   ctx.decision?.(null);
   try {
@@ -143,7 +143,7 @@ async function reportConnectionFailure(
   } catch (closeError) {
     ctx.add(
       'Error',
-      `Failed to close runtime: ${closeError instanceof Error ? closeError.message : String(closeError)}`,
+      `Failed to close runtime: ${closeError instanceof Error ? closeError.message : String(closeError)}`
     );
   }
   if (startup && isAuthFailure(error)) deferStartupRetry(ctx, nextRoute, sessionId);
@@ -170,7 +170,7 @@ function releaseGate(ctx: UIContext): void {
 export async function connect(
   ctx: UIContext,
   nextRoute: Route,
-  connection: ConnectOptions = {},
+  connection: ConnectOptions = {}
 ): Promise<void> {
   const { runtime } = ctx;
   const {
@@ -220,7 +220,7 @@ async function replayHistory(ctx: UIContext, runtime: Runtime, id: string): Prom
   } catch (error) {
     ctx.add(
       'Error',
-      `Could not read session history: ${error instanceof Error ? error.message : String(error)}`,
+      `Could not read session history: ${error instanceof Error ? error.message : String(error)}`
     );
   }
   const rows = historyRows(events, id);
@@ -253,7 +253,7 @@ async function applySwitchedModel(
   runtime: Runtime,
   nextRoute: Route,
   targetSession: string,
-  notifyModel: boolean,
+  notifyModel: boolean
 ): Promise<void> {
   await runtime.open(nextRoute, { resume: targetSession });
   if (ctx.closing) return;
@@ -271,7 +271,7 @@ async function runLightSwitch(
   runtime: Runtime,
   nextRoute: Route,
   targetSession: string,
-  notifyModel: boolean,
+  notifyModel: boolean
 ): Promise<void> {
   ctx.busyDepth += 1;
   ctx.update();
@@ -293,7 +293,7 @@ async function runLightSwitch(
 export async function switchModel(
   ctx: UIContext,
   nextRoute: Route,
-  connection: ConnectOptions = {},
+  connection: ConnectOptions = {}
 ): Promise<void> {
   const { runtime } = ctx;
   const { sessionId, notifyModel = false } = connection;

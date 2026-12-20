@@ -91,7 +91,7 @@ test('interleaved root and child calls stay paired; empty success and errors are
   // Error format includes error code and truncated message
   assert.ok(String(child.summary).startsWith('✗ read child.txt'));
   assert.ok(
-    String(child.summary).includes('[ENOENT]') || String(child.summary).includes('[ERROR]'),
+    String(child.summary).includes('[ENOENT]') || String(child.summary).includes('[ERROR]')
   );
   assert.ok(String(child.summary).includes('permission denied'));
   assert.equal(log.entries.size, 0);

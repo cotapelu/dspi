@@ -140,7 +140,7 @@ export class SettingsSelectorComponent extends Container {
       notices?: Record<string, boolean>;
       onToggle?: (key: string, value: boolean) => void;
       onSelect?: (key: string, value: string) => void;
-    } = {},
+    } = {}
   ) {
     super();
     this.tui = tui;
@@ -663,11 +663,11 @@ export class SettingsSelectorComponent extends Container {
     this.addChild(
       new Text(
         dim(
-          `${keyHint('tui.input.tab', 'category')} · ${keyHint('tui.select.up', 'navigate')} · ${keyHint('tui.select.confirm', 'toggle/edit')} · ${keyHint('tui.select.cancel', 'back')}`,
+          `${keyHint('tui.input.tab', 'category')} · ${keyHint('tui.select.up', 'navigate')} · ${keyHint('tui.select.confirm', 'toggle/edit')} · ${keyHint('tui.select.cancel', 'back')}`
         ),
         0,
-        0,
-      ),
+        0
+      )
     );
     this.addChild(new Spacer(1));
     this.addChild(new DynamicBorder((s) => theme.fg('accent', s)));

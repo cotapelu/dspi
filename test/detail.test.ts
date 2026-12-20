@@ -12,7 +12,7 @@ import {
 test('tool arguments pretty-print when valid and stay readable when partial', () => {
   assert.equal(
     prettyArguments('{"path":"a.ts","limit":2}'),
-    '{\n  "path": "a.ts",\n  "limit": 2\n}',
+    '{\n  "path": "a.ts",\n  "limit": 2\n}'
   );
   assert.equal(prettyArguments(''), '(no arguments)');
   assert.equal(prettyArguments('{"path":'), '{"path":');
@@ -25,7 +25,7 @@ test('only well-formed diff metadata is surfaced', () => {
   assert.equal(readFileDiffs({ diffs: [] }), undefined);
   assert.equal(
     readFileDiffs({ diffs: [{ path: 'a.ts', oldText: null, newText: 'a' }] })?.[0]?.path,
-    'a.ts',
+    'a.ts'
   );
   assert.equal(readFileDiffs({ diffs: [{ path: 'a.ts', oldText: 1, newText: 'a' }] }), undefined);
 });
@@ -43,7 +43,7 @@ test('detail text is indented, wrapped, and capped', () => {
 test('diffs mark added, removed and context lines', () => {
   const lines = detailDiff(
     [{ path: 'src/main.ts', oldText: 'keep\nold', newText: 'keep\nnew' }],
-    80,
+    80
   ).map((line) => stripVTControlCharacters(line));
   assert.ok(lines.some((line) => line.includes('Diff src/main.ts')));
   assert.ok(lines.some((line) => line.includes(' 1 keep')));
@@ -52,6 +52,6 @@ test('diffs mark added, removed and context lines', () => {
   assert.ok(
     detailDiff([{ path: 'new.ts', oldText: null, newText: 'one\ntwo' }], 80)
       .map((line) => stripVTControlCharacters(line))
-      .every((line) => !line.includes('- ')),
+      .every((line) => !line.includes('- '))
   );
 });

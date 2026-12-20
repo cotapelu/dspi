@@ -25,7 +25,7 @@ test('user prompts, assistant answers and tool rows map onto tree entries in log
   ]);
   assert.deepEqual(
     rows.map((row) => row.type),
-    ['session_info', 'message', 'message', 'message', 'message'],
+    ['session_info', 'message', 'message', 'message', 'message']
   );
   assert.equal(rows[0]?.name, 'turn/start');
   assert.equal(rows[1]?.message?.role, 'user');
@@ -57,7 +57,7 @@ test('internal user-role messages are skipped and compaction/title become rows',
       ['session_info', 'title: My session'],
       ['model_change', undefined],
       ['session_info', 'todos updated'],
-    ],
+    ]
   );
   assert.equal(rows[3]?.modelId, 'deepseek-flash');
 });

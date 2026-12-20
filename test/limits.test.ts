@@ -29,13 +29,13 @@ test('account limits use actual window durations, remaining percentages, and cre
     parseLimits({
       rate_limit: { primary_window: { used_percent: 1, limit_window_seconds: 604800 } },
     }).windows[0]?.name,
-    'Weekly limit',
+    'Weekly limit'
   );
   assert.deepEqual(
     parseLimits({
       rate_limit: { primary_window: { used_percent: '10', limit_window_seconds: 18000 } },
     }).windows,
-    [],
+    []
   );
 });
 
@@ -64,7 +64,7 @@ test('limits requests use only dsh OAuth at a fixed host, without following redi
     assert.equal((await readLimits(credentials, 'openai-codex')).credits, 'Unlimited');
     await assert.rejects(
       readLimits(credentials, 'openai-codex'),
-      /^Error: Could not read account usage \(HTTP 401\)\.$/,
+      /^Error: Could not read account usage \(HTTP 401\)\.$/
     );
   } finally {
     globalThis.fetch = original;
@@ -85,7 +85,7 @@ test('provider quota, balance, and spending payloads keep only reported values',
       ['5h limit', 25],
       ['Weekly limit', 100],
       ['Monthly limit', 0],
-    ],
+    ]
   );
   assert.equal(go.windows[0]?.resetsAt, Date.parse('2026-11-15T00:00:00Z') / 1000);
   const router = parseProviderUsage('openrouter', {
@@ -114,7 +114,7 @@ test('provider quota, balance, and spending payloads keep only reported values',
     [
       ['5h limit', 20],
       ['Weekly limit', 70],
-    ],
+    ]
   );
   assert.equal(claude.windows[0]?.resetsAt, undefined);
   const kimi = parseProviderUsage('kimi-coding', {
@@ -131,16 +131,16 @@ test('provider quota, balance, and spending payloads keep only reported values',
     [
       ['Weekly limit', 0],
       ['5h limit', 50],
-    ],
+    ]
   );
   assert.deepEqual(
     parseProviderUsage('opencode-go', { usage: { weekly: { percent: '75' } } }).windows,
-    [],
+    []
   );
   assert.deepEqual(
     parseProviderUsage('deepseek', { balance_infos: [{ currency: 'USD', total_balance: 'NaN' }] })
       .usage,
-    [],
+    []
   );
 });
 
@@ -185,7 +185,7 @@ test("provider usage uses dsh's stored keys and environment resolution, and hide
     assert.equal(
       (await readLimits(credentials, 'opencode-go', undefined, resolveBuiltinApiKey)).windows[0]
         ?.left,
-      75,
+      75
     );
     assert.equal(calls.at(-1), 'https://opencode.ai/zen/go/v1/usage');
     assert.equal(envReads.length, 0);
@@ -198,7 +198,7 @@ test("provider usage uses dsh's stored keys and environment resolution, and hide
     status = 403;
     assert.match(
       (await readLimits(credentials, 'opencode-go', undefined, resolveBuiltinApiKey)).unavailable!,
-      /not available/,
+      /not available/
     );
     const count = calls.length;
     assert.match((await readLimits(credentials, 'anthropic')).unavailable!, /OAuth/);

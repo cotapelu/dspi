@@ -35,7 +35,7 @@ export function safeApply(fn: RtkFilter, text: string): string {
     // Rust: eprintln!("[rtk] warning: filter panicked — passing through raw output")
     const name = fn.filterName || fn.name || 'anonymous';
     console.warn(
-      `[rtk] warning: filter '${name}' panicked — passing through raw output: ${err instanceof Error ? err.message : String(err)}`,
+      `[rtk] warning: filter '${name}' panicked — passing through raw output: ${err instanceof Error ? err.message : String(err)}`
     );
     return text;
   }

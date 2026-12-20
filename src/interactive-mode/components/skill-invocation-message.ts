@@ -58,7 +58,7 @@ export class SkillInvocationMessageComponent extends Box {
       content.addChild(
         new Markdown(header + this.skillBlock.content, 0, 0, this.markdownTheme, {
           color: (text) => theme.fg('customMessageText', text),
-        }),
+        })
       );
     } else {
       // Collapsed: single line - [skill] name (hint to expand)
@@ -73,7 +73,7 @@ export class SkillInvocationMessageComponent extends Box {
         if (event.type !== 'click' || event.button !== 'left') return undefined;
         this.setExpanded(!this.expanded);
         return { handled: true };
-      }),
+      })
     );
   }
 }

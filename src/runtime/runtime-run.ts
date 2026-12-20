@@ -39,11 +39,11 @@ export class RuntimeRun {
   private readonly getHandle: () => AgentHandle | undefined;
   private readonly hasCredentialsDelegate: (
     provider: string,
-    signal?: AbortSignal,
+    signal?: AbortSignal
   ) => Promise<boolean>;
   private readonly authenticateDelegate: (
     signal?: AbortSignal,
-    options?: { provider?: string; reauthenticate?: boolean },
+    options?: { provider?: string; reauthenticate?: boolean }
   ) => Promise<string | undefined>;
   private readonly emitToolEventDelegate: (method: string, params: unknown) => void;
   private readonly waitDelegate: () => Promise<void>;
@@ -55,11 +55,11 @@ export class RuntimeRun {
     hasCredentialsDelegate: (provider: string, signal?: AbortSignal) => Promise<boolean>,
     authenticateDelegate: (
       signal?: AbortSignal,
-      options?: { provider?: string; reauthenticate?: boolean },
+      options?: { provider?: string; reauthenticate?: boolean }
     ) => Promise<string | undefined>,
     emitToolEventDelegate: (method: string, params: unknown) => void,
     waitDelegate: () => Promise<void>,
-    cdDelegate: (path?: string) => Promise<string>,
+    cdDelegate: (path?: string) => Promise<string>
   ) {
     this.ctx = ctx;
     this.getHandle = getHandle;
@@ -109,7 +109,7 @@ export class RuntimeRun {
     text: string,
     onEvent?: (event: RuntimeEvent) => void,
     attachments: AdmittedPromptContentPart[] = [],
-    options: RunOptions = {},
+    options: RunOptions = {}
   ): Promise<RunResult> {
     const opening = this.beginRun(text, onEvent, options);
     try {
@@ -128,7 +128,7 @@ export class RuntimeRun {
   private beginRun(
     text: string,
     onEvent: ((event: RuntimeEvent) => void) | undefined,
-    options: RunOptions,
+    options: RunOptions
   ): RunOpening {
     const commandInput = options.commands !== false && text.trimStart().startsWith('/');
     const concurrent = this.agent.status === 'running' && commandInput;
@@ -151,7 +151,7 @@ export class RuntimeRun {
     text: string,
     attachments: AdmittedPromptContentPart[],
     options: RunOptions,
-    opening: RunOpening,
+    opening: RunOpening
   ): Promise<RunResult> {
     const signal = opening.scope?.signal ?? new AbortController().signal;
     const prepared = await this.prepareRunInput(
@@ -159,7 +159,7 @@ export class RuntimeRun {
       attachments,
       options,
       opening.commandInput,
-      signal,
+      signal
     );
     if (!opening.concurrent) await this.wait();
     if (opening.state.failure) throw opening.state.failure;
@@ -190,11 +190,11 @@ export class RuntimeRun {
     agent: Agent,
     onEvent: ((event: RuntimeEvent) => void) | undefined,
     events: SessionEvent[],
-    state: RunState,
+    state: RunState
   ): (() => void)[] {
     return [
       ctx.on('session/event', (session: Session, event: SessionEvent) =>
-        this.foldSessionEvent(session, event, agent, onEvent, events),
+        this.foldSessionEvent(session, event, agent, onEvent, events)
       ),
       ctx.on('agent/error', (event) => {
         if (event.agent === agent && event.error instanceof Error) state.failure = event.error;
@@ -210,7 +210,7 @@ export class RuntimeRun {
    */
   private forwardAssistantStream(
     event: { agent: Agent; frame: AssistantStreamFrame },
-    onEvent: ((event: RuntimeEvent) => void) | undefined,
+    onEvent: ((event: RuntimeEvent) => void) | undefined
   ): void {
     const { agent: subject, frame } = event;
     if (!this.owns(subject) || frame.type !== 'chunk') return;
@@ -240,7 +240,7 @@ export class RuntimeRun {
       this.authFailed = true;
       if (state.commandAuthDisabled)
         throw new Error(
-          `Login required. Run dspi login ${agent.model.current()!.provider} in a terminal first.`,
+          `Login required. Run dspi login ${agent.model.current()!.provider} in a terminal first.`
         );
       state.retriedAuth = true;
       await this.authenticate(request.signal, {
@@ -257,7 +257,7 @@ export class RuntimeRun {
     event: SessionEvent,
     agent: Agent,
     onEvent: ((event: RuntimeEvent) => void) | undefined,
-    events: SessionEvent[],
+    events: SessionEvent[]
   ): void {
     if (
       session !== agent.session &&
@@ -296,7 +296,7 @@ export class RuntimeRun {
   private authFailed = false;
   private async authenticate(
     signal?: AbortSignal,
-    options?: { provider?: string; reauthenticate?: boolean },
+    options?: { provider?: string; reauthenticate?: boolean }
   ): Promise<string | undefined> {
     return this.authenticateDelegate(signal, options);
   }
@@ -315,7 +315,7 @@ export class RuntimeRun {
     attachments: AdmittedPromptContentPart[],
     options: RunOptions,
     commandInput: boolean,
-    signal: AbortSignal,
+    signal: AbortSignal
   ): Promise<{ commandText?: string; commandError: boolean }> {
     // Handle /skill:name invocation: extract skill name after "skill:" prefix
     const leading = commandInput ? /^\s*\/([^\s]+)/.exec(text)?.[1] : undefined;
@@ -332,7 +332,7 @@ export class RuntimeRun {
   private async isUserSkill(
     skillName: string,
     leading: string | undefined,
-    signal: AbortSignal,
+    signal: AbortSignal
   ): Promise<boolean> {
     if (leading === undefined || resolveCommand(leading, this.ctx.commands.list(this.agent)))
       return false;
@@ -350,7 +350,7 @@ export class RuntimeRun {
   private async runCommandInput(
     text: string,
     attachments: AdmittedPromptContentPart[],
-    signal: AbortSignal,
+    signal: AbortSignal
   ): Promise<{ commandText?: string; commandError: boolean }> {
     const agent = this.agent;
     const submitted = await this.readCommandAttachments(attachments, signal);
@@ -361,7 +361,7 @@ export class RuntimeRun {
       agent,
       `/${command.name}${match[2]}`,
       submitted,
-      signal,
+      signal
     );
     if (!execution) throw new Error('Command unavailable.');
     return { commandText: execution.result.text, commandError: execution.result.kind === 'error' };
@@ -370,7 +370,7 @@ export class RuntimeRun {
   /** Command inputs accept image attachments only; each is admitted as base64. */
   private async readCommandAttachments(
     attachments: AdmittedPromptContentPart[],
-    signal: AbortSignal,
+    signal: AbortSignal
   ): Promise<CommandSubmitAttachment[]> {
     const submitted: CommandSubmitAttachment[] = [];
     for (const attachment of attachments) {
@@ -391,7 +391,7 @@ export class RuntimeRun {
   private async runSkillInput(
     skillName: string,
     attachments: AdmittedPromptContentPart[],
-    signal: AbortSignal,
+    signal: AbortSignal
   ): Promise<void> {
     const skillDef = await this.ctx
       .get('skills')
@@ -401,7 +401,7 @@ export class RuntimeRun {
       createUserMessage({
         content: [{ type: 'text', text: skillDef.content }, ...attachments],
         source: { kind: 'user' },
-      }),
+      })
     );
   }
 
@@ -410,7 +410,7 @@ export class RuntimeRun {
     text: string,
     attachments: AdmittedPromptContentPart[],
     signal: AbortSignal,
-    options: RunOptions = {},
+    options: RunOptions = {}
   ): Promise<void> {
     const provider = this.agent.model.current()?.provider;
     if (provider !== undefined && !(await this.hasCredentials(provider, signal))) {
@@ -423,7 +423,7 @@ export class RuntimeRun {
       createUserMessage({
         content: [{ type: 'text', text }, ...attachments],
         source: { kind: 'user' },
-      }),
+      })
     );
   }
 
@@ -435,7 +435,7 @@ export class RuntimeRun {
   private buildRunResult(
     agent: Agent,
     events: SessionEvent[],
-    prepared: { commandText?: string; commandError: boolean },
+    prepared: { commandText?: string; commandError: boolean }
   ): RunResult {
     const assistant = lastEventOf(events, 'assistant/message');
     const attempt = lastEventOf(events, 'assistant/attempt');
@@ -445,7 +445,7 @@ export class RuntimeRun {
       sessionId: agent.session.id,
       finalResponse: this.runAnswer(assistant, prepared, error),
       finishReason: this.runFinishReason(
-        this.runOutcomeFacts(events, assistant, attempt, error, prepared),
+        this.runOutcomeFacts(events, assistant, attempt, error, prepared)
       ),
       events,
     };
@@ -457,7 +457,7 @@ export class RuntimeRun {
     assistant: Extract<SessionEvent, { type: 'assistant/message' }> | undefined,
     attempt: Extract<SessionEvent, { type: 'assistant/attempt' }> | undefined,
     error: { message: string } | undefined,
-    prepared: { commandText?: string; commandError: boolean },
+    prepared: { commandText?: string; commandError: boolean }
   ) {
     const end = lastEventOf(events, 'turn/end');
     return {
@@ -474,7 +474,7 @@ export class RuntimeRun {
   private runAnswer(
     assistant: Extract<SessionEvent, { type: 'assistant/message' }> | undefined,
     prepared: { commandText?: string; commandError: boolean },
-    error?: { message: string },
+    error?: { message: string }
   ): string {
     return assistant
       ? contentText(assistant.data.message.content)

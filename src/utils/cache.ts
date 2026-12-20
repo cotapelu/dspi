@@ -52,7 +52,10 @@ export class TTLCache<T> {
     this.options.maxSize = maxSize;
 
     // Periodic cleanup of expired entries
-    this.cleanupInterval = setInterval(() => this.cleanup(), Math.min(ttlMs, DEFAULT_CLEANUP_INTERVAL_MS));
+    this.cleanupInterval = setInterval(
+      () => this.cleanup(),
+      Math.min(ttlMs, DEFAULT_CLEANUP_INTERVAL_MS)
+    );
   }
 
   private readonly name: string;
@@ -192,7 +195,7 @@ export async function cacheAside<T>(
   cache: TTLCache<T>,
   key: string,
   fetcher: () => Promise<T>,
-  ttlMs?: number,
+  ttlMs?: number
 ): Promise<T> {
   const cached = cache.get(key);
   if (cached !== undefined) {

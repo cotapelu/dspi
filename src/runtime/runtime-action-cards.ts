@@ -28,7 +28,7 @@ export class RuntimeActionCards {
 
   /** Register an action card kind. */
   registerActionCardKind<Details>(
-    kind: import('./contract.ts').ActionCardKind<Details>,
+    kind: import('./contract.ts').ActionCardKind<Details>
   ): () => void {
     return this.actionCards.register(kind);
   }
@@ -36,7 +36,7 @@ export class RuntimeActionCards {
   /** Record an action card decision. */
   recordActionCardDecision(
     agent: Agent,
-    decision: import('./contract.ts').ActionCardDecision,
+    decision: import('./contract.ts').ActionCardDecision
   ): void {
     this.actionCards.record(agent, decision);
   }
@@ -44,7 +44,7 @@ export class RuntimeActionCards {
   /** View action cards for a session. */
   viewActionCards(
     agent: Agent,
-    session: import('@deepseek-ai/dsh-session').Session,
+    session: import('@deepseek-ai/dsh-session').Session
   ): import('./contract.ts').ActionCardView {
     return this.actionCards.view(session);
   }
@@ -54,13 +54,13 @@ export class RuntimeActionCards {
     agent: Agent,
     callId: ToolCallId,
     verb: string,
-    payload?: Record<string, import('@deepseek-ai/dsh-util-values').JsonValue>,
+    payload?: Record<string, import('@deepseek-ai/dsh-util-values').JsonValue>
   ): Promise<import('./contract.ts').ActionCardResult> {
     return this.actionCards.act(
       agent,
       callId as unknown as import('./contract.ts').ActionCardId,
       verb,
-      payload,
+      payload
     );
   }
 }

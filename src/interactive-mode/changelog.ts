@@ -100,11 +100,11 @@ export class ChangelogComponent extends Container {
     this.addChild(
       new Text(
         dim(
-          `${keyHint('tui.select.confirm', 'toggle')} ${keyHint('tui.select.cancel', 'dismiss')}`,
+          `${keyHint('tui.select.confirm', 'toggle')} ${keyHint('tui.select.cancel', 'dismiss')}`
         ),
         0,
-        0,
-      ),
+        0
+      )
     );
     this.addChild(new Spacer(1));
     this.addChild(new DynamicBorder((s) => theme.fg('accent', s)));

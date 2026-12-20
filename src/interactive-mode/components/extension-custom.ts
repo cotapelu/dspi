@@ -46,7 +46,7 @@ export type ExtensionCustomFactory = (
   ui: ExtensionCustomUi,
   theme: import('../theme/theme.ts').ThemeController,
   keybindings: { matches: (data: string, key: string) => boolean },
-  close: (result: unknown) => void,
+  close: (result: unknown) => void
 ) => Component;
 
 /**
@@ -68,7 +68,7 @@ export class ExtensionCustomComponent extends Container {
     theme: import('../theme/theme.ts').ThemeController,
     keybindings: { matches: (data: string, key: string) => boolean },
     close: (result: unknown) => void,
-    options?: ExtensionCustomOptions,
+    options?: ExtensionCustomOptions
   ) {
     super();
     this.factory = factory;
@@ -101,7 +101,7 @@ export function createInlineCustom(
   ui: ExtensionCustomUi,
   theme: import('../theme/theme.ts').ThemeController,
   keybindings: { matches: (data: string, key: string) => boolean },
-  close: (result: unknown) => void,
+  close: (result: unknown) => void
 ): Component {
   return new ExtensionCustomComponent(factory, ui, theme, keybindings, close, { overlay: false });
 }
@@ -117,7 +117,7 @@ export function createOverlayCustom(
   theme: import('../theme/theme.ts').ThemeController,
   keybindings: { matches: (data: string, key: string) => boolean },
   close: (result: unknown) => void,
-  options: ExtensionCustomOptions = {},
+  options: ExtensionCustomOptions = {}
 ): Component {
   return new ExtensionCustomComponent(factory, ui, theme, keybindings, close, {
     ...options,

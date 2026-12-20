@@ -46,7 +46,7 @@ function parseVibeLevel(token: string): 'explore' | 'build' | 'anything' | undef
  * accumulated budgets.
  */
 function parseLoopBudget(
-  token: string,
+  token: string
 ): { maxIterations?: number; maxDurationMs?: number } | undefined {
   const rounds = /^(\d+)$/.exec(token);
   if (rounds !== null) {
@@ -74,7 +74,7 @@ function parseLoopBudget(
  */
 function mergeLoopBudget(
   config: { maxIterations?: number; maxDurationMs?: number },
-  budget: { maxIterations?: number; maxDurationMs?: number },
+  budget: { maxIterations?: number; maxDurationMs?: number }
 ): boolean {
   if (budget.maxIterations !== undefined) {
     if (config.maxIterations !== undefined) return false;
@@ -94,7 +94,7 @@ function mergeLoopBudget(
  * budget is refused so the caller prints usage instead of guessing.
  */
 export function parseLoopArgs(
-  args: string,
+  args: string
 ): { maxIterations?: number; maxDurationMs?: number } | undefined {
   const config: { maxIterations?: number; maxDurationMs?: number } = {};
   for (const token of args.split(/\s+/)) {
@@ -157,7 +157,7 @@ async function cmdQueueGate(ctx: UIContext, trimmed: string): Promise<CommandRes
  */
 async function cmdPendingStartup(
   ctx: UIContext,
-  trimmed: string,
+  trimmed: string
 ): Promise<CommandResult | undefined> {
   if (
     !ctx.pendingStartupConnection ||
@@ -419,7 +419,7 @@ const PANEL_OPENERS: Record<string, (ctx: UIContext) => void> = {
 
 async function cmdPanelOpeners(
   ctx: UIContext,
-  trimmed: string,
+  trimmed: string
 ): Promise<CommandResult | undefined> {
   const open = PANEL_OPENERS[trimmed];
   if (open === undefined) return undefined;
@@ -436,7 +436,7 @@ async function cmdGndsp(ctx: UIContext, trimmed: string): Promise<CommandResult 
     'Goal',
     on
       ? 'Auto-continue on — after each completed turn, GNDSP.md is submitted as a prompt 45s later.'
-      : 'Auto-continue off.',
+      : 'Auto-continue off.'
   );
   return HANDLED;
 }
@@ -500,7 +500,7 @@ function loopStatusText(status: {
 /** Arm the loop and announce both budgets. */
 function startLoopWithBudget(
   ctx: UIContext,
-  config: { maxIterations?: number; maxDurationMs?: number },
+  config: { maxIterations?: number; maxDurationMs?: number }
 ): void {
   ctx.runtime.startLoop(config);
   const parts: string[] = [];
@@ -531,7 +531,7 @@ async function cmdLoop(ctx: UIContext, trimmed: string): Promise<CommandResult |
   if (config === undefined) {
     ctx.add(
       'Loop',
-      'Usage: /loop [rounds] [duration] — e.g. `/loop 20 5m`, `/loop 10`, `/loop 5m`, off.',
+      'Usage: /loop [rounds] [duration] — e.g. `/loop 20 5m`, `/loop 10`, `/loop 5m`, off.'
     );
     return HANDLED;
   }
@@ -574,7 +574,7 @@ const SIMPLE_ACTIONS: Record<string, (ctx: UIContext) => void> = {
 
 async function cmdSimpleActions(
   ctx: UIContext,
-  trimmed: string,
+  trimmed: string
 ): Promise<CommandResult | undefined> {
   const action = SIMPLE_ACTIONS[trimmed];
   if (action === undefined) return undefined;
@@ -595,7 +595,7 @@ function authProviderAvailable(ctx: UIContext, provider: string): boolean {
     'Error',
     `Unknown provider: ${provider}. Choose from: ${available
       .map((item: import('../runtime/contract.ts').AuthProvider) => item.value)
-      .join(', ')}.`,
+      .join(', ')}.`
   );
   return false;
 }
@@ -621,7 +621,7 @@ async function cmdAuth(ctx: UIContext, trimmed: string): Promise<CommandResult |
 /** Commands from here on need a live session. */
 async function cmdNoSessionGuard(
   ctx: UIContext,
-  _trimmed: string,
+  _trimmed: string
 ): Promise<CommandResult | undefined> {
   if (ctx.runtime.session) return undefined;
   ctx.add('Error', 'No model selected. Run /model.');
@@ -671,7 +671,7 @@ async function cmdFork(ctx: UIContext, trimmed: string): Promise<CommandResult |
         }
       });
     },
-    ctx.dismissPanel,
+    ctx.dismissPanel
   );
   ctx.showPanel(picker);
   return HANDLED;
@@ -680,7 +680,7 @@ async function cmdFork(ctx: UIContext, trimmed: string): Promise<CommandResult |
 /** Archive/restore/pin/unpin: one picker, four actions. */
 async function cmdSessionAction(
   ctx: UIContext,
-  trimmed: string,
+  trimmed: string
 ): Promise<CommandResult | undefined> {
   const sessionAction = /^\/(archive|restore|pin|unpin)$/.exec(trimmed)?.[1] as
     | 'archive'
@@ -708,7 +708,7 @@ async function openJobPicker(
   ctx: UIContext,
   stopping: boolean,
   perform: (id: string) => Promise<void>,
-  handleError: (error: unknown) => void,
+  handleError: (error: unknown) => void
 ): Promise<void> {
   const { SearchPicker } = await import('./picker.ts');
   const picker = new SearchPicker(
@@ -716,7 +716,7 @@ async function openJobPicker(
     stopping ? 'Stop job' : 'Background jobs',
     Math.max(1, Math.min(6, ctx.tui.terminal.rows - 10)),
     undefined,
-    true,
+    true
   );
   picker.onSelect = (id) => {
     void perform(id).catch(handleError);
@@ -730,13 +730,13 @@ async function openJobPicker(
         jobs
           .filter(
             (job: import('../runtime/runtime.ts').JobInfo) =>
-              !stopping || job.status === 'running' || job.status === 'stopping',
+              !stopping || job.status === 'running' || job.status === 'stopping'
           )
           .map((job: import('../runtime/runtime.ts').JobInfo) => ({
             value: job.id,
             label: job.label,
             description: `${job.status} · ${job.id}${job.progress ? ' · ' + job.progress : ''}`,
-          })),
+          }))
       );
       ctx.tui.requestRender();
     })
@@ -780,7 +780,7 @@ async function applyChoice(ctx: UIContext, name: string, value: string): Promise
 async function openDirectoryPicker(
   ctx: UIContext,
   kind: 'directories' | 'sessions',
-  apply: (value: string) => Promise<void>,
+  apply: (value: string) => Promise<void>
 ): Promise<void> {
   const { SearchPicker } = await import('./picker.ts');
   const picker = new SearchPicker(
@@ -788,7 +788,7 @@ async function openDirectoryPicker(
     'Directories',
     Math.max(1, Math.min(6, ctx.tui.terminal.rows - 10)),
     undefined,
-    true,
+    true
   );
   picker.onSelect = (value) => {
     void ctx.runBusy(() => apply(value));
@@ -825,7 +825,7 @@ async function cmdResumeOrCd(ctx: UIContext, trimmed: string): Promise<CommandRe
  */
 async function cmdAuthFailedGuard(
   ctx: UIContext,
-  trimmed: string,
+  trimmed: string
 ): Promise<CommandResult | undefined> {
   if (!ctx.runtime.authFailed || !trimmed.startsWith('/') || trimmed === '/status')
     return undefined;

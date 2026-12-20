@@ -45,7 +45,7 @@ export class ExtensionInputComponent extends Container {
     _placeholder: string,
     onSubmit: (value: string) => void,
     onCancel: () => void,
-    opts?: ExtensionInputOptions,
+    opts?: ExtensionInputOptions
   ) {
     super();
     this.onSubmitCallback = onSubmit;
@@ -66,7 +66,7 @@ export class ExtensionInputComponent extends Container {
         opts.timeout,
         opts.tui,
         (s) => this.titleText.setText(theme.fg('accent', `${this.baseTitle} (${s}s)`)),
-        () => this.onCancelCallback(),
+        () => this.onCancelCallback()
       );
     }
     this.input = new Input();
@@ -77,8 +77,8 @@ export class ExtensionInputComponent extends Container {
       new Text(
         `${keyHint('tui.select.confirm', 'submit')}  ${keyHint('tui.select.cancel', 'cancel')}`,
         1,
-        0,
-      ),
+        0
+      )
     );
     this.addChild(new Spacer(1));
     this.addChild(new DynamicBorder());

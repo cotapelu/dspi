@@ -41,7 +41,7 @@ export function captureConsole(logFile: string) {
         `${new Date().toISOString()} ${method.toUpperCase()} ${format(...args)}\n`,
         {
           mode: 0o600,
-        },
+        }
       );
     } catch {
       // Never print over the TUI when the log itself is unavailable.

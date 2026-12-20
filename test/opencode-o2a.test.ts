@@ -63,7 +63,7 @@ test('constants have expected values', () => {
   assert.equal(SESSION_TIMESTAMP_WINDOW_MS, 30 * 24 * 60 * 60 * 1e3);
   assert.equal(
     OFFICIAL_PROMPT_MARKER,
-    'You are an AI agent running in OpenCode, a coding agent harness.',
+    'You are an AI agent running in OpenCode, a coding agent harness.'
   );
   assert.ok(typeof OFFICIAL_SKILLS === 'string' && OFFICIAL_SKILLS.length > 0);
   assert.ok(typeof OFFICIAL_TOOL_ALIASES === 'object');
@@ -151,7 +151,7 @@ test('encodeFixedBase62 encodes bytes to base62', () => {
   // Same input produces same output
   assert.equal(
     encodeFixedBase62(new Uint8Array([10, 20, 30]), 6),
-    encodeFixedBase62(new Uint8Array([10, 20, 30]), 6),
+    encodeFixedBase62(new Uint8Array([10, 20, 30]), 6)
   );
 });
 

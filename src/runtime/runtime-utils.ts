@@ -39,7 +39,7 @@ export function imageMediaType(path: string): ImageMediaType | undefined {
 export function latestFailure(event: SessionEvent) {
   if (event.type !== 'assistant/attempt') return;
   const finish = event.data.stream.findLast(
-    (record) => record.type === 'chunk' && record.chunk.type === 'finish',
+    (record) => record.type === 'chunk' && record.chunk.type === 'finish'
   );
   if (
     finish?.type === 'chunk' &&
@@ -52,7 +52,7 @@ export function latestFailure(event: SessionEvent) {
 /** The last event of a kind in a turn's log, if the turn produced one. */
 export function lastEventOf<T extends SessionEvent['type']>(
   events: readonly SessionEvent[],
-  type: T,
+  type: T
 ): Extract<SessionEvent, { type: T }> | undefined {
   return events.findLast((event) => event.type === type) as
     | Extract<SessionEvent, { type: T }>
@@ -95,7 +95,7 @@ type ToolEventParams =
 
 function toolCallStartEvent(
   event: SessionEvent & { type: 'tool/call' },
-  isFirstCall: boolean,
+  isFirstCall: boolean
 ): { method: string; params: ToolCallStartParams } {
   const callId = String(event.data.callId);
   const args = parseArguments(event.data.arguments);
@@ -110,7 +110,7 @@ function toolCallStartEvent(
 /** Convert a session event to a folded tool event for the UI. */
 export function toolEventFromSessionEvent(
   event: SessionEvent,
-  options?: { isFirstCall?: boolean },
+  options?: { isFirstCall?: boolean }
 ): { method: string; params: ToolEventParams } | undefined {
   if (event.type === 'tool/call') {
     return toolCallStartEvent(event, options?.isFirstCall ?? false);
@@ -149,7 +149,7 @@ export const FREE_LOGIN_REFS: Record<string, string> = {
  * — for the Codex method select — relabelled in the human's terms. */
 export function authPromptDisplay(
   params: Record<string, unknown>,
-  providerLabel: string,
+  providerLabel: string
 ): Record<string, unknown> {
   const message =
     typeof params.message === 'string' ? params.message.replace(/:\s*$/, '') : 'Login';

@@ -36,7 +36,7 @@ export class CustomEditor extends Editor {
   constructor(
     tui: TUI,
     theme: EditorTheme,
-    options: EditorOptions & { embedWorkingStatus?: boolean } = {},
+    options: EditorOptions & { embedWorkingStatus?: boolean } = {}
   ) {
     super(tui, theme, options);
     this.embedWorkingStatus = options?.embedWorkingStatus ?? false;
@@ -73,7 +73,7 @@ export class CustomEditor extends Editor {
         this.borderColor('── ') +
         status +
         this.borderColor(
-          ` ${'─'.repeat(overflowStart - leftBlockWidth)}${overflowLabel}${'─'.repeat(width - overflowStart - overflowLabelWidth)}`,
+          ` ${'─'.repeat(overflowStart - leftBlockWidth)}${overflowLabel}${'─'.repeat(width - overflowStart - overflowLabelWidth)}`
         )
       );
     }

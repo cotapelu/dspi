@@ -61,7 +61,7 @@ function toggle(enabledIds: string[] | null, allIds: string[], id: string): stri
 function enableAll(
   enabledIds: string[] | null,
   allIds: string[],
-  targetIds?: string[],
+  targetIds?: string[]
 ): string[] | null {
   if (enabledIds === null) return null; // Already all enabled
   const targets = targetIds ?? allIds;
@@ -75,7 +75,7 @@ function enableAll(
 function clearAll(
   enabledIds: string[] | null,
   allIds: string[],
-  targetIds?: string[],
+  targetIds?: string[]
 ): string[] | null {
   if (enabledIds === null) {
     return targetIds ? allIds.filter((id) => !targetIds.includes(id)) : [];
@@ -140,11 +140,11 @@ export class ScopedModelsSelectorComponent extends Container {
       new Text(
         theme.fg(
           'muted',
-          `Session-only. ${keyDisplayText('app.models.save')} to save to settings.`,
+          `Session-only. ${keyDisplayText('app.models.save')} to save to settings.`
         ),
         0,
-        0,
-      ),
+        0
+      )
     );
     this.addChild(new Spacer(1));
     // Search input
@@ -189,7 +189,7 @@ export class ScopedModelsSelectorComponent extends Container {
 
   setRefreshStatus(
     message: string,
-    kind: 'success' | 'warning' | 'error' | 'muted' = 'muted',
+    kind: 'success' | 'warning' | 'error' | 'muted' = 'muted'
   ): void {
     this.refreshStatusText?.setText(theme.fg(kind, `  ${message}`));
   }
@@ -235,7 +235,7 @@ export class ScopedModelsSelectorComponent extends Container {
                 provider: item.model.provider,
                 name: item.model.name,
               })
-            : item.fullId,
+            : item.fullId
         )
       : items;
     this.selectedIndex = Math.min(this.selectedIndex, Math.max(0, this.filteredItems.length - 1));
@@ -257,8 +257,8 @@ export class ScopedModelsSelectorComponent extends Container {
       0,
       Math.min(
         this.selectedIndex - Math.floor(this.maxVisible / 2),
-        this.filteredItems.length - this.maxVisible,
-      ),
+        this.filteredItems.length - this.maxVisible
+      )
     );
     const endIndex = Math.min(startIndex + this.maxVisible, this.filteredItems.length);
     for (let i = startIndex; i < endIndex; i++) {
@@ -272,11 +272,11 @@ export class ScopedModelsSelectorComponent extends Container {
       const nameText = name ? theme.fg('muted', ` (${name})`) : '';
       const providerBadge = theme.fg(
         'muted',
-        item.model ? ` [${item.model.provider}]` : ' [unavailable]',
+        item.model ? ` [${item.model.provider}]` : ' [unavailable]'
       );
       const status = item.model && item.enabled ? theme.fg('accent', '✓ ') : '  ';
       this.listContainer.addChild(
-        new Text(`${prefix}${status}${modelText}${nameText}${providerBadge}`, 0, 0),
+        new Text(`${prefix}${status}${modelText}${nameText}${providerBadge}`, 0, 0)
       );
     }
     // Add scroll indicator if needed
@@ -285,8 +285,8 @@ export class ScopedModelsSelectorComponent extends Container {
         new Text(
           theme.fg('muted', `  (${this.selectedIndex + 1}/${this.filteredItems.length})`),
           0,
-          0,
-        ),
+          0
+        )
       );
     }
     if (this.filteredItems.length > 0) {
@@ -296,11 +296,11 @@ export class ScopedModelsSelectorComponent extends Container {
         new Text(
           theme.fg(
             'muted',
-            `  ${selected.model ? `Model Name: ${selected.model.name}` : 'Model unavailable'}`,
+            `  ${selected.model ? `Model Name: ${selected.model.name}` : 'Model unavailable'}`
           ),
           0,
-          0,
-        ),
+          0
+        )
       );
     }
   }
@@ -330,7 +330,7 @@ export class ScopedModelsSelectorComponent extends Container {
       data,
       this.selectedIndex,
       this.filteredItems.length,
-      this.maxVisible,
+      this.maxVisible
     );
     if (pageIndex !== undefined) {
       if (this.filteredItems.length === 0) return;
@@ -398,7 +398,7 @@ export class ScopedModelsSelectorComponent extends Container {
       if (item?.model) {
         const provider = item.model.provider;
         const providerIds = this.allIds.filter(
-          (id) => this.modelsById.get(id)?.provider === provider,
+          (id) => this.modelsById.get(id)?.provider === provider
         );
         const allEnabled = providerIds.every((id) => isEnabled(this.enabledIds, id));
         this.enabledIds = allEnabled

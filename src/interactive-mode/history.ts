@@ -44,7 +44,7 @@ export function historyRows(events: readonly SessionEvent[], sessionId: string):
               ? '[image]'
               : block.type === 'file'
                 ? '[file]'
-                : '',
+                : ''
         )
         .filter(Boolean)
         .join('\n');
@@ -118,7 +118,7 @@ function fieldText(value: unknown): string {
 
 export function treeEntries(
   events: readonly SessionEvent[],
-  prefix = 'evt',
+  prefix = 'evt'
 ): {
   id: string;
   type: TreeEntryShape['type'];

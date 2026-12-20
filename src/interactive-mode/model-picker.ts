@@ -36,14 +36,14 @@ export interface ModelPickerHost {
     title: string,
     onSelect: (value: string) => void,
     selected?: string,
-    searchable?: boolean,
+    searchable?: boolean
   ): SearchPicker;
 }
 
 /** Persist a provider/model pair as the startup default (Ctrl+S in the picker). */
 export async function saveModelDefault(
   host: ModelPickerHost,
-  model: { provider: string; id: string },
+  model: { provider: string; id: string }
 ): Promise<void> {
   const selection = host.runtime.selection();
   const sameRoute =
@@ -65,7 +65,7 @@ export async function saveModelDefault(
 /** `/model` — the full selector: scoped models, current selection, saved default. */
 export async function pickModel(
   host: ModelPickerHost,
-  sessionId: string | undefined = host.runtime.session?.id,
+  sessionId: string | undefined = host.runtime.session?.id
 ): Promise<void> {
   // The selector is still split into its own chunk; the catalog runtime is
   // anchored statically by `ui-panels.ts`, so a dynamic import here would only
@@ -94,7 +94,7 @@ export async function pickModel(
       picker.dispose();
       void host.switchModel(
         { provider: model.provider, model: model.id },
-        { sessionId, notifyModel: true },
+        { sessionId, notifyModel: true }
       );
     },
     () => {
@@ -116,10 +116,10 @@ export async function pickModel(
       } catch (error) {
         host.add(
           'Test Connection',
-          `✗ ${model.provider}/${model.id} failed: ${error instanceof Error ? error.message : String(error)}`,
+          `✗ ${model.provider}/${model.id} failed: ${error instanceof Error ? error.message : String(error)}`
         );
       }
-    },
+    }
   );
   host.showPanel(picker);
 }
@@ -128,7 +128,7 @@ export async function pickModel(
 export async function pickProviderModel(
   host: ModelPickerHost,
   provider: string,
-  sessionId?: string,
+  sessionId?: string
 ): Promise<void> {
   const { models } = await import('../runtime/catalog.ts');
   const picker = host.select(
@@ -144,7 +144,7 @@ export async function pickProviderModel(
       void host.switchModel({ provider, model }, { sessionId, notifyModel: true });
     },
     undefined,
-    true,
+    true
   );
   picker.onCancel = () => {
     // Close the model picker only; a parent provider picker (if any) remains.

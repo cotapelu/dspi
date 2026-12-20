@@ -43,7 +43,7 @@ export class ThemeSelectorComponent extends Container {
     onSelect: (themeName: string) => void,
     onCancel: () => void,
     onPreview: (themeName: string) => void,
-    autoOption?: AutoThemeOption,
+    autoOption?: AutoThemeOption
   ) {
     super();
     this.onPreview = onPreview;
@@ -81,7 +81,7 @@ export class ThemeSelectorComponent extends Container {
         ? 0
         : Math.max(
             0,
-            items.findIndex((item: { value: string }) => item.value === currentTheme),
+            items.findIndex((item: { value: string }) => item.value === currentTheme)
           );
 
     this.selectList.setSelectedIndex(currentIndex);

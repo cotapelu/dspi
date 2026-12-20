@@ -62,7 +62,7 @@ export class TrustSelectorComponent extends Container {
     this.trustOptions = options.trustOptions;
     this.selectedIndex = Math.max(
       0,
-      this.trustOptions.findIndex((option) => this.isSavedOption(option)),
+      this.trustOptions.findIndex((option) => this.isSavedOption(option))
     );
     this.onSelectCallback = options.onSelect;
     this.onCancelCallback = options.onCancel;
@@ -76,18 +76,18 @@ export class TrustSelectorComponent extends Container {
       new Text(
         theme.fg(
           'muted',
-          `Saved decision: ${formatDecision(this.trustOptions[0]?.savedPath, options.savedDecision)}`,
+          `Saved decision: ${formatDecision(this.trustOptions[0]?.savedPath, options.savedDecision)}`
         ),
         1,
-        0,
-      ),
+        0
+      )
     );
     this.addChild(
       new Text(
         theme.fg('muted', `Current session: ${options.projectTrusted ? 'trusted' : 'untrusted'}`),
         1,
-        0,
-      ),
+        0
+      )
     );
     this.addChild(new Spacer(1));
     this.listContainer = new Container();
@@ -101,8 +101,8 @@ export class TrustSelectorComponent extends Container {
           '  ' +
           keyHint('tui.select.cancel', 'cancel'),
         1,
-        0,
-      ),
+        0
+      )
     );
     this.addChild(new Spacer(1));
     this.addChild(new DynamicBorder());

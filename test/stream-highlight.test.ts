@@ -55,7 +55,7 @@ test('incremental highlighting matches one-shot output for every prefix', () => 
       assert.deepEqual(
         incremental.highlight(prefix, language),
         highlightCode(prefix, language),
-        `${language} prefix of ${end} chars`,
+        `${language} prefix of ${end} chars`
       );
     }
   }
@@ -79,7 +79,7 @@ test('a multi-line string keeps its highlighting across calls', () => {
 test('highlighting cost stays proportional to the appended text', () => {
   const source = Array.from(
     { length: 400 },
-    (_, index) => `const value${index} = client.get("key-${index}", { retry: ${index % 5} });`,
+    (_, index) => `const value${index} = client.get("key-${index}", { retry: ${index % 5} });`
   );
   let characters = 0;
   const counting: HighlightFn = (code, language) => {
@@ -97,7 +97,7 @@ test('highlighting cost stays proportional to the appended text', () => {
   const full = source.join('\n');
   assert.ok(
     characters < full.length * 4,
-    `re-highlighted ${characters} chars for a ${full.length} char block`,
+    `re-highlighted ${characters} chars for a ${full.length} char block`
   );
   assert.equal(incremental.unstableOffset, text.length);
   assert.deepEqual(incremental.highlight(text, 'ts'), highlightCode(text, 'ts'));
@@ -108,11 +108,11 @@ test('a rewritten block resets the carried state', () => {
   incremental.highlight('const a = 1;\nconst b = 2;\n', 'ts');
   assert.deepEqual(
     incremental.highlight('let c = 3;\n', 'ts'),
-    highlightCode('let c = 3;\n', 'ts'),
+    highlightCode('let c = 3;\n', 'ts')
   );
   assert.deepEqual(
     incremental.highlight('def f():\n    return 1\n', 'py'),
-    highlightCode('def f():\n    return 1\n', 'py'),
+    highlightCode('def f():\n    return 1\n', 'py')
   );
 });
 
@@ -131,7 +131,7 @@ test('unknown languages fall back to whole-snippet highlighting', () => {
   const code = 'const a = 1;\nconst b = 2;';
   assert.deepEqual(
     incremental.highlight(code, 'not-a-language'),
-    highlightCode(code, 'not-a-language'),
+    highlightCode(code, 'not-a-language')
   );
   assert.deepEqual(incremental.highlight(code), highlightCode(code));
 });

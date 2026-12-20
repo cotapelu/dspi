@@ -46,7 +46,7 @@ function preflight() {
     console.error(
       'This profiler must be run from an interactive terminal:\n' +
         '  dist/cli.mjs refuses to start without a TTY, so profiling from a\n' +
-        '  pipe/CI produces zero samples and no usable data.',
+        '  pipe/CI produces zero samples and no usable data.'
     );
     process.exit(1);
   }
@@ -106,7 +106,7 @@ function report({ samples, code, durationMs }) {
   console.log(`  final RSS:   ${formatBytes(last)}`);
   console.log(`  peak RSS:    ${formatBytes(peak)}`);
   console.log(
-    `  growth:      ${formatBytes(last - first)} (${(((last - first) / first) * 100).toFixed(1)}%)`,
+    `  growth:      ${formatBytes(last - first)} (${(((last - first) / first) * 100).toFixed(1)}%)`
   );
 
   // A flat trend is a stronger signal than a single final number, so print the

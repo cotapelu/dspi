@@ -57,7 +57,7 @@ export function validateSignal(value: unknown, paramName: string): AbortSignal |
 /** Validate FsTarget object. */
 export function validateFsTarget(
   value: unknown,
-  paramName: string,
+  paramName: string
 ): { path: string; kind?: string } {
   if (!value || typeof value !== 'object') {
     throw new ValidationError(`${paramName} must be an object`);
@@ -89,7 +89,7 @@ export function validateNonNegativeNumber(value: unknown, paramName: string): nu
 /** Validate range object { offset, length }. */
 export function validateRange(
   value: unknown,
-  paramName: string,
+  paramName: string
 ): { offset: number; length: number } {
   if (!value || typeof value !== 'object') {
     throw new ValidationError(`${paramName} must be an object with offset and length`);

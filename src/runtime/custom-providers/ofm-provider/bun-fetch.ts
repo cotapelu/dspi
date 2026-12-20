@@ -181,7 +181,7 @@ function stdoutBuffer(decoder: TextDecoder) {
 
 /** Read stdout until the worker's metadata line arrives; the tail is the body's head. */
 async function readTunnelMeta(
-  iterator: AsyncIterator<Uint8Array>,
+  iterator: AsyncIterator<Uint8Array>
 ): Promise<{ metaLine: string; rawTail: Uint8Array<ArrayBuffer> }> {
   const buffer = stdoutBuffer(new TextDecoder());
   while (buffer.metaLine() === undefined) {
@@ -195,7 +195,7 @@ async function readTunnelMeta(
 /** Pump the live pipe into the controller until it closes or errors. */
 async function pumpIterator(
   iterator: AsyncIterator<Uint8Array>,
-  controller: ReadableStreamDefaultController,
+  controller: ReadableStreamDefaultController
 ): Promise<void> {
   try {
     while (true) {
@@ -215,7 +215,7 @@ async function pumpIterator(
 function tunnelBody(
   tail: Uint8Array<ArrayBuffer>,
   metaBytes: Uint8Array,
-  iterator: AsyncIterator<Uint8Array>,
+  iterator: AsyncIterator<Uint8Array>
 ) {
   return new ReadableStream<Uint8Array>({
     start(controller) {
@@ -295,7 +295,9 @@ function logTunnelErrorResponse(response: Response): void {
   cloned
     .text()
     .then((t) =>
-      process.stderr.write(`[ofm-http] status=${response.status} body=${t.slice(0, ERROR_BODY_PREVIEW_LENGTH)}\n`),
+      process.stderr.write(
+        `[ofm-http] status=${response.status} body=${t.slice(0, ERROR_BODY_PREVIEW_LENGTH)}\n`
+      )
     )
     .catch((err: unknown) => {
       console.error('Failed to log error response:', err);

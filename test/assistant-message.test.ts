@@ -16,7 +16,7 @@ test('assistant messages fold reasoning in, hidden until Ctrl+T expands', () => 
     },
     true,
     undefined,
-    'Thinking…',
+    'Thinking…'
   );
   const hidden = plain(component);
   // Hidden reasoning shows as one quiet label above the answer.

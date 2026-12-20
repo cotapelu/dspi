@@ -30,7 +30,7 @@ export function parseBashMode(text: string): BashIntent | undefined {
  */
 export function bashContextBlock(
   intent: BashIntent,
-  result: { exitCode?: number | null; stdout?: string; stderr?: string },
+  result: { exitCode?: number | null; stdout?: string; stderr?: string }
 ): string {
   if (intent.excludeFromContext) return '';
   const exit = result.exitCode === undefined ? '?' : String(result.exitCode);

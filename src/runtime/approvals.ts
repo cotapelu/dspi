@@ -45,7 +45,7 @@ export class ApprovalGrants {
 export function resolveApprovalOutcome(
   choice: ApprovalOutcome,
   grants: ApprovalGrants,
-  toolName: string,
+  toolName: string
 ): 'allowed-once' | 'rejected' | 'cancelled' {
   if (choice === 'allowed-always') return grants.allow(toolName);
   return choice;

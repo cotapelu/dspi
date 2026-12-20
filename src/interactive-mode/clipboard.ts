@@ -27,9 +27,9 @@ function run(command: string, args: string[], input?: string): Promise<boolean> 
           child.on('error', () => resolve(false));
           child.on('close', (code) => resolve(code === 0));
         }),
-      { maxAttempts: 2, baseDelayMs: 100 },
+      { maxAttempts: 2, baseDelayMs: 100 }
     ),
-    { timeoutMs: 5000, message: `Clipboard command '${command}' timed out` },
+    { timeoutMs: 5000, message: `Clipboard command '${command}' timed out` }
   );
 }
 
@@ -81,9 +81,9 @@ async function readClipboardDarwin(command: string): Promise<string | null> {
           child.on('close', () => resolve(Buffer.concat(chunks).toString('utf8') || null));
           child.on('error', () => resolve(null));
         }),
-      { maxAttempts: 2, baseDelayMs: 100 },
+      { maxAttempts: 2, baseDelayMs: 100 }
     ),
-    { timeoutMs: 5000, message: `Clipboard read '${command}' timed out` },
+    { timeoutMs: 5000, message: `Clipboard read '${command}' timed out` }
   );
 }
 
@@ -100,9 +100,9 @@ async function readClipboardWin32(): Promise<string | null> {
           child.on('close', () => resolve(Buffer.concat(chunks).toString('utf8') || null));
           child.on('error', () => resolve(null));
         }),
-      { maxAttempts: 2, baseDelayMs: 100 },
+      { maxAttempts: 2, baseDelayMs: 100 }
     ),
-    { timeoutMs: 5000, message: 'Clipboard read (powershell) timed out' },
+    { timeoutMs: 5000, message: 'Clipboard read (powershell) timed out' }
   );
 }
 
@@ -117,9 +117,9 @@ async function readClipboardLinux(command: string, args: string[]): Promise<stri
           child.on('close', () => resolve(Buffer.concat(chunks).toString('utf8') || null));
           child.on('error', () => resolve(null));
         }),
-      { maxAttempts: 2, baseDelayMs: 100 },
+      { maxAttempts: 2, baseDelayMs: 100 }
     ),
-    { timeoutMs: 5000, message: `Clipboard read '${command}' timed out` },
+    { timeoutMs: 5000, message: `Clipboard read '${command}' timed out` }
   );
 }
 
@@ -161,9 +161,9 @@ export async function readClipboardImage(): Promise<{ data: string; mimeType: st
             });
             child.on('error', () => resolve(null));
           }),
-        { maxAttempts: 2, baseDelayMs: 100 },
+        { maxAttempts: 2, baseDelayMs: 100 }
       ),
-      { timeoutMs: 10000, message: 'Clipboard image read timed out' },
+      { timeoutMs: 10000, message: 'Clipboard image read timed out' }
     );
   }
   return null;
@@ -205,7 +205,7 @@ export async function readClipboardFilePaths(): Promise<string[] | null> {
                   result
                     .split(',')
                     .map((p) => p.trim())
-                    .filter((p) => p),
+                    .filter((p) => p)
                 );
               } else {
                 resolve(null);
@@ -213,9 +213,9 @@ export async function readClipboardFilePaths(): Promise<string[] | null> {
             });
             child.on('error', () => resolve(null));
           }),
-        { maxAttempts: 2, baseDelayMs: 100 },
+        { maxAttempts: 2, baseDelayMs: 100 }
       ),
-      { timeoutMs: 10000, message: 'Clipboard file paths read timed out' },
+      { timeoutMs: 10000, message: 'Clipboard file paths read timed out' }
     );
   }
   return null;
@@ -267,7 +267,7 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
  */
 export async function handleClipboardPaste(
   target: ClipboardPasteTarget,
-  hooks: ClipboardPasteHooks = {},
+  hooks: ClipboardPasteHooks = {}
 ): Promise<ClipboardPasteResult> {
   // 1. File paths (e.g. files copied in a file manager)
   const paths = await readClipboardFilePaths();
@@ -310,7 +310,7 @@ export async function handleClipboardPaste(
  */
 export async function handleRightClickPaste(
   target: ClipboardPasteTarget,
-  hooks: ClipboardPasteHooks = {},
+  hooks: ClipboardPasteHooks = {}
 ): Promise<ClipboardPasteResult> {
   return handleClipboardPaste(target, hooks);
 }

@@ -36,7 +36,7 @@ test('the Codex method select is relabelled for humans', () => {
         { id: 'other', label: 'Something else' },
       ],
     },
-    'OpenAI Codex',
+    'OpenAI Codex'
   );
   assert.equal(display.message, 'How would you like to log in to Codex?');
   assert.deepEqual(display.options, [
@@ -53,7 +53,7 @@ test('a select that is not the Codex method keeps its shape and label', () => {
       message: 'How would you like to log in to Kilo?',
       options: [{ id: 'oauth', label: 'OAuth' }],
     },
-    'Kilo',
+    'Kilo'
   );
   assert.equal(display.message, 'How would you like to log in to Kilo?');
   assert.deepEqual(display.options, [{ id: 'oauth', label: 'OAuth' }]);

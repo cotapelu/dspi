@@ -55,7 +55,7 @@ export class SelectSubmenu extends Container {
     onSelect: (value: string) => void,
     onCancel: () => void,
     onSelectionChange?: (value: string) => void,
-    submenuOptions?: SelectSubmenuOptions,
+    submenuOptions?: SelectSubmenuOptions
   ) {
     super();
     this.allOptions = options;
@@ -99,7 +99,7 @@ export class SelectSubmenu extends Container {
       options,
       Math.min(options.length, 10),
       getSelectListTheme(),
-      this.listLayout,
+      this.listLayout
     );
     const idx = options.findIndex((o) => o.value === preselect);
     if (idx !== -1) list.setSelectedIndex(idx);
@@ -178,7 +178,7 @@ export class SteppedSubmenu extends Container {
     steps: SteppedSubmenuStep[],
     onComplete: (ctx: Record<string, string>) => void,
     onCancel: () => void,
-    opts: SteppedSubmenuOptions = {},
+    opts: SteppedSubmenuOptions = {}
   ) {
     super();
     this.steps = steps;
@@ -233,7 +233,7 @@ export class SteppedSubmenu extends Container {
       undefined,
       step.searchable || step.layout
         ? { searchable: step.searchable, layout: step.layout }
-        : undefined,
+        : undefined
     );
   }
 

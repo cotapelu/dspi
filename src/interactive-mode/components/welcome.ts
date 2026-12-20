@@ -79,7 +79,7 @@ export class WelcomeComponent extends Container {
       for (const session of this.recentSessions.slice(0, 5)) {
         const date = new Date(session.modified).toLocaleDateString();
         this.addChild(
-          new Text(`  ${session.title} ${dim(`(${session.id.slice(0, 8)} • ${date})`)}`, 0, 0),
+          new Text(`  ${session.title} ${dim(`(${session.id.slice(0, 8)} • ${date})`)}`, 0, 0)
         );
         if (session.directory) {
           this.addChild(new Text(`    ${dim(session.directory)}`, 0, 0));
@@ -103,8 +103,8 @@ export class WelcomeComponent extends Container {
           new Text(
             `  ${server.name} [${theme.fg(statusColor, server.status)}] ${dim(server.command)}`,
             0,
-            0,
-          ),
+            0
+          )
         );
       }
       this.addChild(new Spacer(1));
@@ -114,14 +114,14 @@ export class WelcomeComponent extends Container {
     this.addChild(new Text(accent('Quick Start'), 0, 0));
     this.addChild(new Spacer(1));
     this.addChild(
-      new Text(`  ${keyHint('tui.select.confirm', 'play')}  Play intro tutorial`, 0, 0),
+      new Text(`  ${keyHint('tui.select.confirm', 'play')}  Play intro tutorial`, 0, 0)
     );
     this.addChild(
-      new Text(`  ${keyHint('tui.select.confirm', 'new')}  Start new conversation`, 0, 0),
+      new Text(`  ${keyHint('tui.select.confirm', 'new')}  Start new conversation`, 0, 0)
     );
     this.addChild(new Text(`  ${keyHint('tui.select.confirm', 'model')}  Select model`, 0, 0));
     this.addChild(
-      new Text(`  ${keyHint('tui.select.confirm', 'help')}  Show all keybindings`, 0, 0),
+      new Text(`  ${keyHint('tui.select.confirm', 'help')}  Show all keybindings`, 0, 0)
     );
     this.addChild(new Spacer(1));
 
@@ -129,9 +129,9 @@ export class WelcomeComponent extends Container {
     this.addChild(
       new Text(
         dim(
-          `${keyHint('tui.select.confirm', 'play intro')}  ${keyHint('tui.select.cancel', 'dismiss')}`,
-        ),
-      ),
+          `${keyHint('tui.select.confirm', 'play intro')}  ${keyHint('tui.select.cancel', 'dismiss')}`
+        )
+      )
     );
 
     this.addChild(new Spacer(1));

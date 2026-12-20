@@ -34,7 +34,7 @@ export class RuntimeCompaction {
   async compactIfNeeded(
     agent: Agent,
     trigger: import('./contract.ts').CompactionTrigger,
-    signal: AbortSignal,
+    signal: AbortSignal
   ): Promise<import('./contract.ts').CompactionResult | null> {
     const agentContext: import('./contract.ts').CompactionAgentContext = {
       session: agent.session,
@@ -50,12 +50,12 @@ export class RuntimeCompaction {
   async compactNow(
     agent: Agent,
     signal: AbortSignal,
-    sourceCommandId?: string,
+    sourceCommandId?: string
   ): Promise<import('./contract.ts').CompactionResult | null> {
     return this.compaction.compactNow(
       this.compactAgentContext(agent, signal),
       signal,
-      sourceCommandId as unknown as import('./contract.ts').CommandId | undefined,
+      sourceCommandId as unknown as import('./contract.ts').CommandId | undefined
     );
   }
 
@@ -66,7 +66,7 @@ export class RuntimeCompaction {
    */
   private compactAgentContext(
     agent: Agent,
-    signal: AbortSignal,
+    signal: AbortSignal
   ): import('./contract.ts').ManualCompactAgentContext {
     const model = agent.model.current();
     return {

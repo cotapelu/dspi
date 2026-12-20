@@ -8,7 +8,11 @@
  */
 
 import type { Component } from '@earendil-works/pi-tui';
-import { AuthorizationDeclinedError, type Callbacks, type CredentialSource } from '../runtime/contract.ts';
+import {
+  AuthorizationDeclinedError,
+  type Callbacks,
+  type CredentialSource,
+} from '../runtime/contract.ts';
 import { OAuthSelectorComponent, type ProviderOption } from './components/oauth-selector.ts';
 import type { Runtime } from '../runtime/runtime.ts';
 
@@ -116,7 +120,7 @@ export async function buildLoginProviderOptions(host: AuthHost): Promise<Provide
  */
 export async function attemptProviderLogin(
   host: AuthHost,
-  providerId: string,
+  providerId: string
 ): Promise<LoginOutcome> {
   try {
     const notice = await host.runtime.authenticate(host.signal, {
@@ -173,7 +177,7 @@ async function pickLoginProvider(host: AuthHost): Promise<string | null> {
         resolve(null);
       },
       undefined,
-      host.tui,
+      host.tui
     );
     host.showPanel(selector);
   });
@@ -219,7 +223,7 @@ export async function buildLogoutProviderOptions(host: AuthHost): Promise<Provid
 export async function performLogout(
   host: AuthHost,
   providerId: string,
-  onLoggedOut: () => Promise<void>,
+  onLoggedOut: () => Promise<void>
 ): Promise<void> {
   try {
     await host.runtime.logout(providerId);
@@ -239,7 +243,7 @@ export async function signOut(host: AuthHost, provider?: string): Promise<void> 
       if (logoutOptions.length === 0) {
         host.add(
           'Logout',
-          'No stored credentials to remove. /logout only removes credentials saved by /login; environment variables and models.json config are unchanged.',
+          'No stored credentials to remove. /logout only removes credentials saved by /login; environment variables and models.json config are unchanged.'
         );
         return;
       }
@@ -252,7 +256,7 @@ export async function signOut(host: AuthHost, provider?: string): Promise<void> 
         },
         () => host.dismissPanel(),
         undefined,
-        host.tui,
+        host.tui
       );
       host.showPanel(selector);
       return;

@@ -37,7 +37,7 @@ export class RuntimeGoals {
   /** Create a new goal. */
   createGoal(
     agent: Agent,
-    request: import('./contract.ts').CreateGoalRequest,
+    request: import('./contract.ts').CreateGoalRequest
   ): import('./contract.ts').GoalView {
     return this.goals.create(agent, request);
   }
@@ -46,7 +46,7 @@ export class RuntimeGoals {
   editGoal(
     agent: Agent,
     ref: import('./contract.ts').GoalRef,
-    request: import('./contract.ts').EditGoalRequest,
+    request: import('./contract.ts').EditGoalRequest
   ): import('./contract.ts').GoalView {
     return this.goals.edit(agent, ref, request);
   }
@@ -64,7 +64,7 @@ export class RuntimeGoals {
   /** Complete current goal. */
   completeGoal(
     agent: Agent,
-    ref: import('./contract.ts').GoalRef,
+    ref: import('./contract.ts').GoalRef
   ): import('./contract.ts').GoalView {
     return this.goals.complete(agent, ref);
   }
@@ -73,7 +73,7 @@ export class RuntimeGoals {
   blockGoal(
     agent: Agent,
     ref: import('./contract.ts').GoalRef,
-    reason: import('./contract.ts').GoalBlockReason,
+    reason: import('./contract.ts').GoalBlockReason
   ): import('./contract.ts').GoalView {
     return this.goals.block(agent, ref, reason);
   }

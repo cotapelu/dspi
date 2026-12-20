@@ -18,7 +18,10 @@ const TOKEN_SUBSTRING_END = 15;
  * Generate a unique token for this session.
  */
 function generateToken(): string {
-  return Math.random().toString(TOKEN_RADIX).substring(TOKEN_SUBSTRING_START, TOKEN_SUBSTRING_END) + Math.random().toString(TOKEN_RADIX).substring(TOKEN_SUBSTRING_START, TOKEN_SUBSTRING_END);
+  return (
+    Math.random().toString(TOKEN_RADIX).substring(TOKEN_SUBSTRING_START, TOKEN_SUBSTRING_END) +
+    Math.random().toString(TOKEN_RADIX).substring(TOKEN_SUBSTRING_START, TOKEN_SUBSTRING_END)
+  );
 }
 
 export interface ProgramResumeOptions {

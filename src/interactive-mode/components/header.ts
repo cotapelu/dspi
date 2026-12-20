@@ -48,7 +48,7 @@ function expandedInstructions(): string {
     keyHint('app.model.select', 'to select model'),
     rawKeyHint(
       `${keyDisplayText('app.model.cycleForward')}/${keyDisplayText('app.model.cycleBackward')}`,
-      'to cycle models',
+      'to cycle models'
     ),
     keyHint('app.tools.expand', 'to expand tools'),
     keyHint('app.thinking.toggle', 'to expand thinking'),
@@ -72,7 +72,7 @@ function compactInstructions(): string {
 function onboarding(): string {
   return theme.fg(
     'dim',
-    'dspi is a standalone TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code.',
+    'dspi is a standalone TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code.'
   );
 }
 
@@ -125,7 +125,7 @@ export class HeaderComponent implements Component {
   render(width: number): string[] {
     if (this.cachedLines !== undefined && this.cachedWidth === width) return this.cachedLines;
     const lines = [new Spacer(1), new Text(this.content(), 1, 0), new Spacer(1)].flatMap(
-      (component) => component.render(width),
+      (component) => component.render(width)
     );
     this.cachedWidth = width;
     this.cachedLines = lines;

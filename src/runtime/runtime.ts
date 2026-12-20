@@ -4,7 +4,12 @@ import { SessionId, type SessionEvent, type Session } from '@deepseek-ai/dsh-ses
 import { bunFetch, shouldTunnel } from './custom-providers/ofm-provider/bun-fetch.js';
 import type { ReasoningEffortId, TokenUsage } from '@deepseek-ai/dsh-llm';
 import { LoopMode, type LoopConfig, type LoopStatus } from './loop-mode.ts';
-import type { ToolExecutionStartParams, ToolExecutionUpdateParams, ToolExecutionEndParams, RuntimeEvent } from '../runtime-events.ts';
+import type {
+  ToolExecutionStartParams,
+  ToolExecutionUpdateParams,
+  ToolExecutionEndParams,
+  RuntimeEvent,
+} from '../runtime-events.ts';
 import { HookHost } from './hook-host.ts';
 import { VibeMode, type VibeLevel } from './vibe-mode.ts';
 import { RuntimeAuth } from './runtime-auth.ts';
@@ -153,7 +158,7 @@ function isRealFsTarget(target: Record<string, unknown>): boolean {
 
 function validateRealFsTarget(
   target: Record<string, unknown>,
-  paramName: string,
+  paramName: string
 ): { path: string; kind?: string } {
   if (typeof target.displayPath !== 'string') {
     throw new ValidationError(`${paramName}.displayPath must be a string`);
@@ -163,7 +168,7 @@ function validateRealFsTarget(
 
 function validateLegacyFsTarget(
   target: Record<string, unknown>,
-  paramName: string,
+  paramName: string
 ): { path: string; kind?: string } {
   if (target.path === undefined || target.path === null || typeof target.path !== 'string') {
     throw new ValidationError(`${paramName}.path must be a string`);
@@ -234,7 +239,6 @@ import { registerCommands } from './native-commands.ts';
 import { ApprovalGrants, resolveApprovalOutcome } from './approvals.ts';
 import { ActivitySet } from './activities.ts';
 
-
 /**
  * Module-level fetch wrapper, applied once at import (a second global
  * reassignment upsets the native test fixture, which reads `globalThis.fetch`
@@ -298,7 +302,7 @@ function wrapFetchForLanes(): void {
   const prior = globalThis.fetch.bind(globalThis);
   const wrapper = (async (
     input: Parameters<typeof fetch>[0],
-    init?: Parameters<typeof fetch>[1],
+    init?: Parameters<typeof fetch>[1]
   ): Promise<Response> => {
     const url = fetchInputUrl(input);
     if (typeof url === 'string' && shouldTunnel(url)) return bunFetch(input, init);
@@ -729,10 +733,10 @@ export class Runtime {
           params as
             | import('../runtime-events.ts').ToolExecutionStartParams
             | import('../runtime-events.ts').ToolExecutionUpdateParams
-            | import('../runtime-events.ts').ToolExecutionEndParams,
+            | import('../runtime-events.ts').ToolExecutionEndParams
         ),
       () => this.wait(),
-      (path) => this.cd(path),
+      (path) => this.cd(path)
     );
   }
 
@@ -741,7 +745,7 @@ export class Runtime {
     this.runtimeSessions = new RuntimeSessions(
       ctx,
       () => this.handle,
-      () => this.close(),
+      () => this.close()
     );
   }
 
@@ -765,7 +769,7 @@ export class Runtime {
     this.runtimeCommands = new RuntimeCommands(
       ctx,
       () => this.handle,
-      () => this.cd(),
+      () => this.cd()
     );
   }
 
@@ -813,7 +817,7 @@ export class Runtime {
       if (!result || 'cancelled' in result)
         throw new UserQuestionError(
           'Question cancelled',
-          signal.aborted ? 'ASK_ABORTED' : 'ASK_CANCELLED',
+          signal.aborted ? 'ASK_ABORTED' : 'ASK_CANCELLED'
         );
       return result;
     });
@@ -826,7 +830,7 @@ export class Runtime {
    */
   applyOpencodeGatewayHeaders(
     request: { sessionId?: string },
-    result: { set(key: string, value: string): void },
+    result: { set(key: string, value: string): void }
   ): void {
     const seed = request.sessionId ?? 'global';
     let sessionId = this.ofmOpencodeSessionIds.get(seed);
@@ -837,7 +841,7 @@ export class Runtime {
       this.ofmOpencodeSessionIds.set(seed, sessionId as string);
     }
     for (const [key, value] of Object.entries(
-      gatewayHeaders({ session: sessionId!, stream: true }),
+      gatewayHeaders({ session: sessionId!, stream: true })
     )) {
       const name = key.toLowerCase();
       if (name !== 'authorization' && name !== 'content-type') result.set(key, value);
@@ -900,8 +904,8 @@ export class Runtime {
   on(
     event: 'tool_execution_start' | 'tool_execution_update' | 'tool_execution_end',
     listener: (
-      event: ToolExecutionStartParams | ToolExecutionUpdateParams | ToolExecutionEndParams,
-    ) => void,
+      event: ToolExecutionStartParams | ToolExecutionUpdateParams | ToolExecutionEndParams
+    ) => void
   ): () => void {
     if (!this.toolEventListeners.has(event)) {
       this.toolEventListeners.set(event, new Set());
@@ -914,7 +918,7 @@ export class Runtime {
 
   private emitToolEvent(
     event: 'tool_execution_start' | 'tool_execution_update' | 'tool_execution_end',
-    data: ToolExecutionStartParams | ToolExecutionUpdateParams | ToolExecutionEndParams,
+    data: ToolExecutionStartParams | ToolExecutionUpdateParams | ToolExecutionEndParams
   ): void {
     this.toolEventListeners.get(event)?.forEach((listener) => {
       try {
@@ -1002,7 +1006,7 @@ export class Runtime {
   /** Check if compaction is needed and run it automatically. */
   async compactIfNeeded(
     trigger: CompactionTrigger,
-    signal: AbortSignal,
+    signal: AbortSignal
   ): Promise<CompactionResult | null> {
     return this.runtimeCompaction.compactIfNeeded(this.agent, trigger, signal);
   }
@@ -1010,7 +1014,7 @@ export class Runtime {
   /** Explicitly trigger compaction now (for /compact command). */
   async compactNow(
     signal: AbortSignal,
-    sourceCommandId?: string,
+    sourceCommandId?: string
   ): Promise<CompactionResult | null> {
     return this.runtimeCompaction.compactNow(this.agent, signal, sourceCommandId);
   }
@@ -1148,7 +1152,7 @@ export class Runtime {
   /** Resolve a path to FsTarget. */
   async resolveFsPath(
     path: string,
-    opts?: { cwd?: string; signal?: AbortSignal },
+    opts?: { cwd?: string; signal?: AbortSignal }
   ): Promise<FsTarget> {
     const validatedPath = validateNonEmptyString(path, 'path');
     if (opts?.signal !== undefined) validateSignal(opts.signal, 'opts.signal');
@@ -1168,7 +1172,7 @@ export class Runtime {
   async watchFs(
     target: FsTarget,
     changed: (error?: Error) => void,
-    signal: AbortSignal,
+    signal: AbortSignal
   ): Promise<() => Promise<void>> {
     validateFsTarget(target, 'target');
     validateSignal(signal, 'signal');
@@ -1214,7 +1218,7 @@ export class Runtime {
   async lstatFs(
     path: string,
     opts?: { cwd?: string },
-    signal?: AbortSignal,
+    signal?: AbortSignal
   ): Promise<FsPathInfo | undefined> {
     const validatedPath = validateOptionalString(path, 'path');
     if (validatedPath !== undefined) validateNonEmptyString(validatedPath, 'path');
@@ -1233,7 +1237,7 @@ export class Runtime {
   async readBytesFs(
     target: FsTarget,
     signal: AbortSignal | undefined,
-    maxBytes: number,
+    maxBytes: number
   ): Promise<Uint8Array> {
     validateFsTarget(target, 'target');
     if (signal !== undefined) validateSignal(signal, 'signal');
@@ -1245,7 +1249,7 @@ export class Runtime {
   async readByteRangeFs(
     target: FsTarget,
     range: { offset: number; length: number },
-    signal?: AbortSignal,
+    signal?: AbortSignal
   ): Promise<Uint8Array> {
     validateFsTarget(target, 'target');
     validateRange(range, 'range');
@@ -1266,7 +1270,7 @@ export class Runtime {
     content: string,
     expected?: FsWriteIntent,
     signal?: AbortSignal,
-    sandboxPolicy?: SandboxExecutionPolicy,
+    sandboxPolicy?: SandboxExecutionPolicy
   ): Promise<FsWriteOutcome> {
     validateFsTarget(target, 'target');
     validateNonEmptyString(content, 'content');
@@ -1280,7 +1284,7 @@ export class Runtime {
     edit: FsEditRequest,
     expected?: { version: FsVersion },
     signal?: AbortSignal,
-    sandboxPolicy?: SandboxExecutionPolicy,
+    sandboxPolicy?: SandboxExecutionPolicy
   ): Promise<FsEditOutcome> {
     validateFsTarget(target, 'target');
     if (!edit || typeof edit !== 'object') {
@@ -1296,7 +1300,7 @@ export class Runtime {
     hunks: readonly PatchHunk[],
     expected?: { version: FsVersion },
     signal?: AbortSignal,
-    sandboxPolicy?: SandboxExecutionPolicy,
+    sandboxPolicy?: SandboxExecutionPolicy
   ): Promise<FsEditOutcome> {
     validateFsTarget(target, 'target');
     if (!Array.isArray(hunks) || hunks.length === 0) {
@@ -1311,7 +1315,7 @@ export class Runtime {
     target: FsTarget,
     expected?: { version: FsVersion },
     signal?: AbortSignal,
-    sandboxPolicy?: SandboxExecutionPolicy,
+    sandboxPolicy?: SandboxExecutionPolicy
   ): Promise<FsDeleteOutcome> {
     validateFsTarget(target, 'target');
     if (signal !== undefined) validateSignal(signal, 'signal');
@@ -1328,7 +1332,7 @@ export class Runtime {
       expectedDestination?: FsWriteIntent;
     },
     signal?: AbortSignal,
-    sandboxPolicy?: SandboxExecutionPolicy,
+    sandboxPolicy?: SandboxExecutionPolicy
   ): Promise<FsMoveOutcome> {
     validateMoveFile(source, destination);
     if (signal !== undefined) validateSignal(signal, 'signal');
@@ -1351,7 +1355,7 @@ export class Runtime {
     const svc = this.ctx.get('lsp');
     if (!svc)
       throw new Error(
-        'LSP service not mounted: this profile has no dsh-lsp-stdio provider row (one needs a language-server command per workspace)',
+        'LSP service not mounted: this profile has no dsh-lsp-stdio provider row (one needs a language-server command per workspace)'
       );
     return svc as Lsp;
   }
@@ -1438,7 +1442,7 @@ export class Runtime {
    */
   async shell(
     command: string,
-    options: { timeoutMs?: number; signal?: AbortSignal } = {},
+    options: { timeoutMs?: number; signal?: AbortSignal } = {}
   ): Promise<ShellRunResult> {
     const validatedCommand = validateNonEmptyString(command, 'command');
     if (options.timeoutMs !== undefined) {
@@ -1542,7 +1546,7 @@ export class Runtime {
     return sessionId;
   }
   async switchToForkedSession(
-    boundary: number,
+    boundary: number
   ): Promise<{ sessionId: string; cwdChanged: boolean; newCwd?: string }> {
     return this.runtimeSessions.switchToForkedSession(boundary);
   }
@@ -1556,7 +1560,7 @@ export class Runtime {
     ];
     return [
       ...new Map(
-        owners.flatMap((owner) => registry.list(owner)).map((job) => [job.id, job]),
+        owners.flatMap((owner) => registry.list(owner)).map((job) => [job.id, job])
       ).values(),
     ].map((job): JobInfo => ({
       id: job.id,
@@ -1647,12 +1651,12 @@ export class Runtime {
       name: string;
       description: string;
       invocation: { userInvocable: boolean };
-    }[],
+    }[]
   ): AutocompleteItem[] {
     const wanted = !query.startsWith('agent:');
     const hits = skills.filter(
       (skill) =>
-        wanted && skill.invocation.userInvocable && skill.name.toLowerCase().includes(needle),
+        wanted && skill.invocation.userInvocable && skill.name.toLowerCase().includes(needle)
     );
     return hits.map((skill) => ({
       value: '/' + skill.name,
@@ -1664,14 +1668,14 @@ export class Runtime {
   private subagentReferences(
     query: string,
     needle: string,
-    children: readonly SubagentDescendantListEntry[],
+    children: readonly SubagentDescendantListEntry[]
   ): AutocompleteItem[] {
     return children
       .filter(
         (child) =>
           !query.startsWith('skill:') &&
           child.kind === 'child' &&
-          (child.path ?? child.id).toLowerCase().includes(needle),
+          (child.path ?? child.id).toLowerCase().includes(needle)
       )
       .map((child) => ({
         value: '@' + (child.path ?? child.id),
@@ -1682,7 +1686,7 @@ export class Runtime {
 
   async choices(
     kind: 'sessions' | 'directories' | 'mode' | 'permissions',
-    value?: string,
+    value?: string
   ): Promise<ChoiceSet> {
     if (kind === 'sessions') return this.sessionChoices();
     if (kind === 'directories') return this.directoryChoices();
@@ -1752,7 +1756,7 @@ export class Runtime {
           value: option.value,
           label: option.name,
           description: option.description,
-        }),
+        })
       ),
     };
   }
@@ -1780,7 +1784,7 @@ export class Runtime {
   }
   async authenticate(
     signal?: AbortSignal,
-    options?: { provider?: string; onAuth?: Callbacks['onAuth']; reauthenticate?: boolean },
+    options?: { provider?: string; onAuth?: Callbacks['onAuth']; reauthenticate?: boolean }
   ) {
     return this.runtimeAuth.authenticate(signal, options);
   }
@@ -1805,14 +1809,14 @@ export class Runtime {
   }
 
   private async buildStatsResult(
-    onSnapshot?: (stats: SessionStats) => void,
+    onSnapshot?: (stats: SessionStats) => void
   ): Promise<SessionStats> {
     const stats = await this.runtimeStats.getStats(
       this.agent,
       this.authFailed,
       this.connectionFacts,
       false,
-      onSnapshot,
+      onSnapshot
     );
     return {
       ...stats,
@@ -1826,7 +1830,7 @@ export class Runtime {
     if (onSnapshot && !this.authFailed) onSnapshot(await this.stats(false));
     await this.runtimeAuth.probeConnection();
     this.limits = await this.runtimeStats.readConnectionLimits(
-      this.agent.model.current()!.provider,
+      this.agent.model.current()!.provider
     );
   }
   async commands(): Promise<CommandDescriptor[]> {
@@ -1839,7 +1843,7 @@ export class Runtime {
     text: string,
     onEvent?: (event: RuntimeEvent) => void,
     attachments: AdmittedPromptContentPart[] = [],
-    options: RunOptions = {},
+    options: RunOptions = {}
   ): Promise<RunResult> {
     return this.runtimeRun.run(text, onEvent, attachments, options);
   }
@@ -1907,7 +1911,7 @@ export class Runtime {
  */
 export function authPromptDisplay(
   params: Record<string, unknown>,
-  providerLabel: string,
+  providerLabel: string
 ): Record<string, unknown> {
   const message =
     typeof params.message === 'string' ? params.message.replace(/:\s*$/, '') : 'Login';
@@ -1950,7 +1954,7 @@ type FoldedToolEvent =
  */
 export function toolEventFromSessionEvent(
   event: SessionEvent,
-  options?: { isFirstCall?: boolean },
+  options?: { isFirstCall?: boolean }
 ): FoldedToolEvent | undefined {
   if (event.type === 'tool/call') {
     const callId = String(event.data.callId);
@@ -2016,7 +2020,7 @@ export const FREE_LOGIN_REFS: Record<string, string> = {
 /** The last event of a kind in a turn's log, if the turn produced one. */
 export function lastEventOf<T extends SessionEvent['type']>(
   events: readonly SessionEvent[],
-  type: T,
+  type: T
 ): Extract<SessionEvent, { type: T }> | undefined {
   return events.findLast((event) => event.type === type) as
     | Extract<SessionEvent, { type: T }>
@@ -2026,7 +2030,7 @@ export function lastEventOf<T extends SessionEvent['type']>(
 /** One rendered question through the login surface. */
 export type AuthPrompt = (
   params: Record<string, unknown>,
-  promptSignal?: AbortSignal,
+  promptSignal?: AbortSignal
 ) => Promise<string>;
 
 /** Record a chosen select answer, so a step back replays it. */
@@ -2088,7 +2092,7 @@ function parseArguments(raw: unknown): Record<string, unknown> {
 export function latestFailure(event: SessionEvent) {
   if (event.type !== 'assistant/attempt') return;
   const finish = event.data.stream.findLast(
-    (record) => record.type === 'chunk' && record.chunk.type === 'finish',
+    (record) => record.type === 'chunk' && record.chunk.type === 'finish'
   );
   if (
     finish?.type === 'chunk' &&
@@ -2111,7 +2115,7 @@ export function latestFailure(event: SessionEvent) {
 export async function mapWithConcurrency<T>(
   items: readonly T[],
   limit: number,
-  task: (item: T) => Promise<void>,
+  task: (item: T) => Promise<void>
 ): Promise<void> {
   // A non-positive limit used to spawn zero workers and silently process
   // nothing. Clamp to 1 so the exported helper always makes progress; the
@@ -2120,7 +2124,7 @@ export async function mapWithConcurrency<T>(
   if (failures.length > 0)
     throw new AggregateError(
       failures,
-      `mapWithConcurrency: ${failures.length} of ${items.length} items failed`,
+      `mapWithConcurrency: ${failures.length} of ${items.length} items failed`
     );
 }
 
@@ -2133,7 +2137,7 @@ export async function mapWithConcurrency<T>(
 async function runBoundedPool<T>(
   items: readonly T[],
   limit: number,
-  task: (item: T) => Promise<void>,
+  task: (item: T) => Promise<void>
 ): Promise<unknown[]> {
   const failures: unknown[] = [];
   const run = async (item: T): Promise<void> => {
@@ -2155,7 +2159,7 @@ async function runBoundedPool<T>(
 async function drainWithWorkers<T>(
   items: readonly T[],
   workers: number,
-  run: (item: T) => Promise<void>,
+  run: (item: T) => Promise<void>
 ): Promise<void> {
   let cursor = 0;
   const worker = async (): Promise<void> => {

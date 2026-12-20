@@ -68,7 +68,7 @@ export class StatusIndicatorContainer extends Container {
         this.currentIndicator = new WorkingStatusIndicator(
           this.tui,
           options.message ?? 'Working',
-          undefined,
+          undefined
         );
         break;
       case 'retry':
@@ -76,7 +76,7 @@ export class StatusIndicatorContainer extends Container {
           this.tui,
           options.retryCount ?? 1,
           options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS,
-          options.delayMs ?? DEFAULT_RETRY_DELAY_MS,
+          options.delayMs ?? DEFAULT_RETRY_DELAY_MS
         );
         break;
       case 'compaction':

@@ -44,7 +44,7 @@ test('profilePatch follows its argument — no hardcoded service name', () => {
   assert.equal(
     inserts.some((r) => JSON.stringify(r.inject ?? []).includes('dspiApp')),
     false,
-    'the default service name leaked into an explicitly parameterized patch',
+    'the default service name leaked into an explicitly parameterized patch'
   );
 });
 
@@ -87,7 +87,7 @@ test('profilePatch sets the system persona prefix', () => {
   const prompt = rows.find((r) => r.id === 'system-prompt');
   assert.equal(
     prompt?.config?.personaPrefix,
-    'You are a coding agent powered by the {{model}} model.',
+    'You are a coding agent powered by the {{model}} model.'
   );
 });
 

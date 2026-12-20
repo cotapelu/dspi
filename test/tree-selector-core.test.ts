@@ -6,7 +6,7 @@ import { getAppKeybindings } from '../src/interactive-mode/keybindings.ts';
 function makeMsg(
   role: 'user' | 'assistant' | 'toolResult' | 'bashExecution',
   content?: unknown,
-  extra?: Record<string, unknown>,
+  extra?: Record<string, unknown>
 ) {
   return { role, content, ...extra };
 }
@@ -21,7 +21,7 @@ function makeTree(
     children: unknown[];
     label?: string;
     labelTimestamp?: string;
-  }>,
+  }>
 ) {
   return entries;
 }
@@ -271,7 +271,7 @@ test('page up/down moves by maxVisibleLines', () => {
           entry: makeEntry(`evt-${i}`, 'message', { message: makeMsg('user', `msg ${i}`) }),
           children: [],
         },
-      ])[0],
+      ])[0]
   );
   const selector = createSelector(tree);
   selector.focused = true;
@@ -984,11 +984,11 @@ test('tool call formatting for grep/find/ls', () => {
 
   assert.equal(
     tl.formatToolCall('grep', { pattern: 'foo', path: '/bar' }),
-    '[grep: /foo/ in /bar]',
+    '[grep: /foo/ in /bar]'
   );
   assert.equal(
     tl.formatToolCall('find', { pattern: '*.ts', path: '/src' }),
-    '[find: *.ts in /src]',
+    '[find: *.ts in /src]'
   );
   assert.equal(tl.formatToolCall('ls', { path: '/home' }), '[ls: /home]');
 });

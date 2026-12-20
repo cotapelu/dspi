@@ -163,19 +163,19 @@ one.
 ${table(
   byMode('waterfall'),
   'Waterfall — the intervention events',
-  'These can refuse, rewrite, or replace the decision DSH was about to make.',
+  'These can refuse, rewrite, or replace the decision DSH was about to make.'
 )}
 
 ${table(
   byMode('serial'),
   'Serial — awaited before the boundary commits',
-  'Ordered and awaited, but not veto-capable; a listener objects by acting (for example steering new input).',
+  'Ordered and awaited, but not veto-capable; a listener objects by acting (for example steering new input).'
 )}
 
 ${table(
   byMode('parallel'),
   'Parallel — awaited, concurrent',
-  'Used for durability and bookkeeping checkpoints.',
+  'Used for durability and bookkeeping checkpoints.'
 )}
 
 ${table(byMode('emit'), 'Emit — notifications', 'Observation only.')}
@@ -365,5 +365,5 @@ change boot ordering for every runtime, to serve one registration.
 mkdirSync(dirname(outPath), { recursive: true });
 writeFileSync(outPath, doc, 'utf8');
 console.log(
-  `wrote ${outPath} — ${events.length} events, ${services.length} services, ${maps.length} maps`,
+  `wrote ${outPath} — ${events.length} events, ${services.length} services, ${maps.length} maps`
 );

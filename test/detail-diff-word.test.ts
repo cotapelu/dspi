@@ -46,7 +46,7 @@ test('word segments keep shared indentation and whitespace-only edits plain', ()
     removed
       .map((part) => part.value)
       .join('')
-      .startsWith('  '),
+      .startsWith('  ')
   );
   assert.equal(added.map((part) => part.value).join(''), '    if (x) {');
 });
@@ -59,7 +59,7 @@ test('line pairing gives word segments to both sides of a replaced line', () => 
   ]);
   assert.deepEqual(
     rows.map((row) => row.kind),
-    ['same', 'del', 'add'],
+    ['same', 'del', 'add']
   );
   assert.equal(rows[0].words, undefined);
   assert.equal(rows[1].words?.removed[0].value, 'old');
@@ -73,7 +73,7 @@ test('line pairing gives word segments to both sides of a replaced line', () => 
   ]);
   assert.deepEqual(
     stale.map((row) => row.kind),
-    ['del', 'add', 'del'],
+    ['del', 'add', 'del']
   );
   assert.equal(stale[2].words, undefined);
 });
@@ -88,7 +88,7 @@ test('pure add and pure remove lines keep their own line numbers and stay plain'
     [
       ['add', 1, undefined],
       ['add', 2, undefined],
-    ],
+    ]
   );
   const removed = pairChanges([
     { kind: 'del', text: 'gone', line: 7 },
@@ -99,7 +99,7 @@ test('pure add and pure remove lines keep their own line numbers and stay plain'
     [
       ['del', 7],
       ['del', 8],
-    ],
+    ]
   );
   assert.ok(removed.every((row) => row.words === undefined));
 });
@@ -111,7 +111,7 @@ test('tabs normalize to three spaces before rows are rendered', () => {
   assert.equal(replaceTabs('no tabs'), 'no tabs');
   const rows = detailDiff(
     [{ path: 'tabbed.ts', oldText: '\tif (x) {\n\t\ty = 1;', newText: '\tif (x) {\n\t\ty = 2;' }],
-    80,
+    80
   );
   for (const line of rows) assert.ok(!line.includes('\t'));
   assert.ok(plain(rows).some((line) => line.includes('   if (x) {')));
@@ -123,7 +123,7 @@ test('gutter formats a padded line number after the sign', () => {
   assert.equal(formatGutter(' ', 1, 4), '    1 ');
   assert.equal(formatGutter('-', 123, 2), '-123 ');
   const rows = plain(
-    detailDiff([{ path: 'a.ts', oldText: 'keep\nold', newText: 'keep\nnew' }], 80),
+    detailDiff([{ path: 'a.ts', oldText: 'keep\nold', newText: 'keep\nnew' }], 80)
   );
   assert.ok(rows.some((line) => line.includes('│  1 keep')));
   assert.ok(rows.some((line) => line.includes('│ -2 old')));
@@ -133,7 +133,7 @@ test('gutter formats a padded line number after the sign', () => {
 test('detail diff emphasizes changed words in inverse and colors rows with the diff tokens', () => {
   const rows = detailDiff(
     [{ path: 'a.ts', oldText: 'const x = 1;', newText: 'const xy = 2;' }],
-    80,
+    80
   );
   for (const line of rows) assert.ok(visibleWidth(line) <= 80);
   assert.ok(rows.some((line) => line.includes(inverse('x'))));
@@ -168,7 +168,7 @@ test('long lines skip the word diff but still render within the width', () => {
         newText: 'b'.repeat(2),
       },
     ],
-    80,
+    80
   );
   assert.ok(long.length > 1);
   assert.ok(long.every((line) => !line.includes('\x1b[7m')));
@@ -232,7 +232,7 @@ test('content that already carries ANSI escapes passes through unharmed', () => 
         newText: '\u001b[31mred\u001b[39m two',
       },
     ],
-    80,
+    80
   );
   assert.ok(rows.every((line) => visibleWidth(line) <= 80));
   assert.ok(rows.some((line) => line.includes('\u001b[31m')));
@@ -243,13 +243,13 @@ test('content that already carries ANSI escapes passes through unharmed', () => 
 test('existing detail consumers still see labelled rows and plain context lines', () => {
   const labelled = detailDiff(
     [{ path: 'src/main.ts', oldText: 'keep\nold', newText: 'keep\nnew' }],
-    80,
+    80
   );
   assert.ok(plain(labelled).some((line) => line.includes('Diff src/main.ts')));
   const unlabelled = detailDiff(
     [{ path: 'src/main.ts', oldText: 'keep\nold', newText: 'keep\nnew' }],
     80,
-    false,
+    false
   );
   assert.ok(plain(unlabelled).every((line) => !line.includes('Diff src/main.ts')));
   assert.equal(plain(unlabelled).length, 3);

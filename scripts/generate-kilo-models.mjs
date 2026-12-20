@@ -144,7 +144,7 @@ function formatModelArray(models) {
     lines.push(`    name: ${JSON.stringify(m.name)},`);
     lines.push(`    reasoning: ${m.reasoning},`);
     lines.push(
-      `    reasoningLevels: [${m.reasoningLevels.map((l) => JSON.stringify(l)).join(', ')}],`,
+      `    reasoningLevels: [${m.reasoningLevels.map((l) => JSON.stringify(l)).join(', ')}],`
     );
     lines.push(`    input: [${m.input.map((l) => JSON.stringify(l)).join(', ')}],`);
     lines.push('    cost: {');
@@ -223,5 +223,5 @@ writeFileSync(KILO_OUT, kiloContent);
 writeFileSync(OFM_KILO_OUT, ofmContent);
 
 console.log(
-  `wrote ${kiloModels.length} models to ${KILO_OUT} and ${ofmModels.length} free models to ${OFM_KILO_OUT}`,
+  `wrote ${kiloModels.length} models to ${KILO_OUT} and ${ofmModels.length} free models to ${OFM_KILO_OUT}`
 );

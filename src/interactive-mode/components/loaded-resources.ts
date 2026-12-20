@@ -111,7 +111,7 @@ export class LoadedResourcesComponent extends Container {
           this.addChild(new Text(`  ${skill.name}: ${skill.description}`, 0, 0));
           if (skill.invocations.length > 0) {
             this.addChild(
-              new Text(`    ${dim('Invocations:')} ${skill.invocations.join(', ')}`, 0, 0),
+              new Text(`    ${dim('Invocations:')} ${skill.invocations.join(', ')}`, 0, 0)
             );
           }
         }
@@ -173,8 +173,8 @@ export class LoadedResourcesComponent extends Container {
             new Text(
               `  [${theme.fg(color, diag.level.toUpperCase())}] ${diag.message} ${dim(`(${diag.source})`)}`,
               0,
-              0,
-            ),
+              0
+            )
           );
         }
         this.addChild(new Spacer(1));

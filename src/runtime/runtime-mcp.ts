@@ -4,7 +4,10 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis';
-import McpServerManager, { type McpManagedServerView, type McpServerRegistration } from '@deepseek-ai/dsh-mcp-manager';
+import McpServerManager, {
+  type McpManagedServerView,
+  type McpServerRegistration,
+} from '@deepseek-ai/dsh-mcp-manager';
 import type { McpProbeOptions, McpProbeResult } from '@deepseek-ai/dsh-mcp-client';
 
 export class RuntimeMCP {

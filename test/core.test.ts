@@ -26,14 +26,14 @@ test('authentication failures are distinguished from routing and network errors'
   assert.equal(isAuthFailure({ code: 'AUTH', message: 'Unauthorized' }), true);
   assert.equal(
     isAuthFailure(Object.assign(new Error('Login required'), { code: 'UNAUTHORIZED' })),
-    true,
+    true
   );
   assert.equal(isAuthFailure(Object.assign(new Error('Login required'), { status: 401 })), true);
   assert.equal(isAuthFailure(new Error('Connection refused')), false);
   assert.equal(isAuthFailure(null), false);
   assert.equal(
     isAuthFailure({ code: 'PI_AI_ERROR', message: 'Provider is not configured: opencode-go' }),
-    true,
+    true
   );
   assert.equal(isAuthFailure({ code: 'INVALID_REQUEST', message: 'Missing session ID' }), false);
   assert.equal(isAuthFailure({ code: 'TRANSPORT', message: 'Connection refused' }), false);

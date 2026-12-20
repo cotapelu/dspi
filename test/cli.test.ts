@@ -37,7 +37,7 @@ function cli(executable: string, args: string[], input = '', env: NodeJS.Process
       });
       child.stdin.on('error', () => {});
       child.stdin.end(input);
-    },
+    }
   );
 }
 
@@ -128,7 +128,7 @@ test.concurrent('ask, stdin, authentication and logout', async () => {
             },
           },
         },
-      ]),
+      ])
     );
     await writeFile(
       preload,
@@ -142,7 +142,7 @@ test.concurrent('ask, stdin, authentication and logout', async () => {
         const chunks=[{choices:[{index:0,delta:{role:'assistant',content:'Plain answer.'},finish_reason:null}]},{choices:[{index:0,delta:{},finish_reason:'stop'}],usage:{prompt_tokens:10,completion_tokens:4,total_tokens:14}}];
         return new Response(chunks.map(chunk=>'data: '+JSON.stringify({id:'test',object:'chat.completion.chunk',model:'test-model',...chunk})+'\\n\\n').join('')+'data: [DONE]\\n\\n',{headers:{'content-type':'text/event-stream'}});
       };
-    `,
+    `
     );
     const env = {
       HOME: directory,
@@ -165,7 +165,7 @@ test.concurrent('ask, stdin, authentication and logout', async () => {
       executable,
       ['ask', '/explain', 'this', ...flags],
       'piped context',
-      env,
+      env
     );
     assert.equal(result.code, 0, result.stderr);
     assert.equal(result.stdout, 'Plain answer.\n');
@@ -184,7 +184,7 @@ test.concurrent('ask, stdin, authentication and logout', async () => {
       '',
       {
         HOME: directory,
-      },
+      }
     );
     assert.equal(logout.code, 0, logout.stderr);
     assert.match(logout.stdout, /not logged in to opencode-go/i);
@@ -194,7 +194,7 @@ test.concurrent('ask, stdin, authentication and logout', async () => {
       '',
       {
         HOME: directory,
-      },
+      }
     );
     assert.equal(alias.code, 0, alias.stderr);
     assert.match(alias.stdout, /not logged in to openai-codex/i);
@@ -205,7 +205,7 @@ test.concurrent('ask, stdin, authentication and logout', async () => {
       {
         HOME: directory,
         OPENCODE_API_KEY: 'test-only',
-      },
+      }
     );
     assert.equal(envLogout.code, 0, envLogout.stderr);
     assert.match(envLogout.stdout, /logged out: opencode-go/);

@@ -60,7 +60,7 @@ test('full deferral selects every enabled row except the launcher', () => {
       'plugin-market',
       'plugin-recommendations',
       process.platform === 'win32' ? 'tool-pwsh' : 'tool-bash',
-    ].sort(),
+    ].sort()
   );
   assert.deepEqual(selected.find((plugin) => plugin.id === 'schedule')?.inject, ['dspiApp']);
 });
@@ -94,11 +94,11 @@ test('full deferral falls back when the composition uses Loader-only features', 
       { id: 'llm', name: '@deepseek-ai/dsh-llm' },
       { id: 'settings', name: '@deepseek-ai/dsh-settings', disabled: { js: 'profileContext' } },
     ]),
-    true,
+    true
   );
   assert.equal(canDeferEveryRow([{ id: 'group', name: 'group', group: true }]), false);
   assert.equal(
     canDeferEveryRow([{ id: 'mystery', name: 'mystery', disabled: { js: 'something' } }]),
-    false,
+    false
   );
 });

@@ -11,7 +11,7 @@ export class Autocomplete extends CombinedAutocompleteProvider {
   constructor(
     commands: SlashCommand[],
     cwd: string,
-    references: (query: string, signal: AbortSignal) => Promise<AutocompleteItem[]>,
+    references: (query: string, signal: AbortSignal) => Promise<AutocompleteItem[]>
   ) {
     super(commands, cwd);
     this.references = references;

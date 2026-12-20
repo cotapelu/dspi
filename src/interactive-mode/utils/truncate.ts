@@ -12,7 +12,7 @@ export const DEFAULT_MAX_BYTES = 1_000_000;
  */
 export function truncateTail(
   text: string,
-  options: { maxLines: number; maxBytes: number },
+  options: { maxLines: number; maxBytes: number }
 ): { content: string; truncated: boolean } {
   const lines = text.split('\n');
   if (lines.length <= options.maxLines) {

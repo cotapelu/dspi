@@ -57,7 +57,7 @@ agent.followup(
   createUserMessage({
     content: [{ type: 'text', text: skillDef.content }],
     source: { kind: 'user' },
-  }),
+  })
 );
 ```
 
@@ -191,7 +191,7 @@ if (notification.method === 'skill/invoked') {
     new SkillInvocationMessageComponent({
       name: skillName,
       content: skillContent,
-    }),
+    })
   );
 
   // 2. Run turn with skill content
@@ -199,7 +199,7 @@ if (notification.method === 'skill/invoked') {
     skillContent,
     (n) => handleNotification(n), // Reuse notification handler
     attachments,
-    options,
+    options
   );
 
   // Handle result using existing finish logic

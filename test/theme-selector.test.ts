@@ -13,7 +13,7 @@ test('the selector lists themes and offers the follow-terminal row', () => {
     () => {},
     () => {},
     (value) => previews.push(value),
-    { light: 'light', dark: 'dark', active: false },
+    { light: 'light', dark: 'dark', active: false }
   );
   const shown = plain(component);
   assert.match(shown, /auto \(follow terminal\)/);
@@ -33,7 +33,7 @@ test('selecting the auto row yields the persisted pair setting', () => {
     (value) => selected.push(value),
     () => {},
     () => {},
-    { light: 'light', dark: 'dark', active: true },
+    { light: 'light', dark: 'dark', active: true }
   );
   // The active auto row is preselected.
   assert.match(plain(component), /\(active\)/);
@@ -47,7 +47,7 @@ test('without the auto option the selector behaves as a plain theme list', () =>
     'default',
     (value) => selected.push(value),
     () => {},
-    () => {},
+    () => {}
   );
   assert.doesNotMatch(plain(component), /follow terminal/);
   component.getSelectList().handleInput('\r');

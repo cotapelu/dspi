@@ -135,7 +135,7 @@ function assertSupported() {
   if (!procStatusSupported() || !existsSync('/proc/self/status')) {
     console.error(
       'This profiler reads /proc/<pid>/status and only runs on Linux.\n' +
-        'On other platforms use a platform sampler (ps/sample/Activity Monitor).',
+        'On other platforms use a platform sampler (ps/sample/Activity Monitor).'
     );
     process.exit(1);
   }
@@ -156,13 +156,13 @@ async function testRepeatedRuns(count) {
   runs.forEach((run, i) => {
     console.log(
       `  run ${String(i + 1).padStart(2)}: ${run.durationMs.toFixed(0)}ms, ` +
-        `peak RSS ${formatBytes(run.rssPeakBytes)}, samples ${run.samples.length}`,
+        `peak RSS ${formatBytes(run.rssPeakBytes)}, samples ${run.samples.length}`
     );
   });
   console.log(`  peak RSS spread: ${peakSpread(runs)}`);
   const durations = runs.map((r) => r.durationMs);
   console.log(
-    `  duration mean: ${(durations.reduce((a, b) => a + b, 0) / durations.length).toFixed(0)}ms`,
+    `  duration mean: ${(durations.reduce((a, b) => a + b, 0) / durations.length).toFixed(0)}ms`
   );
   return runs;
 }
@@ -217,7 +217,7 @@ async function main() {
 
   console.log('\n📋 SUMMARY (facts, no pass/fail)');
   console.log(
-    `  single run: ${cold.durationMs.toFixed(0)}ms, peak RSS ${formatBytes(cold.rssPeakBytes)}`,
+    `  single run: ${cold.durationMs.toFixed(0)}ms, peak RSS ${formatBytes(cold.rssPeakBytes)}`
   );
   console.log(`  leftover processes: ${orphans}`);
   console.log('  workload: `--version` — measures process start only.');

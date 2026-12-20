@@ -75,7 +75,7 @@ export class ModelSelectorComponent extends Container {
     initialSearchInput = '',
     onSelectAsDefault?: (model: CatalogModel) => void,
     defaultModel?: CatalogModel,
-    onTestConnection?: (model: CatalogModel) => Promise<void>,
+    onTestConnection?: (model: CatalogModel) => Promise<void>
   ) {
     super();
     this.tui = tui;
@@ -179,7 +179,7 @@ export class ModelSelectorComponent extends Container {
     this.activeModels = this.scope === 'scoped' ? this.scopedCatalogModels : this.allModels;
     this.filteredModels = this.activeModels;
     const currentIndex = this.filteredModels.findIndex((item) =>
-      modelsAreEqual(this.currentModel, item),
+      modelsAreEqual(this.currentModel, item)
     );
     this.selectedIndex =
       currentIndex >= 0
@@ -198,7 +198,7 @@ export class ModelSelectorComponent extends Container {
     try {
       const result = await refreshModelCatalogs(
         this.modelRuntime,
-        this.refreshAbortController.signal,
+        this.refreshAbortController.signal
       );
       if (this.closed) return;
       this.refreshStatusMessage = '';
@@ -290,7 +290,7 @@ export class ModelSelectorComponent extends Container {
     this.scope = scope;
     this.activeModels = this.scope === 'scoped' ? this.scopedCatalogModels : this.allModels;
     const currentIndex = this.activeModels.findIndex((item) =>
-      modelsAreEqual(this.currentModel, item),
+      modelsAreEqual(this.currentModel, item)
     );
     this.selectedIndex = currentIndex >= 0 ? currentIndex : 0;
     this.filterModels(this.searchInput.getValue());
@@ -338,8 +338,8 @@ export class ModelSelectorComponent extends Container {
       0,
       Math.min(
         this.selectedIndex - Math.floor(MAX_VISIBLE / 2),
-        this.filteredModels.length - MAX_VISIBLE,
-      ),
+        this.filteredModels.length - MAX_VISIBLE
+      )
     );
     const endIndex = Math.min(startIndex + MAX_VISIBLE, this.filteredModels.length);
     // Show visible slice of filtered models
@@ -363,7 +363,7 @@ export class ModelSelectorComponent extends Container {
     if (startIndex > 0 || endIndex < this.filteredModels.length) {
       const scrollInfo = theme.fg(
         'muted',
-        `  (${this.selectedIndex + 1}/${this.filteredModels.length})`,
+        `  (${this.selectedIndex + 1}/${this.filteredModels.length})`
       );
       this.listContainer.addChild(new Text(scrollInfo, 0, 0));
     }
@@ -380,7 +380,7 @@ export class ModelSelectorComponent extends Container {
       const selected = this.filteredModels[this.selectedIndex];
       this.listContainer.addChild(new Spacer(1));
       this.listContainer.addChild(
-        new Text(theme.fg('muted', `  Model Name: ${selected.name}`), 0, 0),
+        new Text(theme.fg('muted', `  Model Name: ${selected.name}`), 0, 0)
       );
     }
 
@@ -390,11 +390,11 @@ export class ModelSelectorComponent extends Container {
         new Text(
           theme.fg(
             this.refreshStatusSuccess ? 'success' : 'muted',
-            `  ${this.refreshStatusMessage}`,
+            `  ${this.refreshStatusMessage}`
           ),
           0,
-          0,
-        ),
+          0
+        )
       );
     }
   }
@@ -406,7 +406,7 @@ export class ModelSelectorComponent extends Container {
       keyData,
       this.selectedIndex,
       this.filteredModels.length,
-      MAX_VISIBLE,
+      MAX_VISIBLE
     );
 
     if (kb.matches(keyData, 'tui.input.tab')) {

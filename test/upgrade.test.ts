@@ -8,7 +8,7 @@ import { upgradeCommand, upgradePlan } from '../src/runtime/upgrade.ts';
 test('upgrade prints the exact command it executes', () => {
   assert.equal(
     upgradeCommand({ manager: 'npm', args: ['install', '--global', 'dspi@latest'], cwd: '/' }),
-    'npm install --global dspi@latest',
+    'npm install --global dspi@latest'
   );
   assert.equal(
     upgradeCommand({
@@ -16,7 +16,7 @@ test('upgrade prints the exact command it executes', () => {
       args: ['add', '--save-dev', './my package'],
       cwd: '/',
     }),
-    "pnpm add --save-dev './my package'",
+    "pnpm add --save-dev './my package'"
   );
 });
 
@@ -31,7 +31,7 @@ test('Vite+ global upgrades target the registered installation', async () => {
         'dspi',
         'install-id',
         layout,
-        'dspi',
+        'dspi'
       );
       await mkdir(installed, { recursive: true });
       const plan = await upgradePlan(installed, async (command, args) => {
@@ -44,13 +44,13 @@ test('Vite+ global upgrades target the registered installation', async () => {
       assert.equal(plan.cwd, await realpath(join(directory, 'custom-vp-data', 'packages')));
       await assert.rejects(
         upgradePlan(installed, async () => JSON.stringify([{ name: 'dspi', installId: 'other' }])),
-        /verify the Vite\+ global installation/,
+        /verify the Vite\+ global installation/
       );
       await assert.rejects(
         upgradePlan(installed, async () => {
           throw new Error('missing vp');
         }),
-        /vp is available/,
+        /vp is available/
       );
     }
   } finally {
@@ -78,7 +78,7 @@ test('upgrade identifies each original global package manager without changing i
         plan.args,
         manager === 'bun'
           ? ['update', '--global', '--latest', 'dspi']
-          : [manager === 'npm' ? 'install' : 'add', '--global', 'dspi@latest'],
+          : [manager === 'npm' ? 'install' : 'add', '--global', 'dspi@latest']
       );
       assert.ok(plan.cwd.endsWith(manager));
     }
@@ -97,21 +97,21 @@ test('local upgrades retain dependency scope and reject ambiguous managers and t
     };
     await writeFile(
       join(directory, 'package.json'),
-      JSON.stringify({ packageManager: 'bun@1.3.13', devDependencies: { dspi: '0.1.0' } }),
+      JSON.stringify({ packageManager: 'bun@1.3.13', devDependencies: { dspi: '0.1.0' } })
     );
     const plan = await upgradePlan(installed, query);
     assert.equal(plan.manager, 'bun');
     assert.deepEqual(plan.args, ['update', '--latest', 'dspi']);
     await writeFile(
       join(directory, 'package.json'),
-      JSON.stringify({ packageManager: 'pnpm@10.0.0', devDependencies: { dspi: '0.1.0' } }),
+      JSON.stringify({ packageManager: 'pnpm@10.0.0', devDependencies: { dspi: '0.1.0' } })
     );
     const vpLocal = await upgradePlan(installed, query);
     assert.equal(vpLocal.manager, 'pnpm');
     assert.deepEqual(vpLocal.args, ['add', '--save-dev', 'dspi@latest']);
     await writeFile(
       join(directory, 'package.json'),
-      JSON.stringify({ dependencies: { dspi: '0.1.0' } }),
+      JSON.stringify({ dependencies: { dspi: '0.1.0' } })
     );
     await assert.rejects(upgradePlan(installed, query), /determine the original package manager/);
     await writeFile(join(directory, 'package-lock.json'), '{}');

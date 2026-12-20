@@ -87,7 +87,7 @@ function output(text: string) {
 /** Resolve a typed answer (1-based number or exact value) against options. */
 export function resolveChoice<T extends CliOption>(
   answer: string,
-  options: readonly T[],
+  options: readonly T[]
 ): T | undefined {
   const trimmed = answer.trim();
   if (trimmed === '') return undefined;
@@ -97,7 +97,7 @@ export function resolveChoice<T extends CliOption>(
 /** Print a numbered list and read one choice; throws when none is made. */
 export async function pickCliProvider(
   options: readonly CliOption[],
-  title: string,
+  title: string
 ): Promise<string> {
   if (options.length === 0) throw new Error('No providers available.');
   output(`${safeText(title)}\n`);
@@ -119,7 +119,7 @@ export async function pickCliProvider(
 async function cliOnAuth(
   method: string,
   params: Record<string, unknown>,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<string | null> {
   if (signal?.aborted) return null;
   const message = typeof params.message === 'string' ? params.message : 'Login';
@@ -172,7 +172,7 @@ export function createCliAuthHost(runtime: Runtime, signal: AbortSignal): AuthHo
       formatted = String(text);
     }
     process.stdout.write(
-      `${formatNotification(label, formatted, terminalColor(process.stdout))}\n`,
+      `${formatNotification(label, formatted, terminalColor(process.stdout))}\n`
     );
   };
   return {
@@ -216,7 +216,7 @@ export async function storedCredentialOptions(runtime: Runtime): Promise<CliOpti
 export async function cliLogin(
   runtime: Runtime,
   provider: string | undefined,
-  signal: AbortSignal,
+  signal: AbortSignal
 ): Promise<void> {
   if (!process.stdin.isTTY || !process.stdout.isTTY)
     throw new Error('Provider selection and login require an interactive terminal.');
@@ -229,7 +229,7 @@ export async function cliLogin(
         label: item.label,
         description: item.description,
       })),
-      'Choose a provider to log in to:',
+      'Choose a provider to log in to:'
     ));
   await authenticateProvider(host, target);
 }
@@ -247,8 +247,8 @@ export async function cliLogout(runtime: Runtime, provider: string | undefined):
         `${formatNotification(
           'Logout',
           'No stored credentials to remove. /logout only removes credentials saved by /login; environment variables and models.json config are unchanged.',
-          terminalColor(process.stdout),
-        )}\n`,
+          terminalColor(process.stdout)
+        )}\n`
       );
       return;
     }
@@ -262,6 +262,6 @@ export async function cliLogout(runtime: Runtime, provider: string | undefined):
   process.stdout.write(`logged out: ${target}\n`);
   if (remaining.length)
     console.error(
-      `Credentials are still available from ${remaining.join(', ')}. Unset them to disconnect.`,
+      `Credentials are still available from ${remaining.join(', ')}. Unset them to disconnect.`
     );
 }

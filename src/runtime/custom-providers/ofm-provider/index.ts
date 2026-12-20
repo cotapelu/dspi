@@ -77,7 +77,7 @@ function registerChain(pi: any, chain: any, ctx?: any) {
         .filter(Boolean);
       if (links.length === 0) {
         throw new Error(
-          `the chain "${chain.name}" has no link that exists right now: ${chain.models.join(', ')}`,
+          `the chain "${chain.name}" has no link that exists right now: ${chain.models.join(', ')}`
         );
       }
       const { index, state } = decideLink({ chain, members: links, request });
@@ -117,7 +117,7 @@ function describeChains(ctx: any, chains: any[]) {
   return chains
     .map((chain) => {
       const live = chain.models.filter(
-        (address: string) => resolveLink(ctx, address) !== undefined,
+        (address: string) => resolveLink(ctx, address) !== undefined
       );
       const links = chain.models
         .map((address: string) => `${resolveLink(ctx, address) ? '' : '⚠ '}${address}`)
@@ -184,7 +184,7 @@ export default async function (pi: any) {
         const parsed = parseChainAdd(rest.replace(/^add\s+/i, ''));
         if (parsed.error !== undefined) {
           notify(
-            `${parsed.error}\ne.g. /ofm chain add My Chain | ofm-kilo/reflection-beam-free | ofm-opencode/beam-free | round-robin:2`,
+            `${parsed.error}\ne.g. /ofm chain add My Chain | ofm-kilo/reflection-beam-free | ofm-opencode/beam-free | round-robin:2`
           );
           return;
         }
@@ -192,7 +192,7 @@ export default async function (pi: any) {
         // usually a typo, and the alternative is discovering it mid-turn.
         const check = evaluateAdd(
           parsed,
-          (address: string) => resolveLink(ctx, address) !== undefined,
+          (address: string) => resolveLink(ctx, address) !== undefined
         );
         if (!check.ok) {
           notify(check.error ?? '');
@@ -214,7 +214,7 @@ export default async function (pi: any) {
         const dead =
           check.dead.length > 0 ? ` — not resolving right now: ${check.dead.join(', ')}` : '';
         notify(
-          `chain ${chainId(parsed.name)} added with ${check.live.length}/${parsed.models.length} links live (${parsed.strategy}${parsed.stickyLimit > 1 ? `:${parsed.stickyLimit}` : ''})${dead}`,
+          `chain ${chainId(parsed.name)} added with ${check.live.length}/${parsed.models.length} links live (${parsed.strategy}${parsed.stickyLimit > 1 ? `:${parsed.stickyLimit}` : ''})${dead}`
         );
         return;
       }
@@ -229,7 +229,7 @@ export default async function (pi: any) {
         }
         if (!ctx.hasUI) {
           notify(
-            'the chain editor needs an interactive session; use /ofm chain set <id> links|strategy|sticky, or edit ~/.our-free-model/chains.json',
+            'the chain editor needs an interactive session; use /ofm chain set <id> links|strategy|sticky, or edit ~/.our-free-model/chains.json'
           );
           return;
         }
@@ -240,7 +240,7 @@ export default async function (pi: any) {
         }
         const linksText = await ctx.ui.editor(
           'One link per line (provider/model)',
-          target.models.join('\n'),
+          target.models.join('\n')
         );
         if (linksText === undefined) {
           notify('edit cancelled — nothing changed');
@@ -281,14 +281,14 @@ export default async function (pi: any) {
         }
         const check = evaluateAdd(
           { models: built.chain.models },
-          (address: string) => resolveLink(ctx, address) !== undefined,
+          (address: string) => resolveLink(ctx, address) !== undefined
         );
         if (!check.ok) {
           notify(check.error ?? '');
           return;
         }
         const stored = writeChains(
-          chains.map((chain) => (chain.id === target.id ? built.chain : chain)),
+          chains.map((chain) => (chain.id === target.id ? built.chain : chain))
         );
         chains.length = 0;
         chains.push(...stored);
@@ -297,7 +297,7 @@ export default async function (pi: any) {
         const dead =
           check.dead.length > 0 ? ` — not resolving right now: ${check.dead.join(', ')}` : '';
         notify(
-          `chain ${target.id} updated: ${check.live.length}/${built.chain.models.length} links live (${built.chain.strategy}${built.chain.stickyLimit > 1 ? `:${built.chain.stickyLimit}` : ''})${dead}`,
+          `chain ${target.id} updated: ${check.live.length}/${built.chain.models.length} links live (${built.chain.strategy}${built.chain.stickyLimit > 1 ? `:${built.chain.stickyLimit}` : ''})${dead}`
         );
         return;
       }
@@ -312,13 +312,13 @@ export default async function (pi: any) {
             if (named !== undefined) {
               const check = evaluateAdd(
                 parsed,
-                (address: string) => resolveLink(ctx, address) !== undefined,
+                (address: string) => resolveLink(ctx, address) !== undefined
               );
               if (check.ok) {
                 const stored = writeChains(
                   chains.map((chain) =>
-                    chain.id === named.id ? { ...chain, models: parsed.models } : chain,
-                  ),
+                    chain.id === named.id ? { ...chain, models: parsed.models } : chain
+                  )
                 );
                 chains.length = 0;
                 chains.push(...stored);
@@ -329,7 +329,7 @@ export default async function (pi: any) {
                     ? ` — not resolving right now: ${check.dead.join(', ')}`
                     : '';
                 notify(
-                  `chain ${named.id} now links ${check.live.length}/${parsed.models.length} live${dead}`,
+                  `chain ${named.id} now links ${check.live.length}/${parsed.models.length} live${dead}`
                 );
                 return;
               }
@@ -345,7 +345,7 @@ export default async function (pi: any) {
         const named = match !== null ? chainByName(chains, match[1]) : undefined;
         if (match === null || named === undefined) {
           notify(
-            'usage: /ofm chain set <id|name> links <a> | <b>\n       /ofm chain set <id|name> strategy fallback|round-robin[:sticky]\n       /ofm chain set <id|name> sticky <n>',
+            'usage: /ofm chain set <id|name> links <a> | <b>\n       /ofm chain set <id|name> strategy fallback|round-robin[:sticky]\n       /ofm chain set <id|name> sticky <n>'
           );
           return;
         }
@@ -359,7 +359,9 @@ export default async function (pi: any) {
           patch = {
             strategy: parsed[1].toLowerCase(),
             stickyLimit:
-              parsed[2] === undefined ? named.stickyLimit : Math.min(MAX_STICKY_LIMIT, Number(parsed[2])),
+              parsed[2] === undefined
+                ? named.stickyLimit
+                : Math.min(MAX_STICKY_LIMIT, Number(parsed[2])),
           };
         } else {
           const sticky = Number(match[3].trim());
@@ -370,7 +372,7 @@ export default async function (pi: any) {
           patch = { stickyLimit: sticky };
         }
         const stored = writeChains(
-          chains.map((chain) => (chain.id === named.id ? { ...chain, ...patch } : chain)),
+          chains.map((chain) => (chain.id === named.id ? { ...chain, ...patch } : chain))
         );
         chains.length = 0;
         chains.push(...stored);
@@ -404,7 +406,7 @@ export default async function (pi: any) {
           return;
         }
         const stored = writeChains(
-          chains.map((chain) => (chain.id === target.id ? { ...chain, enabled: enable } : chain)),
+          chains.map((chain) => (chain.id === target.id ? { ...chain, enabled: enable } : chain))
         );
         chains.length = 0;
         chains.push(...stored);
@@ -412,7 +414,7 @@ export default async function (pi: any) {
           registerChain(
             pi,
             stored.find((chain) => chain.id === target.id),
-            ctx,
+            ctx
           );
         else pi.unregisterVirtualModel(CHAIN_PROVIDER, target.id.slice(CHAIN_PREFIX.length));
         notify(`chain ${target.id} ${enable ? 'enabled' : 'disabled'}`);
@@ -434,7 +436,7 @@ export default async function (pi: any) {
         pi.registerProvider(KILO_ID, kiloProvider({ models: nextKilo }));
         pi.registerProvider(OPENCODE_ID, opencodeSdkProvider({ models: nextOpencode }));
         notify(
-          `refreshed: ofm-kilo ${nextKilo.length} models · ofm-opencode ${nextOpencode.length} models (roster is offline)`,
+          `refreshed: ofm-kilo ${nextKilo.length} models · ofm-opencode ${nextOpencode.length} models (roster is offline)`
         );
         return;
       }
@@ -452,11 +454,11 @@ export default async function (pi: any) {
               : readings
                   .map(
                     ({ provider, reading }) =>
-                      `${provider}: ${describeSavings(reading.stats) ?? 'switched off'}`,
+                      `${provider}: ${describeSavings(reading.stats) ?? 'switched off'}`
                   )
                   .join('\n');
           notify(
-            `token saver: ${saver.rtk ? 'ON' : 'OFF'} · caveman: ${saver.caveman} · ponytail: ${saver.ponytail}\n${measured}`,
+            `token saver: ${saver.rtk ? 'ON' : 'OFF'} · caveman: ${saver.caveman} · ponytail: ${saver.ponytail}\n${measured}`
           );
           return;
         }
@@ -465,7 +467,7 @@ export default async function (pi: any) {
           notify(
             stored.rtk
               ? 'token saver on — tool output (ls / grep / git diff / logs / find / tree) is compacted before it leaves this machine. The transcript keeps the full result; only the request changes.'
-              : 'token saver off — every request ships the tool output as it was returned',
+              : 'token saver off — every request ships the tool output as it was returned'
           );
           return;
         }
@@ -483,7 +485,7 @@ export default async function (pi: any) {
           notify(
             level === OFF
               ? `${verb} off — the prompt family is no longer added to the system prompt`
-              : `${verb} ${level} — its prompt is added to the system prompt from the next turn. It changes how the model writes; your own instructions are left intact.`,
+              : `${verb} ${level} — its prompt is added to the system prompt from the next turn. It changes how the model writes; your own instructions are left intact.`
           );
           return;
         }
@@ -498,20 +500,20 @@ export default async function (pi: any) {
             readings
               .map(
                 ({ provider, reading }) =>
-                  `${provider}: ${describeSavings(reading.stats) ?? 'nothing compacted'}`,
+                  `${provider}: ${describeSavings(reading.stats) ?? 'nothing compacted'}`
               )
-              .join('\n'),
+              .join('\n')
           );
           return;
         }
         notify(
-          'usage: /ofm saver on|off\n       /ofm saver caveman off|lite|full|ultra|wenyan-lite|wenyan|wenyan-ultra\n       /ofm saver ponytail off|lite|full|ultra\n       /ofm saver stats',
+          'usage: /ofm saver on|off\n       /ofm saver caveman off|lite|full|ultra|wenyan-lite|wenyan|wenyan-ultra\n       /ofm saver ponytail off|lite|full|ultra\n       /ofm saver stats'
         );
         return;
       }
 
       notify(
-        `ofm-kilo: ${ctx.modelRegistry.getModelsOfType('chat', KILO_ID).length} free models · ofm-opencode: ${ctx.modelRegistry.getModelsOfType('chat', OPENCODE_ID).length} free models · chains: ${chains.length}`,
+        `ofm-kilo: ${ctx.modelRegistry.getModelsOfType('chat', KILO_ID).length} free models · ofm-opencode: ${ctx.modelRegistry.getModelsOfType('chat', OPENCODE_ID).length} free models · chains: ${chains.length}`
       );
     },
   });

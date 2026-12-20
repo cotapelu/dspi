@@ -17,7 +17,7 @@ async function nativeTest(
   executable: string,
   body: string,
   patches: object[] = [],
-  preload?: string,
+  preload?: string
 ) {
   const directory = await mkdtemp(join(tmpdir(), 'dspi-native-'));
   const patch = join(directory, 'patch.json');
@@ -30,7 +30,7 @@ async function nativeTest(
         ...profilePatch('dspiTest'),
         { insert: [{ name: resolve('test/fixtures/native-runtime.ts') }] },
         ...patches,
-      ]),
+      ])
     );
     await writeFile(
       driver,
@@ -50,7 +50,7 @@ async function nativeTest(
       try { ${body}; console.log("native-ok"); }
       catch(error) { process.exitCode = 1; console.error(error); }
       finally { await shutdown.shutdown(process.exitCode ? 1 : 0); }
-    `,
+    `
     );
     const result = await exec(executable, [driver], {
       cwd: process.cwd(),
@@ -131,7 +131,7 @@ test.concurrent('providers, commands and lifecycle', async () => {
       await runtime.close();
     }
     await assert.rejects(runtime.run("hello"),/No model selected/);
-  `,
+  `
   );
 });
 
@@ -312,7 +312,7 @@ test.concurrent('streaming, authentication and history', async () => {
       }});
       return new Response(stream,{headers:{"content-type":"text/event-stream"}});
     };
-  `,
+  `
   );
 });
 
@@ -346,7 +346,7 @@ test.concurrent('sending without credentials asks for /login', async () => {
       "Already logged in to opencode-go.",
     );
     await runtime.close();
-  `,
+  `
   );
 });
 
@@ -366,7 +366,7 @@ test.concurrent('reports credentials read from the environment', async () => {
     assert.deepEqual(await runtime.logout("openrouter"), ["OPENROUTER_API_KEY"]);
   `,
     [],
-    `process.env.OPENROUTER_API_KEY="test-only"; globalThis.fetch=async()=>{throw new Error("Network disabled in test")};`,
+    `process.env.OPENROUTER_API_KEY="test-only"; globalThis.fetch=async()=>{throw new Error("Network disabled in test")};`
   );
 });
 
@@ -418,7 +418,7 @@ test.concurrent('approval remembers an always-allow grant for the session', asyn
       ];
       return new Response(chunks.map(chunk=>'data: '+JSON.stringify({id:'test',object:'chat.completion.chunk',model:'test-model',...chunk})+'\\n\\n').join('')+'data: [DONE]\\n\\n',{headers:{'content-type':'text/event-stream'}});
     };
-  `,
+  `
   );
 });
 
@@ -481,6 +481,6 @@ test.concurrent('login and logout', async () => {
     assert.equal(codexPrompt.message,"How would you like to log in to Codex?");
     assert.deepEqual(codexPrompt.options.map(item=>item.label),["Open a browser","Use a device code"]);
     assert.equal(ctx.agents.list().length,before);
-  `,
+  `
   );
 });

@@ -67,7 +67,7 @@ function isApiKeyId(id: string): boolean {
  */
 export function preferredSelectOption<T extends { id: string }>(
   options: readonly T[],
-  optionIndex: number,
+  optionIndex: number
 ): T | undefined {
   return options.find((option) => isOAuthId(option.id)) ?? options[optionIndex];
 }
@@ -79,7 +79,7 @@ export function preferredSelectOption<T extends { id: string }>(
  */
 export function shortcutSelectOption<T extends { id: string }>(
   key: string,
-  options: readonly T[],
+  options: readonly T[]
 ): T | undefined {
   const letter = key.toLowerCase();
   if (letter === 'o') return options.find((option) => isOAuthId(option.id));
@@ -182,7 +182,7 @@ export class LoginDialog extends Container {
       const hint = new Text(
         dim(`${keyHint('tui.select.confirm', 'open browser and copy code')}`),
         1,
-        0,
+        0
       );
       this.addChild(hint);
       this.tui.requestRender();
@@ -201,7 +201,7 @@ export class LoginDialog extends Container {
       narrowedUi(this.tui),
       (spinner) => theme.fg('accent', spinner),
       (text) => theme.fg('muted', text),
-      'Waiting for authorization…',
+      'Waiting for authorization…'
     );
     this.addChild(this.loader);
   }
@@ -250,26 +250,26 @@ export class LoginDialog extends Container {
       case 'secret':
         return new Text(
           dim(
-            `${keyHint('tui.select.confirm', 'submit')} · ${keyHint('tui.select.cancel', 'cancel')}`,
+            `${keyHint('tui.select.confirm', 'submit')} · ${keyHint('tui.select.cancel', 'cancel')}`
           ),
           0,
-          0,
+          0
         );
       case 'select':
         return new Text(
           dim(
-            `${keyHint('tui.select.down', 'move')} · ${keyHint('tui.select.confirm', 'select')} · ${keyHint('tui.select.cancel', 'cancel')}${selectShortcutHint(this.prompt.options ?? [])}`,
+            `${keyHint('tui.select.down', 'move')} · ${keyHint('tui.select.confirm', 'select')} · ${keyHint('tui.select.cancel', 'cancel')}${selectShortcutHint(this.prompt.options ?? [])}`
           ),
           0,
-          0,
+          0
         );
       case 'notice':
         return new Text(
           dim(
-            `${keyHint('tui.select.confirm', 'open browser and copy code')} · ${keyHint('tui.select.cancel', 'cancel')}`,
+            `${keyHint('tui.select.confirm', 'open browser and copy code')} · ${keyHint('tui.select.cancel', 'cancel')}`
           ),
           0,
-          0,
+          0
         );
       default:
         return new Text(dim(`${keyHint('tui.select.cancel', 'cancel')}`), 0, 0);

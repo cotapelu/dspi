@@ -21,7 +21,7 @@ import type { SessionSummary, ForkPoint, SessionId as SessionIdType } from './co
 /** The user prompt text that started the turn at `seq`, as fork-point metadata. */
 function turnPromptText(events: readonly SessionEvent[], seq: number): string {
   const prompt = events.findLast(
-    (item) => item.seq < seq && item.type === 'user/message' && item.data.source?.kind === 'user',
+    (item) => item.seq < seq && item.type === 'user/message' && item.data.source?.kind === 'user'
   );
   return prompt?.type === 'user/message'
     ? prompt.data.content
@@ -75,12 +75,12 @@ export class RuntimeSessions {
     if (!query) throw new Error('Session history is unavailable.');
     const workspace = this.ctx.get('workspaceRegistry');
     const records = (await query.listSessions()).filter(
-      (record) => record.persisted && record.header.origin !== 'subagent',
+      (record) => record.persisted && record.header.origin !== 'subagent'
     );
     const titles = await this.sessionTitles(records);
     const messageCounts = await this.sessionMessageCounts(
       records,
-      query as { readSession(id: SessionId): Promise<SessionLogSnapshot> },
+      query as { readSession(id: SessionId): Promise<SessionLogSnapshot> }
     );
     return this.mapRecordsToSummaries(records, titles, messageCounts, workspace);
   }
@@ -89,7 +89,7 @@ export class RuntimeSessions {
     records: readonly { header: { id: SessionId; cwd?: string; createdAt: number } }[],
     titles: Map<string, string>,
     messageCounts: Map<string, number>,
-    workspace: { archivedSessionIds: SessionId[]; pinnedSessionIds: SessionId[] } | undefined,
+    workspace: { archivedSessionIds: SessionId[]; pinnedSessionIds: SessionId[] } | undefined
   ): SessionSummary[] {
     return records.map((record): SessionSummary => ({
       id: record.header.id,
@@ -108,7 +108,7 @@ export class RuntimeSessions {
    * over both — a checkpoint can lag the live log (e.g. right after a rename).
    */
   private async sessionTitles(
-    records: readonly { header: { id: SessionIdType } }[],
+    records: readonly { header: { id: SessionIdType } }[]
   ): Promise<Map<string, string>> {
     const query = this.ctx.get('sessionQuery')!;
     const scan = this.scanCachedTitles(records);
@@ -142,12 +142,12 @@ export class RuntimeSessions {
   private async readAuthoritativeTitles(
     query: {
       readTitleSnapshots(
-        ids: readonly SessionId[],
+        ids: readonly SessionId[]
       ): Promise<
         readonly { status: string; sessionId: SessionId; value?: { title?: { title: string } } }[]
       >;
     },
-    missing: readonly SessionId[],
+    missing: readonly SessionId[]
   ): Promise<Map<string, string>> {
     const titles = new Map<string, string>();
     if (missing.length === 0) return titles;
@@ -160,13 +160,13 @@ export class RuntimeSessions {
   /** User-message count per session, from the event log, memoized per Runtime. */
   private async sessionMessageCounts(
     records: readonly { header: { id: SessionId } }[],
-    query: { readSession(id: SessionId): Promise<SessionLogSnapshot> },
+    query: { readSession(id: SessionId): Promise<SessionLogSnapshot> }
   ): Promise<Map<string, number>> {
     const messageCounts = new Map<string, number>();
     await mapWithConcurrency(
       records,
       SESSION_LIST_READ_CONCURRENCY,
-      this.processRecordForMessageCounts.bind(this, query, messageCounts),
+      this.processRecordForMessageCounts.bind(this, query, messageCounts)
     );
     return messageCounts;
   }
@@ -174,7 +174,7 @@ export class RuntimeSessions {
   private async processRecordForMessageCounts(
     query: { readSession(id: SessionId): Promise<SessionLogSnapshot> },
     messageCounts: Map<string, number>,
-    record: { header: { id: SessionId } },
+    record: { header: { id: SessionId } }
   ): Promise<void> {
     const cached = this.messageCounts.get(record.header.id);
     if (cached !== undefined) {
@@ -189,12 +189,12 @@ export class RuntimeSessions {
   /** User messages in one session log; an unreadable log counts as empty. */
   private async countUserMessages(
     id: SessionId,
-    query: { readSession(id: SessionId): Promise<SessionLogSnapshot> },
+    query: { readSession(id: SessionId): Promise<SessionLogSnapshot> }
   ): Promise<number> {
     try {
       const snapshot = await query.readSession(id);
       return snapshot.events.filter(
-        (event) => event.type === 'user/message' && event.data?.source?.kind === 'user',
+        (event) => event.type === 'user/message' && event.data?.source?.kind === 'user'
       ).length;
     } catch {
       return 0;
@@ -299,7 +299,7 @@ export class RuntimeSessions {
    * handling cwd mismatch by offering to change to the forked session's cwd.
    */
   async switchToForkedSession(
-    boundary: number,
+    boundary: number
   ): Promise<{ sessionId: string; cwdChanged: boolean; newCwd?: string }> {
     this.assertForkable(boundary);
     const currentCwd = await this.cd();

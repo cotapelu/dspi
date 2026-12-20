@@ -84,7 +84,7 @@ function parseArguments(raw: string | undefined): Record<string, unknown> | unde
 
 function operationOf(
   raw: string | undefined,
-  args: Record<string, unknown> | undefined,
+  args: Record<string, unknown> | undefined
 ): string | undefined {
   const text = raw?.trim();
   if (!text) return undefined;
@@ -266,7 +266,7 @@ export class ApprovalPanel implements Component {
       })),
       options.length,
       selectionTheme,
-      { minPrimaryColumnWidth: labelWidth, maxPrimaryColumnWidth: labelWidth },
+      { minPrimaryColumnWidth: labelWidth, maxPrimaryColumnWidth: labelWidth }
     );
     list.setSelectedIndex(this.index);
     const listLines = list

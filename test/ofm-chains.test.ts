@@ -99,7 +99,7 @@ test('evaluateAdd: an add whose links all fail is refused', () => {
   assert.match(result.error ?? '', /no link resolves/);
   const partial = evaluateAdd(
     { models: ['ofm-kilo/a', 'ofm-kilo/ghost'] },
-    (a) => a === 'ofm-kilo/a',
+    (a) => a === 'ofm-kilo/a'
   );
   assert.equal(partial.ok, true);
   assert.deepEqual(partial.live, ['ofm-kilo/a']);

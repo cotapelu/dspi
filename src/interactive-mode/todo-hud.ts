@@ -156,11 +156,11 @@ export class TodoPanelComponent extends Container {
       this.addChild(
         new Text(
           dim(
-            `  ${completed} done · ${inProgress} in progress · ${total - completed - inProgress} pending`,
+            `  ${completed} done · ${inProgress} in progress · ${total - completed - inProgress} pending`
           ),
           1,
-          0,
-        ),
+          0
+        )
       );
       this.addChild(new Spacer(1));
       const lines = this.expanded
@@ -173,11 +173,11 @@ export class TodoPanelComponent extends Container {
     this.addChild(
       new Text(
         dim(
-          `${keyHint('tui.select.confirm', 'expand/collapse')} · ${keyHint('tui.select.cancel', 'close')}`,
+          `${keyHint('tui.select.confirm', 'expand/collapse')} · ${keyHint('tui.select.cancel', 'close')}`
         ),
         1,
-        0,
-      ),
+        0
+      )
     );
     this.addChild(new Spacer(1));
     this.addChild(new DynamicBorder((s: string) => theme.fg('accent', s)));

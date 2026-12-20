@@ -43,8 +43,14 @@ import type { ActionCardKind } from '@deepseek-ai/dsh-action-cards';
 import type { PromptContext, PromptSection } from '@deepseek-ai/dsh-system-prompt';
 import type { SubagentProvider } from '@deepseek-ai/dsh-subagent';
 
-import type { HookAuditRow, HookGrant, HookManifest } from './hook-manifest.ts';
-import { isEmptyManifest, manifestEventNames, FIBER_STATE_ACTIVE } from './hook-manifest.ts';
+import {
+  type HookAuditRow,
+  type HookGrant,
+  type HookManifest,
+  isEmptyManifest,
+  manifestEventNames,
+  FIBER_STATE_ACTIVE,
+} from './hook-manifest.ts';
 
 /** Shape of the optional context logger, so absence is not a special case. */
 interface LoggerLike {
@@ -223,7 +229,7 @@ export class HookHost {
       // signature — including whether it takes a `next` — is checked here.
       const dispose = (this.ctx.on as (event: string, listener: unknown) => () => void)(
         name,
-        handler,
+        handler
       );
       grant.rows.push({ kind: 'listener', name, dispose });
     }
@@ -257,7 +263,7 @@ export class HookHost {
     const service = (this.ctx as { systemPrompt?: { context?: unknown } }).systemPrompt;
     if (service === undefined || typeof service.context !== 'function') {
       throw new Error(
-        `hook grant "${grant.id}" needs the "systemPrompt" service, which is not injected yet — grant it after the deferred plugins mount`,
+        `hook grant "${grant.id}" needs the "systemPrompt" service, which is not injected yet — grant it after the deferred plugins mount`
       );
     }
     for (const context of contexts) {
@@ -358,7 +364,7 @@ export class HookHost {
         row.dispose();
       } catch (error: unknown) {
         loggerOf(this.ctx)?.warn?.(
-          `hook grant "${grant.id}" failed to undo ${row.kind} ${row.name}: ${describe(error)}`,
+          `hook grant "${grant.id}" failed to undo ${row.kind} ${row.name}: ${describe(error)}`
         );
       }
     }

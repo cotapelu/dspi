@@ -78,7 +78,7 @@ export class ExtensionWidgetRegistry {
 /** Create a container for extension widgets at a specific position. */
 export function createExtensionWidgetContainer(
   registry: ExtensionWidgetRegistry,
-  position: 'above' | 'below',
+  position: 'above' | 'below'
 ): Container {
   const container = new Container();
   const widgets = registry.getWidgets(position);

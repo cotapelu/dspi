@@ -102,7 +102,7 @@ async function withinTimeout<T>(promise: PromiseLike<T>, id: string): Promise<T>
       new Promise<never>((_, reject) => {
         timer = setTimeout(
           () => reject(new Error(`custom plugin ${id} timed out`)),
-          ACTIVATION_TIMEOUT_MS,
+          ACTIVATION_TIMEOUT_MS
         );
       }),
     ]);
@@ -127,7 +127,7 @@ export async function activateCustomPlugins(
   onProgress?: (loaded: number, total: number, id: string) => void,
   configPath?: string,
   extensionUi?: unknown,
-  hookHost?: { grant: (id: string, manifest: never) => HookGrantLike },
+  hookHost?: { grant: (id: string, manifest: never) => HookGrantLike }
 ): Promise<void> {
   const plugins = await loadCustomPlugins(configPath);
   if (plugins.length === 0) return;
@@ -171,11 +171,11 @@ export async function activateCustomPlugins(
 
       await withinTimeout(
         root.plugin(pluginModule, interpolate(root, pluginConfigWithHooks)),
-        plugin.id,
+        plugin.id
       );
       loaded += 1;
       onProgress?.(loaded, total, plugin.id);
-    }),
+    })
   );
 
   results.forEach((result, index) => {

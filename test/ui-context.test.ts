@@ -82,7 +82,7 @@ test('a state object missing a field fails loudly at construction', () => {
   delete broken.bashContext;
   assert.throws(
     () => createAliasedContext(broken as unknown as UIState),
-    /context is missing state fields: bashContext/,
+    /context is missing state fields: bashContext/
   );
 });
 
@@ -106,7 +106,7 @@ test('the context survives the Object.assign that finishes it in ui.ts', () => {
   const runtime = { session: undefined };
   const st = state;
   assert.doesNotThrow(() =>
-    Object.assign(ctx, { tui, runtime, st, update: () => {}, add: () => {} }),
+    Object.assign(ctx, { tui, runtime, st, update: () => {}, add: () => {} })
   );
   assert.equal(ctx.st, state);
   assert.equal((ctx as { runtime?: unknown }).runtime, runtime);

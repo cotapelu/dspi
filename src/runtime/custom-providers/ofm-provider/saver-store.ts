@@ -45,7 +45,7 @@ export const SAVER_DEFAULTS: Readonly<SaverSettings> = Object.freeze({
 export function saverPath() {
   return path.join(
     process.env.OFM_DATA_DIR ?? path.join(os.homedir(), '.our-free-model'),
-    FILE_NAME,
+    FILE_NAME
   );
 }
 

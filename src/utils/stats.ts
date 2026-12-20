@@ -31,10 +31,10 @@ export interface SessionStats {
 }
 
 export function latestRequestStats(
-  events: readonly SessionEvent[],
+  events: readonly SessionEvent[]
 ): Pick<SessionStats, 'latest' | 'generationMs' | 'outputTokensPerSecond'> {
   const event = events.findLast(
-    (item) => item.type === 'assistant/message' || item.type === 'assistant/attempt',
+    (item) => item.type === 'assistant/message' || item.type === 'assistant/attempt'
   );
   if (!event || (event.type !== 'assistant/message' && event.type !== 'assistant/attempt'))
     return {};
@@ -44,7 +44,7 @@ export function latestRequestStats(
     lastAssistantStreamChunk(stream, 'usage')?.usage;
   const first = assistantStreamFirstTokenTime(stream);
   const finish = stream.findLast(
-    (record) => record.type === 'chunk' && record.chunk.type === 'finish',
+    (record) => record.type === 'chunk' && record.chunk.type === 'finish'
   );
   const generationMs =
     first !== undefined && finish?.type === 'chunk' && finish.time > first
@@ -68,7 +68,9 @@ export function cacheHitRate(usage?: TokenUsage): number | undefined {
 
 function barCells(percent?: number, width = DEFAULT_BAR_WIDTH): string {
   if (percent === undefined || !Number.isFinite(percent)) return '[' + '·'.repeat(width) + ']';
-  const filled = Math.round((Math.min(PERCENT_MULTIPLIER, Math.max(0, percent)) / PERCENT_MULTIPLIER) * width);
+  const filled = Math.round(
+    (Math.min(PERCENT_MULTIPLIER, Math.max(0, percent)) / PERCENT_MULTIPLIER) * width
+  );
   return '[' + '█'.repeat(filled) + '░'.repeat(width - filled) + ']';
 }
 
@@ -118,17 +120,17 @@ export function formatStats(stats: SessionStats): string {
         'Speed',
         measured && stats.outputTokensPerSecond !== undefined
           ? `${stats.outputTokensPerSecond.toFixed(1)} tok/s`
-          : undefined,
+          : undefined
       ),
       ...row(
         'Generation time',
         measured && stats.generationMs !== undefined
           ? formatDuration(stats.generationMs / MS_PER_SECOND)
-          : undefined,
+          : undefined
       ),
       ...row(
         'Tokens',
-        stats.totals ? `${count(input)} in / ${count(stats.totals.outputTokens)} out` : undefined,
+        stats.totals ? `${count(input)} in / ${count(stats.totals.outputTokens)} out` : undefined
       ),
       ...row('Cache tokens', cacheTokens ? cacheTokens : undefined),
     ],
@@ -141,7 +143,7 @@ export function formatStats(stats: SessionStats): string {
             : ` (resets ${new Date(window.resetsAt * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })})`;
         return row(
           window.name,
-          `${barCells(window.left)} ${Math.round(window.left)}% left${reset}`,
+          `${barCells(window.left)} ${Math.round(window.left)}% left${reset}`
         );
       }),
       ...row('Credits', stats.limits?.credits),
@@ -154,7 +156,7 @@ export function formatStats(stats: SessionStats): string {
         'Output limit',
         stats.model?.maxOutput === undefined
           ? undefined
-          : `${count(stats.model.maxOutput)} tokens / request`,
+          : `${count(stats.model.maxOutput)} tokens / request`
       ),
       ...row('Permissions', stats.settings?.permission),
       ...row('Sandbox', stats.settings?.sandbox),

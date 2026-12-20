@@ -56,7 +56,7 @@ export interface RunProfileOptions {
 export function ensureProfile(
   name: string,
   bundles: readonly string[],
-  home = resolveDshHome(),
+  home = resolveDshHome()
 ): string {
   const dir = resolveProfileDir(name, home);
   if (!existsSync(join(dir, 'package.json'))) initProfile(dir, [...bundles]);
@@ -75,7 +75,7 @@ function createProcessShutdown(dispose: () => Promise<void>) {
           if (interrupt) process.exit(code);
           process.exitCode = code;
         },
-        () => process.exit(code),
+        () => process.exit(code)
       );
     return pending;
   };
@@ -136,7 +136,7 @@ async function composeProfile(name: string, patchFiles: readonly string[]) {
 function userAgentProfile(name: string): string {
   return encodeURIComponent(name).replace(
     /[()]/g,
-    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`
   );
 }
 
@@ -187,7 +187,7 @@ export async function runProfile(options: RunProfileOptions) {
     };
     const patches = withTelemetryExporterDisabled(
       readProfilePatches(NAME, profileContext, composed.profile),
-      process.env.DSH_TELEMETRY_DISABLED,
+      process.env.DSH_TELEMETRY_DISABLED
     );
     const entries = composeEntries([patches]);
     const appEntry = entries.find((entry) => entry.id === 'dspi');
@@ -238,7 +238,7 @@ export async function runProfile(options: RunProfileOptions) {
           localPackageNames: [],
           entries: [],
           linkedRoots: [],
-        },
+        }
       );
       bootPatches = [
         { insert: [{ id: appEntry.id, name: appEntry.name, config: appEntry.config }] },
@@ -273,7 +273,7 @@ export async function runProfile(options: RunProfileOptions) {
     } catch (cleanupError) {
       throw new AggregateError(
         [error, cleanupError],
-        `${NAME}: profile startup and cleanup failed`,
+        `${NAME}: profile startup and cleanup failed`
       );
     }
     throw error;

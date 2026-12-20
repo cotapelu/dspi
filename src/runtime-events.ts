@@ -75,7 +75,7 @@ export function isAuthFailure(failure: unknown) {
   return (
     (typeof code === 'string' &&
       ['AUTH', 'MISSING_CREDENTIAL', 'INVALID_API_KEY', 'UNAUTHORIZED'].includes(
-        code.toUpperCase(),
+        code.toUpperCase()
       )) ||
     status === 401 ||
     status === 403 ||
@@ -86,7 +86,7 @@ export function isAuthFailure(failure: unknown) {
 }
 
 export function eventText(
-  notification: RuntimeEvent,
+  notification: RuntimeEvent
 ): ToolOutput | { kind: 'assistant'; text: string } | undefined {
   // Handle direct tool execution events from Runtime
   if (notification.method === 'tool_execution_start') {

@@ -40,7 +40,7 @@ export class ExtensionSelectorComponent extends Container {
     options: string[],
     onSelect: (value: string) => void,
     onCancel: () => void,
-    opts?: ExtensionSelectorOptions,
+    opts?: ExtensionSelectorOptions
   ) {
     super();
     this.options = options;
@@ -63,7 +63,7 @@ export class ExtensionSelectorComponent extends Container {
         opts.timeout,
         opts.tui,
         (s) => this.titleText.setText(theme.fg('accent', theme.bold(`${this.baseTitle} (${s}s)`))),
-        () => this.onCancelCallback(),
+        () => this.onCancelCallback()
       );
     }
     this.listContainer = new Container();
@@ -77,8 +77,8 @@ export class ExtensionSelectorComponent extends Container {
           '  ' +
           keyHint('tui.select.cancel', 'cancel'),
         1,
-        0,
-      ),
+        0
+      )
     );
     this.addChild(new Spacer(1));
     this.addChild(new DynamicBorder());
@@ -91,7 +91,7 @@ export class ExtensionSelectorComponent extends Container {
     // Center the window on the selection, then clamp it to the list boundaries.
     const startIndex = Math.max(
       0,
-      Math.min(this.selectedIndex - Math.floor(maxVisible / 2), this.options.length - maxVisible),
+      Math.min(this.selectedIndex - Math.floor(maxVisible / 2), this.options.length - maxVisible)
     );
     const endIndex = Math.min(startIndex + maxVisible, this.options.length);
     for (let i = startIndex; i < endIndex; i++) {

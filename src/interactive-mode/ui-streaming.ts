@@ -46,7 +46,7 @@ function fireGndsp(ctx: UIContext): void {
   if (content === undefined) {
     ctx.add(
       'Goal',
-      'Auto-continue is on but GNDSP.md (or AUTO-CONTINUE.md) is missing — skipping this round.',
+      'Auto-continue is on but GNDSP.md (or AUTO-CONTINUE.md) is missing — skipping this round.'
     );
     return;
   }
@@ -101,7 +101,7 @@ function maybeRenderSessionEvent(ctx: UIContext): void {
 function showEventStatus(
   ctx: UIContext,
   eventType: string,
-  data: Record<string, unknown> | undefined,
+  data: Record<string, unknown> | undefined
 ): void {
   if (eventType === 'llm/retry') {
     ctx.statusContainer.show('retry', {
@@ -143,7 +143,7 @@ type TranscriptNotification = { method?: string; params: Record<string, unknown>
 function addEventTranscriptRow(
   ctx: UIContext,
   event: TranscriptRowEvent,
-  notification: TranscriptNotification,
+  notification: TranscriptNotification
 ): boolean {
   const data = event.data;
   if (event.type === 'compaction/summary') {
@@ -155,7 +155,7 @@ function addEventTranscriptRow(
     const tokensBefore = typeof data?.shadowedTokenCount === 'number' ? data.shadowedTokenCount : 0;
     if (summaryText.trim()) {
       ctx.transcript.addChild(
-        new ctx.CompactionSummaryMessageComponent({ summary: summaryText, tokensBefore }),
+        new ctx.CompactionSummaryMessageComponent({ summary: summaryText, tokensBefore })
       );
       return true;
     }
@@ -174,7 +174,7 @@ function addEventTranscriptRow(
       new ctx.BranchSummaryMessageComponent({
         summary:
           typeof data?.summary === 'string' ? data.summary : JSON.stringify(data?.summary ?? ''),
-      }),
+      })
     );
     return true;
   }
@@ -185,7 +185,7 @@ function addEventTranscriptRow(
 function recordToolEventRow(
   ctx: UIContext,
   event: { type: string },
-  notification: { method?: string; params: Record<string, unknown> },
+  notification: { method?: string; params: Record<string, unknown> }
 ): boolean {
   if (event.type !== 'tool/call' && event.type !== 'tool/result') return false;
   const output = eventText(notification as never);
@@ -218,7 +218,7 @@ function submitGateBlocks(ctx: UIContext, text: string, fromQueue: boolean): boo
   if (!fromQueue && (ctx.busyDepth > 0 || ctx.starting)) {
     ctx.add(
       'Busy',
-      'Another operation is still applying — nothing was sent. Try again in a moment.',
+      'Another operation is still applying — nothing was sent. Try again in a moment.'
     );
     return true;
   }
@@ -258,7 +258,7 @@ function retryFailedBoot(ctx: UIContext, text: string): void {
       if (ctx.startupFailed) {
         ctx.add(
           'Error',
-          'Startup is still failing — your prompt was not sent. Press Enter to retry, or /quit to exit.',
+          'Startup is still failing — your prompt was not sent. Press Enter to retry, or /quit to exit.'
         );
         ctx.update();
         return;
@@ -272,7 +272,7 @@ async function credentialGate(
   ctx: UIContext,
   text: string,
   fromQueue: boolean,
-  draft: string | undefined,
+  draft: string | undefined
 ): Promise<boolean> {
   if (ctx.checkingAuth) return false;
   const provider = ctx.runtime.selection()?.provider ?? ctx.route.provider;
@@ -310,7 +310,7 @@ function recordSubmission(
   text: string,
   options: { silent?: boolean },
   fromQueue: boolean,
-  draft: string | undefined,
+  draft: string | undefined
 ): void {
   if (!fromQueue) {
     ctx.editor.addToHistory(text);
@@ -330,7 +330,7 @@ function recordSubmission(
 export async function handleSubmit(
   ctx: UIContext,
   text: string,
-  options: { silent?: boolean } = {},
+  options: { silent?: boolean } = {}
 ): Promise<void> {
   const fromQueue = ctx.submittingQueued;
   if (ctx.closing) return;
@@ -370,7 +370,7 @@ export async function handleSubmit(
 function handleEventSideEffects(
   ctx: UIContext,
   eventType: string,
-  data: Record<string, unknown> | undefined,
+  data: Record<string, unknown> | undefined
 ): void {
   if (eventType === 'todo/write') {
     // Session-owned checklist state: fold the newest snapshot into the
@@ -402,7 +402,7 @@ function handleEventSideEffects(
  */
 function renderSessionEvent(
   ctx: UIContext,
-  notification: { method?: string; params: Record<string, unknown> },
+  notification: { method?: string; params: Record<string, unknown> }
 ): void {
   if (
     !('sessionId' in notification.params) ||
@@ -428,7 +428,7 @@ interface TurnStreamState {
 
 /** A render batched to ~60fps; a final (stop-reason) render is always immediate. */
 function createRenderThrottle(
-  ctx: UIContext,
+  ctx: UIContext
 ): (stopReason?: 'aborted' | 'length' | 'error') => void {
   const RENDER_INTERVAL_MS = 16; // ~60fps
   let renderScheduled = false;
@@ -459,7 +459,7 @@ function ensureLiveAssistant(ctx: UIContext, state: TurnStreamState): AssistantM
       ctx.markdownTheme,
       '✻ Thought',
       1,
-      [ctx.mermaidTransformer],
+      [ctx.mermaidTransformer]
     );
     ctx.transcript.addChild(state.liveAssistant);
   }
@@ -471,7 +471,7 @@ function renderLive(
   ctx: UIContext,
   state: TurnStreamState,
   streaming: boolean,
-  stopReason?: 'aborted' | 'length' | 'error',
+  stopReason?: 'aborted' | 'length' | 'error'
 ): void {
   ensureLiveAssistant(ctx, state).updateContent(
     {
@@ -483,7 +483,7 @@ function renderLive(
       ],
       ...(stopReason === undefined ? {} : { stopReason }),
     },
-    streaming,
+    streaming
   );
 }
 
@@ -502,7 +502,7 @@ function streamAssistantText(
   state: TurnStreamState,
   notification: { params: { attemptId: string; text: string } },
   reasoning: boolean,
-  scheduleRender: (stopReason?: 'aborted' | 'length' | 'error') => void,
+  scheduleRender: (stopReason?: 'aborted' | 'length' | 'error') => void
 ): void {
   if (notification.params.attemptId !== state.currentAttemptId)
     resetForNewAttempt(state, notification.params.attemptId);
@@ -523,7 +523,7 @@ function streamAssistantText(
 function updateToolRow(
   ctx: UIContext,
   row: ToolRow | BashExecutionComponent,
-  partialResult: { args?: Record<string, unknown>; content?: unknown },
+  partialResult: { args?: Record<string, unknown>; content?: unknown }
 ): void {
   if (partialResult.args) row.updateArgs(partialResult.args);
   else if (partialResult.content) {
@@ -542,7 +542,7 @@ function handleToolNotification(
   state: TurnStreamState,
   method: string,
   params: Record<string, unknown>,
-  scheduleRender: (stopReason?: 'aborted' | 'length' | 'error') => void,
+  scheduleRender: (stopReason?: 'aborted' | 'length' | 'error') => void
 ): void {
   if (method === 'tool_execution_update') {
     const { toolCallId, partialResult } = params as {
@@ -578,7 +578,7 @@ function handleToolNotification(
 function createTurnEventHandler(
   ctx: UIContext,
   state: TurnStreamState,
-  scheduleRender: (stopReason?: 'aborted' | 'length' | 'error') => void,
+  scheduleRender: (stopReason?: 'aborted' | 'length' | 'error') => void
 ): (notification: import('../runtime-events.ts').RuntimeEvent) => void {
   return (notification) => {
     // The model's own text, reasoning or answer, only for the live session.
@@ -592,7 +592,7 @@ function createTurnEventHandler(
         state,
         notification as never,
         notification.method === 'assistant.reasoning',
-        scheduleRender,
+        scheduleRender
       );
       return;
     }
@@ -602,7 +602,7 @@ function createTurnEventHandler(
         state,
         notification.method,
         notification.params as Record<string, unknown>,
-        scheduleRender,
+        scheduleRender
       );
       return;
     }
@@ -628,7 +628,7 @@ async function finalizeTurnStream(
   ctx: UIContext,
   state: TurnStreamState,
   result: { finishReason: string; finalResponse: string },
-  lastAssistant: string | undefined,
+  lastAssistant: string | undefined
 ): Promise<void> {
   if (
     answerNeedsNotice({
@@ -647,7 +647,7 @@ async function finalizeTurnStream(
   } catch (error) {
     ctx.add(
       'Error',
-      `Could not read session history: ${error instanceof Error ? error.message : String(error)}`,
+      `Could not read session history: ${error instanceof Error ? error.message : String(error)}`
     );
   }
   const final = events.findLast((item) => item.type === 'assistant/message');
@@ -667,7 +667,7 @@ function finishTurn(
   ctx: UIContext,
   turnId: string,
   turnStart: number,
-  turnReason: string | undefined,
+  turnReason: string | undefined
 ): void {
   const turnDuration = Date.now() - turnStart;
   ctx.running = false;
@@ -700,7 +700,7 @@ function finishTurn(
 /** The prompt as the run receives it: bash context prepended, attachments staged. */
 function prepareTurnInput(
   ctx: UIContext,
-  text: string,
+  text: string
 ): { prompt: string; attachments: import('../runtime/contract.ts').AdmittedPromptContentPart[] } {
   const prompt = ctx.bashContext === '' ? text : `${ctx.bashContext}\n\n${text}`;
   ctx.bashContext = '';
@@ -718,7 +718,7 @@ async function streamTurn(
   ctx: UIContext,
   text: string,
   turnId: string,
-  turnStart: number,
+  turnStart: number
 ): Promise<void> {
   const state: TurnStreamState = {
     liveAssistant: undefined,
@@ -736,7 +736,7 @@ async function streamTurn(
     const result = await ctx.runtime.run(
       prompt,
       createTurnEventHandler(ctx, state, scheduleRender),
-      attachments,
+      attachments
     );
 
     turnReason = result.finishReason;
@@ -764,7 +764,7 @@ export async function executeTurn(
   ctx: UIContext,
   text: string,
   _fromQueue: boolean,
-  _draft: string | undefined,
+  _draft: string | undefined
 ): Promise<void> {
   const turnId = `turn-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const turnStart = Date.now();

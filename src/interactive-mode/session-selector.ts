@@ -107,7 +107,7 @@ class SessionSelectorHeader {
     sortMode: SessionSortMode,
     nameFilter: SessionNameFilter,
     showPath: boolean,
-    requestRender: () => void,
+    requestRender: () => void
   ) {
     this.scope = scope;
     this.sortMode = sortMode;
@@ -137,7 +137,7 @@ class SessionSelectorHeader {
   }
   setStatus(
     status: { type: 'error' | 'info'; message: string } | undefined,
-    autoHideMs?: number,
+    autoHideMs?: number
   ): void {
     this.clearTimer();
     this.status = status;
@@ -160,7 +160,7 @@ class SessionSelectorHeader {
 
   render(width: number): readonly string[] {
     const title = theme.bold(
-      this.scope === 'current' ? 'Resume Session (Current Folder)' : 'Resume Session (All)',
+      this.scope === 'current' ? 'Resume Session (Current Folder)' : 'Resume Session (All)'
     );
     const sortLabel =
       this.sortMode === 'threaded' ? 'Threaded' : this.sortMode === 'recent' ? 'Recent' : 'Fuzzy';
@@ -283,7 +283,7 @@ export class SessionSelector extends Container {
       this.sortMode,
       this.nameFilter,
       this.showPath,
-      () => this.callbacks.requestRender(),
+      () => this.callbacks.requestRender()
     );
 
     this.addChild(new Spacer(1));
@@ -366,10 +366,7 @@ export class SessionSelector extends Container {
 
     const startIndex = Math.max(
       0,
-      Math.min(
-        this.selectedIndex - Math.floor(MAX_VISIBLE / 2),
-        this.filtered.length - MAX_VISIBLE,
-      ),
+      Math.min(this.selectedIndex - Math.floor(MAX_VISIBLE / 2), this.filtered.length - MAX_VISIBLE)
     );
     const endIndex = Math.min(startIndex + MAX_VISIBLE, this.filtered.length);
 
@@ -403,8 +400,8 @@ export class SessionSelector extends Container {
       const availableForLabel = Math.max(
         10,
         this.widthForLabel(
-          visibleWidth(cursor) + visibleWidth(marker) + visibleWidth(rightPart) + 2,
-        ),
+          visibleWidth(cursor) + visibleWidth(marker) + visibleWidth(rightPart) + 2
+        )
       );
       const truncatedLabel = truncateToWidth(label, availableForLabel, '…');
       const styledLabel = isSelected ? theme.bold(truncatedLabel) : truncatedLabel;
@@ -413,13 +410,13 @@ export class SessionSelector extends Container {
       const leftWidth = visibleWidth(left);
       const spacing = Math.max(1, this.widthForLabel(0) - leftWidth - visibleWidth(rightPart));
       this.listContainer.addChild(
-        new Text(`${left}${' '.repeat(spacing)}${theme.fg('dim', rightPart)}`, 0, 0),
+        new Text(`${left}${' '.repeat(spacing)}${theme.fg('dim', rightPart)}`, 0, 0)
       );
     }
 
     if (startIndex > 0 || endIndex < this.filtered.length)
       this.listContainer.addChild(
-        new Text(theme.fg('muted', `  (${this.selectedIndex + 1}/${this.filtered.length})`), 0, 0),
+        new Text(theme.fg('muted', `  (${this.selectedIndex + 1}/${this.filtered.length})`), 0, 0)
       );
   }
 
@@ -480,7 +477,7 @@ export class SessionSelector extends Container {
       else if (selected !== undefined)
         this.setStatus(
           { type: 'error', message: 'Cannot archive the current session' },
-          SESSION_STATUS_DELAY_MS,
+          SESSION_STATUS_DELAY_MS
         );
       return;
     }
@@ -500,7 +497,7 @@ export class SessionSelector extends Container {
       if (this.selectedSet.size === 0) {
         this.setStatus(
           { type: 'error', message: 'No sessions selected. Use Space to select multiple.' },
-          SESSION_STATUS_DELAY_MS,
+          SESSION_STATUS_DELAY_MS
         );
       } else {
         const ids = Array.from(this.selectedSet);

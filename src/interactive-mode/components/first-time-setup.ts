@@ -65,7 +65,7 @@ export class FirstTimeSetupComponent extends Container {
       this.addChild(new Spacer(1));
       this.addOptionList(
         THEME_OPTIONS.map((option) => option.label),
-        this.themeIndex,
+        this.themeIndex
       );
     } else {
       this.addChild(new Text(theme.fg('text', 'Opt-in to anonymous usage data sharing?'), 1, 0));
@@ -73,16 +73,16 @@ export class FirstTimeSetupComponent extends Container {
         new Text(
           theme.fg(
             'muted',
-            'Opting in stores a tracking identifier in settings.json and enables anonymous\nusage analytics. This helps us to better debug, reproduce, and resolve issues\nand bugs. You can observe what is shared and make changes anytime.',
+            'Opting in stores a tracking identifier in settings.json and enables anonymous\nusage analytics. This helps us to better debug, reproduce, and resolve issues\nand bugs. You can observe what is shared and make changes anytime.'
           ),
           1,
-          0,
-        ),
+          0
+        )
       );
       this.addChild(new Spacer(1));
       this.addOptionList(
         ANALYTICS_OPTIONS.map((option) => option.label),
-        this.analyticsIndex,
+        this.analyticsIndex
       );
     }
     this.addChild(new Spacer(1));
@@ -94,8 +94,8 @@ export class FirstTimeSetupComponent extends Container {
           '  ' +
           keyHint('tui.select.cancel', 'skip setup'),
         1,
-        0,
-      ),
+        0
+      )
     );
     this.addChild(new Spacer(1));
     this.addChild(new DynamicBorder());
@@ -123,7 +123,7 @@ export class FirstTimeSetupComponent extends Container {
     } else {
       this.analyticsIndex = Math.max(
         0,
-        Math.min(ANALYTICS_OPTIONS.length - 1, this.analyticsIndex + delta),
+        Math.min(ANALYTICS_OPTIONS.length - 1, this.analyticsIndex + delta)
       );
     }
     this.update();

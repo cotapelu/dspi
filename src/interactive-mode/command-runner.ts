@@ -41,7 +41,7 @@ export async function runCommand(runtime: Runtime, config: CommandOptions, signa
         },
         onApproval: async () => {
           stopForInteraction(
-            'Approval is required. Set an appropriate --permission preset before using ask.',
+            'Approval is required. Set an appropriate --permission preset before using ask.'
           );
           return { outcome: 'rejected' };
         },
@@ -49,7 +49,7 @@ export async function runCommand(runtime: Runtime, config: CommandOptions, signa
           stopForInteraction('Interactive questions are unavailable in ask mode.');
           return { cancelled: true };
         },
-      },
+      }
     );
     if (config.permission) await runtime.choices('permissions', config.permission);
     const result = await runtime.run(config.prompt, undefined, [], {

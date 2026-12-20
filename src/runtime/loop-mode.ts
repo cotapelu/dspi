@@ -169,7 +169,7 @@ export function renderLoopPrompt(round: number): string {
 
 /** Whether a message source identifies a loop round delivered by this driver. */
 export function isLoopSource(
-  source: MessageSource,
+  source: MessageSource
 ): source is { kind: 'dspi-loop'; round: number } {
   return source.kind === 'dspi-loop' && source.round > 0;
 }
@@ -178,7 +178,7 @@ export function isLoopSource(
 function sameReservation(
   content: readonly ContentBlock[],
   source: MessageSource,
-  reservation: RoundReservation,
+  reservation: RoundReservation
 ): boolean {
   return (
     isLoopSource(source) &&
@@ -227,7 +227,7 @@ export function formatLoopStatus(status: LoopStatus): string | undefined {
 /** Check one limit against elapsed state. Returns the stop reason, or undefined. */
 export function loopLimitReached(
   state: { iteration: number; startedAt: number; config: LoopConfig },
-  now: number = Date.now(),
+  now: number = Date.now()
 ): string | undefined {
   const { config, iteration, startedAt } = state;
   if (config.maxIterations !== undefined && iteration >= config.maxIterations) {
@@ -441,7 +441,7 @@ export class LoopMode {
   private reservationValid(
     state: LoopState,
     content: readonly ContentBlock[],
-    source: MessageSource,
+    source: MessageSource
   ): boolean {
     const reservation = state.reservation;
     if (reservation === undefined || reservation.phase !== 'claimed') return false;
@@ -458,11 +458,11 @@ export class LoopMode {
   private restoreOthers(
     agent: Agent,
     messages: readonly UserMessage[],
-    messageId: UserMessage['id'],
+    messageId: UserMessage['id']
   ): void {
     const retained = messages.filter(
       (message) =>
-        message.id !== messageId && !(isLoopSource(message.source) && message.source.round > 0),
+        message.id !== messageId && !(isLoopSource(message.source) && message.source.round > 0)
     );
     for (const message of retained.toReversed()) {
       if (
@@ -675,12 +675,12 @@ export class LoopMode {
    */
   async onPreStep(
     payload: { agent: Agent; messages: UserMessage[]; signal: AbortSignal },
-    next: () => Promise<PreStepDecision>,
+    next: () => Promise<PreStepDecision>
   ): Promise<PreStepDecision> {
     const { agent, messages, signal } = payload;
     const submitted = messages.find(
       (message): message is UserMessage & { source: { kind: 'dspi-loop'; round: number } } =>
-        isLoopSource(message.source),
+        isLoopSource(message.source)
     );
     if (submitted === undefined) return next();
     const state = this.states.get(agent);

@@ -23,7 +23,7 @@ function pickerLimit(tui: TuiAltScreen) {
 export async function selectSession(
   runtime: Runtime,
   lifetimeSignal: AbortSignal,
-  currentDirectory: string,
+  currentDirectory: string
 ): Promise<SessionSelection | null> {
   requireInteractive();
   const controller = new AbortController();
@@ -113,7 +113,7 @@ export async function selectResumeDirectory(
   runtime: Runtime,
   sessionId: string,
   currentDirectory: string,
-  lifetimeSignal: AbortSignal,
+  lifetimeSignal: AbortSignal
 ): Promise<ResumeDirectorySelection | null> {
   const sessionDirectory = await runtime.sessionDirectory(sessionId);
   if (!sessionDirectory || (await sameDirectory(sessionDirectory, currentDirectory))) return {};
@@ -137,7 +137,7 @@ export async function selectResumeDirectory(
       'Resume in directory',
       pickerLimit(tui),
       'session',
-      false,
+      false
     );
     container.addChild(picker);
     tui.setFocus(picker);

@@ -62,7 +62,7 @@ export async function editInExternalEditor(options: {
       status: 'complete',
       content: stripVTControlCharacters(stripBom(await readFile(filePath, 'utf-8'))).replace(
         /\n$/,
-        '',
+        ''
       ),
     };
   } finally {

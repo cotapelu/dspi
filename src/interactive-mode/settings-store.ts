@@ -309,7 +309,7 @@ export async function writeUiSettings(settings: UiSettings, configDir?: string):
  */
 export async function patchUiSettings(
   patch: Partial<UiSettings>,
-  configDir?: string,
+  configDir?: string
 ): Promise<UiSettings | undefined> {
   const path = uiSettingsPath(configDir);
   try {

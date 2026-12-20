@@ -19,6 +19,6 @@ test('code highlighting loads only the requested language and preserves source t
   assert.deepEqual(highlightCode('text\nnext', 'unknown-language'), ['text', 'next']);
   assert.equal(
     stripVTControlCharacters(highlightCode('\x1b[2Jconst x = 1', 'js').join('\n')),
-    'const x = 1',
+    'const x = 1'
   );
 });

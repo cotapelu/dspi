@@ -175,7 +175,7 @@ async function main() {
     if (
       args.length ||
       Object.entries(values).some(([key, value]) =>
-        key === 'patch' ? (value as string[]).length : value !== undefined,
+        key === 'patch' ? (value as string[]).length : value !== undefined
       )
     )
       throw new Error('upgrade does not accept flags other than --help.');
@@ -199,7 +199,7 @@ async function main() {
       process.stdout.write(
         `${id}\n${models(id)
           .map((m) => `  ${m.id}`)
-          .join('\n')}\n`,
+          .join('\n')}\n`
       );
     return;
   }
@@ -284,7 +284,7 @@ async function main() {
           catalogDeferred,
           customPatches: values.patch.length > 0,
         }),
-      ]),
+      ])
     );
     const patches = [patch, ...values.patch.map((path) => resolve(path))];
     if (values.home) process.env.DSH_HOME = resolve(values.home);
@@ -312,8 +312,8 @@ main().catch((error) => {
     formatNotification(
       'Error',
       error instanceof Error ? error.message : String(error),
-      terminalColor(process.stderr) || terminalColor(process.stdout),
-    ),
+      terminalColor(process.stderr) || terminalColor(process.stdout)
+    )
   );
   process.exitCode = 1;
 });

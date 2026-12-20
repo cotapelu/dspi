@@ -132,13 +132,13 @@ describe('Runtime Validation Guards', () => {
 
     it('should reject invalid timeoutMs (non-number)', async () => {
       await expect(runtime.shell('echo test', { timeoutMs: 'invalid' as any })).rejects.toThrow(
-        ValidationError,
+        ValidationError
       );
     });
 
     it('should reject invalid signal (not AbortSignal)', async () => {
       await expect(runtime.shell('echo test', { signal: 'invalid' as any })).rejects.toThrow(
-        ValidationError,
+        ValidationError
       );
     });
   });
@@ -182,7 +182,7 @@ describe('Runtime Validation Guards', () => {
 
     it('should reject invalid signal (not AbortSignal)', async () => {
       await expect(runtime.readTextFs(validTarget, 'invalid' as any)).rejects.toThrow(
-        ValidationError,
+        ValidationError
       );
       await expect(runtime.statFs(validTarget, 'invalid' as any)).rejects.toThrow(ValidationError);
     });
@@ -196,25 +196,25 @@ describe('Runtime Validation Guards', () => {
 
     it('should reject negative maxBytes', async () => {
       await expect(runtime.readBytesFs(validTarget, undefined, -1)).rejects.toThrow(
-        ValidationError,
+        ValidationError
       );
     });
 
     it('should reject invalid range (negative offset)', async () => {
       await expect(
-        runtime.readByteRangeFs(validTarget, { offset: -1, length: 10 }),
+        runtime.readByteRangeFs(validTarget, { offset: -1, length: 10 })
       ).rejects.toThrow(ValidationError);
     });
 
     it('should reject invalid range (negative length)', async () => {
       await expect(runtime.readByteRangeFs(validTarget, { offset: 0, length: -1 })).rejects.toThrow(
-        ValidationError,
+        ValidationError
       );
     });
 
     it('should reject moveFileFs with same source and destination', async () => {
       await expect(runtime.moveFileFs(validTarget, validTarget, {})).rejects.toThrow(
-        ValidationError,
+        ValidationError
       );
     });
   });

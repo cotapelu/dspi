@@ -18,7 +18,7 @@ import { withRetry } from '../../../utils/resilience.js';
 
 export const OPENECODE_BASE = (process.env.OFM_OPENECODE_BASE ?? 'https://opencode.ai').replace(
   /\/+$/,
-  '',
+  ''
 );
 export const OPENECODE_LISTING = `${OPENECODE_BASE}/inference/v1/models`;
 /** The chat base the free lane's rows declare in their own `api` block. */
@@ -28,7 +28,7 @@ export const OPENECODE_CHAT_BASE = (
 
 export const KILO_BASE = (process.env.OFM_KILO_BASE ?? 'https://api.kilo.ai/api/gateway').replace(
   /\/+$/,
-  '',
+  ''
 );
 export const KILO_LISTING = `${KILO_BASE}/models`;
 
@@ -196,7 +196,7 @@ function assertListingOk(response: Response, text: string): void {
 async function fetchListingResponse(
   url: string,
   headers: Record<string, string>,
-  signal: AbortSignal | undefined,
+  signal: AbortSignal | undefined
 ): Promise<Response> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), LISTING_TIMEOUT_MS);
@@ -216,7 +216,7 @@ async function fetchListingResponse(
 async function fetchListingOnce(
   url: string,
   headers: Record<string, string>,
-  signal: AbortSignal | undefined,
+  signal: AbortSignal | undefined
 ): Promise<any> {
   const response = await fetchListingResponse(url, headers, signal);
   const text = await response.text();
@@ -227,7 +227,7 @@ async function fetchListingOnce(
 
 async function getJson(
   url: string,
-  { headers = {}, signal }: { headers?: Record<string, string>; signal?: AbortSignal } = {},
+  { headers = {}, signal }: { headers?: Record<string, string>; signal?: AbortSignal } = {}
 ) {
   return withRetry(() => fetchListingOnce(url, headers, signal), {
     maxAttempts: 3,
@@ -297,7 +297,7 @@ function declaredEfforts(caps: any, row: any): string[] | undefined {
 /** The served capacities: override wins, family next, conservative default. */
 function opencodeCapabilities(
   row: any,
-  caps: any,
+  caps: any
 ): {
   vision: boolean;
   contextWindow: number;

@@ -25,7 +25,7 @@ function formatKeyText(key: string, options: { capitalize?: boolean } = {}): str
       k
         .split('+')
         .map((part) => formatKeyPart(part, options))
-        .join('+'),
+        .join('+')
     )
     .join('/');
 }

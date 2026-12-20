@@ -6,7 +6,7 @@ import { packageVersion } from './utils/version.ts';
 export async function reportBug(
   runtime: Runtime,
   options: RuntimeOptions & { cwd: string },
-  description: string,
+  description: string
 ): Promise<string> {
   const lines: string[] = [
     `## dspi Bug Report`,
@@ -28,7 +28,7 @@ export async function reportBug(
       `- Session: ${runtime.session.id}`,
       `- Model: ${sel?.provider ?? 'unknown'} / ${sel?.model ?? 'unknown'}`,
       `- Effort: ${sel?.effort ?? 'default'}`,
-      `- CWD: ${options.cwd}`,
+      `- CWD: ${options.cwd}`
     );
   } else {
     lines.push(`- No active session`);
@@ -42,11 +42,11 @@ export async function reportBug(
     `- COLORTERM: ${process.env.COLORTERM ?? 'unknown'}`,
     ``,
     `---`,
-    `*This issue was filed automatically via \`/bug\` in dspi.*`,
+    `*This issue was filed automatically via \`/bug\` in dspi.*`
   );
   const body = lines.join('\n');
   const url = `https://github.com/cotapelu/dspi/issues/new?template=bug_report.yml&title=${encodeURIComponent(
-    `[Bug] ${description?.slice(0, 50) || 'Bug report'}`,
+    `[Bug] ${description?.slice(0, 50) || 'Bug report'}`
   )}&body=${encodeURIComponent(body)}`;
   const { default: open } = await import('open');
   await open(url);

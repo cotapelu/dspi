@@ -26,7 +26,7 @@ export class RuntimeTokenMeter {
 
   /** Get context pressure. */
   getContextPressure(
-    agent: Agent,
+    agent: Agent
   ): Pick<import('./contract.ts').ContextPressureProjection, 'pressureTokens' | 'contextWindow'> {
     return this.tokenMeter.contextPressure(agent.session);
   }
@@ -34,7 +34,7 @@ export class RuntimeTokenMeter {
   /** Measure token usage. */
   measureTokens(
     agent: Agent,
-    requestHeader?: import('@deepseek-ai/dsh-session').EpochHeader,
+    requestHeader?: import('@deepseek-ai/dsh-session').EpochHeader
   ): import('./contract.ts').TokenMeasurement {
     return this.tokenMeter.measure(agent.session, requestHeader);
   }

@@ -22,7 +22,7 @@ test('kilo auth', async () => {
       ...providerPatch(),
       ...profilePatch('dspiTest'),
       { insert: [{ name: resolve('test/fixtures/native-runtime.ts') }] },
-    ]),
+    ])
   );
   await writeFile(
     driver,
@@ -42,7 +42,7 @@ test('kilo auth', async () => {
     catch(e){ console.log("runerr=", e && e.message); }
     await shutdown.shutdown(0);
     console.log("native-ok");
-  `,
+  `
   );
   try {
     const result = await exec(executable, [driver], {

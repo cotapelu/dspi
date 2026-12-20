@@ -269,7 +269,7 @@ export function buildConfigGroups(rows: readonly ConfigRow[], home?: string): Co
             source: bucket,
             ...(baseDir === undefined ? {} : { baseDir }),
           },
-          home,
+          home
         ),
         origin: row.origin,
         scope: row.scope,
@@ -334,7 +334,7 @@ export function flattenConfigGroups(groups: readonly ConfigGroup[]): ConfigFlatE
  */
 export function filterConfigEntries(
   entries: readonly ConfigFlatEntry[],
-  query: string,
+  query: string
 ): ConfigFlatEntry[] {
   const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return [...entries];
@@ -366,7 +366,7 @@ export function filterConfigEntries(
       ? keepGroups.has(entry.group)
       : entry.type === 'subgroup'
         ? keepSubgroups.has(entry.subgroup)
-        : matching.has(entry.item),
+        : matching.has(entry.item)
   );
 }
 
@@ -374,7 +374,7 @@ export function filterConfigEntries(
 export function nextItemIndex(
   entries: readonly ConfigFlatEntry[],
   from: number,
-  direction: 1 | -1,
+  direction: 1 | -1
 ): number {
   let index = from + direction;
   while (index >= 0 && index < entries.length) {
@@ -400,7 +400,7 @@ export function nearestItemIndex(entries: readonly ConfigFlatEntry[], index: num
 export function windowRange(
   selectedIndex: number,
   total: number,
-  maxVisible: number,
+  maxVisible: number
 ): { start: number; end: number } {
   const visible = Math.max(1, Math.floor(maxVisible));
   if (total <= visible) return { start: 0, end: total };
@@ -411,7 +411,7 @@ export function windowRange(
 /** Item identity under the cursor, so a refill can restore the selection. */
 export function selectedItemKey(
   entries: readonly ConfigFlatEntry[],
-  selectedIndex: number,
+  selectedIndex: number
 ): string | undefined {
   const entry = entries[selectedIndex];
   return entry !== undefined && entry.type === 'item' ? entry.item.key : undefined;
@@ -426,7 +426,7 @@ export function firstItemIndex(entries: readonly ConfigFlatEntry[]): number {
 /** Position of an item identity, or the first row when it is gone. */
 export function indexOfItemKey(
   entries: readonly ConfigFlatEntry[],
-  key: string | undefined,
+  key: string | undefined
 ): number {
   if (key !== undefined) {
     const index = entries.findIndex((entry) => entry.type === 'item' && entry.item.key === key);
@@ -500,11 +500,11 @@ export class ConfigSelectorComponent extends Container {
       new Text(
         theme.fg(
           'muted',
-          'Read-only. Open a namespace to edit it in your profile patch file (cordis.patch.yml).',
+          'Read-only. Open a namespace to edit it in your profile patch file (cordis.patch.yml).'
         ),
         0,
-        0,
-      ),
+        0
+      )
     );
     this.addChild(new Spacer(1));
     this.searchInput = new Input();
@@ -533,7 +533,7 @@ export class ConfigSelectorComponent extends Container {
     this.groups = buildConfigGroups(this.rows, this.home);
     this.entries = filterConfigEntries(
       flattenConfigGroups(this.groups),
-      this.searchInput.getValue(),
+      this.searchInput.getValue()
     );
     this.selectedIndex = indexOfItemKey(this.entries, anchor);
     this.updateList();
@@ -577,7 +577,7 @@ export class ConfigSelectorComponent extends Container {
         `${keyDisplayText('tui.select.confirm')} open`,
         `${keyDisplayText('app.interrupt')} close`,
         'type to search',
-      ].join(' · ')}`,
+      ].join(' · ')}`
     );
   }
 
@@ -602,7 +602,7 @@ export class ConfigSelectorComponent extends Container {
     this.listContainer.clear();
     if (this.entries.length === 0) {
       this.listContainer.addChild(
-        new Text(theme.fg('muted', '  No matching configuration resources'), 0, 0),
+        new Text(theme.fg('muted', '  No matching configuration resources'), 0, 0)
       );
       return;
     }
@@ -611,11 +611,11 @@ export class ConfigSelectorComponent extends Container {
       const entry = this.entries[index];
       if (entry.type === 'group') {
         this.listContainer.addChild(
-          new Text(`  ${theme.fg('accent', theme.bold(entry.group.label))}`, 0, 0),
+          new Text(`  ${theme.fg('accent', theme.bold(entry.group.label))}`, 0, 0)
         );
       } else if (entry.type === 'subgroup') {
         this.listContainer.addChild(
-          new Text(`    ${theme.fg('muted', entry.subgroup.label)}`, 0, 0),
+          new Text(`    ${theme.fg('muted', entry.subgroup.label)}`, 0, 0)
         );
       } else {
         const isSelected = index === this.selectedIndex;
@@ -643,7 +643,7 @@ export class ConfigSelectorComponent extends Container {
     const anchor = selectedItemKey(this.entries, this.selectedIndex);
     this.entries = filterConfigEntries(
       flattenConfigGroups(this.groups),
-      this.searchInput.getValue(),
+      this.searchInput.getValue()
     );
     this.selectedIndex = indexOfItemKey(this.entries, anchor);
     this.updateList();
@@ -668,7 +668,7 @@ export class ConfigSelectorComponent extends Container {
       data,
       this.selectedIndex,
       this.entries.length,
-      this.maxVisible,
+      this.maxVisible
     );
     if (pageIndex !== undefined) {
       const target = nearestItemIndex(this.entries, pageIndex);

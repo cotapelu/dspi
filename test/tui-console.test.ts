@@ -100,7 +100,7 @@ test('the structured logger is captured with the console, not printed over the T
     assert.deepEqual(
       printed.filter((line) => line.includes('turn-1')),
       [],
-      'the logger still writes to the terminal the TUI owns',
+      'the logger still writes to the terminal the TUI owns'
     );
     // They land in the file instead, next to the captured console lines.
     const text = await readWhenReady(logFile);

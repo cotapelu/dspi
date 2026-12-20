@@ -46,7 +46,7 @@ export class StartupBanner implements Component {
       return new Text(
         `\n${whale.map((line) => accent(line)).join('\n')}\n\ndspi · ${dim(toolDescription)} `,
         0,
-        0,
+        0
       ).render(width);
     return [
       '',
@@ -72,7 +72,7 @@ export class StatusPanel extends Text {
           .replace(/^([^:]+: +)/, gray)
           .replace(/\([^)]*\)/g, gray)
           .replace(/░+/g, (cells: string) => fg.borderMuted('█'.repeat(cells.length)))
-          .replace(/·+/g, gray),
+          .replace(/·+/g, gray)
       )
       .join('\n');
     this.setText(content);
@@ -146,7 +146,7 @@ function highlightReferences(text: string) {
   const plain = parts.filter((_, index) => index % 2 === 0).join('');
   const ranges = [
     ...plain.matchAll(
-      /(?<!\S)(?:@"[^"\n]*(?:"|$)|@[^\s"]+|"(?:\/|\.\.?\/)[^"\n]*"|'(?:\/|\.\.?\/)[^'\n]*'|(?:file:\/\/|\/|\.\.?\/|[A-Za-z]:[\\/])[^\s]+|\[paste #\d+(?: (?:\+\d+ lines|\d+ chars))?\])/g,
+      /(?<!\S)(?:@"[^"\n]*(?:"|$)|@[^\s"]+|"(?:\/|\.\.?\/)[^"\n]*"|'(?:\/|\.\.?\/)[^'\n]*'|(?:file:\/\/|\/|\.\.?\/|[A-Za-z]:[\\/])[^\s]+|\[paste #\d+(?: (?:\+\d+ lines|\d+ chars))?\])/g
     ),
   ];
   if (!ranges.length) return text;
@@ -183,7 +183,7 @@ export class SentMessage implements Component {
     this.content = new Text(
       this.queued ? gray(value) : this.command ? accent(value) : highlightReferences(value),
       0,
-      0,
+      0
     );
   }
   invalidate() {
@@ -240,7 +240,7 @@ export class PromptEditor extends CustomEditor {
   constructor(
     tui: import('@earendil-works/pi-tui').TUI,
     theme: EditorTheme,
-    options?: EditorOptions & { embedWorkingStatus?: boolean },
+    options?: EditorOptions & { embedWorkingStatus?: boolean }
   ) {
     super(tui, theme, options);
   }

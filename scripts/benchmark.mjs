@@ -129,7 +129,7 @@ async function runBenchmarks() {
       });
       const status = pass ? '✅' : '❌';
       console.log(
-        `${status} ${Math.round(value)}${bench.unit} (target: ≤${bench.target}${bench.unit})`,
+        `${status} ${Math.round(value)}${bench.unit} (target: ≤${bench.target}${bench.unit})`
       );
     } catch (error) {
       console.log(`❌ ERROR: ${error instanceof Error ? error.message : String(error)}`);

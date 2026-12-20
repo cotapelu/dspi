@@ -17,7 +17,7 @@ test('ask cancels and fails rather than waiting for human approval or questions'
         if (question)
           await callbacks.onUserQuestion!(
             { questions: [] },
-            { signal: new AbortController().signal },
+            { signal: new AbortController().signal }
           );
         else await callbacks.onApproval!({ toolName: 'test' });
         return { finishReason: 'aborted', finalResponse: '' };
@@ -34,9 +34,9 @@ test('ask cancels and fails rather than waiting for human approval or questions'
         runCommand(
           runtime,
           { command: 'ask', provider: 'test', model: 'test', prompt: 'hello' },
-          new AbortController().signal,
+          new AbortController().signal
         ),
-        question ? /Interactive questions/ : /Approval is required/,
+        question ? /Interactive questions/ : /Approval is required/
       );
       assert.equal(cancelled, 1);
       assert.equal(closed, 1);

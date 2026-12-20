@@ -126,7 +126,7 @@ test('a settled run never echoes an answer it already streamed', () => {
   // A repeated identical answer is suppressed.
   assert.equal(
     answerNeedsNotice({ streamed: false, finalResponse: 'same', lastAssistant: 'same' }),
-    false,
+    false
   );
 });
 
@@ -140,7 +140,7 @@ test('safe readers absorb a Runtime that throws before the deferred rows attach'
   assert.equal(safeLeafId(throwing), '0');
   assert.equal(
     safeRead(throwing, () => throwing.selection()),
-    undefined,
+    undefined
   );
   // A live runtime answers normally.
   const live = { session: { id: 's-1', seq: 7 }, selection: () => ({ provider: 'p', model: 'm' }) };
@@ -148,7 +148,7 @@ test('safe readers absorb a Runtime that throws before the deferred rows attach'
   assert.equal(safeLeafId(live as any), '7');
   assert.deepEqual(
     safeRead(live as any, () => live.selection()),
-    { provider: 'p', model: 'm' },
+    { provider: 'p', model: 'm' }
   );
 });
 
@@ -165,7 +165,7 @@ test('session records map onto the selector view model, defaulting the directory
         messageCount: 2,
       },
     ] as any,
-    '/fallback',
+    '/fallback'
   );
   assert.deepEqual(mapped, [
     {

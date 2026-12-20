@@ -12,7 +12,7 @@ import {
 function execFileAsync(
   command: string,
   args: string[],
-  options?: { encoding?: BufferEncoding },
+  options?: { encoding?: BufferEncoding }
 ): Promise<{ stdout: string; stderr: string }> {
   return withTimeout(
     withRetry(
@@ -25,12 +25,12 @@ function execFileAsync(
             (error, stdout, stderr) => {
               if (error) reject(error);
               else resolve({ stdout, stderr });
-            },
+            }
           );
         }),
-      { maxAttempts: 2, baseDelayMs: 100 },
+      { maxAttempts: 2, baseDelayMs: 100 }
     ),
-    { timeoutMs: 5000, message: `execFile '${command}' timed out` },
+    { timeoutMs: 5000, message: `execFile '${command}' timed out` }
   );
 }
 
@@ -77,9 +77,9 @@ export async function checkForNewVersion(currentVersion: string): Promise<Releas
           }
           return undefined;
         },
-        { maxAttempts: 2, baseDelayMs: 1000 },
+        { maxAttempts: 2, baseDelayMs: 1000 }
       ),
-      { timeoutMs: 10000, message: 'GitHub release check timed out' },
+      { timeoutMs: 10000, message: 'GitHub release check timed out' }
     );
   } catch {
     // A release check that cannot reach the network has no answer to give.

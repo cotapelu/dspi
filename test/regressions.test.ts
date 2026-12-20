@@ -28,13 +28,13 @@ test('tool_execution_start/end do not duplicate session-event tool rows', async 
     eventText({
       method: 'tool_execution_start',
       params: { toolName: call.name, toolCallId: call.callId, args: { path: 'src/main.ts' } },
-    }),
+    })
   );
   const sessionCall = tool(
     eventText({
       method: 'session.event',
       params: { sessionId: 'root', event: { type: 'tool/call', data: call } as never },
-    }),
+    })
   );
   const sessionResult = tool(
     eventText({
@@ -48,7 +48,7 @@ test('tool_execution_start/end do not duplicate session-event tool rows', async 
           },
         } as never,
       },
-    }),
+    })
   );
   const end = tool(
     eventText({
@@ -58,7 +58,7 @@ test('tool_execution_start/end do not duplicate session-event tool rows', async 
         result: { content: [{ type: 'text', text: 'file contents' }] },
         isError: false,
       },
-    }),
+    })
   );
   assert.ok(start && sessionCall && sessionResult && end);
 
@@ -73,7 +73,7 @@ test('tool_execution_start/end do not duplicate session-event tool rows', async 
   assert.equal(
     log.record(sessionCall),
     undefined,
-    'a repeated call for the same id reuses the row instead of creating another',
+    'a repeated call for the same id reuses the row instead of creating another'
   );
   log.record(sessionResult);
   assert.equal(log.entries.size, 0, 'the result settles the row');
@@ -119,7 +119,7 @@ test('every overlay cancels from Escape so its promise settles', async () => {
   // string "escape", which the terminal never sends, so Escape was dead.
   const login = new LoginDialog(
     { kind: 'secret', message: 'DeepSeek API key' },
-    { requestRender: () => {} },
+    { requestRender: () => {} }
   );
   const settled = login.whenDone();
   login.cancel();
@@ -180,10 +180,10 @@ test('session log reads are bounded and survive a failed read', async () => {
         } finally {
           inFlight -= 1;
         }
-      },
+      }
     ),
     /1 of 20 items failed/,
-    'the failure surfaces once every other read finished',
+    'the failure surfaces once every other read finished'
   );
   assert.ok(peak <= 4, `at most 4 reads at once, saw ${peak}`);
   assert.equal(seen.length, 19, 'every other session was still counted');
@@ -195,7 +195,7 @@ test("provider config patches merge under the row's own providers", async () => 
   const { applyDeferredPatches } = await import('../src/runtime/deferred.ts');
   const patched = applyDeferredPatches(
     [{ id: 'llm-pi-ai', name: 'llm-pi-ai', config: { providers: { 'my-provider': {} } } }],
-    [{ id: 'llm-pi-ai', config: { providers: { 'deepseek-official': {}, openrouter: {} } } }],
+    [{ id: 'llm-pi-ai', config: { providers: { 'deepseek-official': {}, openrouter: {} } } }]
   );
   const config = patched[0]?.config as { providers: Record<string, unknown> };
   assert.deepEqual(Object.keys(config.providers).sort(), [
@@ -206,7 +206,7 @@ test("provider config patches merge under the row's own providers", async () => 
   // Non-provider keys keep the row's values in control.
   const extra = applyDeferredPatches(
     [{ id: 'x', name: 'x', config: { keep: 1 } }],
-    [{ id: 'x', config: { added: 2 } }],
+    [{ id: 'x', config: { added: 2 } }]
   );
   assert.deepEqual(extra[0]?.config, { added: 2, keep: 1 });
 });
@@ -246,7 +246,7 @@ test('a settled run does not echo a streamed answer as a second row', async () =
   const streamed = 'Hi! I am the agent.';
   const card = new AssistantMessageComponent(
     { content: [{ type: 'text', text: streamed }] },
-    false,
+    false
   );
   const cardText = card.render(80).map(stripVTControlCharacters).join('\n');
 

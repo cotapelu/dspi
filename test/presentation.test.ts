@@ -34,7 +34,7 @@ test('startup whale stays within narrow and wide terminal widths using DeepSeek 
     const lines = banner.render(width);
     assert.ok(
       lines.every((line) => visibleWidth(line) <= width),
-      `overflow at ${width}`,
+      `overflow at ${width}`
     );
     assert.ok(lines.join('\n').includes('\x1b[38;2;77;107;254m'));
   }
@@ -49,7 +49,7 @@ test('shell prompt removes only editor borders, preserving multiline input and c
     const lines = editor.render(width);
     assert.ok(
       lines.every((line) => visibleWidth(line) <= width),
-      `overflow at ${width}`,
+      `overflow at ${width}`
     );
     assert.ok(lines.every((line) => !line.includes('\0border:')));
   }
@@ -84,7 +84,7 @@ test('status uses gray labels and numeric cache hits and fits narrow terminals',
 
 test('sent messages keep the prompt rail on wrapped and multiline text', () => {
   const message = new SentMessage(
-    'hello\n日本語 and a longer message that wraps across several rows',
+    'hello\n日本語 and a longer message that wraps across several rows'
   );
   for (const width of [1, 6, 20, 80])
     assert.ok(message.render(width).every((line) => visibleWidth(line) <= width));
@@ -102,7 +102,7 @@ test('submitted commands use the accent color without a prompt rail', () => {
   assert.ok(output.includes('\x1b[38;2;77;107;254m/status'));
   assert.deepEqual(
     message.render(80).map((line) => stripVTControlCharacters(line).trimEnd()),
-    ['', '  /status', ''],
+    ['', '  /status', '']
   );
   const long = new SentMessage('/resume session-with-a-long-id');
   for (const width of [1, 6, 20, 80]) {
@@ -137,7 +137,7 @@ test('queued prompts render as one horizontal line', () => {
   queue.removeChild(queue.children[0]!);
   assert.deepEqual(
     queue.render(80).map((line) => stripVTControlCharacters(line).trimEnd()),
-    ['  ┃ second'],
+    ['  ┃ second']
   );
 });
 
@@ -145,7 +145,7 @@ test('the transcript keeps rows in order', () => {
   const transcript = new Transcript();
   transcript.addChild(new SentMessage('hello'));
   transcript.addChild(
-    new AssistantMessageComponent({ content: [{ type: 'text', text: 'answer' }] }),
+    new AssistantMessageComponent({ content: [{ type: 'text', text: 'answer' }] })
   );
   transcript.addChild(new Notification('Model', 'provider / model'));
   const lines = transcript.render(80).map(stripVTControlCharacters);
@@ -154,7 +154,7 @@ test('the transcript keeps rows in order', () => {
   assert.notEqual(lines.at(-1), '');
   assert.deepEqual(
     transcript.children.map((item) => item.constructor.name),
-    ['SentMessage', 'AssistantMessageComponent', 'Notification'],
+    ['SentMessage', 'AssistantMessageComponent', 'Notification']
   );
 });
 
@@ -166,7 +166,7 @@ test('a finished assistant message keeps its reasoning label hidden by default',
         { type: 'text', text: 'final answer' },
       ],
     },
-    true,
+    true
   );
   const lines = message.render(80).map(stripVTControlCharacters);
   // The default label is "✻ Thought": a settled run is named, not narrated.

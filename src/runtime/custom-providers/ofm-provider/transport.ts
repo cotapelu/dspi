@@ -124,7 +124,7 @@ function deltaFrame(
   index: number,
   delta: any,
   document: any,
-  frame: (chunk: any) => string,
+  frame: (chunk: any) => string
 ): string {
   return frame({
     id: document?.id,
@@ -138,7 +138,7 @@ function finishFrame(
   index: number,
   finished: any,
   document: any,
-  frame: (chunk: any) => string,
+  frame: (chunk: any) => string
 ): string {
   return frame({
     id: document?.id,
@@ -152,7 +152,7 @@ function choiceFrames(
   choice: any,
   index: number,
   document: any,
-  frame: (chunk: any) => string,
+  frame: (chunk: any) => string
 ): string[] {
   const delta = choiceDelta(choice, index);
   const frames: string[] = [];
@@ -215,7 +215,7 @@ async function readHeadChunk(
   reader: ReadableStreamDefaultReader<Uint8Array>,
   signal: AbortSignal | undefined,
   deadline: number,
-  timeoutMs: number,
+  timeoutMs: number
 ) {
   if (signal?.aborted === true) throw abortError();
   const { halted, clear } = haltedRead(signal, deadline, timeoutMs);
@@ -287,7 +287,7 @@ function foldHeadRow(head: any, row: any): void {
 async function readHeadLoop(
   reader: ReadableStreamDefaultReader<Uint8Array>,
   limit: number,
-  read: { signal?: AbortSignal; deadline: number; timeoutMs: number },
+  read: { signal?: AbortSignal; deadline: number; timeoutMs: number }
 ) {
   const head = newHeadBuffer();
   while (head.size < limit) {
@@ -305,7 +305,7 @@ async function readHeadLoop(
 export async function readHead(
   stream: ReadableStream<Uint8Array>,
   limit = SNIFF_BYTES,
-  { signal, timeoutMs = 30000 }: { signal?: AbortSignal; timeoutMs?: number } = {},
+  { signal, timeoutMs = 30000 }: { signal?: AbortSignal; timeoutMs?: number } = {}
 ) {
   const reader = stream.getReader();
   const deadline = Date.now() + timeoutMs;
@@ -323,7 +323,7 @@ export async function readHead(
 function replayChunks(
   head: any,
   controller: ReadableStreamDefaultController,
-  cancelled: { value: boolean },
+  cancelled: { value: boolean }
 ): void {
   try {
     for (const chunk of head.chunks) {
@@ -406,12 +406,10 @@ function idleWatch(reader: ReadableStreamDefaultReader<Uint8Array>, deadline: nu
           console.error('Failed to cancel reader on idle timeout:', err);
         });
         reject(
-          new Error(
-            `upstream stream went idle past ${ms}ms without a data frame; the turn was cut`,
-          ),
+          new Error(`upstream stream went idle past ${ms}ms without a data frame; the turn was cut`)
         );
       },
-      Math.max(0, deadline - Date.now()),
+      Math.max(0, deadline - Date.now())
     );
     timer.unref?.();
   });
@@ -443,7 +441,7 @@ type IdleWatch = {
 /** One pull of the watched stream: a data frame moves the deadline. */
 async function pullIdleChunk(
   reader: ReadableStreamDefaultReader<Uint8Array>,
-  watch: IdleWatch,
+  watch: IdleWatch
 ): Promise<void> {
   const { decoder, controller, clock, ms } = watch;
   const { idle, clear } = idleWatch(reader, clock.deadline, ms);
@@ -464,7 +462,7 @@ async function pullIdleChunk(
 
 export function withIdleTimeout(
   body: ReadableStream<Uint8Array> | null | undefined,
-  ms: number,
+  ms: number
 ): ReadableStream<Uint8Array> | null | undefined {
   if (!(ms > 0) || body === null || body === undefined) return body;
   const reader = body.getReader();

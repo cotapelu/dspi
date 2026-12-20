@@ -66,7 +66,7 @@ function normalizeChainLinks(row: any, id: string): string[] {
     ...new Set(
       values
         .map((value: any) => String(value ?? '').trim())
-        .filter((value: string) => LINK_FIELD.test(value) && value !== id),
+        .filter((value: string) => LINK_FIELD.test(value) && value !== id)
     ),
   ];
 }
@@ -130,7 +130,7 @@ export function chainByName(chains: any[], nameOrId: string) {
   const wanted = String(nameOrId ?? '').trim();
   if (wanted === '') return undefined;
   return chains.find(
-    (chain: any) => chain.id === wanted || chain.id === chainId(wanted) || chain.name === wanted,
+    (chain: any) => chain.id === wanted || chain.id === chainId(wanted) || chain.name === wanted
   );
 }
 
@@ -204,7 +204,7 @@ export function parseChainSetLinks(input: string) {
       match[2]
         .split('|')
         .map((field) => field.trim())
-        .filter((field) => field !== ''),
+        .filter((field) => field !== '')
     ),
   ];
   const bad = models.find((link) => !LINK_FIELD.test(link));
@@ -230,7 +230,7 @@ export function parseChainSetLinks(input: string) {
 /** Partition links into live and dead; a throwing resolver counts as dead. */
 function partitionAddresses(
   models: any[],
-  resolves: (address: string) => boolean,
+  resolves: (address: string) => boolean
 ): { live: string[]; dead: string[] } {
   const live: string[] = [];
   const dead: string[] = [];
@@ -336,10 +336,10 @@ export function intersectCapabilities(models: any[]) {
   const members = models.filter(Boolean);
   if (members.length === 0) return {};
   const input = ['text', 'image'].filter((kind) =>
-    members.every((model: any) => (model.input ?? []).includes(kind)),
+    members.every((model: any) => (model.input ?? []).includes(kind))
   );
   const levels = PI_LEVELS.filter((level) =>
-    members.every((model: any) => supportsLevel(model, level)),
+    members.every((model: any) => supportsLevel(model, level))
   );
   return {
     contextWindow: Math.min(...members.map((model: any) => model.contextWindow || UNBOUNDED)),
@@ -379,7 +379,7 @@ function quotaWindows(quota: any, now: number): any[] {
     (w: any) =>
       typeof w?.remainingPercent === 'number' &&
       w.remainingPercent >= 0 &&
-      w.remainingPercent <= 100,
+      w.remainingPercent <= 100
   );
 }
 
@@ -389,7 +389,7 @@ function earliestReset(windows: any[]): number {
     ...windows
       .filter((w: any) => w.remainingPercent > 0)
       .map((w: any) => Date.parse(w.resetsAt ?? ''))
-      .filter(Number.isFinite),
+      .filter(Number.isFinite)
   );
 }
 
@@ -445,7 +445,7 @@ function scoreMember(row: any, index: number, read: MemberReadings): MemberScore
 function compareMetric(
   left: number | null,
   right: number | null,
-  descending: boolean,
+  descending: boolean
 ): number | undefined {
   if (left === null || right === null)
     return left === null && right === null ? undefined : left !== null ? -1 : 1;
@@ -473,7 +473,7 @@ function pickBestLink(chain: any, members: any[], request: any): number {
   const usageMap = (request?.usage ?? {}) as Record<string, any>;
   const address = (m: any) => `${m?.provider}/${m?.id}`;
   const scored = members.map((row, index) =>
-    scoreMember(row, index, { quotaMap, usageMap, now, address }),
+    scoreMember(row, index, { quotaMap, usageMap, now, address })
   );
   const sorted = scored
     .filter((v) => !v.exhausted)
@@ -516,7 +516,7 @@ function resolveDeadAddress(
   state: any,
   previousAddress: string | undefined,
   total: number,
-  address: (model: any) => string,
+  address: (model: any) => string
 ): string | undefined {
   const failedAddress = request.failed?.model ? address(request.failed.model) : undefined;
   if (failedAddress !== undefined)

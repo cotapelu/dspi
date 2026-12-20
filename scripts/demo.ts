@@ -33,8 +33,8 @@ transcript.addChild(
     'dspi is a TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code.\n\n- **UI** — renders the chat and handles input using pi-tui.\n- **Runtime** — connects the UI to agents, sessions, tools, and providers.\n- **Boot** — starts the DeepSeek Harness services used by the app.',
     2,
     1,
-    markdownTheme,
-  ),
+    markdownTheme
+  )
 );
 const editor = new PromptEditor(tui, {
   borderColor: editorBorder,
@@ -54,7 +54,7 @@ tui.setLayoutRoot(
   new VStack([
     { component: scroll, basis: 0, grow: 1, minSize: 0 },
     { component: composer, shrink: 0 },
-  ]),
+  ])
 );
 tui.setFocus(editor);
 

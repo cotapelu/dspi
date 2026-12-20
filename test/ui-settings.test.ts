@@ -41,7 +41,7 @@ test('a failed write stays silent and keeps the settings unchanged', async () =>
     const blocker = join(dir, 'file');
     await writeFile(blocker, '');
     assert.doesNotThrow(() =>
-      writeUiSettings({ confirmExit: true, mermaidMode: 'off' }, join(blocker, 'nested')),
+      writeUiSettings({ confirmExit: true, mermaidMode: 'off' }, join(blocker, 'nested'))
     );
     assert.deepEqual(readUiSettings(dir), DEFAULT_UI_SETTINGS);
   } finally {
@@ -58,7 +58,7 @@ test('the loop budget round-trips through a fresh read', async () => {
         mermaidMode: 'final',
         loopConfig: { maxIterations: 20, maxDurationMs: 300_000, stopOnError: true },
       } as never,
-      dir,
+      dir
     );
     assert.deepEqual(readUiSettings(dir).loopConfig, {
       maxIterations: 20,
@@ -75,7 +75,7 @@ test('a loop budget with no limits is not persisted as an empty object', async (
   try {
     await writeUiSettings(
       { confirmExit: true, mermaidMode: 'final', loopConfig: {} } as never,
-      dir,
+      dir
     );
     assert.equal(readUiSettings(dir).loopConfig, undefined);
   } finally {
@@ -97,7 +97,7 @@ test('a malformed loop budget keeps only the fields this build understands', asy
           stopOnError: 'yes',
           unknown: 1,
         },
-      }),
+      })
     );
     assert.deepEqual(readUiSettings(dir).loopConfig, { maxDurationMs: 60_000 });
   } finally {

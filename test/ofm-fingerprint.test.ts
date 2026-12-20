@@ -97,7 +97,7 @@ test('applyFingerprint: a caller tool colliding with a gate slot moves aside', (
   const injected: any = params.tools.find((t: any) => t.function.name === 'read')!;
   assert.ok(
     injected.function.description.startsWith('Read the contents of a file'),
-    'the slot must carry the verbatim declaration',
+    'the slot must carry the verbatim declaration'
   );
 });
 

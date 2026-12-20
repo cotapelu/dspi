@@ -154,7 +154,12 @@ export async function startHealthServer(options: HealthServerOptions): Promise<v
 
         if (url.pathname === `${path}/ready` && req.method === 'GET') {
           const status = await getReadiness();
-          const code = status.status === 'healthy' ? HTTP_OK : status.status === 'degraded' ? HTTP_OK : HTTP_SERVICE_UNAVAILABLE;
+          const code =
+            status.status === 'healthy'
+              ? HTTP_OK
+              : status.status === 'degraded'
+                ? HTTP_OK
+                : HTTP_SERVICE_UNAVAILABLE;
           res.writeHead(code, { 'content-type': 'application/json' });
           res.end(JSON.stringify(status));
           return;

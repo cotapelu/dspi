@@ -36,7 +36,7 @@ function install(overrides: Partial<CrashHandlerOptions> = {}) {
 test('isDeadTerminalError recognizes dead-terminal codes and messages', () => {
   assert.equal(
     isDeadTerminalError(Object.assign(new Error('write failed'), { code: 'EIO' })),
-    true,
+    true
   );
   assert.equal(isDeadTerminalError(Object.assign(new Error('pipe'), { code: 'EPIPE' })), true);
   assert.equal(isDeadTerminalError(Object.assign(new Error('no'), { code: 'ENOTCONN' })), true);

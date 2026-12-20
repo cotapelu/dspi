@@ -73,7 +73,7 @@ const key = (binding: Keybinding): string => {
   // here instead of silently never matching the component's `matches` check.
   assert.ok(
     getAppKeybindings().matches(data, binding),
-    `${binding} does not bind to ${JSON.stringify(data)}`,
+    `${binding} does not bind to ${JSON.stringify(data)}`
   );
   return data;
 };
@@ -96,7 +96,7 @@ test('a skill path resolves to its discovery root, two directories up', () => {
   assert.equal(skillRootDir(`${HOME}/.dsh/skills/deep-research/SKILL.md`), `${HOME}/.dsh/skills`);
   assert.equal(
     skillRootDir('/workspace/app/.dsh/skills/lint/SKILL.md'),
-    '/workspace/app/.dsh/skills',
+    '/workspace/app/.dsh/skills'
   );
   // A path that is not the conventional SKILL.md layout keeps its own directory.
   assert.equal(skillRootDir('/skills/custom.md'), '/skills');
@@ -169,19 +169,19 @@ test('built-in themes become package rows in the built-in bucket', () => {
 test('group labels read as built-in, package, or directory provenance', () => {
   assert.equal(
     describeGroupLabel({ origin: 'package', scope: 'user', source: 'bundled' }),
-    'Built-in',
+    'Built-in'
   );
   assert.equal(
     describeGroupLabel({ origin: 'package', scope: 'project', source: 'runtime' }),
-    'Built-in (project override)',
+    'Built-in (project override)'
   );
   assert.equal(
     describeGroupLabel({ origin: 'package', scope: 'user', source: 'dsh-profile' }),
-    'Profile plugin rows',
+    'Profile plugin rows'
   );
   assert.equal(
     describeGroupLabel({ origin: 'package', scope: 'user', source: 'some-plugin' }),
-    'some-plugin (user)',
+    'some-plugin (user)'
   );
   assert.equal(
     describeGroupLabel({
@@ -190,7 +190,7 @@ test('group labels read as built-in, package, or directory provenance', () => {
       source: 'user-dsh',
       baseDir: `${HOME}/.dsh/skills`,
     }),
-    'User (.dsh/skills/)',
+    'User (.dsh/skills/)'
   );
   assert.equal(
     describeGroupLabel({
@@ -199,16 +199,16 @@ test('group labels read as built-in, package, or directory provenance', () => {
       source: 'project-dsh',
       baseDir: '/workspace/app/.dsh/skills',
     }),
-    'Project (.dsh/skills/)',
+    'Project (.dsh/skills/)'
   );
   // A directory source with no known base falls back to the scope phrase.
   assert.equal(
     describeGroupLabel({ origin: 'top-level', scope: 'user', source: 'custom' }),
-    'User settings',
+    'User settings'
   );
   assert.equal(
     describeGroupLabel({ origin: 'top-level', scope: 'project', source: 'custom' }),
-    'Project settings',
+    'Project settings'
   );
 });
 
@@ -225,14 +225,14 @@ test('display names use the skill folder, the namespace, or the theme name', () 
   // The folder is the browsable name even when it differs from the skill id.
   assert.equal(
     normalizeDisplayName(projectSkill('deep-research', 'research-deep')),
-    'research-deep',
+    'research-deep'
   );
   // A non-SKILL.md file shows its own filename.
   assert.equal(
     normalizeDisplayName(
-      skillConfigRow({ name: 'x', source: 'user-dsh', path: `${HOME}/.dsh/skills/notes.md` }),
+      skillConfigRow({ name: 'x', source: 'user-dsh', path: `${HOME}/.dsh/skills/notes.md` })
     ),
-    'notes.md',
+    'notes.md'
   );
   // A virtual skill has no path, so the id is the display name.
   assert.equal(normalizeDisplayName(bundledSkill('bundled-skill')), 'bundled-skill');
@@ -245,7 +245,7 @@ test('display names use the skill folder, the namespace, or the theme name', () 
       scope: 'user',
       source: 'builtin',
     }),
-    'light',
+    'light'
   );
 });
 
@@ -269,29 +269,29 @@ test('groups nest origin then scope then source, and order package first', () =>
       ['Profile plugin rows', 'package', 'user'],
       ['User (.dsh/skills/)', 'top-level', 'user'],
       ['Project (.dsh/skills/)', 'top-level', 'project'],
-    ],
+    ]
   );
   // Bundled skills and built-in themes share the one Built-in bucket, with the
   // subgroups in kind order.
   const builtin = groups[0];
   assert.deepEqual(
     builtin.subgroups.map((subgroup) => subgroup.label),
-    [RESOURCE_KIND_LABELS.skills, RESOURCE_KIND_LABELS.themes],
+    [RESOURCE_KIND_LABELS.skills, RESOURCE_KIND_LABELS.themes]
   );
   assert.deepEqual(
     builtin.subgroups[0].items.map((item) => item.row.source),
-    ['bundled'],
+    ['bundled']
   );
   // Items inside a subgroup are sorted by display name.
   const namespaces = groups[1].subgroups[0];
   assert.deepEqual(
     namespaces.items.map((item) => item.displayName),
-    ['agent', 'llm-pi-ai'],
+    ['agent', 'llm-pi-ai']
   );
   const userSkills = groups[2].subgroups[0];
   assert.deepEqual(
     userSkills.items.map((item) => item.displayName),
-    ['alpha', 'beta'],
+    ['alpha', 'beta']
   );
   assert.equal(namespaces.items[0].row.description, 'config form · revision 1');
   assert.equal(userSkills.items[0].key, 'skills:alpha');
@@ -306,7 +306,7 @@ test('skills from different roots stay in different groups', () => {
   const groups = buildConfigGroups([userSkill('alpha'), custom], HOME);
   assert.deepEqual(
     groups.map((group) => group.label),
-    ['User (.dsh/skills/)', 'User (opt/my-skills/)'],
+    ['User (.dsh/skills/)', 'User (opt/my-skills/)']
   );
 });
 
@@ -314,11 +314,11 @@ test('skills from different roots stay in different groups', () => {
 
 test('flattening emits group, subgroup, then items in render order', () => {
   const entries = flattenConfigGroups(
-    buildConfigGroups([userSkill('alpha'), namespaceRow('a')], HOME),
+    buildConfigGroups([userSkill('alpha'), namespaceRow('a')], HOME)
   );
   assert.deepEqual(
     entries.map((entry) => entry.type),
-    ['group', 'subgroup', 'item', 'group', 'subgroup', 'item'],
+    ['group', 'subgroup', 'item', 'group', 'subgroup', 'item']
   );
   const group = entries[0];
   assert.equal(group.type === 'group' && group.group.label, 'Profile plugin rows');
@@ -334,12 +334,12 @@ test('an empty query keeps every entry', () => {
 
 test('a query keeps matching items with their headers above them', () => {
   const entries = flattenConfigGroups(
-    buildConfigGroups([userSkill('alpha'), userSkill('beta'), projectSkill('gamma')], HOME),
+    buildConfigGroups([userSkill('alpha'), userSkill('beta'), projectSkill('gamma')], HOME)
   );
   const filtered = filterConfigEntries(entries, 'beta');
   assert.deepEqual(
     filtered.map((entry) => entry.type),
-    ['group', 'subgroup', 'item'],
+    ['group', 'subgroup', 'item']
   );
   const filteredByName = filterConfigEntries(entries, 'GAMMA');
   assert.equal(filteredByName.filter((entry) => entry.type === 'item').length, 1);
@@ -412,7 +412,7 @@ test('rows are counted per source kind for the footer', () => {
       settings: 1,
       skills: 1,
       themes: 1,
-    },
+    }
   );
 });
 
@@ -426,7 +426,7 @@ const browser = (
     onCancel?: () => void;
     onExit?: () => void;
     maxVisible?: number;
-  } = {},
+  } = {}
 ): ConfigSelectorComponent =>
   new ConfigSelectorComponent({
     rows,
@@ -506,7 +506,7 @@ test('enter activates the row under the cursor', () => {
   component.handleInput(key('tui.select.confirm'));
   assert.deepEqual(
     selected.map((row) => row.id),
-    ['llm-pi-ai'],
+    ['llm-pi-ai']
   );
 });
 
@@ -543,7 +543,7 @@ test('a source that could not be read is reported as a notice on the panel', () 
 
 test('the list window shows a scroll indicator once rows overflow', () => {
   const rows = Array.from({ length: 30 }, (_, index) =>
-    userSkill(`skill-${String(index).padStart(2, '0')}`),
+    userSkill(`skill-${String(index).padStart(2, '0')}`)
   );
   const component = browser(rows, { maxVisible: 6 });
   const shown = plain(component);

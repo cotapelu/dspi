@@ -101,7 +101,7 @@ class BlockLedger {
     tailTheme: ReturnType<typeof getMarkdownTheme>,
     colorFn?: (text: string) => string,
     italic = false,
-    transform?: (markdown: string, availableWidth: number) => string,
+    transform?: (markdown: string, availableWidth: number) => string
   ) {
     this.pad = pad;
     this.frozenTheme = frozenTheme;
@@ -217,7 +217,7 @@ export class AssistantMessageComponent extends Box {
     outputPad = 1,
     markdownTransformers: MarkdownTransformers = [],
     messageId?: string,
-    timestamp?: number,
+    timestamp?: number
   ) {
     super(MESSAGE_PADDING_X, MESSAGE_PADDING_Y, (t) => theme.bg('assistantMessageBg', t));
     this.hideThinkingBlock = hideThinkingBlock;
@@ -324,8 +324,8 @@ export class AssistantMessageComponent extends Box {
                   () => this.isStreaming,
                   this.markdownTransformers,
                   this.messageId,
-                  this.timestamp,
-                ),
+                  this.timestamp
+                )
               );
         ledger.setText(text);
         this.ledgers.push(ledger);
@@ -363,8 +363,8 @@ export class AssistantMessageComponent extends Box {
                   () => this.isStreaming,
                   this.markdownTransformers,
                   this.messageId,
-                  this.timestamp,
-                ),
+                  this.timestamp
+                )
               );
         ledger.setText(thinking);
         this.ledgers.push(ledger);
@@ -375,7 +375,7 @@ export class AssistantMessageComponent extends Box {
                 new Text(
                   theme.italic(theme.fg('thinkingText', this.hiddenThinkingLabel)),
                   this.outputPad,
-                  0,
+                  0
                 ),
               ]
             : ledger.getComponents()),
@@ -386,7 +386,7 @@ export class AssistantMessageComponent extends Box {
             this.thinkingVisibilityOverrides.set(runIndex, !hidden);
             if (this.lastMessage !== undefined) this.updateContent(this.lastMessage);
             return { handled: true };
-          }),
+          })
         );
       }
     }
@@ -396,7 +396,7 @@ export class AssistantMessageComponent extends Box {
     if (message.stopReason === 'length') {
       this.contentContainer.addChild(new Spacer(1));
       this.contentContainer.addChild(
-        new Text(theme.fg('error', 'Response was truncated before completion.'), this.outputPad, 0),
+        new Text(theme.fg('error', 'Response was truncated before completion.'), this.outputPad, 0)
       );
     } else if (!this.hasToolCalls) {
       if (message.stopReason === 'aborted') {
@@ -406,7 +406,7 @@ export class AssistantMessageComponent extends Box {
             : 'Operation aborted';
         this.contentContainer.addChild(new Spacer(1));
         this.contentContainer.addChild(
-          new Text(theme.fg('error', abortMessage), this.outputPad, 0),
+          new Text(theme.fg('error', abortMessage), this.outputPad, 0)
         );
       } else if (message.stopReason === 'error') {
         this.contentContainer.addChild(new Spacer(1));
@@ -414,8 +414,8 @@ export class AssistantMessageComponent extends Box {
           new Text(
             theme.fg('error', `Error: ${message.errorMessage ?? 'Unknown error'}`),
             this.outputPad,
-            0,
-          ),
+            0
+          )
         );
       }
     }

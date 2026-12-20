@@ -42,7 +42,7 @@ function spyCtx(overrides: Record<string, unknown> = {}) {
         (target as any)[prop] = value;
         return true;
       },
-    },
+    }
   );
   const ctx: any = Object.assign(base, {
     sentinel: 'ctx-was-received',
@@ -75,7 +75,7 @@ test('each panel opener works when handed the ctx argument', async () => {
     assert.ok(
       calls.length > 0 &&
         (calls.some((c) => c.startsWith('add(')) || calls.some((c) => c.startsWith('showPanel('))),
-      `${opener.name} never used the ctx it was handed (no add/showPanel call)`,
+      `${opener.name} never used the ctx it was handed (no add/showPanel call)`
     );
   }
 });
@@ -86,7 +86,7 @@ test('a bare panel-opener reference crashes on the missing ctx argument', async 
   await assert.rejects(
     () => (openScopedModelsPicker as any)(),
     /Cannot read properties of undefined/,
-    'bare reference no longer crashes — the handler must have grown its own guard',
+    'bare reference no longer crashes — the handler must have grown its own guard'
   );
 });
 
@@ -107,20 +107,20 @@ test('ui.ts forwards ctx to every panel opener in its wiring block', () => {
     .map((m) => m[1])
     .filter(
       // The block only wires panel openers; other ctx members belong elsewhere.
-      (name) => name !== 'openScopedModelsPicker' || wiring.includes('openScopedModelsPickerPanel'),
+      (name) => name !== 'openScopedModelsPicker' || wiring.includes('openScopedModelsPickerPanel')
     );
   assert.ok(
     handedOut.length >= 8,
-    `expected the eight panel openers in the wiring block, found ${handedOut.length}`,
+    `expected the eight panel openers in the wiring block, found ${handedOut.length}`
   );
   for (const name of handedOut) {
     assert.ok(
       new RegExp(`${name}:\\s*\\(\\)\\s*=>`).test(wiring),
-      `${name} is still assigned a bare reference — wrap it so ctx is forwarded`,
+      `${name} is still assigned a bare reference — wrap it so ctx is forwarded`
     );
     assert.ok(
       new RegExp(`${name}Panel\\(ctx\\)`).test(wiring),
-      `${name} must forward ctx when it calls its panel function`,
+      `${name} must forward ctx when it calls its panel function`
     );
   }
 });
@@ -174,6 +174,6 @@ test('no ctx-taking function is handed to ctx as a bare reference anywhere in ui
   assert.deepEqual(
     offenders,
     [],
-    'bare references handed to ctx — wrap them so ctx is forwarded as an argument',
+    'bare references handed to ctx — wrap them so ctx is forwarded as an argument'
   );
 });

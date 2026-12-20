@@ -61,8 +61,8 @@ class UserMessageList implements Component {
       0,
       Math.min(
         this.selectedIndex - Math.floor(this.maxVisible / 2),
-        this.messages.length - this.maxVisible,
-      ),
+        this.messages.length - this.maxVisible
+      )
     );
     const endIndex = Math.min(startIndex + this.maxVisible, this.messages.length);
     // Render visible messages (2 lines per message + blank line)
@@ -99,7 +99,7 @@ class UserMessageList implements Component {
       keyData,
       this.selectedIndex,
       this.messages.length,
-      this.maxVisible,
+      this.maxVisible
     );
     // Up arrow - go to previous (older) message, wrap to bottom when at top
     if (kb.matches(keyData, 'tui.select.up')) {
@@ -139,7 +139,7 @@ export class UserMessageSelectorComponent extends Container {
     messages: SelectableUserMessage[],
     onSelect: (id: string) => void,
     onCancel: () => void,
-    initialSelectedId?: string,
+    initialSelectedId?: string
   ) {
     super();
     // Add header
@@ -149,11 +149,11 @@ export class UserMessageSelectorComponent extends Container {
       new Text(
         theme.fg(
           'muted',
-          'Select a user message to copy the active path up to that point into a new session',
+          'Select a user message to copy the active path up to that point into a new session'
         ),
         1,
-        0,
-      ),
+        0
+      )
     );
     this.addChild(new Spacer(1));
     this.addChild(new DynamicBorder());

@@ -27,7 +27,7 @@ test('a first tool/call folds to tool_execution_start with parsed arguments', ()
       name: 'bash',
       arguments: '{"command":"ls"}',
     }),
-    { isFirstCall: true },
+    { isFirstCall: true }
   );
   assert.ok(folded);
   assert.equal(folded.method, 'tool_execution_start');
@@ -41,7 +41,7 @@ test('a first tool/call folds to tool_execution_start with parsed arguments', ()
 test('a repeated tool/call folds to tool_execution_update with partial args', () => {
   const folded = toolEventFromSessionEvent(
     toolEvent('call', { callId: 7, name: 'bash', arguments: '{"command":"ls -la"}' }),
-    { isFirstCall: false },
+    { isFirstCall: false }
   );
   assert.ok(folded);
   assert.equal(folded.method, 'tool_execution_update');
@@ -54,7 +54,7 @@ test('a repeated tool/call folds to tool_execution_update with partial args', ()
 test('malformed tool arguments fold to empty args instead of throwing', () => {
   const folded = toolEventFromSessionEvent(
     toolEvent('call', { callId: 7, name: 'bash', arguments: '{"command":' }),
-    { isFirstCall: true },
+    { isFirstCall: true }
   );
   assert.ok(folded);
   assert.equal(folded.method, 'tool_execution_start');
@@ -64,7 +64,7 @@ test('malformed tool arguments fold to empty args instead of throwing', () => {
 test('a non-string tool/call argument payload folds to empty args', () => {
   const folded = toolEventFromSessionEvent(
     toolEvent('call', { callId: 7, name: 'bash', arguments: 42 }),
-    { isFirstCall: true },
+    { isFirstCall: true }
   );
   assert.deepEqual(paramsOf(folded!).args, {});
 });
@@ -74,7 +74,7 @@ test('tool/result folds to tool_execution_end with content and error state', () 
     toolEvent('result', {
       message: { toolCallId: '7', content: 'ok output', isError: false },
     }),
-    {},
+    {}
   );
   assert.ok(folded);
   assert.equal(folded.method, 'tool_execution_end');
@@ -91,7 +91,7 @@ test('an error tool/result reports isError on both the result and the envelope',
       message: { toolCallId: '9', content: 'boom', isError: true },
       meta: { presenter: 'bash' },
     }),
-    {},
+    {}
   );
   assert.ok(folded);
   assert.equal(folded.method, 'tool_execution_end');
@@ -105,7 +105,7 @@ test('an error tool/result reports isError on both the result and the envelope',
 test('tool/result without meta omits the meta key entirely', () => {
   const folded = toolEventFromSessionEvent(
     toolEvent('result', { message: { toolCallId: '9', content: 'x', isError: false } }),
-    {},
+    {}
   );
   assert.ok(folded);
   assert.equal('meta' in (paramsOf(folded).result as Record<string, unknown>), false);
@@ -114,10 +114,10 @@ test('tool/result without meta omits the meta key entirely', () => {
 test('events that are not tool events fold to nothing', () => {
   assert.equal(
     toolEventFromSessionEvent({ type: 'user/message', seq: 2, data: {} } as never, {}),
-    undefined,
+    undefined
   );
   assert.equal(
     toolEventFromSessionEvent({ type: 'assistant/message', seq: 3, data: {} } as never, {}),
-    undefined,
+    undefined
   );
 });

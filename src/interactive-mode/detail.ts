@@ -125,7 +125,7 @@ function capLines(lines: string[], width: number): string[] {
     ...lines.slice(0, MAX_DETAIL_LINES),
     truncateToWidth(
       RAIL + dim(`… ${omitted.toLocaleString('en-US')} lines omitted`),
-      Math.max(1, width),
+      Math.max(1, width)
     ),
   ];
 }
@@ -220,7 +220,7 @@ export function wordSegments(oldLine: string, newLine: string): LinePairSegments
  */
 export function pairChanges(
   changes: readonly DiffChange[],
-  limits: WordDiffLimits = WORD_DIFF_LIMITS,
+  limits: WordDiffLimits = WORD_DIFF_LIMITS
 ): DiffRow[] {
   const rows: DiffRow[] = [];
   let removed: DiffChange[] = [];
@@ -277,7 +277,7 @@ function wrappedPrefix(
   continuationPrefix: string,
   text: string,
   width: number,
-  style: (value: string) => string,
+  style: (value: string) => string
 ): string[] {
   const contentWidth = Math.max(1, width - RAIL_WIDTH - visibleWidth(firstPrefix));
   const wrapped = wrapTextWithAnsi(text, contentWidth);
@@ -295,14 +295,14 @@ export function detailLabel(label: string, width: number): string[] {
 export function detailText(
   text: string,
   width: number,
-  style: (value: string) => string = (value) => value,
+  style: (value: string) => string = (value) => value
 ): string[] {
   const contentWidth = Math.max(1, width - RAIL_WIDTH);
   return capLines(
     wrapTextWithAnsi(capText(safeText(text)), contentWidth).map((line) =>
-      truncateToWidth(RAIL + style(line), Math.max(1, width)),
+      truncateToWidth(RAIL + style(line), Math.max(1, width))
     ),
-    width,
+    width
   );
 }
 
@@ -325,7 +325,7 @@ export function detailDiff(diffs: readonly FileDiff[], width: number, showLabels
     const coarse = diff.oldText !== null && before.length * after.length > MAX_DIFF_CELLS;
     const rows = pairChanges(
       changes,
-      coarse ? { ...WORD_DIFF_LIMITS, maxPairs: 0 } : WORD_DIFF_LIMITS,
+      coarse ? { ...WORD_DIFF_LIMITS, maxPairs: 0 } : WORD_DIFF_LIMITS
     );
     const digits = rows.reduce((widest, row) => Math.max(widest, String(row.line).length), 1);
     for (const row of rows) {
@@ -350,7 +350,7 @@ export function toolDetails(
   argumentsText: string | undefined,
   resultText: string | undefined,
   meta: unknown,
-  width: number,
+  width: number
 ): string[] {
   const lines: string[] = [];
   if (argumentsText !== undefined) {
@@ -364,8 +364,8 @@ export function toolDetails(
       ...detailText(
         resultText.trim() ? resultText : '(no output)',
         width,
-        resultText.trim() ? (value) => value : gray,
-      ),
+        resultText.trim() ? (value) => value : gray
+      )
     );
   }
   if (diffs) lines.push(...detailDiff(diffs, width));

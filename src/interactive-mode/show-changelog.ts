@@ -5,7 +5,7 @@ import { ChangelogComponent } from './changelog.ts';
 export function showChangelog(
   tui: TUI,
   showPanel: (panel: Container) => void,
-  dismissPanel: () => void,
+  dismissPanel: () => void
 ): void {
   const changelog = new ChangelogComponent();
   changelog.onCancel = dismissPanel;

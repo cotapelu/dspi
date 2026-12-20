@@ -34,7 +34,7 @@ export class ShowImagesSelectorComponent extends Container {
       items,
       5,
       getSelectListTheme(),
-      SHOW_IMAGES_SELECT_LIST_LAYOUT,
+      SHOW_IMAGES_SELECT_LIST_LAYOUT
     );
     // Preselect current value
     this.selectList.setSelectedIndex(currentValue ? 0 : 1);

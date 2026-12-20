@@ -46,7 +46,7 @@ const EMPTY_TOKEN_USAGE: SessionStats['totals'] = {
 };
 
 function statsConnectionFacts(
-  probe: ConnectionFacts | undefined,
+  probe: ConnectionFacts | undefined
 ): Pick<SessionStats, 'generationMs' | 'outputTokensPerSecond' | 'latestSource' | 'latest'> {
   if (!probe) return {};
   return {
@@ -72,7 +72,7 @@ export class RuntimeStats {
     authFailed: boolean,
     connectionFacts: ConnectionFacts | undefined,
     connect = false,
-    onSnapshot?: (stats: SessionStats) => void,
+    onSnapshot?: (stats: SessionStats) => void
   ): Promise<SessionStats> {
     if (connect && agent.status === 'running') connect = false;
     if (connect) await this.probeConnectionForStats(agent, onSnapshot, authFailed, connectionFacts);
@@ -82,7 +82,7 @@ export class RuntimeStats {
 
   private async collectStatsData(
     agent: Agent,
-    connectionFacts: ConnectionFacts | undefined,
+    connectionFacts: ConnectionFacts | undefined
   ): Promise<SessionStats> {
     const current = agent.model.current()!;
     const info = await this.ctx.llm.resolveModelInfo(current.provider, current.model);
@@ -93,7 +93,7 @@ export class RuntimeStats {
     agent: Agent,
     current: import('@deepseek-ai/dsh-agent').ModelSelection,
     info: import('@deepseek-ai/dsh-llm').LlmResolvedModelInfo,
-    connectionFacts: ConnectionFacts | undefined,
+    connectionFacts: ConnectionFacts | undefined
   ): Promise<SessionStats> {
     const values = await this.fetchStatsValues(agent);
     const { conversation, probe } = this.computeConversationAndProbe(agent, connectionFacts);
@@ -108,7 +108,7 @@ export class RuntimeStats {
   }
 
   private async fetchStatsValues(
-    agent: Agent,
+    agent: Agent
   ): Promise<{ tokenUsage?: SessionStats['totals']; contextPressure?: StatsContextPressure }> {
     return this.ctx.sessionProjections.snapshot(agent.session, ['tokenUsage', 'contextPressure'])
       .values;
@@ -116,7 +116,7 @@ export class RuntimeStats {
 
   private computeConversationAndProbe(
     agent: Agent,
-    connectionFacts: ConnectionFacts | undefined,
+    connectionFacts: ConnectionFacts | undefined
   ): { conversation: ReturnType<typeof latestRequestStats>; probe: ConnectionFacts | undefined } {
     const conversation = latestRequestStats(agent.session.snapshotEvents());
     const probe = conversation.latest ? undefined : connectionFacts;
@@ -128,7 +128,7 @@ export class RuntimeStats {
     agent: Agent,
     onSnapshot?: (stats: SessionStats) => void,
     authFailed = false,
-    connectionFacts?: ConnectionFacts,
+    connectionFacts?: ConnectionFacts
   ): Promise<void> {
     if (onSnapshot && !authFailed)
       onSnapshot(await this.getStats(agent, authFailed, connectionFacts, false, undefined));
@@ -178,14 +178,14 @@ export class RuntimeStats {
   /** Quota facts for the active route, resolved through the provider's own checker. */
   async readConnectionLimits(provider: string): Promise<SessionStats['limits']> {
     return readLimits(this.ctx.credentials, provider, this.options.signal, (route, record) =>
-      this.resolveRouteApiKey(route, record),
+      this.resolveRouteApiKey(route, record)
     );
   }
 
   /** The api-key checker a route uses, seeded with the stored credential when present. */
   private async resolveRouteApiKey(
     provider: string,
-    record: CredentialRecord | undefined,
+    record: CredentialRecord | undefined
   ): Promise<string | undefined> {
     const catalog = builtinProviders().find((item) => item.id === provider);
     const auth = await catalog?.auth.apiKey?.resolve({
@@ -210,7 +210,7 @@ export class RuntimeStats {
       defaultMaxTokens?: number;
       systemPromptUpdate?: unknown;
       toolUpdate?: unknown;
-    },
+    }
   ): SessionStats['model'] {
     return {
       provider: current.provider,
@@ -226,7 +226,7 @@ export class RuntimeStats {
   /** Context pressure, with the provider window as the fallback when the projection lacks one. */
   private statsContextValues(
     values: { contextPressure?: StatsContextPressure },
-    info: { context?: { contextWindow?: number } },
+    info: { context?: { contextWindow?: number } }
   ): SessionStats['context'] {
     const pressure = values.contextPressure ?? {};
     return {

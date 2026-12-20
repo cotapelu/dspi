@@ -193,7 +193,7 @@ export function parseSearchQuery(query: string): ParsedSearchQuery {
 /** Match a session against a parsed query */
 export function matchSession(
   session: SessionRecord,
-  parsed: ParsedSearchQuery,
+  parsed: ParsedSearchQuery
 ): { matches: boolean; score: number } {
   if (parsed.mode === 'regex') {
     if (!parsed.regex) return { matches: false, score: 0 };
@@ -240,7 +240,7 @@ export function filterAndSortSessions(
   sessions: SessionRecord[],
   query: string,
   sortMode: 'threaded' | 'recent' | 'relevance',
-  nameFilter: 'all' | 'named' = 'all',
+  nameFilter: 'all' | 'named' = 'all'
 ): SessionRecord[] {
   const nameFiltered = nameFilter === 'all' ? sessions : sessions.filter(hasSessionName);
   const trimmed = query.trim();
@@ -332,7 +332,7 @@ export function flattenSessionTree(roots: SessionTreeNode[]): FlattenedSessionNo
     node: SessionTreeNode,
     depth: number,
     ancestorContinues: boolean[],
-    isLast: boolean,
+    isLast: boolean
   ): void => {
     result.push({ session: node.session, depth, isLast, ancestorContinues });
     for (let i = 0; i < node.children.length; i++) {

@@ -23,7 +23,7 @@ test('ofm effort', async () => {
         ...providerPatch(),
         ...profilePatch('dspiTest'),
         { insert: [{ name: resolve('test/fixtures/native-runtime.ts') }] },
-      ]),
+      ])
     );
     await writeFile(
       driver,
@@ -40,7 +40,7 @@ test('ofm effort', async () => {
       console.log("efforts=", JSON.stringify(e));
       await shutdown.shutdown(0);
       console.log("native-ok");
-    `,
+    `
     );
     const result = await exec(executable, [driver], {
       cwd: process.cwd(),

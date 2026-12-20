@@ -16,8 +16,8 @@ const plain = (picker: SearchPicker, width = 80) =>
         line
           .replaceAll('\x1b_pi:c\x07', '')
           .replaceAll('\x1b_pi:fc\x07', '')
-          .replaceAll('\x1b_pi:/fc\x07', ''),
-      ),
+          .replaceAll('\x1b_pi:/fc\x07', '')
+      )
     )
     .join('\n');
 

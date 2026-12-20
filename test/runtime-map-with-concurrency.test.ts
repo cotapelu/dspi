@@ -30,7 +30,7 @@ test('bounds in-flight work to the limit', async () => {
       peak = Math.max(peak, inFlight);
       await new Promise((resolve) => setTimeout(resolve, 1));
       inFlight -= 1;
-    },
+    }
   );
   assert.ok(peak <= 5, `peak ${peak} exceeded limit 5`);
   assert.ok(peak > 1, `peak ${peak} never reached parallelism`);
@@ -83,7 +83,7 @@ test('a failing item is collected as AggregateError while the rest complete', as
       assert.deepEqual(error.errors.map((e) => (e as Error).message).sort(), ['boom 2', 'boom 4']);
       assert.match(error.message, /2 of 5 items failed/);
       return true;
-    },
+    }
   );
   assert.deepEqual(done, [1, 3, 5]);
 });
@@ -97,7 +97,7 @@ test('every item failing reports every failure, not just the first', async () =>
       assert.ok(error instanceof AggregateError);
       assert.equal(error.errors.length, 3);
       return true;
-    },
+    }
   );
 });
 
@@ -110,6 +110,6 @@ test('a non-Error throw (string) is still collected', async () => {
       assert.ok(error instanceof AggregateError);
       assert.deepEqual(error.errors, ['plain string failure']);
       return true;
-    },
+    }
   );
 });

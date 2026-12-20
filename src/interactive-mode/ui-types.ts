@@ -227,7 +227,7 @@ export interface UIContext extends UIState {
     label: string,
     text?: unknown,
     stop?: 'aborted' | 'length' | 'error',
-    reasoning?: string,
+    reasoning?: string
   ) => void;
   runBusy: (action: () => Promise<unknown>, label?: string) => Promise<void>;
   ensureFooter: () => FooterComponent;
@@ -293,14 +293,14 @@ export interface UIContext extends UIState {
     ctx: UIContext,
     text: string,
     fromQueue: boolean,
-    draft: string | undefined,
+    draft: string | undefined
   ) => Promise<void>;
   select: (
     items: SelectItem[],
     title: string,
     onSelect: (value: string) => void,
     selected?: string,
-    searchable?: boolean,
+    searchable?: boolean
   ) => SearchPicker;
   footerSession: () => FooterSessionData;
   themeController: ThemeController;
@@ -325,7 +325,7 @@ export interface UIContext extends UIState {
   // Other
   mermaidTransformer: (
     markdown: string,
-    context: { messageType?: string; isStreaming?: boolean; availableWidth: number },
+    context: { messageType?: string; isStreaming?: boolean; availableWidth: number }
   ) => string;
   markdownTheme: ReturnType<typeof import('./theme/theme.ts').getMarkdownTheme>;
 

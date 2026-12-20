@@ -46,7 +46,7 @@ export type ExtensionWidgetRegistry = typeof extensionWidgets;
 export function setExtensionWidget(
   key: string,
   content: Component | string[],
-  options?: ExtensionWidgetOptions,
+  options?: ExtensionWidgetOptions
 ): void {
   if (options === undefined)
     throw new Error(`setExtensionWidget(${key}): options with a placement is required`);

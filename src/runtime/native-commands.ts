@@ -47,10 +47,10 @@ export function registerCommands(ctx: Context) {
                 id,
                 true,
                 6,
-                signal,
+                signal
               ),
               file.createWriteStream(),
-              { signal },
+              { signal }
             );
           } finally {
             await file.close();
@@ -58,7 +58,7 @@ export function registerCommands(ctx: Context) {
           return { kind: 'success', text: `Exported ${path}` };
         },
       }),
-    'dspi: export',
+    'dspi: export'
   );
 
   ctx.effect(
@@ -90,6 +90,6 @@ export function registerCommands(ctx: Context) {
           return { kind: 'success', text: `Effort set to ${level}` };
         },
       }),
-    'dspi: effort',
+    'dspi: effort'
   );
 }

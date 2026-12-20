@@ -246,7 +246,7 @@ export class ToolRow implements Component {
     text: string,
     reason?: string,
     meta?: unknown,
-    durationMs?: number,
+    durationMs?: number
   ) {
     this.resultText = text;
     this.resultMeta = meta;
@@ -275,7 +275,7 @@ export class ToolRow implements Component {
     status: 'ok' | 'error',
     text: string,
     reason?: string,
-    meta?: unknown,
+    meta?: unknown
   ): string {
     const statusIcon = this.getStatusIcon();
     const toolName = this.getToolName();
@@ -418,13 +418,13 @@ export class ToolRow implements Component {
       m?.diffs?.reduce(
         (sum: number, d: DiffItem) =>
           sum + (d.newText?.split('\n').length || 0) - (d.oldText?.split('\n').length || 0),
-        0,
+        0
       ) || 0;
     const removed =
       m?.diffs?.reduce(
         (sum: number, d: DiffItem) =>
           sum + (d.oldText?.split('\n').length || 0) - (d.newText?.split('\n').length || 0),
-        0,
+        0
       ) || 0;
     let suffix = ` ${mode}`;
     if (added || removed) suffix += ` +${added}/-${removed}`;
@@ -468,7 +468,7 @@ export class ToolRow implements Component {
     status: 'ok' | 'error',
     text: string,
     reason?: string,
-    meta?: unknown,
+    meta?: unknown
   ): string {
     if (status === 'error') {
       const detail = reason || text || 'Tool failed';
@@ -584,7 +584,7 @@ export class ToolRow implements Component {
 
     if (this.expanded && this.hasDetails) {
       lines.push(
-        ...toolDetails(this.argumentsText, this.resultText, this.resultMeta, Math.max(1, width)),
+        ...toolDetails(this.argumentsText, this.resultText, this.resultMeta, Math.max(1, width))
       );
     }
 
@@ -610,7 +610,7 @@ export class ToolRow implements Component {
       fakeStatus,
       this.resultText || '',
       undefined,
-      this.resultMeta,
+      this.resultMeta
     );
     return this.cachedSuffix;
   }
@@ -740,7 +740,7 @@ export class ToolLog {
   private finishBashEntry(
     key: string,
     entry: ToolEntry & { row: BashExecutionComponent },
-    output: ToolResultOutput,
+    output: ToolResultOutput
   ): void {
     // The bash tool's captured output arrives with the result; feed it to
     // the card before settling so the transcript shows what ran, not just
@@ -794,7 +794,7 @@ export class ToolLog {
         this.readImageResultText(entry, output),
         output.reason,
         output.meta,
-        output.durationMs,
+        output.durationMs
       );
       this.entries.delete(key);
       this.forget(entry);

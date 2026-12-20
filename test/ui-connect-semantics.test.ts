@@ -77,7 +77,7 @@ test('a failed open closes the runtime and reports the error — not swallowed',
   assert.ok(rows.includes('runtime.close'), 'a failed open left the runtime open');
   assert.ok(
     rows.some((r) => r.startsWith('add:["Error","open refused')),
-    `the error was not surfaced: ${rows.join(' | ')}`,
+    `the error was not surfaced: ${rows.join(' | ')}`
   );
   assert.equal(ctx.busyDepth, 0, 'the submit gate leaked on failure');
 });
@@ -106,7 +106,7 @@ test('a mid-session auth failure reports the login hint, not a deferred retry', 
   assert.equal(ctx.pendingStartupConnection, undefined, 'a non-startup failure must not defer');
   assert.ok(
     rows.some((r) => r.includes('Run /login kilo, then resend.')),
-    `the login hint is missing: ${rows.join(' | ')}`,
+    `the login hint is missing: ${rows.join(' | ')}`
   );
 });
 

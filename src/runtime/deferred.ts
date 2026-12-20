@@ -181,7 +181,7 @@ export function canDeferEveryRow(entries: readonly EntryState[]): boolean {
  */
 export function selectAllDeferredPlugins(
   entries: readonly EntryState[],
-  baseDir?: string,
+  baseDir?: string
 ): DeferredPlugin[] {
   const selected: DeferredPlugin[] = [];
   for (const entry of entries) {
@@ -206,7 +206,7 @@ export function selectAllDeferredPlugins(
 /** Apply config patches (for example the pi-ai provider table) to deferred rows. */
 export function applyDeferredPatches(
   rows: readonly DeferredPlugin[],
-  patches: readonly { id?: string; config?: unknown }[],
+  patches: readonly { id?: string; config?: unknown }[]
 ): DeferredPlugin[] {
   const byId = new Map<string, { id?: string; config?: unknown }>();
   for (const patch of patches) if (patch.id !== undefined) byId.set(patch.id, patch);
@@ -290,7 +290,7 @@ export const RUNTIME_SERVICE_NAMES = [
 /** Wait for deferred plugins to publish every service the Runtime uses. */
 export async function waitForRuntimeServices(
   ctx: Context,
-  timeoutMs = RUNTIME_SERVICES_TIMEOUT_MS,
+  timeoutMs = RUNTIME_SERVICES_TIMEOUT_MS
 ): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
@@ -313,7 +313,7 @@ async function withinTimeout<T>(promise: PromiseLike<T>, id: string): Promise<T>
       new Promise<never>((_, reject) => {
         timer = setTimeout(
           () => reject(new Error(`deferred plugin ${id} timed out`)),
-          ACTIVATION_TIMEOUT_MS,
+          ACTIVATION_TIMEOUT_MS
         );
       }),
     ]);
@@ -331,7 +331,7 @@ async function withinTimeout<T>(promise: PromiseLike<T>, id: string): Promise<T>
 export async function activateDeferredPlugins(
   ctx: Context,
   plugins: readonly DeferredPlugin[],
-  onProgress?: (loaded: number, total: number, id: string) => void,
+  onProgress?: (loaded: number, total: number, id: string) => void
 ): Promise<void> {
   if (plugins.length === 0) return;
   const root = ctx[Context.root];
@@ -345,7 +345,7 @@ export async function activateDeferredPlugins(
       await withinTimeout(root.plugin(pluginModule, interpolate(root, plugin.config)), plugin.id);
       loaded += 1;
       onProgress?.(loaded, total, plugin.id);
-    }),
+    })
   );
   results.forEach((result, index) => {
     if (result.status === 'rejected')

@@ -32,7 +32,7 @@ describe('resilience', () => {
     it('throws after max attempts', async () => {
       const fn = vi.fn().mockRejectedValue(new Error('always fails'));
       await expect(withRetry(fn, { maxAttempts: 3, baseDelayMs: 10 })).rejects.toThrow(
-        'always fails',
+        'always fails'
       );
       expect(fn).toHaveBeenCalledTimes(3);
     });
@@ -44,7 +44,7 @@ describe('resilience', () => {
           maxAttempts: 3,
           baseDelayMs: 10,
           retryableErrors: (e) => e.message.includes('retryable'),
-        }),
+        })
       ).rejects.toThrow('permanent failure');
       // retryableErrors returns false on first attempt, should throw immediately
       expect(fn).toHaveBeenCalledTimes(1);
@@ -174,7 +174,7 @@ describe('resilience', () => {
     it('uses custom timeout message', async () => {
       const slowPromise = new Promise((resolve) => setTimeout(() => resolve('slow'), 200));
       await expect(
-        withTimeout(slowPromise, { timeoutMs: 50, message: 'Custom timeout' }),
+        withTimeout(slowPromise, { timeoutMs: 50, message: 'Custom timeout' })
       ).rejects.toThrow('Custom timeout');
     });
 

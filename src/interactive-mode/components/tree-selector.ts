@@ -106,7 +106,7 @@ const FILTER_MODES: readonly FilterMode[] = [
 /** Children ordered so the branch containing the active leaf comes first. */
 function orderByActiveBranch(
   children: readonly SessionTreeNode[],
-  containsActive: Map<SessionTreeNode, boolean>,
+  containsActive: Map<SessionTreeNode, boolean>
 ): SessionTreeNode[] {
   const prioritized: SessionTreeNode[] = [];
   const rest: SessionTreeNode[] = [];
@@ -173,12 +173,12 @@ function renderHorizontalViewport(rows: TreeRow[], width: number): string[] {
   if (selectedRow && maxHorizontalScroll > 0) {
     const minVisibleAnchorContentWidth = Math.min(
       MAX_VISIBLE_ANCHOR_CONTENT_WIDTH,
-      Math.max(MIN_VISIBLE_ANCHOR_CONTENT_WIDTH, Math.floor(viewportWidth / 3)),
+      Math.max(MIN_VISIBLE_ANCHOR_CONTENT_WIDTH, Math.floor(viewportWidth / 3))
     );
     if (selectedRow.anchorCol > viewportWidth - minVisibleAnchorContentWidth) {
       const anchorContextWidth = Math.min(
         MAX_ANCHOR_CONTEXT_WIDTH,
-        Math.max(MIN_ANCHOR_CONTEXT_WIDTH, Math.floor(viewportWidth / 4)),
+        Math.max(MIN_ANCHOR_CONTEXT_WIDTH, Math.floor(viewportWidth / 4))
       );
       horizontalScroll = Math.min(maxHorizontalScroll, selectedRow.anchorCol - anchorContextWidth);
     }
@@ -243,7 +243,7 @@ class TreeList {
     currentLeafId: string | null,
     maxVisibleLines: number,
     initialSelectedId: string | undefined,
-    initialFilterMode?: FilterMode,
+    initialFilterMode?: FilterMode
   ) {
     this.currentLeafId = currentLeafId;
     this.maxVisibleLines = maxVisibleLines;
@@ -324,7 +324,7 @@ class TreeList {
     // branches.
     const multipleRoots = roots.length > 1;
     const orderedRoots = [...roots].sort(
-      (a, b) => Number(containsActive.get(b)) - Number(containsActive.get(a)),
+      (a, b) => Number(containsActive.get(b)) - Number(containsActive.get(a))
     );
     for (let i = orderedRoots.length - 1; i >= 0; i--) {
       const isLast = i === orderedRoots.length - 1;
@@ -400,7 +400,7 @@ class TreeList {
     stack: StackFrame[],
     frame: StackFrame,
     containsActive: Map<SessionTreeNode, boolean>,
-    multipleRoots: boolean,
+    multipleRoots: boolean
   ): void {
     const [node, indent, justBranched, showConnector, isLast, gutters, isVirtualRootChild] = frame;
     const orderedChildren = orderByActiveBranch(node.children, containsActive);
@@ -412,7 +412,7 @@ class TreeList {
       isVirtualRootChild,
       isLast,
       indent,
-      multipleRoots,
+      multipleRoots
     );
     // Add children in reverse order
     for (let i = orderedChildren.length - 1; i >= 0; i--) {
@@ -450,7 +450,7 @@ class TreeList {
     isVirtualRootChild: boolean,
     isLast: boolean,
     indent: number,
-    multipleRoots: boolean,
+    multipleRoots: boolean
   ): { position: number; show: boolean }[] {
     const connectorDisplayed = showConnector && !isVirtualRootChild;
     if (!connectorDisplayed) return gutters;
@@ -468,13 +468,13 @@ class TreeList {
     }
     const searchTokens = this.searchQuery.toLowerCase().split(/\s+/).filter(Boolean);
     this.filteredNodes = this.flatNodes.filter((flatNode) =>
-      this.passesTreeFilter(flatNode, searchTokens),
+      this.passesTreeFilter(flatNode, searchTokens)
     );
     // Filter out descendants of folded nodes.
     if (this.foldedNodes.size > 0) {
       const skipSet = this.descendantsOfFolded();
       this.filteredNodes = this.filteredNodes.filter(
-        (flatNode) => !skipSet.has(flatNode.node.entry.id),
+        (flatNode) => !skipSet.has(flatNode.node.entry.id)
       );
     }
     // Recalculate visual structure (indent, connectors, gutters) based on visible tree
@@ -652,7 +652,7 @@ class TreeList {
 
   /** Assign each visible node its indent/connector/gutter slot, depth-first. */
   private walkVisibleLayout(
-    visibleChildren: Map<string | null, string[]>,
+    visibleChildren: Map<string | null, string[]>
   ): Map<string, VisualSlot> {
     const layout = new Map<string, VisualSlot>();
     const stack: LayoutFrame[] = this.seedVisibleRoots(visibleChildren.get(null) ?? []);
@@ -671,7 +671,7 @@ class TreeList {
         isVirtualRootChild,
         isLast,
         indent,
-        this.multipleRoots,
+        this.multipleRoots
       );
       // Add children in reverse order (to process in forward order via stack)
       for (let i = children.length - 1; i >= 0; i--) {
@@ -811,10 +811,10 @@ class TreeList {
       truncateToWidth(
         theme.fg(
           'muted',
-          `  (${this.selectedIndex + 1}/${this.filteredNodes.length})${this.getStatusLabels()}`,
+          `  (${this.selectedIndex + 1}/${this.filteredNodes.length})${this.getStatusLabels()}`
         ),
-        width,
-      ),
+        width
+      )
     );
     return lines;
   }
@@ -825,8 +825,8 @@ class TreeList {
       0,
       Math.min(
         this.selectedIndex - Math.floor(this.maxVisibleLines / 2),
-        this.filteredNodes.length - this.maxVisibleLines,
-      ),
+        this.filteredNodes.length - this.maxVisibleLines
+      )
     );
     return {
       startIndex,
@@ -924,7 +924,7 @@ class TreeList {
     connectorPosition: number,
     connector: string,
     flatNode: FlatNode,
-    isFolded: boolean,
+    isFolded: boolean
   ): string {
     const level = Math.floor(j / 3);
     const posInLevel = j % 3;
@@ -944,7 +944,7 @@ class TreeList {
   private renderGutterCharConnector(
     posInLevel: number,
     flatNode: FlatNode,
-    isFolded: boolean,
+    isFolded: boolean
   ): string {
     if (posInLevel === 0) return flatNode.isLast ? '└' : '├';
     if (posInLevel === 1)
@@ -984,7 +984,7 @@ class TreeList {
   /** Render a message entry (user/assistant/toolResult/bashExecution). */
   private renderMessageEntry(
     msg: NonNullable<TreeEntry['message']>,
-    normalize: (s: string) => string,
+    normalize: (s: string) => string
   ): string {
     return this.messageDisplayText(msg, normalize);
   }
@@ -1011,7 +1011,7 @@ class TreeList {
   /** One message entry, by role: user text, assistant answer, tool result, bash. */
   private messageDisplayText(
     msg: NonNullable<TreeEntry['message']>,
-    normalize: (s: string) => string,
+    normalize: (s: string) => string
   ): string {
     switch (msg.role) {
       case 'user':
@@ -1030,7 +1030,7 @@ class TreeList {
   /** Render a user message entry. */
   private renderUserMessage(
     msg: NonNullable<TreeEntry['message']>,
-    normalize: (s: string) => string,
+    normalize: (s: string) => string
   ): string {
     return theme.fg('accent', 'user: ') + normalize(this.extractContent(msg.content!));
   }
@@ -1038,20 +1038,21 @@ class TreeList {
   /** Render an assistant message entry. */
   private renderAssistantMessage(
     msg: NonNullable<TreeEntry['message']>,
-    normalize: (s: string) => string,
+    normalize: (s: string) => string
   ): string {
     const textContent = normalize(this.extractContent(msg.content!));
     const head = theme.fg('success', 'assistant: ');
     if (textContent) return head + textContent;
     if (msg.stopReason === 'aborted') return head + theme.fg('muted', '(aborted)');
-    if (msg.errorMessage) return head + theme.fg('error', normalize(msg.errorMessage).slice(0, MAX_ERROR_LENGTH));
+    if (msg.errorMessage)
+      return head + theme.fg('error', normalize(msg.errorMessage).slice(0, MAX_ERROR_LENGTH));
     return head + theme.fg('muted', '(no content)');
   }
 
   /** Render a tool result message entry. */
   private renderToolResultMessage(
     msg: NonNullable<TreeEntry['message']>,
-    _normalize: (s: string) => string,
+    _normalize: (s: string) => string
   ): string {
     const toolCall = msg.toolCallId ? this.toolCallMap.get(msg.toolCallId) : undefined;
     return toolCall
@@ -1072,7 +1073,7 @@ class TreeList {
   /** Render a bash execution message entry. */
   private renderBashMessage(
     msg: NonNullable<TreeEntry['message']>,
-    normalize: (s: string) => string,
+    normalize: (s: string) => string
   ): string {
     return theme.fg('dim', `[bash]: ${normalize(msg.command ?? '')}`);
   }
@@ -1094,7 +1095,7 @@ class TreeList {
       case 'context_edit':
         return theme.fg(
           'dim',
-          `[context ${entry.replacement === null ? 'omit' : 'replace'}: ${entry.targetId}]`,
+          `[context ${entry.replacement === null ? 'omit' : 'replace'}: ${entry.targetId}]`
         );
       case 'label':
         return theme.fg('dim', `[label: ${entry.label ?? '(cleared)'}]`);
@@ -1295,7 +1296,7 @@ class TreeList {
     ) {
       this.selectedIndex = Math.min(
         this.filteredNodes.length - 1,
-        this.selectedIndex + this.maxVisibleLines,
+        this.selectedIndex + this.maxVisibleLines
       );
       return true;
     }
@@ -1343,7 +1344,7 @@ class TreeList {
   /** Toggle between default and the filter's own mode for direct filter keys. */
   private handleDirectModeToggle(
     kb: ReturnType<typeof getAppKeybindings>,
-    keyData: string,
+    keyData: string
   ): boolean {
     const mappings: Array<[string, FilterMode]> = [
       ['app.tree.filter.default', 'default'],
@@ -1379,7 +1380,7 @@ class TreeList {
   /** Handle backspace in search: clear query and refilter. */
   private handleDeleteCharBackward(
     kb: ReturnType<typeof getAppKeybindings>,
-    keyData: string,
+    keyData: string
   ): boolean {
     if (!kb.matches(keyData, 'tui.editor.deleteCharBackward')) return false;
     if (this.searchQuery.length > 0) {
@@ -1432,7 +1433,11 @@ class TreeList {
     let hasControlChars = false;
     for (let i = 0; i < keyData.length; i++) {
       const code = keyData.charCodeAt(i);
-      if (code < CONTROL_CHAR_THRESHOLD || code === DEL_CHAR_CODE || (code >= C1_CONTROL_START && code <= C1_CONTROL_END)) {
+      if (
+        code < CONTROL_CHAR_THRESHOLD ||
+        code === DEL_CHAR_CODE ||
+        (code >= C1_CONTROL_START && code <= C1_CONTROL_END)
+      ) {
         hasControlChars = true;
         break;
       }
@@ -1477,7 +1482,7 @@ class TreeList {
   /** Walk visible children downward to find a branch segment start. */
   private findBranchSegmentStartDown(
     selectedId: string,
-    indexByEntryId: Map<string, number>,
+    indexByEntryId: Map<string, number>
   ): number {
     let currentId = selectedId;
     while (true) {
@@ -1491,7 +1496,7 @@ class TreeList {
   /** Walk visible parents upward to find a branch segment start. */
   private findBranchSegmentStartUp(
     selectedId: string,
-    indexByEntryId: Map<string, number>,
+    indexByEntryId: Map<string, number>
   ): number {
     let currentId = selectedId;
     while (true) {
@@ -1522,7 +1527,7 @@ class SearchLine {
       return [
         truncateToWidth(
           `  ${theme.fg('muted', 'Type to search:')} ${theme.fg('accent', query)}`,
-          width,
+          width
         ),
       ];
     }
@@ -1653,15 +1658,13 @@ class LabelInput {
     const availableWidth = width - indent.length;
     lines.push(truncateToWidth(`${indent}${theme.fg('muted', 'Label (empty to remove):')}`, width));
     lines.push(
-      ...this.input
-        .render(availableWidth)
-        .map((line) => truncateToWidth(`${indent}${line}`, width)),
+      ...this.input.render(availableWidth).map((line) => truncateToWidth(`${indent}${line}`, width))
     );
     lines.push(
       truncateToWidth(
         `${indent}${keyHint('tui.select.confirm', 'save')}  ${keyHint('tui.select.cancel', 'cancel')}`,
-        width,
-      ),
+        width
+      )
     );
     return lines;
   }
@@ -1713,17 +1716,20 @@ export class TreeSelectorComponent extends Container {
     terminalHeight: number,
     callbacks: TreeSelectorCallbacks,
     initialSelectedId?: string,
-    initialFilterMode?: FilterMode,
+    initialFilterMode?: FilterMode
   ) {
     super();
     this.onLabelChangeCallback = callbacks.onLabelChange;
-    const maxVisibleLines = Math.max(MIN_VISIBLE_LINES, Math.floor(terminalHeight / TERMINAL_HEIGHT_DIVISOR));
+    const maxVisibleLines = Math.max(
+      MIN_VISIBLE_LINES,
+      Math.floor(terminalHeight / TERMINAL_HEIGHT_DIVISOR)
+    );
     this.treeList = new TreeList(
       tree,
       currentLeafId,
       maxVisibleLines,
       initialSelectedId,
-      initialFilterMode,
+      initialFilterMode
     );
     this.treeList.onSelect = callbacks.onSelect;
     this.treeList.onCancel = callbacks.onCancel;

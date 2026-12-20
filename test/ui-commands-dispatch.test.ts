@@ -117,7 +117,7 @@ test('a queued command is announced and returns handled while a turn streams', a
   assert.ok(rows.includes('enqueue:/file notes.md'), 'the command was not queued');
   assert.ok(
     rows.some((r) => r.startsWith('add:["Queued"')),
-    'the queueing was not announced',
+    'the queueing was not announced'
   );
 });
 
@@ -128,7 +128,7 @@ test('a read-only command still applies while a turn streams (not queued)', asyn
   assert.ok(!rows.includes('enqueue:/session'), 'a read command must not queue');
   assert.ok(
     rows.some((r) => r.startsWith('add:["Session"')),
-    'no session row printed',
+    'no session row printed'
   );
 });
 
@@ -171,7 +171,7 @@ test('the no-session guard blocks session commands with a clear error', async ()
   assert.equal(result.shouldReturn, true);
   assert.ok(
     rows.some((r) => r.includes('No model selected. Run /model.')),
-    `guard message missing: ${rows.join(' | ')}`,
+    `guard message missing: ${rows.join(' | ')}`
   );
 });
 
@@ -193,7 +193,7 @@ test('/vibe subcommands report, stop and start levels', async () => {
   await handleSlashCommand(ctx, '/vibe status');
   assert.ok(
     rows.some((r) => r.startsWith('add:["Vibe"')),
-    'no vibe status row',
+    'no vibe status row'
   );
   const { ctx: ctx2 } = mockCtx({});
   await handleSlashCommand(ctx2, '/vibe nope');

@@ -238,7 +238,7 @@ export interface ResilienceOptions {
 
 export async function withResilience<T>(
   fn: () => Promise<T>,
-  options: ResilienceOptions = {},
+  options: ResilienceOptions = {}
 ): Promise<T> {
   const { timeout, retry, circuitBreaker } = options;
 
@@ -268,7 +268,7 @@ function sleep(ms: number): Promise<void> {
  */
 export function withSyncTimeout<T>(
   fn: () => T,
-  options: TimeoutOptions = { timeoutMs: DEFAULT_SYNC_TIMEOUT_MS },
+  options: TimeoutOptions = { timeoutMs: DEFAULT_SYNC_TIMEOUT_MS }
 ): Promise<T> {
   const { timeoutMs, message = `Sync I/O timed out after ${timeoutMs}ms` } = options;
 
@@ -294,7 +294,7 @@ export function withSyncTimeout<T>(
 export async function withSyncRetry<T>(
   fn: () => T,
   retryOptions: RetryOptions = {},
-  timeoutOptions: TimeoutOptions = { timeoutMs: 5000 },
+  timeoutOptions: TimeoutOptions = { timeoutMs: 5000 }
 ): Promise<T> {
   return withRetry(() => withSyncTimeout(fn, timeoutOptions), retryOptions);
 }

@@ -23,7 +23,7 @@ test('ofm kilo', async () => {
         ...providerPatch(),
         ...profilePatch('dspiTest'),
         { insert: [{ name: resolve('test/fixtures/native-runtime.ts') }] },
-      ]),
+      ])
     );
     await writeFile(
       driver,
@@ -42,7 +42,7 @@ test('ofm kilo', async () => {
       catch(e){ console.log("runerr=", e && e.message); }
       await shutdown.shutdown(0);
       console.log("native-ok");
-    `,
+    `
     );
     const result = await exec(executable, [driver], {
       cwd: process.cwd(),

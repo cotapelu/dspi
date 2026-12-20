@@ -77,7 +77,7 @@ test('login authenticates the requested provider and reports success', async () 
         },
       }),
       'opencode-go',
-      new AbortController().signal,
+      new AbortController().signal
     );
     assert.equal(calls.length, 1);
     assert.equal((calls[0] as { provider: string }).provider, 'opencode-go');
@@ -101,7 +101,7 @@ test('login reports a declined flow as cancelled instead of throwing', async () 
         },
       }),
       'opencode-go',
-      new AbortController().signal,
+      new AbortController().signal
     );
     assert.match(log.text(), /login: Cancelled\./);
   } finally {
@@ -116,7 +116,7 @@ test('login without a terminal fails before any prompt', async () => {
   Object.defineProperty(process.stdout, 'isTTY', { value: undefined, configurable: true });
   await assert.rejects(
     cliLogin(mockRuntime(), 'opencode-go', new AbortController().signal),
-    /interactive terminal/,
+    /interactive terminal/
   );
 });
 
@@ -133,7 +133,7 @@ test('login without a provider reads the choice from the terminal', async () => 
         },
       }),
       undefined,
-      new AbortController().signal,
+      new AbortController().signal
     );
     assert.equal((calls[0] as { provider: string }).provider, 'openai-codex');
   } finally {
@@ -162,7 +162,7 @@ test('logout removes the credential and names the environment refs that remain',
       mockRuntime({
         logout: async (provider: string) => (removed.push(provider), ['OPENCODE_API_KEY']),
       }),
-      'opencode-go',
+      'opencode-go'
     );
     assert.deepEqual(removed, ['opencode-go']);
     assert.match(log.text(), /logged out: opencode-go/);
@@ -183,7 +183,7 @@ test('logout without a provider lists only stored credentials', async () => {
         hasCredentials: async (provider: string) => provider === 'opencode-go',
         logout: async (provider: string) => (removed.push(provider), undefined),
       }),
-      undefined,
+      undefined
     );
     assert.deepEqual(removed, ['opencode-go']);
     assert.match(log.text(), /Choose a provider to log out of:/);

@@ -10,7 +10,7 @@ function build(
   overrides: Partial<{
     onSelect: (l: string) => void;
     onSelectAsDefault: (l: string) => void;
-  }> = {},
+  }> = {}
 ) {
   const picked: string[] = [];
   const saved: string[] = [];

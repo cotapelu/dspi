@@ -32,7 +32,7 @@ export class BranchSummaryMessageComponent extends Box {
     outputPad = 1,
     markdownTransformers: MarkdownTransformers = [],
     messageId?: string,
-    timestamp?: number,
+    timestamp?: number
   ) {
     super(outputPad, 1, (t) => theme.bg('customMessageBg', t));
     this.message = message;
@@ -70,7 +70,7 @@ export class BranchSummaryMessageComponent extends Box {
         () => false,
         this.markdownTransformers,
         this.messageId,
-        this.timestamp,
+        this.timestamp
       );
       content.addChild(
         new Markdown(
@@ -80,8 +80,8 @@ export class BranchSummaryMessageComponent extends Box {
           this.markdownTheme,
           { color: (text) => theme.fg('customMessageText', text) },
           // Transformers see only the summary content, not the header.
-          { transform: (markdown, width) => header + transform(markdown, width) },
-        ),
+          { transform: (markdown, width) => header + transform(markdown, width) }
+        )
       );
     } else {
       content.addChild(
@@ -90,8 +90,8 @@ export class BranchSummaryMessageComponent extends Box {
             theme.fg('dim', keyText('app.tools.expand')) +
             theme.fg('customMessageText', ' to expand)'),
           0,
-          0,
-        ),
+          0
+        )
       );
     }
     this.addChild(
@@ -99,7 +99,7 @@ export class BranchSummaryMessageComponent extends Box {
         if (event.type !== 'click' || event.button !== 'left') return undefined;
         this.setExpanded(!this.expanded);
         return { handled: true };
-      }),
+      })
     );
   }
 }

@@ -104,7 +104,7 @@ test('status omits headings and unsupported rows, preserving zero values and sin
   assert.match(text, /Generation time: +0s/);
   assert.doesNotMatch(
     text,
-    /—|Not reported|written|Usage limits:|Effort:|Output limit:|Sandbox:|Approval:|Permissions:/,
+    /—|Not reported|written|Usage limits:|Effort:|Output limit:|Sandbox:|Approval:|Permissions:/
   );
   assert.ok(text.split('\n').every((line) => !line || line.includes(':')));
   assert.doesNotMatch(text, /\n{3}|^\n|\n$/);

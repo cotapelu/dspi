@@ -28,7 +28,7 @@ describe('loop-mode sources', () => {
         goalId: 'g',
         revision: 1,
         round: 3,
-      } as unknown as MessageSource),
+      } as unknown as MessageSource)
     ).toBe(false);
   });
 });
@@ -55,10 +55,10 @@ describe('loopLimitReached', () => {
 
   it('stops at the configured round budget, inclusive', () => {
     expect(
-      loopLimitReached({ ...base, config: { maxIterations: 3 }, iteration: 2 }, 1_000),
+      loopLimitReached({ ...base, config: { maxIterations: 3 }, iteration: 2 }, 1_000)
     ).toBeUndefined();
     expect(
-      loopLimitReached({ ...base, config: { maxIterations: 3 }, iteration: 3 }, 1_000),
+      loopLimitReached({ ...base, config: { maxIterations: 3 }, iteration: 3 }, 1_000)
     ).toContain('3 rounds');
   });
 
@@ -72,8 +72,8 @@ describe('loopLimitReached', () => {
     expect(
       loopLimitReached(
         { iteration: 9, startedAt: 1_000, config: { maxIterations: 3, maxDurationMs: 5_000 } },
-        100_000,
-      ),
+        100_000
+      )
     ).toContain('3 rounds');
   });
 });
@@ -90,7 +90,7 @@ describe('normalizeConfig', () => {
         maxDurationMs: 300_000,
         stopOnError: true,
         stopOnSuccess: true,
-      }),
+      })
     ).toEqual({
       maxIterations: 20,
       maxDurationMs: 300_000,
@@ -131,8 +131,8 @@ describe('readLoopRecord', () => {
         LOOP_RECORD_TYPE,
         { enabled: true, config: { maxIterations: 5, stopOnError: true } },
         0,
-        true,
-      ),
+        true
+      )
     );
     expect(read).toEqual({ enabled: true, config: { maxIterations: 5, stopOnError: true } });
   });
@@ -150,10 +150,10 @@ describe('readLoopRecord', () => {
 
   it('refuses an ordinary session event', () => {
     expect(
-      readLoopRecord(record('user/message', { content: [], source: { kind: 'user' } })),
+      readLoopRecord(record('user/message', { content: [], source: { kind: 'user' } }))
     ).toBeUndefined();
     expect(
-      readLoopRecord(record('turn/end', { turn: 1, reason: { kind: 'completed' } })),
+      readLoopRecord(record('turn/end', { turn: 1, reason: { kind: 'completed' } }))
     ).toBeUndefined();
   });
 
@@ -166,8 +166,8 @@ describe('readLoopRecord', () => {
           config: { maxIterations: 'many', maxDurationMs: 2_000, stopOnError: 'no', unknown: 1 },
         },
         0,
-        true,
-      ),
+        true
+      )
     );
     expect(read).toEqual({ enabled: false, config: { maxDurationMs: 2_000 } });
   });
@@ -177,7 +177,7 @@ describe('readLoopRecord', () => {
       LOOP_RECORD_TYPE,
       { enabled: true, config: { maxIterations: 9 } },
       0,
-      true,
+      true
     );
     const second = record(LOOP_RECORD_TYPE, { enabled: false, config: {} }, 1, true);
     // `durableConfig` walks the log for the newest record; both parse here.
@@ -283,7 +283,7 @@ describe('formatLoopStatus', () => {
 
   it('appends elapsed seconds and the queued marker', () => {
     expect(formatLoopStatus({ ...base, iteration: 2, maxIterations: 10, elapsedMs: 45_000 })).toBe(
-      '🔁 Loop 2/10 45s',
+      '🔁 Loop 2/10 45s'
     );
     expect(
       formatLoopStatus({
@@ -292,7 +292,7 @@ describe('formatLoopStatus', () => {
         maxIterations: 10,
         elapsedMs: 45_000,
         active: true,
-      }),
+      })
     ).toBe('🔁 Loop 2/10 45s ⏳');
   });
 
@@ -307,7 +307,7 @@ describe('describeLoopBudget', () => {
     expect(describeLoopBudget({ maxIterations: 20 })).toBe('20 rounds');
     expect(describeLoopBudget({ maxDurationMs: 300_000 })).toBe('300s');
     expect(describeLoopBudget({ maxIterations: 20, maxDurationMs: 300_000 })).toBe(
-      '20 rounds or 300s',
+      '20 rounds or 300s'
     );
   });
 });

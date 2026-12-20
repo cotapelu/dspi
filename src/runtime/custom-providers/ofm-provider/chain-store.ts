@@ -20,7 +20,7 @@ const FILE_PERM_PRIVATE = 0o600;
 export function chainsPath() {
   return path.join(
     process.env.OFM_DATA_DIR ?? path.join(os.homedir(), '.our-free-model'),
-    FILE_NAME,
+    FILE_NAME
   );
 }
 

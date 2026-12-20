@@ -69,7 +69,7 @@ test('a response body that is not JSON resolves to undefined', async () => {
         json: async () => {
           throw new SyntaxError('Unexpected token < in JSON at position 0');
         },
-      }) as unknown as Response,
+      }) as unknown as Response
   );
   await expect(checkForNewVersion('0.2.49')).resolves.toBeUndefined();
 });
@@ -80,7 +80,7 @@ test('a timeout resolves to undefined rather than hanging startup', async () => 
       new Promise<Response>(() => {
         // Never settles: the 10s deadline is what answers, and it must answer
         // with `undefined` rather than an unhandled rejection.
-      }),
+      })
   ) as unknown as typeof fetch;
   vi.useFakeTimers();
   try {

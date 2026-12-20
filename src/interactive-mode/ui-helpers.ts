@@ -33,7 +33,7 @@ export function safeLeafId(runtime: Runtime): string {
 /** Map DSH session records onto the selector's view model. */
 export function toSessionRecords(
   records: Awaited<ReturnType<Runtime['sessions']>>,
-  currentDirectory: string,
+  currentDirectory: string
 ): SessionRecord[] {
   return records.map((record) => ({
     id: record.id,

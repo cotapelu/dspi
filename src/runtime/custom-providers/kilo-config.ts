@@ -50,7 +50,7 @@ export const KILO_MODEL_PROFILES = KILO_MODELS.map((model) => ({
   input: [...model.input] as ('text' | 'image')[],
   reasoningEfforts: (model.reasoning && model.reasoningLevels.length
     ? (Object.fromEntries(
-        model.reasoningLevels.map((level) => [level === 'none' ? 'off' : level, level]),
+        model.reasoningLevels.map((level) => [level === 'none' ? 'off' : level, level])
       ) as unknown as { [key: string]: string | null })
     : false) as unknown as false | { [key: string]: string | null },
 }));

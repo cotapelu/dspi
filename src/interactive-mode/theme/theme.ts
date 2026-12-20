@@ -205,7 +205,7 @@ export class Theme {
           ? (this.bgAnsi.get(bg) ?? '')
           : backgroundAnsi(bg, this.mode)
         : undefined,
-      { dim },
+      { dim }
     );
   }
 
@@ -468,7 +468,7 @@ export class ThemeController {
       showError: (msg: string) => void;
       onChanged: () => void;
       initialThemeSetting?: string;
-    },
+    }
   ) {
     this.tui = tui;
     this.onChanged = opts.onChanged;

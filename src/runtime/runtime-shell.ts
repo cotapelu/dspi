@@ -27,7 +27,7 @@ export class RuntimeShell {
    */
   async shell(
     command: string,
-    options: { timeoutMs?: number; signal?: AbortSignal } = {},
+    options: { timeoutMs?: number; signal?: AbortSignal } = {}
   ): Promise<ShellRunResult> {
     const executor = this.executor;
     if (!executor) throw new Error('Shell executor is unavailable; is the tool set loaded?');

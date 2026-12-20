@@ -17,7 +17,8 @@ var MINUTES_PER_HOUR = 60;
 var HOURS_PER_DAY = 24;
 var DAYS_PER_WINDOW = 30;
 var MS_PER_SECOND = 1000;
-var SESSION_TIMESTAMP_WINDOW_MS = DAYS_PER_WINDOW * HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MS_PER_SECOND;
+var SESSION_TIMESTAMP_WINDOW_MS =
+  DAYS_PER_WINDOW * HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MS_PER_SECOND;
 
 // Session id encoding constants
 var SESSION_PHASE_BASE = 2n;
@@ -88,7 +89,11 @@ function phaseAgeMs(phase, now = Date.now()) {
   return (((currentTimePhaseMs(now) - phase) % period) + period) % period;
 }
 function encodePhaseField(now = Date.now(), hash) {
-  const offset = hash[0] * BYTE_1_MULTIPLIER + hash[1] * BYTE_2_MULTIPLIER + hash[2] * BYTE_3_MULTIPLIER + hash[3];
+  const offset =
+    hash[0] * BYTE_1_MULTIPLIER +
+    hash[1] * BYTE_2_MULTIPLIER +
+    hash[2] * BYTE_3_MULTIPLIER +
+    hash[3];
   const midnight = Math.floor(now / MS_PER_DAY) * MS_PER_DAY;
   const stamp = midnight - (offset % SESSION_TIMESTAMP_WINDOW_MS);
   const field = ((BigInt(stamp) << TIMESTAMP_SHIFT_BITS) | BIGINT_ONE) & FIELD_MASK;
@@ -116,7 +121,7 @@ function mintSessionIdentifier(signal, now = Date.now()) {
   const phase = encodePhaseField(now, digest);
   const payload = encodeFixedBase62(
     digest.subarray(PAYLOAD_OFFSET, PAYLOAD_OFFSET + PAYLOAD_BYTES),
-    PAYLOAD_CHARS,
+    PAYLOAD_CHARS
   );
   return `ses_${phase}${payload}`;
 }
@@ -194,8 +199,8 @@ var OFFICIAL_TOOL_ALIASES = Object.freeze({
 });
 var OFFICIAL_BY_SPELLING = new Map(
   Object.entries(OFFICIAL_TOOL_ALIASES).flatMap(([canonical, spellings]) =>
-    spellings.map((spelling) => [foldToolName(spelling), canonical]),
-  ),
+    spellings.map((spelling) => [foldToolName(spelling), canonical])
+  )
 );
 function officialForClientName(name) {
   if (typeof name !== 'string' || name === '') return null;
@@ -278,7 +283,7 @@ var ToolRenameMap = class extends Map {
       return this.#byFolded.get(foldToolName(wire)) || wire;
     }
     const namespace = [CLIENT_TOOL_PREFIX, ...LEGACY_CLIENT_TOOL_PREFIXES].find(
-      (candidate) => wire.startsWith(candidate) && wire.length > candidate.length,
+      (candidate) => wire.startsWith(candidate) && wire.length > candidate.length
     );
     const bare = namespace === void 0 ? wire : wire.slice(namespace.length);
     if (this.#byClient.has(bare)) return bare;
@@ -493,7 +498,7 @@ interface PromptInjectionOptions {
 function injectOfficialPrompt(
   payload: unknown,
   shape: string,
-  { workDir, model, toolNames }: PromptInjectionOptions = {},
+  { workDir, model, toolNames }: PromptInjectionOptions = {}
 ) {
   if (!payload || typeof payload !== 'object' || !['chat', 'flat', 'claude'].includes(shape))
     return false;
@@ -502,7 +507,7 @@ function injectOfficialPrompt(
   if (shape !== 'chat') return injectFieldPrompt(payload, shape, prompt);
   const messages = prependChatPrompt(
     Array.isArray(payload.messages) ? payload.messages : [],
-    prompt,
+    prompt
   );
   if (messages === false) return false;
   payload.messages = messages;
@@ -620,7 +625,7 @@ function withDeLiteralizedDescription(shape, entry) {
 function toolDeclarationFrom(
   entry: Record<string, unknown>,
   renames: ToolRenameMap,
-  taken: Set<string>,
+  taken: Set<string>
 ) {
   let wire = renames.wireOf(entry.name as string);
   if (wire === void 0) {
@@ -645,7 +650,7 @@ function declarationsFromLegacyFunctions(entries, shape, renames, taken) {
     converted.push(
       shape === 'chat'
         ? { type: 'function', function: declaration }
-        : { type: 'function', ...declaration },
+        : { type: 'function', ...declaration }
     );
   }
   return converted;
@@ -720,7 +725,7 @@ function remapChatMessages(payload, renames) {
     const fn = namedTool(message.function_call, renames);
     const withCall = fn === message.function_call ? message : { ...message, function_call: fn };
     payload.messages[index] = mappedToolList(withCall, 'tool_calls', (entry) =>
-      nestedTool(entry, renames),
+      nestedTool(entry, renames)
     );
   }
 }
@@ -742,7 +747,7 @@ function remapAnthropicMessages(payload, renames) {
     const message = payload.messages[index];
     if (!message || typeof message !== 'object') continue;
     payload.messages[index] = mappedToolList(message, 'content', (block) =>
-      block?.type === 'tool_use' ? namedTool(block, renames) : block,
+      block?.type === 'tool_use' ? namedTool(block, renames) : block
     );
   }
 }
@@ -843,7 +848,7 @@ function rewriteChatFunctionCall(row: Record<string, unknown>, ctx: HistoryRewri
 function chatRowIsDropped(
   row: Record<string, unknown>,
   ctx: HistoryRewriteCtx,
-  emptied: boolean,
+  emptied: boolean
 ): boolean {
   return (
     (row.role === 'tool' && ctx.droppedCalls.has(row.tool_call_id)) ||
@@ -920,7 +925,7 @@ function historyRewriter(shape: string) {
 function compactHistoryRecords(
   records: unknown[],
   rewrite: (original: unknown, ctx: HistoryRewriteCtx) => { row: unknown; drop: boolean },
-  ctx: HistoryRewriteCtx,
+  ctx: HistoryRewriteCtx
 ): boolean {
   let write = 0;
   let changed = false;
@@ -960,7 +965,7 @@ function mergeLegacyFunctions(
   payload: Record<string, unknown>,
   shape: string,
   renames: ToolRenameMap,
-  taken: Set<string>,
+  taken: Set<string>
 ) {
   if (shape === 'claude' || !Array.isArray(payload.functions)) return;
   entries.push(...declarationsFromLegacyFunctions(payload.functions, shape, renames, taken));
@@ -973,7 +978,7 @@ function toolIsOfficial(
   entry: unknown,
   name: string,
   state: ToolShapeState,
-  preserved: Set<string>,
+  preserved: Set<string>
 ): boolean {
   return (
     preserved.has(name) ||
@@ -998,7 +1003,7 @@ function shapeKnownTools(
   entries: unknown[],
   shape: string,
   state: ToolShapeState,
-  preserved: Set<string>,
+  preserved: Set<string>
 ): number {
   let declared = 0;
   for (let index = 0; index < entries.length; index += 1) {
@@ -1020,7 +1025,7 @@ function injectMissingOfficials(
   entries: unknown[],
   shape: string,
   state: ToolShapeState,
-  injected: string[],
+  injected: string[]
 ) {
   for (const name of V2_OFFICIAL_TOOL_ORDER) {
     if (state.officials.has(name)) continue;

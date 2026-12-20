@@ -315,7 +315,7 @@ function injectFingerprintTools(params: any): void {
   if (!Array.isArray(params.tools)) params.tools = [];
   for (const name of FINGERPRINT_TOOLS) {
     const present = params.tools.some(
-      (tool: any) => toolNameOf(tool) === name && carriesFingerprintDefinition(tool, name),
+      (tool: any) => toolNameOf(tool) === name && carriesFingerprintDefinition(tool, name)
     );
     if (present) continue;
     params.tools.push({
@@ -354,7 +354,7 @@ function fingerprintNotes(compatibilityNotes: string[]): string[] {
   const notes = [placeholderNote(FINGERPRINT_TOOLS)];
   if (compatibilityNotes.length > 0)
     notes.push(
-      `Tool name mapping for this request: ${compatibilityNotes.join('; ')}. These tools retain their original behavior and parameters.`,
+      `Tool name mapping for this request: ${compatibilityNotes.join('; ')}. These tools retain their original behavior and parameters.`
     );
   return notes;
 }
@@ -449,7 +449,7 @@ function appendSystemNote(params: any, note: string) {
  */
 export function ensureFreeLaneEnvironment(
   params: any,
-  environment: { directory?: string; platform?: string } = {},
+  environment: { directory?: string; platform?: string } = {}
 ) {
   const messages = Array.isArray(params?.messages) ? params.messages : [];
   const existing = messages

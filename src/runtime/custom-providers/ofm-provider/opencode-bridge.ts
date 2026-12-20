@@ -59,7 +59,9 @@ const FREE_LANE_AGENT = 'build';
 /** Provider id under which every free model is served on the OpenCode gateway. */
 const GATEWAY_PROVIDER = 'opencode';
 /** Upper bound for one session turn before we give up, so a wedged feed cannot hang the caller. */
-const TURN_TIMEOUT_MS = Number(process.env.OFM_OPENCODE_SDK_TURN_TIMEOUT_MS ?? DEFAULT_TURN_TIMEOUT_MS);
+const TURN_TIMEOUT_MS = Number(
+  process.env.OFM_OPENCODE_SDK_TURN_TIMEOUT_MS ?? DEFAULT_TURN_TIMEOUT_MS
+);
 /** Read the request body up to this many bytes. */
 const MAX_BODY_BYTES = 16 * MEGABYTE;
 
@@ -81,7 +83,9 @@ function servicePasswordPath(): string {
  * credential and is answered `401`.
  */
 async function connectService(): Promise<ReturnType<typeof OpenCode.make>> {
-  const { stdout } = await execAsync('opencode service start', { timeout: SERVICE_START_TIMEOUT_MS });
+  const { stdout } = await execAsync('opencode service start', {
+    timeout: SERVICE_START_TIMEOUT_MS,
+  });
   const url = /https?:\/\/[^\s]+/.exec(stdout)?.[0] ?? 'http://127.0.0.1:4096';
   let password = '';
   try {
@@ -232,7 +236,7 @@ function chatChunkLine(
   chunkId: string,
   model: string,
   delta: Record<string, unknown>,
-  finish: string | null = null,
+  finish: string | null = null
 ): string {
   const chunk = {
     id: chunkId,
@@ -259,7 +263,7 @@ function generateWithDeadline(sdk: any, sessionID: string, promptText: string): 
   return Promise.race([
     sdk.session.generate({ sessionID, prompt: promptText }),
     new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('generate exceeded its time budget')), TURN_TIMEOUT_MS),
+      setTimeout(() => reject(new Error('generate exceeded its time budget')), TURN_TIMEOUT_MS)
     ),
   ]);
 }
@@ -274,7 +278,7 @@ async function streamBridgeTurn(
   sdk: any,
   model: string,
   promptText: string,
-  sendDelta: (delta: Record<string, unknown>, finish?: string | null) => void,
+  sendDelta: (delta: Record<string, unknown>, finish?: string | null) => void
 ): Promise<string> {
   const session = await sdk.session.create({
     model: { id: model, providerID: GATEWAY_PROVIDER },
@@ -315,7 +319,7 @@ function answerRoute(req: IncomingMessage, res: ServerResponse, url: URL): boole
 /** The parsed request body, or `undefined` when it was refused. */
 async function parseChatBody(
   req: IncomingMessage,
-  res: ServerResponse,
+  res: ServerResponse
 ): Promise<Record<string, any> | undefined> {
   let request: Record<string, any>;
   try {
@@ -334,7 +338,7 @@ async function parseChatBody(
 async function parseChatRequest(
   req: IncomingMessage,
   res: ServerResponse,
-  url: URL,
+  url: URL
 ): Promise<{ model: string; promptText: string } | undefined> {
   if (answerRoute(req, res, url)) return undefined;
   const request = await parseChatBody(req, res);
@@ -352,7 +356,7 @@ async function parseChatRequest(
 /** Open the SSE response and hand back its delta writer. */
 function openSseStream(
   res: ServerResponse,
-  model: string,
+  model: string
 ): (delta: Record<string, unknown>, finish?: string | null) => void {
   res.writeHead(HTTP_OK, {
     'content-type': 'text/event-stream; charset=utf-8',
@@ -378,7 +382,7 @@ async function streamChatCompletion(
   res: ServerResponse,
   sdk: any,
   model: string,
-  promptText: string,
+  promptText: string
 ): Promise<void> {
   const sendDelta = openSseStream(res, model);
   // Announce the role once so OpenAI clients assemble a message.

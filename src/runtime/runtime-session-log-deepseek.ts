@@ -16,7 +16,7 @@ export class RuntimeSessionLogDeepSeek {
     const svc = this.ctx.get('sessionLogDeepSeek');
     if (!svc)
       throw new Error(
-        'Session log DeepSeek service unavailable; deferred plugins not attached yet',
+        'Session log DeepSeek service unavailable; deferred plugins not attached yet'
       );
     return svc as import('./contract.ts').SessionLogDeepSeekService;
   }

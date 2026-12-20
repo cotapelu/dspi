@@ -30,7 +30,7 @@ export interface ExtensionUIContext {
     opts?: {
       onToggleToolsExpanded?: () => void;
       timeout?: number;
-    },
+    }
   ) => Promise<string | undefined>;
 
   /** Show a confirmation dialog. */
@@ -40,7 +40,7 @@ export interface ExtensionUIContext {
   input: (
     title: string,
     placeholder: string,
-    opts?: { initialValue?: string; timeout?: number },
+    opts?: { initialValue?: string; timeout?: number }
   ) => Promise<string | undefined>;
 
   /** Show a notification message. */
@@ -68,7 +68,7 @@ export interface ExtensionUIContext {
   setWidget: (
     key: string,
     content: Component | string[],
-    options?: { placement: 'aboveEditor' | 'belowEditor' },
+    options?: { placement: 'aboveEditor' | 'belowEditor' }
   ) => void;
 
   /** Set the footer factory. */
@@ -86,14 +86,14 @@ export interface ExtensionUIContext {
       ui: { stop: () => void; start: () => void; requestRender: (force?: boolean) => void },
       theme: ThemeController,
       keybindings: { matches: (data: string, key: string) => boolean },
-      close: (result: unknown) => void,
+      close: (result: unknown) => void
     ) => Component,
     options?: {
       overlay?: boolean;
       overlayOptions?: OverlayOptions | (() => OverlayOptions);
       blocked?: boolean;
       onHandle?: (handle: OverlayHandle) => void;
-    },
+    }
   ) => Promise<unknown>;
 
   /** Paste text into the editor. */
@@ -110,7 +110,7 @@ export interface ExtensionUIContext {
 
   /** Add an autocomplete provider. */
   addAutocompleteProvider: (
-    factory: (prefix: string) => Promise<{ value: string; label: string; description?: string }[]>,
+    factory: (prefix: string) => Promise<{ value: string; label: string; description?: string }[]>
   ) => void;
 
   /** Set editor component factory. */
@@ -160,7 +160,7 @@ export interface ExtensionUIHost {
     label: string,
     text?: unknown,
     stop?: 'aborted' | 'length' | 'error',
-    reasoning?: string,
+    reasoning?: string
   ) => void;
   runBusy: (action: () => Promise<unknown>, label?: string) => Promise<void>;
   editor: { getText: () => string; setText: (text: string) => void };
@@ -223,7 +223,7 @@ export function createExtensionUIContext(host: ExtensionUIHost): ExtensionUICont
             description: options[0]?.description,
             timeout: opts?.timeout,
             onToggleToolsExpanded: opts?.onToggleToolsExpanded,
-          },
+          }
         );
         host.showPanel(selector);
       });
@@ -237,7 +237,7 @@ export function createExtensionUIContext(host: ExtensionUIHost): ExtensionUICont
           message,
           () => resolve(true),
           () => resolve(false),
-          { tui: host.tui, timeout: opts?.timeout },
+          { tui: host.tui, timeout: opts?.timeout }
         );
         host.showPanel(confirm);
       });
@@ -251,7 +251,7 @@ export function createExtensionUIContext(host: ExtensionUIHost): ExtensionUICont
           placeholder,
           (value) => resolve(value),
           () => resolve(undefined),
-          { tui: host.tui, initialValue: opts?.initialValue, timeout: opts?.timeout },
+          { tui: host.tui, initialValue: opts?.initialValue, timeout: opts?.timeout }
         );
         host.showPanel(input);
       });
@@ -337,7 +337,7 @@ export function createExtensionUIContext(host: ExtensionUIHost): ExtensionUICont
               ? {}
               : { overlayOptions: options.overlayOptions }),
             ...(options?.blocked === undefined ? {} : { blocked: options.blocked }),
-          },
+          }
         );
         openDialog(component, options?.blocked ?? true);
         options?.onHandle?.(dialogs.getTop()!.handle);
@@ -359,7 +359,7 @@ export function createExtensionUIContext(host: ExtensionUIHost): ExtensionUICont
           title,
           prefill,
           (text) => resolve(text),
-          () => resolve(undefined),
+          () => resolve(undefined)
         );
         host.showPanel(editor);
       });

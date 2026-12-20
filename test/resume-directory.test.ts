@@ -13,15 +13,15 @@ test('resume directory choices expose the session and current directories', () =
   const options = resumeDirectoryOptions('/work/session', '/work/current');
   assert.deepEqual(
     options.map((option) => option.value),
-    ['session', 'current'],
+    ['session', 'current']
   );
   assert.deepEqual(
     options.map((option) => option.label),
-    ['Session directory', 'Current directory'],
+    ['Session directory', 'Current directory']
   );
   assert.deepEqual(
     options.map((option) => option.description),
-    ['/work/session', '/work/current'],
+    ['/work/session', '/work/current']
   );
   assert.equal(resumeDirectoryTarget('session', '/work/current'), undefined);
   assert.equal(resumeDirectoryTarget('current', '/work/current'), '/work/current');

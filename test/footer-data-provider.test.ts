@@ -15,7 +15,7 @@ vi.mock('node:child_process', async () => ({
     };
     child.stdout = Object.assign(new EventEmitter(), { setEncoding: () => {} });
     queueMicrotask(() =>
-      child.emit('error', Object.assign(new Error('spawn git ENOENT'), { code: 'ENOENT' })),
+      child.emit('error', Object.assign(new Error('spawn git ENOENT'), { code: 'ENOENT' }))
     );
     return child;
   }),
@@ -54,7 +54,7 @@ test('extension statuses set, sanitize, remove, and clear', () => {
     [
       ['alpha', 'ok'],
       ['beta', 'multi line text'],
-    ],
+    ]
   );
   provider.removeExtensionStatus('alpha');
   assert.deepEqual([...provider.getExtensionStatuses().keys()], ['beta']);

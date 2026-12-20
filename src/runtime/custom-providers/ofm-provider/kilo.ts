@@ -82,7 +82,7 @@ function normalizeKiloPayload(params: any, model: Model<Api>) {
 export function streamKilo(
   model: Model<Api>,
   context: TranscriptContext,
-  options?: SimpleStreamOptions,
+  options?: SimpleStreamOptions
 ) {
   // The registered id stays the identity pi records (usage, transcript, chains);
   // the upstream's `vendor/name:free` spelling rides only the request payload.
@@ -106,7 +106,7 @@ export function streamKilo(
           recordSavings(PROVIDER_ID, compressRequest(payload, 'chat', { enabled: true }).stats);
         return normalizeKiloPayload(payload, model);
       },
-    },
+    }
   );
   return restoreAliases(inner, null);
 }

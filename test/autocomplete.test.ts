@@ -16,7 +16,7 @@ test('@ completion combines native references and preserves quoted paths, skills
     async (query) => {
       queries.push(query);
       return items;
-    },
+    }
   );
   const options = { signal: new AbortController().signal };
   const line = 'Read @"folder with';
@@ -26,8 +26,8 @@ test('@ completion combines native references and preserves quoted paths, skills
   assert.deepEqual(suggestions?.items, items);
   assert.ok(
     (await provider.getSuggestions(['/p'], 0, 2, options))?.items.some(
-      (item) => item.value === 'ps',
-    ),
+      (item) => item.value === 'ps'
+    )
   );
   await provider.getSuggestions(['user@example.com'], 0, 16, options);
   assert.equal(queries.length, 1);

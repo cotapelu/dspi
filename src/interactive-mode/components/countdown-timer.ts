@@ -17,7 +17,7 @@ export class CountdownTimer {
     timeoutMs: number,
     tui: TuiHost,
     onTick: (seconds: number) => void,
-    onExpire: () => void,
+    onExpire: () => void
   ) {
     this.tui = tui;
     this.onTick = onTick;

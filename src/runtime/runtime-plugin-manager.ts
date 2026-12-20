@@ -27,7 +27,7 @@ export class RuntimePluginManager {
   async readBundleDetail(
     name: string,
     language: string,
-    options?: { npmFileSources?: import('@deepseek-ai/dsh-plugin-detail/types').NpmFileSource[] },
+    options?: { npmFileSources?: import('@deepseek-ai/dsh-plugin-detail/types').NpmFileSource[] }
   ): Promise<import('./contract.ts').BundleDetail> {
     return this.pluginManager.readBundleDetail(name, language, options);
   }
@@ -42,13 +42,13 @@ export class RuntimePluginManager {
     packageVersion: string,
     runtimeVersion: string,
     enabled: boolean,
-    acceptRisk?: boolean,
+    acceptRisk?: boolean
   ): Promise<import('./contract.ts').ChangeResult> {
     return this.pluginManager.setVersionExemption(
       packageVersion,
       runtimeVersion,
       enabled,
-      acceptRisk,
+      acceptRisk
     );
   }
 
@@ -66,7 +66,7 @@ export class RuntimePluginManager {
   async inspectPlugin(
     spec: string,
     options?: import('./contract.ts').InspectOptions,
-    signal?: AbortSignal,
+    signal?: AbortSignal
   ): Promise<import('./contract.ts').PluginSpecInspection> {
     return this.pluginManager.inspect(spec, options, signal);
   }
@@ -75,7 +75,7 @@ export class RuntimePluginManager {
   async listPluginVersions(
     name: string,
     options?: import('./contract.ts').ListVersionsOptions,
-    signal?: AbortSignal,
+    signal?: AbortSignal
   ): Promise<import('./contract.ts').PluginVersionList> {
     return this.pluginManager.listVersions(name, options, signal);
   }
@@ -84,7 +84,7 @@ export class RuntimePluginManager {
   async updateBundle(
     name: string,
     version: string,
-    options?: import('./contract.ts').UpdateBundleOptions,
+    options?: import('./contract.ts').UpdateBundleOptions
   ): Promise<import('./contract.ts').PluginUpdateResult> {
     return this.pluginManager.updateBundle(name, version, options);
   }
@@ -92,21 +92,21 @@ export class RuntimePluginManager {
   /** Install a bundle. */
   async installBundle(
     spec: string,
-    options?: import('./contract.ts').InstallBundleOptions,
+    options?: import('./contract.ts').InstallBundleOptions
   ): Promise<import('./contract.ts').ChangeResult> {
     return this.pluginManager.installBundle(spec, options);
   }
 
   /** Wait for installation. */
   async waitForInstall(
-    requestId: import('./contract.ts').PluginInstallRequestId,
+    requestId: import('./contract.ts').PluginInstallRequestId
   ): Promise<import('./contract.ts').ChangeResult | null> {
     return this.pluginManager.waitForInstall(requestId);
   }
 
   /** Cancel installation. */
   async cancelInstall(
-    requestId: import('./contract.ts').PluginInstallRequestId,
+    requestId: import('./contract.ts').PluginInstallRequestId
   ): Promise<import('./contract.ts').PluginInstallCancellation> {
     return this.pluginManager.cancelInstall(requestId);
   }
@@ -119,7 +119,7 @@ export class RuntimePluginManager {
   /** Set plugin enabled. */
   async setPluginEnabled(
     id: import('./contract.ts').PluginEntryId,
-    enabled: boolean,
+    enabled: boolean
   ): Promise<import('./contract.ts').ChangeResult> {
     return this.pluginManager.setPluginEnabled(id, enabled);
   }
@@ -127,7 +127,7 @@ export class RuntimePluginManager {
   /** Set bundle enabled. */
   async setBundleEnabled(
     name: string,
-    enabled: boolean,
+    enabled: boolean
   ): Promise<import('./contract.ts').ChangeResult> {
     return this.pluginManager.setBundleEnabled(name, enabled);
   }

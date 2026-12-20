@@ -32,7 +32,7 @@ export function createCallbacks(ctx: UIContext): Callbacks {
             ...(typeof params.url === 'string' ? { url: params.url } : {}),
             ...(typeof params.code === 'string' ? { code: params.code } : {}),
           },
-          ctx.tui,
+          ctx.tui
         );
         signal?.addEventListener('abort', () => dialog.cancel(), { once: true });
         ctx.showPanel(dialog);
@@ -71,7 +71,7 @@ export function createCallbacks(ctx: UIContext): Callbacks {
             ...placeholder,
             ...(options === undefined ? {} : { options }),
           },
-          ctx.tui,
+          ctx.tui
         );
         signal?.addEventListener('abort', () => dialog.cancel(), { once: true });
         ctx.showPanel(dialog);
@@ -101,7 +101,7 @@ export function createCallbacks(ctx: UIContext): Callbacks {
             reason: params.displayReason?.en ?? params.reason,
             ...(callArguments === undefined ? {} : { arguments: callArguments }),
           },
-          ctx.panelHeight(),
+          ctx.panelHeight()
         );
         let settled = false;
         const settle = (outcome: ApprovalOutcome) => {
@@ -116,7 +116,7 @@ export function createCallbacks(ctx: UIContext): Callbacks {
               ? `${params.toolName}: allowed once`
               : outcome === 'allowed-always'
                 ? `${params.toolName}: always allowed this session`
-                : `${params.toolName}: ${outcome}`,
+                : `${params.toolName}: ${outcome}`
           );
           resolve({ outcome });
         };
@@ -132,7 +132,7 @@ export function createCallbacks(ctx: UIContext): Callbacks {
 
     onUserQuestion: async (
       request: AskUserQuestionRequest,
-      context: { signal: AbortSignal },
+      context: { signal: AbortSignal }
     ): Promise<QuestionResult> => {
       if (ctx.closing || context.signal.aborted) return { cancelled: true };
       if (ctx.decision) throw new Error('Another question is already awaiting an answer.');
@@ -150,9 +150,9 @@ export function createCallbacks(ctx: UIContext): Callbacks {
               'Answered',
               answer.answers
                 .map((item: AskUserQuestionAnswer['answers'][number]) =>
-                  [...item.selected, ...(item.custom ? [item.custom] : [])].join(', '),
+                  [...item.selected, ...(item.custom ? [item.custom] : [])].join(', ')
                 )
-                .join(' · '),
+                .join(' · ')
             );
           resolve(answer);
         };

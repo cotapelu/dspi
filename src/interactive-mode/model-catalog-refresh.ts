@@ -27,7 +27,7 @@ class ModelCatalogRefreshCoordinator {
       }
       const promise = this.raceWithAbortSignal(
         operation as Promise<RefreshResult>,
-        controller.signal,
+        controller.signal
       ).finally(() => {
         const current = this.activeByRuntime.get(modelRuntime);
         if (current && current.controller === controller) {
@@ -70,7 +70,7 @@ const modelCatalogRefreshCoordinator = new ModelCatalogRefreshCoordinator();
 /** Share concurrent interactive all-catalog refreshes while keeping each caller's cancellation independent. */
 export function refreshModelCatalogs(
   modelRuntime: ModelRuntime,
-  signal: AbortSignal,
+  signal: AbortSignal
 ): Promise<RefreshResult> {
   return modelCatalogRefreshCoordinator.refresh(modelRuntime, signal);
 }

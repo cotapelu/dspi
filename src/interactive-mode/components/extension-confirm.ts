@@ -28,7 +28,7 @@ export class ExtensionConfirmComponent extends Container {
     message: string,
     onConfirm: () => void,
     onCancel: () => void,
-    opts?: ExtensionConfirmOptions,
+    opts?: ExtensionConfirmOptions
   ) {
     super();
     this.onConfirmCallback = onConfirm;
@@ -52,8 +52,8 @@ export class ExtensionConfirmComponent extends Container {
       new Text(
         `${keyHint('tui.select.confirm', 'yes')}  ${keyHint('tui.select.cancel', 'no')}`,
         1,
-        0,
-      ),
+        0
+      )
     );
     this.addChild(new Spacer(1));
     this.addChild(new DynamicBorder());

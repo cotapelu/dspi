@@ -26,7 +26,7 @@ export function createMarkdownTransform(
   isStreaming: () => boolean,
   transformers: MarkdownTransformers,
   messageId: string | undefined,
-  timestamp: number | undefined,
+  timestamp: number | undefined
 ) {
   return (markdown: string, availableWidth: number): string =>
     applyMarkdownTransformers(
@@ -38,14 +38,14 @@ export function createMarkdownTransform(
         messageId,
         timestamp,
       },
-      transformers,
+      transformers
     );
 }
 
 function applyMarkdownTransformers(
   markdown: string,
   context: MarkdownTransformContext,
-  transformers: MarkdownTransformers,
+  transformers: MarkdownTransformers
 ): string {
   let transformedMarkdown = markdown;
   for (const transformer of transformers) {

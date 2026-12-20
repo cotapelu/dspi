@@ -25,7 +25,7 @@ export class RuntimeCommands {
   constructor(
     ctx: Context,
     getHandle: () => AgentHandle | undefined,
-    getCwd: () => Promise<string>,
+    getCwd: () => Promise<string>
   ) {
     this.ctx = ctx;
     this.getHandle = getHandle;

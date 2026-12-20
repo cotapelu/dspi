@@ -121,8 +121,7 @@ export function showPanel(ctx: UIContext, panel: Panel): void {
 export function panelHeight(ctx: UIContext): number {
   return Math.max(
     1,
-    ctx.tui.terminal.rows -
-      ctx.statusContainer.render(Math.max(1, ctx.tui.terminal.columns)).length,
+    ctx.tui.terminal.rows - ctx.statusContainer.render(Math.max(1, ctx.tui.terminal.columns)).length
   );
 }
 
@@ -133,14 +132,14 @@ export function select(
   title: string,
   onSelect: (value: string) => void,
   selected?: string,
-  searchable = true,
+  searchable = true
 ): SearchPicker {
   const picker = new SearchPicker(
     items,
     title,
     Math.max(1, Math.min(MAX_PICKER_HEIGHT, ctx.tui.terminal.rows - PANEL_WIDTH_OFFSET)),
     selected,
-    searchable,
+    searchable
   );
   picker.onCancel = () => ctx.dismissPanel();
   picker.onSelect = (value: string) => {
@@ -161,7 +160,7 @@ export function persistThemeSetting(ctx: UIContext, setting: string): void {
 /** Ask which directory to resume a saved session in. */
 export async function chooseResumeDirectory(
   ctx: UIContext,
-  sessionId: string,
+  sessionId: string
 ): Promise<string | null | undefined> {
   const sessionDirectory = await ctx.runtime.sessionDirectory(sessionId);
   if (!sessionDirectory || (await sameDirectory(sessionDirectory, ctx.options.cwd)))
@@ -173,7 +172,7 @@ export async function chooseResumeDirectory(
       'Resume in directory',
       resolve,
       'session',
-      false,
+      false
     );
     picker.onCancel = () => {
       ctx.dismissPanel();
@@ -252,7 +251,7 @@ export function openThemePicker(ctx: UIContext): void {
         ctx.themeController.applyFromSettings();
       },
       (selection) => ctx.themeController.preview(selection),
-      { light, dark, active: activePair !== undefined },
+      { light, dark, active: activePair !== undefined }
     );
     ctx.showPanel(picker);
   });
@@ -264,7 +263,7 @@ export async function openScopedModelsPicker(ctx: UIContext): Promise<void> {
     const authenticated = new Set<string>(
       ctx.runtime
         .authProviders()
-        .map((provider: import('../runtime/contract.ts').AuthProvider) => provider.value),
+        .map((provider: import('../runtime/contract.ts').AuthProvider) => provider.value)
     );
     const models = catalogModels([...authenticated]);
     if (models.length === 0) {
@@ -290,17 +289,17 @@ export async function openScopedModelsPicker(ctx: UIContext): Promise<void> {
             'Scoped Models',
             enabledIds === null
               ? 'All models enabled (saved)'
-              : `Enabled: ${saved.scopedModelIds?.length ?? 0} models (saved)`,
+              : `Enabled: ${saved.scopedModelIds?.length ?? 0} models (saved)`
           );
         },
         onCancel: ctx.dismissPanel,
-      },
+      }
     );
     ctx.showPanel(picker);
   } catch (error) {
     ctx.add(
       'Error',
-      `Failed to open scoped models picker: ${error instanceof Error ? error.message : String(error)}`,
+      `Failed to open scoped models picker: ${error instanceof Error ? error.message : String(error)}`
     );
   }
 }
@@ -345,7 +344,7 @@ export async function openTrustSelector(ctx: UIContext): Promise<void> {
       ctx.enqueue(`/trust-apply ${result.trusted ? 'trust' : 'distrust'} ${cwd}`);
       ctx.add(
         'Trust',
-        `Project will be ${result.trusted ? 'trusted' : 'untrusted'} after this response`,
+        `Project will be ${result.trusted ? 'trusted' : 'untrusted'} after this response`
       );
     },
     onCancel: ctx.dismissPanel,
@@ -364,7 +363,7 @@ export async function openShowImagesSelector(ctx: UIContext): Promise<void> {
       void writeUiSettings(ctx.uiSettings);
       ctx.add('Settings', `Show images: ${show ? 'on' : 'off'}`);
     },
-    ctx.dismissPanel,
+    ctx.dismissPanel
   );
   ctx.showPanel(picker);
 }
@@ -388,11 +387,11 @@ export async function openLoopPanel(ctx: UIContext): Promise<void> {
   }
 
   const rounds = await ctx.ask(
-    `Loop rounds (empty = no limit${current.maxIterations === undefined ? '' : `, last ${current.maxIterations}`}), Esc to cancel`,
+    `Loop rounds (empty = no limit${current.maxIterations === undefined ? '' : `, last ${current.maxIterations}`}), Esc to cancel`
   );
   if (rounds === null) return;
   const secondsAnswer = await ctx.ask(
-    `Loop duration in seconds (empty = no limit${current.maxDurationMs === undefined ? '' : `, last ${Math.round(current.maxDurationMs / 1000)}`}), Esc to cancel`,
+    `Loop duration in seconds (empty = no limit${current.maxDurationMs === undefined ? '' : `, last ${Math.round(current.maxDurationMs / 1000)}`}), Esc to cancel`
   );
   if (secondsAnswer === null) return;
 
@@ -400,7 +399,7 @@ export async function openLoopPanel(ctx: UIContext): Promise<void> {
   if (parsed === undefined) {
     ctx.add(
       'Loop',
-      'Rounds must be a whole number ≥ 1 and duration a whole number ≥ 0. Nothing was armed.',
+      'Rounds must be a whole number ≥ 1 and duration a whole number ≥ 0. Nothing was armed.'
     );
     return;
   }
@@ -433,7 +432,7 @@ export function describeLoopBudget(config: {
  */
 export function parseLoopBudget(
   rounds: string,
-  durationSeconds: string,
+  durationSeconds: string
 ): { maxIterations?: number; maxDurationMs?: number; stopOnError?: boolean } | undefined {
   const config: { maxIterations?: number; maxDurationMs?: number; stopOnError?: boolean } = {};
   const trimmedRounds = rounds.trim();
@@ -586,7 +585,7 @@ export async function openSettingsSubmenu(ctx: UIContext): Promise<void> {
       ctx.add('Settings Submenu', `Completed: ${JSON.stringify(context)}`);
     },
     ctx.dismissPanel,
-    { initialContext: {} },
+    { initialContext: {} }
   );
   ctx.showPanel(submenu);
 }
@@ -651,7 +650,7 @@ function createConfigBrowser(
   ctx: UIContext,
   rows: ConfigRow[],
   notices: string[],
-  discovery: AbortController,
+  discovery: AbortController
 ): ConfigSelectorComponent {
   return new ConfigSelectorComponent({
     rows,
@@ -668,7 +667,7 @@ function createConfigBrowser(
       if (row.kind === 'skills') {
         ctx.add(
           'Skills',
-          `${row.id} — ${row.description ?? 'skill'} · invoke with /skill:${row.id} · ${row.path ?? 'registered at runtime'}`,
+          `${row.id} — ${row.description ?? 'skill'} · invoke with /skill:${row.id} · ${row.path ?? 'registered at runtime'}`
         );
         return;
       }
@@ -693,7 +692,7 @@ function fillConfigSkillRows(
   rows: ConfigRow[],
   skills: { list(options?: { cwd?: string; signal?: AbortSignal }): Promise<ConfigSkillRecord[]> },
   ctx: UIContext,
-  discovery: AbortController,
+  discovery: AbortController
 ): void {
   void (async () => {
     let skillRows: ConfigRow[] = [];
@@ -808,7 +807,7 @@ export async function openTreeSelector(ctx: UIContext): Promise<void> {
         ctx.add('Tree', `Entry ${entryId}`);
       },
       onCancel: () => ctx.dismissPanel(),
-    },
+    }
   );
   ctx.showPanel(selector);
 }
@@ -840,7 +839,7 @@ async function importSessionEvents(
     }>;
   },
   events: unknown[],
-  cwd: string,
+  cwd: string
 ): Promise<void> {
   const { SessionId, SESSION_FORMAT_VERSION } = await import('../runtime/contract.ts');
   const now = Date.now();
@@ -920,7 +919,7 @@ export async function pickModel(ctx: UIContext): Promise<void> {
 export async function pickProviderModel(
   ctx: UIContext,
   provider: string,
-  sessionId?: string,
+  sessionId?: string
 ): Promise<void> {
   return pickProviderModelFn(ctx.modelPickerHost, provider, sessionId);
 }
@@ -972,7 +971,7 @@ export function openSessionPicker(ctx: UIContext): void {
     .catch((error: unknown) => {
       selector.setStatus(
         { type: 'error', message: error instanceof Error ? error.message : String(error) },
-        4000,
+        4000
       );
     });
 }
@@ -981,7 +980,7 @@ export function openSessionPicker(ctx: UIContext): void {
 /** Which sessions an action can act on: archived ones for restore, the complement otherwise. */
 function sessionsForAction(
   records: readonly import('../runtime/contract.ts').SessionSummary[],
-  sessionAction: string,
+  sessionAction: string
 ): import('../runtime/contract.ts').SessionSummary[] {
   return records.filter((record) =>
     sessionAction === 'restore'
@@ -991,7 +990,7 @@ function sessionsForAction(
           ? !record.pinned
           : sessionAction === 'unpin'
             ? record.pinned
-            : true),
+            : true)
   );
 }
 
@@ -999,7 +998,7 @@ function sessionsForAction(
 function fillSessionActionPicker(
   ctx: UIContext,
   picker: { setItems(items: unknown[]): void },
-  records: readonly import('../runtime/contract.ts').SessionSummary[],
+  records: readonly import('../runtime/contract.ts').SessionSummary[]
 ): void {
   // `selecting` is true while a picker panel is open, so the items are
   // filled in only then; a dismissed picker is left untouched.
@@ -1011,7 +1010,7 @@ function fillSessionActionPicker(
       description: [record.id === ctx.runtime.session?.id ? 'Current' : '', record.directory]
         .filter(Boolean)
         .join(' · '),
-    })),
+    }))
   );
   ctx.tui.requestRender();
 }
@@ -1036,7 +1035,7 @@ export function openSessionActionPicker(ctx: UIContext, sessionAction: string): 
           pin: 'Pinned',
           unpin: 'Unpinned',
         }[sessionAction] as string,
-        records.find((record) => record.id === id)?.title ?? id,
+        records.find((record) => record.id === id)?.title ?? id
       );
     });
   });

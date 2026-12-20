@@ -26,7 +26,7 @@ const SEVERITIES = ['moderate', 'high', 'critical'];
 const run = spawnSync(
   'npm',
   ['audit', '--json', '--audit-level=moderate', '--cache', join(ROOT, 'tmp', 'npm-cache')],
-  { cwd: ROOT, encoding: 'utf8' },
+  { cwd: ROOT, encoding: 'utf8' }
 );
 if (run.error) throw run.error;
 const audit = JSON.parse(run.stdout);
@@ -80,7 +80,7 @@ if (fresh.length > 0) {
 }
 
 console.log(
-  `SECURITY GATE PASS — ${advisories.length} accepted advisories (${resolved.length} resolved since baseline, ratchet improving)`,
+  `SECURITY GATE PASS — ${advisories.length} accepted advisories (${resolved.length} resolved since baseline, ratchet improving)`
 );
 if (resolved.length > 0) for (const k of resolved) console.log(`  - resolved: ${k}`);
 process.exit(0);

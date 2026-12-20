@@ -88,7 +88,7 @@ export class BuiltInHeaderComponent implements Component {
   render(width: number): string[] {
     if (this.cachedLines !== undefined && this.cachedWidth === width) return this.cachedLines;
     const lines = [new Spacer(1), new Text(this.content(), 1, 0), new Spacer(1)].flatMap(
-      (component) => component.render(width),
+      (component) => component.render(width)
     );
     this.cachedWidth = width;
     this.cachedLines = lines;
@@ -96,7 +96,7 @@ export class BuiltInHeaderComponent implements Component {
   }
 
   handleMouse?(
-    event: import('@earendil-works/pi-tui').TuiMouseEvent,
+    event: import('@earendil-works/pi-tui').TuiMouseEvent
   ): import('@earendil-works/pi-tui').TuiMouseEventResult | undefined {
     if (event.type !== 'click' || event.button !== 'left') return undefined;
     // Check if click is on logo area (first few lines)

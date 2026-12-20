@@ -54,7 +54,7 @@ const DSML_FAMILY = /deepseek/i;
 export function streamOpencode(
   model: Model<Api>,
   context: TranscriptContext,
-  options?: SimpleStreamOptions,
+  options?: SimpleStreamOptions
 ) {
   const seed = sessionSeedOf(options);
   const aliases = new Map();
@@ -75,7 +75,7 @@ export function streamOpencode(
         recordSavings(PROVIDER_ID, compressRequest(body, 'chat', { enabled: true }).stats);
         return body;
       },
-    },
+    }
   );
   return restoreAliases(inner, aliases, {
     onEvent: (event) => rotateOnQuota(event, seed),

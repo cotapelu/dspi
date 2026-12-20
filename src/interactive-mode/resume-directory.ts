@@ -8,7 +8,7 @@ export const CURRENT_DIRECTORY = 'current';
 /** Choices offered when a resumed session was saved in another directory. */
 export function resumeDirectoryOptions(
   sessionDirectory: string,
-  currentDirectory: string,
+  currentDirectory: string
 ): SelectItem[] {
   return [
     { value: SESSION_DIRECTORY, label: 'Session directory', description: sessionDirectory },
@@ -19,7 +19,7 @@ export function resumeDirectoryOptions(
 /** The directory override for a resume-directory choice, if the session should move. */
 export function resumeDirectoryTarget(
   choice: string,
-  currentDirectory: string,
+  currentDirectory: string
 ): string | undefined {
   return choice === CURRENT_DIRECTORY ? currentDirectory : undefined;
 }

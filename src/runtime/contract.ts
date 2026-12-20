@@ -262,12 +262,12 @@ export type Callbacks = {
   onAuth?: (
     method: string,
     params: Record<string, unknown>,
-    signal?: AbortSignal,
+    signal?: AbortSignal
   ) => Promise<unknown>;
   onApproval?: (params: ApprovalRequest) => Promise<{ outcome: ApprovalOutcome }>;
   onUserQuestion?: (
     request: AskUserQuestionRequest,
-    context: { signal: AbortSignal },
+    context: { signal: AbortSignal }
   ) => Promise<QuestionResult>;
 };
 

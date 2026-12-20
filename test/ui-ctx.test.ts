@@ -36,7 +36,7 @@ function mockCtx(overrides: Record<string, unknown> = {}) {
         (target as any)[prop] = value;
         return true;
       },
-    },
+    }
   );
   const ctx: any = Object.assign(base, {
     // state
@@ -127,11 +127,11 @@ test('submit routes a plain prompt to the streaming turn', async () => {
   assert.ok(calls.includes('announceCredentialSource'), 'credential probe skipped');
   assert.ok(
     calls.some((c) => c === 'add:["You","hello"]'),
-    'user echo missing',
+    'user echo missing'
   );
   assert.ok(
     calls.some((c) => c.startsWith('statusContainer.show')),
-    `turn never entered the working state: ${calls.join(', ')}`,
+    `turn never entered the working state: ${calls.join(', ')}`
   );
 });
 
@@ -167,7 +167,7 @@ test('submit blocks a prompt when the provider has no credentials', async () => 
   assert.ok(!calls.includes('executeTurn:hello'), 'turn started without credentials');
   assert.ok(
     calls.some((c) => c.includes('Not logged in to ofm-kilo')),
-    `missing login notice: ${calls.join(', ')}`,
+    `missing login notice: ${calls.join(', ')}`
   );
 });
 
@@ -179,7 +179,7 @@ test('submit defers a plain prompt typed during a run to the queue', async () =>
   await handleSubmit(ctx, 'keep going');
   assert.ok(
     calls.some((c) => c === 'enqueue(["keep going"])'),
-    `not queued: ${calls.join(', ')}`,
+    `not queued: ${calls.join(', ')}`
   );
   assert.ok(!calls.includes('executeTurn:keep going'), 'a second turn started mid-stream');
 });
@@ -195,7 +195,7 @@ test('submit applies a read-only command during a run immediately', async () => 
   await handleSubmit(ctx, '/status');
   assert.deepEqual(
     calls.filter((c) => c.startsWith('handleSlashCommand')),
-    ['handleSlashCommand:/status'],
+    ['handleSlashCommand:/status']
   );
   assert.ok(!calls.some((c) => c.startsWith('enqueue')), 'read-only command was needlessly queued');
 });
@@ -209,11 +209,11 @@ test('submit queues a mutating slash command during a run', async () => {
   await handleSubmit(ctx, '/cd');
   assert.ok(
     calls.some((c) => c === 'enqueue(["/cd"])'),
-    `not queued: ${calls.join(', ')}`,
+    `not queued: ${calls.join(', ')}`
   );
   assert.ok(
     !calls.some((c) => c.startsWith('handleSlashCommand')),
-    'the command was applied mid-turn',
+    'the command was applied mid-turn'
   );
 });
 
@@ -238,6 +238,6 @@ test('a failed boot retries on the next prompt', async () => {
   await handleSubmit(bypass.ctx, '/model');
   assert.ok(
     !bypass.calls.includes('runAfterFirstPaint'),
-    'allowlisted command should bypass the retry',
+    'allowlisted command should bypass the retry'
   );
 });

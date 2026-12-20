@@ -363,7 +363,7 @@ export function createIncrementalHighlightCode(options: IncrementalHighlighterOp
 } {
   const highlighter = new IncrementalHighlighter(
     (code, language) => highlightCode(code, language),
-    options,
+    options
   );
   return {
     highlight: (code: string, language?: string): string[] => highlighter.highlight(code, language),
@@ -519,7 +519,7 @@ export class IncrementalHighlighter {
     text: string,
     language: string | undefined,
     cache: RefreshCache,
-    throttleFrom: number,
+    throttleFrom: number
   ): string[] {
     if (text === cache.text && cache.lines !== undefined) return cache.lines;
 

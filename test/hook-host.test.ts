@@ -126,7 +126,7 @@ describe('HookHost listeners', () => {
     const theirs = vi.fn();
     const off = (ctx as unknown as { on: (n: string, h: unknown) => () => void }).on(
       'agent/status',
-      theirs,
+      theirs
     );
     expect(listeners.filter((entry) => entry.name === 'agent/status')).toHaveLength(2);
     mine.dispose();
@@ -333,7 +333,7 @@ describe('HookHost failure containment', () => {
             execute: async () => ({}),
           } as never,
         ],
-      }),
+      })
     ).toThrow(/tool registration refused/);
     // Nothing survives: the listeners and the section registered before the
     // failure are gone, and no grant is left behind.
@@ -376,7 +376,7 @@ describe('HookHost deferred services', () => {
     delete (ctx as unknown as { systemPrompt?: unknown }).systemPrompt;
     const host = new HookHost(ctx);
     expect(() =>
-      host.grant('p', { contexts: [{ name: 'c', order: 1, text: '' } as never] }),
+      host.grant('p', { contexts: [{ name: 'c', order: 1, text: '' } as never] })
     ).toThrow(/needs the "systemPrompt" service/);
     expect(host.has('p')).toBe(false);
   });

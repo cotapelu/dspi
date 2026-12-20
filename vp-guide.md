@@ -319,8 +319,8 @@ export default tseslint.config(
           },
         ],
       },
-    },
-  ),
+    }
+  )
 );
 ```
 

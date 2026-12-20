@@ -191,8 +191,8 @@ export async function readLimits(
   signal?: AbortSignal,
   resolveBuiltinApiKey?: (
     provider: string,
-    record: CredentialRecord | undefined,
-  ) => Promise<string | undefined>,
+    record: CredentialRecord | undefined
+  ) => Promise<string | undefined>
 ): Promise<AccountLimits> {
   const endpoints: Record<string, string> = {
     'openai-codex': 'https://chatgpt.com/backend-api/wham/usage',

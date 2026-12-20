@@ -38,7 +38,7 @@ test('an entry with "hooks": true reaches the activator with that flag set', asy
           hooks: true,
         },
       ],
-      dir,
+      dir
     );
     // This is the value `activateCustomPlugins` tests before handing the hook
     // host over: if the loader drops it, the host is never passed and the
@@ -54,7 +54,7 @@ test('an entry with "ui": true reaches the activator with that flag set', async 
   try {
     const plugins = await load(
       [{ id: 'ui-plugin', name: '@myorg/ui-plugin', enabled: true, ui: true }],
-      dir,
+      dir
     );
     assert.equal(plugins[0]?.ui, true);
   } finally {
@@ -78,7 +78,7 @@ test('an entry with "hooks": "yes" is not an opt-in, only the boolean true is', 
   try {
     const plugins = await load(
       [{ id: 'loose', name: '@myorg/loose', enabled: true, hooks: 'yes' }],
-      dir,
+      dir
     );
     // A string must not pass for consent to hand a plugin the whole extension
     // surface — the flag is normalized to a boolean at the boundary.
@@ -93,7 +93,7 @@ test('a disabled entry never reaches the activator, flags or not', async () => {
   try {
     const plugins = await load(
       [{ id: 'off', name: '@myorg/off', enabled: false, hooks: true, ui: true }],
-      dir,
+      dir
     );
     assert.deepEqual(plugins, []);
   } finally {
@@ -115,7 +115,7 @@ test('the config and inject fields survive the loader unchanged', async () => {
           inject: ['shell'],
         },
       ],
-      dir,
+      dir
     );
     assert.deepEqual(plugins[0]?.config, { intervalMs: 5_000 });
     assert.deepEqual(plugins[0]?.inject, ['shell']);

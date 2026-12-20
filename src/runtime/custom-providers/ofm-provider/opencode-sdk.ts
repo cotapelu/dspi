@@ -63,14 +63,23 @@ const SERVER_PORT = Number(process.env.OFM_OPENCODE_SDK_PORT ?? 4096);
 /** Default turn timeout in milliseconds (5 minutes). */
 const DEFAULT_TURN_TIMEOUT_MS = 300_000;
 /** Upper bound for one session turn before we give up, so a wedged feed cannot hang the caller. */
-const TURN_TIMEOUT_MS = Number(process.env.OFM_OPENCODE_SDK_TURN_TIMEOUT_MS ?? DEFAULT_TURN_TIMEOUT_MS);
+const TURN_TIMEOUT_MS = Number(
+  process.env.OFM_OPENCODE_SDK_TURN_TIMEOUT_MS ?? DEFAULT_TURN_TIMEOUT_MS
+);
 
 /** The wire effort menu a reasoning model publishes, off rung spelled `none`. */
 const SDK_EFFORTS = { off: 'none', low: 'low', medium: 'medium', high: 'high' } as const;
 /** The lane is keyless: every model costs nothing. */
 const ZERO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } as ModelCost;
 /** Usage cost — same shape plus the required `total`. */
-const ZERO_USAGE_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
+const ZERO_USAGE_COST = {
+  input: 0,
+  output: 0,
+  cacheRead: 0,
+  cacheWrite: 0,
+  total: 0,
+  totalFromProvider: false,
+};
 
 /** Singleton server/client instances. */
 let serverInstance: { url: string; close(): void; password?: string } | null = null;
@@ -82,7 +91,7 @@ let sdkClient: ReturnType<typeof OpenCode.make> | null = null;
 function armSpawnDeadline(
   ms: number,
   proc: ReturnType<typeof spawn>,
-  onExpiry: () => void,
+  onExpiry: () => void
 ): ReturnType<typeof setTimeout> {
   const timer = setTimeout(() => {
     proc.kill();
@@ -94,7 +103,7 @@ function armSpawnDeadline(
 /** Detach the output listeners once the ready line was seen. */
 function detachOutputListeners(
   proc: ReturnType<typeof spawn>,
-  onData: (chunk: Buffer) => void,
+  onData: (chunk: Buffer) => void
 ): void {
   proc.stdout?.removeListener('data', onData);
   proc.stderr?.removeListener('data', onData);
@@ -120,7 +129,7 @@ function resolveReady(
   onData: (chunk: Buffer) => void,
   resolve: (ready: { url: string; password: string }) => void,
   url: string,
-  password: string,
+  password: string
 ): void {
   clearTimeout(timeout);
   detachOutputListeners(proc, onData);
@@ -134,7 +143,7 @@ function resolveReady(
 function serverLineWatch(
   proc: ReturnType<typeof spawn>,
   timeout: ReturnType<typeof setTimeout>,
-  resolve: (ready: { url: string; password: string }) => void,
+  resolve: (ready: { url: string; password: string }) => void
 ): (chunk: Buffer) => void {
   let password = '';
   let output = '';
@@ -173,11 +182,11 @@ function onSpawnExit(timeout: ReturnType<typeof setTimeout>, reject: (error: Err
 }
 
 function awaitServerReady(
-  proc: ReturnType<typeof spawn>,
+  proc: ReturnType<typeof spawn>
 ): Promise<{ url: string; password: string }> {
   return new Promise((resolve, reject) => {
     const timeout = armSpawnDeadline(30000, proc, () =>
-      reject(new Error('Timeout waiting for opencode server to start')),
+      reject(new Error('Timeout waiting for opencode server to start'))
     );
     const onData = serverLineWatch(proc, timeout, resolve);
     proc.stdout?.on('data', onData);
@@ -223,7 +232,9 @@ function blankMessage(model: Model<Api>, modelId: string): AssistantMessage {
     usage: {
       input: 0,
       output: 0,
-      total: 0,
+      cacheRead: 0,
+      cacheWrite: 0,
+      totalTokens: 0,
       cost: ZERO_USAGE_COST,
     },
     stopReason: 'stop',
@@ -509,7 +520,7 @@ function failStream(state: TurnState, error: unknown): void {
 /** A fresh turn state: the blank message and the per-kind cursors. */
 function newTurnState(
   model: Model<Api>,
-  outer: ReturnType<typeof createAssistantMessageEventStream>,
+  outer: ReturnType<typeof createAssistantMessageEventStream>
 ): TurnState {
   // Per-block-type cursors into `message.content`; models interleave rarely, so
   // each kind keeps its own block and index, matching pi-ai's contentIndex.
@@ -530,7 +541,7 @@ async function runSdkTurn(
   state: TurnState,
   model: Model<Api>,
   context: TranscriptContext,
-  signal: AbortSignal | undefined,
+  signal: AbortSignal | undefined
 ): Promise<void> {
   await ensureServer();
   if (!sdkClient) throw new Error('opencode server client is not initialized');
@@ -555,7 +566,7 @@ async function runSdkTurn(
 export function streamOpencodeSdk(
   model: Model<Api>,
   context: TranscriptContext,
-  options?: SimpleStreamOptions,
+  options?: SimpleStreamOptions
 ) {
   const outer = createAssistantMessageEventStream();
   const state = newTurnState(model, outer);

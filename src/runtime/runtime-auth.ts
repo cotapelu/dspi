@@ -117,7 +117,7 @@ export class RuntimeAuth {
   /** Cancellable work runs under its own tracked activity, capping the runtime's. */
   private async withProbeActivity<T>(
     callerSignal: AbortSignal | undefined,
-    body: (signal: AbortSignal) => Promise<T>,
+    body: (signal: AbortSignal) => Promise<T>
   ): Promise<T> {
     const activity = this.trackActivity(new AbortController());
     const signal = callerSignal
@@ -209,7 +209,7 @@ export class RuntimeAuth {
    * keyless route needs no credential. `undefined` means "keep looking".
    */
   private async ambientRouteCredential(
-    native: { env: readonly string[]; oauth?: unknown } | undefined,
+    native: { env: readonly string[]; oauth?: unknown } | undefined
   ): Promise<CredentialSource | undefined> {
     if (!native) return undefined;
     for (const ref of native.env) {
@@ -265,7 +265,7 @@ export class RuntimeAuth {
   private async builtinRouteCredential(
     route: string,
     signal: AbortSignal | undefined,
-    native: { env: readonly string[] } | undefined,
+    native: { env: readonly string[] } | undefined
   ): Promise<CredentialSource> {
     const verdict = this.installedRouteVerdict(route);
     if (verdict) return verdict;
@@ -313,7 +313,7 @@ export class RuntimeAuth {
   /** Map a detection result onto a source: its env ref, a named ambient, or the generic label. */
   private interpretApiKeyResult(
     result: { source?: unknown } | undefined,
-    native: { env: readonly string[] } | undefined,
+    native: { env: readonly string[] } | undefined
   ): CredentialSource {
     if (!result) return { kind: 'none', label: 'Not logged in' };
     const source = typeof result.source === 'string' && result.source ? result.source : undefined;
@@ -382,7 +382,7 @@ export class RuntimeAuth {
    */
   async authenticate(
     signal?: AbortSignal,
-    options?: { provider?: string; onAuth?: Callbacks['onAuth']; reauthenticate?: boolean },
+    options?: { provider?: string; onAuth?: Callbacks['onAuth']; reauthenticate?: boolean }
   ): Promise<string | undefined> {
     const provider = options?.provider ?? this.agent.model.current()!.provider;
     // An explicit re-authentication skips the "already logged in" notices.
@@ -412,7 +412,7 @@ export class RuntimeAuth {
     signal: AbortSignal | undefined,
     prompt: (params: Record<string, unknown>, promptSignal?: AbortSignal) => Promise<string>,
     onAuth: Callbacks['onAuth'] | undefined,
-    state: AuthPromptState,
+    state: AuthPromptState
   ): Promise<void> {
     while (true) {
       state.selections.length = 0;
@@ -430,7 +430,7 @@ export class RuntimeAuth {
   /** The notice that ends the login before any prompt, or `undefined` to continue. */
   private async authLoginNotice(
     provider: string,
-    signal?: AbortSignal,
+    signal?: AbortSignal
   ): Promise<string | undefined> {
     const source = await this.credentialSource(provider, signal);
     if (source.kind === 'keyless') return `${provider} does not require credentials.`;
@@ -458,7 +458,7 @@ export class RuntimeAuth {
     onAuth: Callbacks['onAuth'] | undefined,
     providerLabel: string,
     signal: AbortSignal | undefined,
-    state: AuthPromptState,
+    state: AuthPromptState
   ): (params: Record<string, unknown>, promptSignal?: AbortSignal) => Promise<string> {
     return async (params, promptSignal = signal) =>
       this.askAuthPrompt(params, promptSignal, onAuth, providerLabel, state);
@@ -474,14 +474,14 @@ export class RuntimeAuth {
     promptSignal: AbortSignal | undefined,
     onAuth: Callbacks['onAuth'] | undefined,
     providerLabel: string,
-    state: AuthPromptState,
+    state: AuthPromptState
   ): Promise<string> {
     if (params.kind === 'select' && state.cursor < state.selections.length)
       return state.selections[state.cursor++]!;
     const answer = await onAuth?.(
       'dspi/auth-prompt',
       authPromptDisplay(params, providerLabel),
-      promptSignal,
+      promptSignal
     );
     promptSignal?.throwIfAborted();
     if (typeof answer !== 'string' || !answer.trim()) throw this.authDeclined(state);
@@ -507,7 +507,7 @@ export class RuntimeAuth {
     provider: string,
     signal: AbortSignal | undefined,
     prompt: (params: Record<string, unknown>, promptSignal?: AbortSignal) => Promise<string>,
-    onAuth: Callbacks['onAuth'] | undefined,
+    onAuth: Callbacks['onAuth'] | undefined
   ): Promise<void> {
     // The two keyed routes prompt for a key; the two free routes seat a
     // public placeholder; everything else runs its authorization flow.
@@ -521,11 +521,11 @@ export class RuntimeAuth {
   /** Prompt for the route's API key and store what the human typed. */
   private async seatKeyedCredential(
     key: { ref: string; message: string },
-    prompt: (params: Record<string, unknown>, promptSignal?: AbortSignal) => Promise<string>,
+    prompt: (params: Record<string, unknown>, promptSignal?: AbortSignal) => Promise<string>
   ): Promise<void> {
     await this.ctx.credentials.set(
       credentialRef(key.ref),
-      (await prompt({ kind: 'secret', message: key.message })).trim(),
+      (await prompt({ kind: 'secret', message: key.message })).trim()
     );
   }
 
@@ -534,7 +534,7 @@ export class RuntimeAuth {
     provider: string,
     signal: AbortSignal | undefined,
     prompt: AuthPrompt,
-    onAuth: Callbacks['onAuth'] | undefined,
+    onAuth: Callbacks['onAuth'] | undefined
   ): Promise<void> {
     const flow = this.authorizationFlowFor(provider);
     const method = await this.selectAuthMethod(flow, prompt);
@@ -569,7 +569,7 @@ export class RuntimeAuth {
   /** Ask which login method to use, or take the implicit one for single-method flows. */
   private async selectAuthMethod(
     flow: { label: string; methods: readonly { id: string; label: string }[] },
-    prompt: (params: Record<string, unknown>, promptSignal?: AbortSignal) => Promise<string>,
+    prompt: (params: Record<string, unknown>, promptSignal?: AbortSignal) => Promise<string>
   ): Promise<string> {
     if (flow.methods.length <= 1)
       return flow.methods.find((entry) => entry.id === 'oauth')?.id ?? flow.methods[0]?.id;
@@ -603,7 +603,7 @@ export class RuntimeAuth {
   /** The question's own signal combined with the attempt's, when both exist. */
   private authQuestionSignal(
     question: { signal?: AbortSignal },
-    signal: AbortSignal | undefined,
+    signal: AbortSignal | undefined
   ): AbortSignal | undefined {
     if (question.signal && signal) return AbortSignal.any([question.signal, signal]);
     return question.signal ?? signal;
@@ -663,7 +663,7 @@ export class RuntimeAuth {
   async testModelConnection(
     provider: string,
     model: string,
-    signal?: AbortSignal,
+    signal?: AbortSignal
   ): Promise<ModelConnectionTestResult> {
     return this.withProbeActivity(signal, async (combined) => {
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -684,7 +684,7 @@ export class RuntimeAuth {
   private async probeModelStream(
     provider: string,
     model: string,
-    signal: AbortSignal,
+    signal: AbortSignal
   ): Promise<{
     firstToken?: number;
     failure?: { code: string; status?: number; message: string };
@@ -779,7 +779,7 @@ export class RuntimeAuth {
     failure: { code: string; status?: number; message: string } | undefined,
     attempt: number,
     signal: AbortSignal,
-    provider: string,
+    provider: string
   ): Promise<boolean> {
     if (!failure || !isAuthFailure(failure) || attempt !== 0) return false;
     await this.authenticate(signal, { provider, reauthenticate: true });
@@ -790,7 +790,7 @@ export class RuntimeAuth {
   private async recordConnection(
     state: { firstToken?: number; finishedAt?: number; latest?: TokenUsage },
     current: { provider: string; model: string },
-    signal: AbortSignal,
+    signal: AbortSignal
   ): Promise<void> {
     const info = await this.ctx.llm.resolveModelInfo(current.provider, current.model, signal);
     const { firstToken, finishedAt, latest } = state;

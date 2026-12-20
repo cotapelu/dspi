@@ -192,7 +192,7 @@ function createTui(uiSettings: UiSettings): { tui: TuiAltScreen; pasteFromClipbo
 
 function createCoreComponents(
   tui: TuiAltScreen,
-  options: RuntimeOptions & { cwd: string },
+  options: RuntimeOptions & { cwd: string }
 ): {
   header: HeaderComponent;
   transcript: Transcript;
@@ -230,7 +230,7 @@ function createCoreComponents(
 function createEditor(
   tui: TuiAltScreen,
   uiSettings: UiSettings,
-  pasteFromClipboard: () => void,
+  pasteFromClipboard: () => void
 ): { editor: PromptEditor; editorTheme: EditorTheme } {
   const editorTheme: EditorTheme = {
     borderColor: editorBorder,
@@ -247,7 +247,7 @@ function createEditor(
 function createThemeControllerInstance(
   tui: TuiAltScreen,
   uiSettings: UiSettings,
-  themeSetting: string | undefined,
+  themeSetting: string | undefined
 ): ThemeController {
   mermaidMode.current = uiSettings.mermaidMode;
   const themeController = new ThemeController(tui, {
@@ -282,7 +282,7 @@ function createToolLogInstance(uiSettings: UiSettings): ToolLog {
 function createFooterSessionHelper(
   options: RuntimeOptions & { cwd: string },
   runtime: Runtime,
-  st: { stats: SessionStats | undefined },
+  st: { stats: SessionStats | undefined }
 ) {
   const footerUsageEntries = (): FooterEntry[] => {
     const totals = st.stats?.totals;
@@ -333,7 +333,7 @@ function createLayout(
   queueView: QueueView,
   statusContainer: StatusIndicatorContainer,
   editor: PromptEditor,
-  footerContainer: Container,
+  footerContainer: Container
 ): { scroll: ScrollView; history: Container; widgetsAbove: Component; widgetsBelow: Component } {
   const history = new Container();
   history.addChild(header);
@@ -354,7 +354,7 @@ function createLayout(
       { component: editor, shrink: 0 },
       { component: widgetsBelow, shrink: 0 },
       { component: footerContainer, shrink: 0 },
-    ]),
+    ])
   );
   tui.setFocus(editor);
   return { scroll, history, widgetsAbove, widgetsBelow };
@@ -371,7 +371,7 @@ function createInitialState(
     resumeArgs?: string[];
   },
   uiSettings: UiSettings,
-  toolLog: ToolLog,
+  toolLog: ToolLog
 ): {
   toolLog: ToolLog;
   route: { provider: string; model?: string };
@@ -462,7 +462,7 @@ export async function runUI(
     afterFirstPaint?: () => Promise<void>;
     /** Register the extension UI context so custom plugins with `"ui": true` can receive it. */
     registerExtensionUi?: (ui: unknown) => void;
-  } = {},
+  } = {}
 ) {
   // TUI-side preferences (~/.config/dspi/settings.json) — read early: the
   // TUI options and editor are configured from them.
@@ -513,7 +513,7 @@ export async function runUI(
     queueView,
     statusContainer,
     editor,
-    footerContainer,
+    footerContainer
   );
 
   // Aliased, not spread: `{ ...st }` snapshotted the primitive fields, so
@@ -529,8 +529,8 @@ export async function runUI(
   function setAutocomplete() {
     editor.setAutocompleteProvider(
       new Autocomplete(st.commands, options.cwd, (query, signal) =>
-        runtime.session ? runtime.references(query, signal) : Promise.resolve([]),
-      ),
+        runtime.session ? runtime.references(query, signal) : Promise.resolve([])
+      )
     );
   }
 
@@ -541,7 +541,7 @@ export async function runUI(
       const skillCommands = items
         .filter(
           (item): item is { value: string; label: string; description?: string } =>
-            item.value.startsWith('/') && item.label.startsWith('@skill:'),
+            item.value.startsWith('/') && item.label.startsWith('@skill:')
         )
         .map((item) => ({
           name: 'skill:' + item.value.slice(1),
@@ -553,7 +553,7 @@ export async function runUI(
         const newCommands = skillCommands.filter((c) => !existingNames.has(c.name));
         if (newCommands.length > 0) {
           st.commands = [...st.commands, ...newCommands].sort((a, b) =>
-            a.name.localeCompare(b.name),
+            a.name.localeCompare(b.name)
           );
           setAutocomplete();
         }
@@ -670,11 +670,11 @@ export async function runUI(
     label: string,
     text: unknown = '',
     stop?: 'aborted' | 'length' | 'error',
-    reasoning?: string,
+    reasoning?: string
   ) {
     if (label === 'You') {
       transcript.addChild(
-        new UserMessageComponent(String(text), markdownTheme, 1, [mermaidTransformer]),
+        new UserMessageComponent(String(text), markdownTheme, 1, [mermaidTransformer])
       );
       tui.requestRender();
       return;
@@ -696,8 +696,8 @@ export async function runUI(
           markdownTheme,
           '✻ Thought',
           1,
-          [mermaidTransformer],
-        ),
+          [mermaidTransformer]
+        )
       );
       tui.requestRender();
       return;
@@ -861,7 +861,7 @@ export async function runUI(
     title: string,
     onSelect: (value: string) => void,
     selected?: string,
-    searchable = true,
+    searchable = true
   ): SearchPicker {
     return selectFlow(ctx, items, title, onSelect, selected, searchable);
   }
@@ -1018,7 +1018,7 @@ export async function runUI(
     if (directory === null) return;
     await connect(
       { provider: st.route.provider, model: st.route.model },
-      { sessionId: value, directory },
+      { sessionId: value, directory }
     );
   }
 

@@ -92,7 +92,7 @@ async function nativeServices(executable: string, body: string) {
             { id: 'dspi', name: moduleUrl('test/fixtures/services-runtime.ts'), config: {} },
           ],
         },
-      ]),
+      ])
     );
     await writeFile(
       driver,
@@ -118,7 +118,7 @@ async function nativeServices(executable: string, body: string) {
       const runtime = new Runtime(ctx, { cwd: process.env.TEST_WORKSPACE ?? process.cwd() });
       try { ${body}; console.log("services-ok"); }
       finally { await shutdown.shutdown(0); }
-    `,
+    `
     );
     const result = await exec(executable, [driver], {
       cwd: process.cwd(),
@@ -158,7 +158,7 @@ test('every getter key resolves on the profile', async () => {
       "mcpResources","pluginRecommendations","deepseekAccount","officeKit",
     ];
     for (const name of getters) assert.ok(runtime[name], "runtime." + name);
-    `,
+    `
   );
 });
 
@@ -168,7 +168,7 @@ test('the unserved lsp getter explains itself', async () => {
     `
     assert.equal(ctx.get("lsp"), undefined);
     assert.throws(() => runtime.lsp, /no dsh-lsp-stdio provider row/);
-    `,
+    `
   );
 });
 
@@ -190,6 +190,6 @@ test('the newly mounted services answer a real call', async () => {
     assert.equal(runtime.getComputerUseProviderName(), undefined);
     assert.ok(Array.isArray(runtime.listPluginMarketIndexes()));
     assert.ok(runtime.getPtcRuntimeLanguage().length > 0);
-    `,
+    `
   );
 });

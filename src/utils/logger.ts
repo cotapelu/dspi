@@ -138,7 +138,7 @@ export function withCorrelationId<T>(correlationId: string, fn: () => T): T {
 /** Async wrapper with correlation ID */
 export async function withCorrelationIdAsync<T>(
   correlationId: string,
-  fn: () => Promise<T>,
+  fn: () => Promise<T>
 ): Promise<T> {
   const prev = globalContext.correlationId;
   globalContext.correlationId = correlationId;

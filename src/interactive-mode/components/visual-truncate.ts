@@ -24,7 +24,7 @@ export function truncateToVisualLines(
   maxVisualLines: number,
   width: number,
   paddingX = 0,
-  keep: 'start' | 'end' = 'end',
+  keep: 'start' | 'end' = 'end'
 ): { visualLines: readonly string[]; skippedCount: number } {
   if (!text) {
     return { visualLines: [], skippedCount: 0 };

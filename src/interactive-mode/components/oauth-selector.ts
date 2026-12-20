@@ -61,17 +61,17 @@ export function formatAmbientAuthNotice(sources: readonly string[]): string[] {
     lines.push(`  ${theme.fg('muted', 'No ambient credential sources detected.')}`);
   }
   lines.push(
-    `  ${theme.fg('muted', 'This provider uses ambient credentials from your environment.')}`,
+    `  ${theme.fg('muted', 'This provider uses ambient credentials from your environment.')}`
   );
   lines.push(
-    `  ${theme.fg('muted', 'No manual login required - credentials are resolved automatically.')}`,
+    `  ${theme.fg('muted', 'No manual login required - credentials are resolved automatically.')}`
   );
   return lines;
 }
 
 export function formatAuthSelectorProviderType(
   authType: 'oauth' | 'api_key',
-  subscription: boolean | undefined,
+  subscription: boolean | undefined
 ): string {
   if (authType === 'api_key') return 'API key';
   return subscription === false ? 'account' : 'subscription';
@@ -132,7 +132,7 @@ export class OAuthSelectorComponent extends Container {
     tui?: {
       requestRender: () => void;
       setTerminalColorSchemeNotifications: (enabled: boolean) => void;
-    },
+    }
   ) {
     super();
     this.mode = mode;
@@ -174,7 +174,7 @@ export class OAuthSelectorComponent extends Container {
     if (tui)
       this.stopAnimation = startBrandAnimation(
         tui,
-        () => this.getSelectedBrandStyle() !== undefined,
+        () => this.getSelectedBrandStyle() !== undefined
       );
   }
 
@@ -208,12 +208,12 @@ export class OAuthSelectorComponent extends Container {
           this.allProviders,
           query,
           (provider) =>
-            `${provider.name} ${provider.id} ${provider.authType} ${provider.method?.loginLabel ?? ''}`,
+            `${provider.name} ${provider.id} ${provider.authType} ${provider.method?.loginLabel ?? ''}`
         )
       : this.allProviders;
     this.selectedIndex = Math.max(
       0,
-      Math.min(this.selectedIndex, Math.max(0, this.filteredProviders.length - 1)),
+      Math.min(this.selectedIndex, Math.max(0, this.filteredProviders.length - 1))
     );
     this.updateList();
   }
@@ -224,8 +224,8 @@ export class OAuthSelectorComponent extends Container {
       0,
       Math.min(
         this.selectedIndex - Math.floor(MAX_VISIBLE / 2),
-        this.filteredProviders.length - MAX_VISIBLE,
-      ),
+        this.filteredProviders.length - MAX_VISIBLE
+      )
     );
     const endIndex = Math.min(startIndex + MAX_VISIBLE, this.filteredProviders.length);
 
@@ -238,7 +238,7 @@ export class OAuthSelectorComponent extends Container {
       const authTypeLabel = this.showAuthTypeLabels
         ? theme.fg(
             'muted',
-            ` [${formatAuthSelectorProviderType(provider.authType, provider.subscription)}]`,
+            ` [${formatAuthSelectorProviderType(provider.authType, provider.subscription)}]`
           )
         : '';
 
@@ -260,7 +260,7 @@ export class OAuthSelectorComponent extends Container {
     if (startIndex > 0 || endIndex < this.filteredProviders.length) {
       const scrollInfo = theme.fg(
         'muted',
-        `  (${this.selectedIndex + 1}/${this.filteredProviders.length})`,
+        `  (${this.selectedIndex + 1}/${this.filteredProviders.length})`
       );
       this.listContainer.addChild(new TruncatedText(scrollInfo, 1, 0));
     }
@@ -302,7 +302,7 @@ export class OAuthSelectorComponent extends Container {
       keyData,
       this.selectedIndex,
       this.filteredProviders.length,
-      MAX_VISIBLE,
+      MAX_VISIBLE
     );
 
     if (kb.matches(keyData, 'tui.select.up')) {

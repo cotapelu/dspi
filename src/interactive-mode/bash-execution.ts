@@ -86,7 +86,7 @@ export class BashExecutionComponent extends Container {
     exitCode: number | undefined,
     cancelled: boolean,
     truncationResult: { truncated: boolean; path?: string } | undefined,
-    fullOutputPath: string | undefined,
+    fullOutputPath: string | undefined
   ): void {
     this.exitCode = exitCode;
     this.status = cancelled
@@ -125,7 +125,7 @@ export class BashExecutionComponent extends Container {
     const header = new Text(
       theme.fg(headerColor, theme.bold(`$ ${this.command}`)),
       this.outputPad,
-      0,
+      0
     );
     this.contentContainer.addChild(header);
     // Output
@@ -147,7 +147,7 @@ export class BashExecutionComponent extends Container {
                 styledInput,
                 PREVIEW_LINES,
                 width,
-                this.outputPad,
+                this.outputPad
               );
               cachedLines = result.visualLines;
               cachedWidth = width;
@@ -168,11 +168,11 @@ export class BashExecutionComponent extends Container {
       if (hiddenLineCount > 0) {
         if (this.expanded) {
           statusParts.push(
-            `${theme.fg('muted', '(')}${keyHint('app.tools.expand', 'to collapse')}${theme.fg('muted', ')')}`,
+            `${theme.fg('muted', '(')}${keyHint('app.tools.expand', 'to collapse')}${theme.fg('muted', ')')}`
           );
         } else {
           statusParts.push(
-            `${theme.fg('muted', `... ${hiddenLineCount} more lines (`)}${keyHint('app.tools.expand', 'to expand')}${theme.fg('muted', ')')}`,
+            `${theme.fg('muted', `... ${hiddenLineCount} more lines (`)}${keyHint('app.tools.expand', 'to expand')}${theme.fg('muted', ')')}`
           );
         }
       }
@@ -185,7 +185,7 @@ export class BashExecutionComponent extends Container {
       const wasTruncated = this.truncationResult?.truncated || contextTruncation.truncated;
       if (wasTruncated && this.fullOutputPath) {
         statusParts.push(
-          theme.fg('warning', `Output truncated. Full output: ${this.fullOutputPath}`),
+          theme.fg('warning', `Output truncated. Full output: ${this.fullOutputPath}`)
         );
       }
       if (statusParts.length > 0) {

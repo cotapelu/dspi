@@ -48,7 +48,7 @@ declare module '@deepseek-ai/cordis' {
 async function createRuntime(
   ctx: Context,
   options: RuntimeOptions,
-  effort?: string,
+  effort?: string
 ): Promise<RuntimeInstance> {
   const [{ Runtime }, { ReasoningEffortId }] = await Promise.all([
     import('./runtime/runtime.ts'),
@@ -116,7 +116,7 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
           },
           undefined,
           undefined,
-          runtime.hooks,
+          runtime.hooks
         );
       }
       const { runCommand } = await import('./interactive-mode/command-runner.ts');
@@ -129,7 +129,7 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
             config.command === 'login' || config.command === 'logout' ? config.provider : provider,
           model,
         },
-        lifetime.signal,
+        lifetime.signal
       );
       return;
     }
@@ -160,7 +160,7 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
                 catalog.validateRoute(
                   provider,
                   model,
-                  config.customPatches === true ? ['custom'] : [],
+                  config.customPatches === true ? ['custom'] : []
                 );
               rows = applyDeferredPatches(rows, catalog.providerPatch());
             }
@@ -183,7 +183,7 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
               },
               undefined,
               extensionUi,
-              runtime.hooks,
+              runtime.hooks
             );
           }
         : deferred.length > 0
@@ -200,7 +200,7 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
                 },
                 undefined,
                 extensionUi,
-                runtime.hooks,
+                runtime.hooks
               );
             }
           : async () => {
@@ -213,7 +213,7 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
                 },
                 undefined,
                 extensionUi,
-                runtime.hooks,
+                runtime.hooks
               );
             };
     await runUI(
@@ -231,7 +231,7 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
         registerExtensionUi: (ui: unknown) => {
           extensionUi = ui;
         },
-      },
+      }
     );
   };
   const removeReady = ctx.appReady!.onReady(() => {
@@ -244,7 +244,7 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
       (error) => {
         completion.reject(error);
         ctx.appExit!(1);
-      },
+      }
     );
   });
   ctx.effect(() => async () => {

@@ -49,7 +49,7 @@ export class ExtensionEditorComponent extends Container {
     onSubmit: (text: string) => void,
     onCancel: () => void,
     options?: ExtensionEditorOptions,
-    externalEditorCommand?: string,
+    externalEditorCommand?: string
   ) {
     super();
     this.tui = tui;
@@ -124,7 +124,7 @@ export class ExtensionEditorComponent extends Container {
         content,
       });
       this.externalEditorStatus.setText(
-        result.status === 'failed' ? theme.fg('warning', result.message ?? '') : '',
+        result.status === 'failed' ? theme.fg('warning', result.message ?? '') : ''
       );
       if (result.status === 'complete') {
         this.editor.setText(result.content ?? '');

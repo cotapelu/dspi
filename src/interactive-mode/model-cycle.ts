@@ -10,7 +10,7 @@
 export function nextProvider(
   order: readonly string[],
   current: string,
-  direction: 1 | -1,
+  direction: 1 | -1
 ): string | undefined {
   if (order.length === 0) return undefined;
   if (order.length === 1) return order[0];

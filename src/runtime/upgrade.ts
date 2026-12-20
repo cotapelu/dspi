@@ -32,11 +32,11 @@ export async function upgradePlan(packageRoot: string, query = output): Promise<
   const installed = await realpath(packageRoot);
   if (!installed.includes(`${sep}node_modules${sep}`))
     throw new Error(
-      'Source/link installations must be updated in their checkout and rebuilt with npm run build.',
+      'Source/link installations must be updated in their checkout and rebuilt with npm run build.'
     );
   if (installed.includes(`${sep}_npx${sep}`) || installed.includes(`${sep}bunx-`))
     throw new Error(
-      'Temporary installs cannot upgrade themselves. Run npx dspi@latest or bunx dspi@latest instead.',
+      'Temporary installs cannot upgrade themselves. Run npx dspi@latest or bunx dspi@latest instead.'
     );
   const nodeModules = dirname(installed);
   const prefix = dirname(nodeModules);
@@ -50,7 +50,7 @@ export async function upgradePlan(packageRoot: string, query = output): Promise<
   ) {
     try {
       const packages: unknown = JSON.parse(
-        await query('vp', ['list', '--global', 'dspi', '--json']),
+        await query('vp', ['list', '--global', 'dspi', '--json'])
       );
       if (
         Array.isArray(packages) &&
@@ -63,11 +63,11 @@ export async function upgradePlan(packageRoot: string, query = output): Promise<
         };
     } catch {
       throw new Error(
-        'Could not verify the Vite+ global installation. Check that vp is available and uses the original Vite+ data directory.',
+        'Could not verify the Vite+ global installation. Check that vp is available and uses the original Vite+ data directory.'
       );
     }
     throw new Error(
-      'Could not verify the Vite+ global installation. Check that vp uses the original Vite+ data directory.',
+      'Could not verify the Vite+ global installation. Check that vp uses the original Vite+ data directory.'
     );
   }
   const matches = async (root: string) => {
@@ -100,7 +100,7 @@ export async function upgradePlan(packageRoot: string, query = output): Promise<
           ? ['pm', 'ls', '--global']
           : manager === 'yarn'
             ? ['global', 'dir']
-            : ['root', '--global'],
+            : ['root', '--global']
       );
       const root =
         manager === 'bun'
@@ -119,11 +119,11 @@ export async function upgradePlan(packageRoot: string, query = output): Promise<
   const manifest = JSON.parse(await readFile(join(project, 'package.json'), 'utf8'));
   if (
     ![manifest.dependencies, manifest.devDependencies, manifest.optionalDependencies].some(
-      (group) => group && Object.hasOwn(group, 'dspi'),
+      (group) => group && Object.hasOwn(group, 'dspi')
     )
   )
     throw new Error(
-      'Could not identify the original installation. Reinstall dspi using the original package manager.',
+      'Could not identify the original installation. Reinstall dspi using the original package manager.'
     );
   let manager: Manager | undefined;
   const declared =
@@ -142,18 +142,18 @@ export async function upgradePlan(packageRoot: string, query = output): Promise<
                 bun: 'bun.lock',
                 pnpm: 'pnpm-lock.yaml',
                 yarn: 'yarn.lock',
-              }[name],
-            ),
+              }[name]
+            )
           )) ||
           (name === 'bun' && (await exists(join(project, 'bun.lockb')))),
-      })),
+      }))
     );
     const found = locks.filter((item) => item.found);
     if (found.length === 1) manager = found[0].name;
   }
   if (!manager)
     throw new Error(
-      'Could not determine the original package manager from packageManager or a single lockfile.',
+      'Could not determine the original package manager from packageManager or a single lockfile.'
     );
   if (manager === 'bun')
     return { manager, args: ['update', '--latest', 'dspi'], cwd: resolve(project) };
@@ -183,7 +183,7 @@ export async function upgrade(packageRoot: string) {
     });
     child.on('error', reject);
     child.on('exit', (code, signal) =>
-      code === 0 ? resolve() : reject(new Error(`Upgrade failed (${signal ?? `exit ${code}`}).`)),
+      code === 0 ? resolve() : reject(new Error(`Upgrade failed (${signal ?? `exit ${code}`}).`))
     );
   });
 }

@@ -55,7 +55,7 @@ export function writeAck(dataDir?: string) {
   fs.writeFileSync(
     temp,
     `${JSON.stringify({ version: NOTICE_VERSION, at: Date.now() }, undefined, 2)}\n`,
-    { mode: FILE_PERM_PRIVATE },
+    { mode: FILE_PERM_PRIVATE }
   );
   fs.renameSync(temp, file);
   try {

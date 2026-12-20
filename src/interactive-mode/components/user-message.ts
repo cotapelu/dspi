@@ -36,7 +36,7 @@ export class UserMessageComponent extends Box {
     outputPad = 1,
     markdownTransformers: MarkdownTransformers = [],
     messageId?: string,
-    timestamp?: number,
+    timestamp?: number
   ) {
     super(MESSAGE_PADDING_X, MESSAGE_PADDING_Y, (t) => theme.bg('userMessageBg', t));
     this.text = text;
@@ -82,10 +82,10 @@ export class UserMessageComponent extends Box {
             () => false,
             this.markdownTransformers,
             this.messageId,
-            this.timestamp,
+            this.timestamp
           ),
-        },
-      ),
+        }
+      )
     );
   }
 

@@ -55,7 +55,7 @@ export class RuntimeSession {
     route: Route,
     resume: string | undefined,
     agentOptions: object,
-    reasoningEffort?: string,
+    reasoningEffort?: string
   ) {
     return resume
       ? await this.ctx.agents.resume({
@@ -108,7 +108,7 @@ export class RuntimeSession {
   async open(
     route: Route,
     callbacks: Callbacks,
-    options: import('./contract.ts').RuntimeOptions = {},
+    options: import('./contract.ts').RuntimeOptions = {}
   ): Promise<AgentHandle> {
     if (callbacks.resume) await this.assertResumeAllowed(callbacks.resume);
     const agentOptions = await this.buildAgentOptions(route, options);

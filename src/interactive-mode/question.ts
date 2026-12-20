@@ -268,7 +268,7 @@ export class QuestionPanel implements Component {
         };
       }),
       visible,
-      selectionTheme,
+      selectionTheme
     );
     list.setSelectedIndex(this.state.index);
     let listLines = list

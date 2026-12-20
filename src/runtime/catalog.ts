@@ -65,7 +65,7 @@ export function models(provider: string) {
   return getBuiltinModels(
     (provider === 'deepseek-official' ? 'deepseek' : provider) as Parameters<
       typeof getBuiltinModels
-    >[0],
+    >[0]
   );
 }
 
@@ -81,7 +81,7 @@ export function providerPatch() {
           ...Object.fromEntries(
             providers
               .filter((id) => id !== 'deepseek-official' && !CUSTOM_PROVIDERS.includes(id))
-              .map((id) => [id, {}]),
+              .map((id) => [id, {}])
           ),
           ...kiloRoutes(),
           ...ofmKiloRoutes(),

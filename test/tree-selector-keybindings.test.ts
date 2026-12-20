@@ -66,7 +66,7 @@ test('the fold key folds the selected subtree in the tree selector', () => {
   assert.equal(
     selector.getTreeList().filteredNodes.length,
     1,
-    'the fold key did not fold the subtree',
+    'the fold key did not fold the subtree'
   );
   assert.ok(selector.getTreeList().foldedNodes.has('evt-0'), 'root was not marked folded');
 });

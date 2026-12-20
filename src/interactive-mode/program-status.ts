@@ -53,7 +53,7 @@ export class ProgramStatusReporter {
   /** Set blocked state with source and blocked info. */
   setBlocked(
     _source: string,
-    blocked: { kind: 'permission' | 'question' | 'auth'; message: string } | undefined,
+    blocked: { kind: 'permission' | 'question' | 'auth'; message: string } | undefined
   ): void {
     if (blocked) {
       this.emit({ state: 'blocked', kind: blocked.kind, message: blocked.message });

@@ -79,7 +79,7 @@ const ALIASES: Record<string, string> = {
 interface HighlightApi {
   highlight(
     code: string,
-    options: { language: string; ignoreIllegals?: boolean },
+    options: { language: string; ignoreIllegals?: boolean }
   ): { value: string };
   highlightAuto(code: string, languageSubset?: readonly string[]): { value: string };
   registerLanguage(name: string, language: unknown): void;
@@ -203,7 +203,7 @@ export function highlightCode(code: string, language?: string): string[] {
       const resolved = ensureLanguage(requested);
       if (resolved === undefined) return source.split('\n');
       return colorize(
-        load().highlight(source, { language: resolved, ignoreIllegals: true }).value,
+        load().highlight(source, { language: resolved, ignoreIllegals: true }).value
       ).split('\n');
     }
     const subset = AUTO_LANGUAGES.filter((name) => ensureLanguage(name) !== undefined);

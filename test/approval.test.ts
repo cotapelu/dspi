@@ -153,7 +153,7 @@ test('long approval details scroll within the height budget', () => {
 test('approval keeps the question and choices on a short terminal', () => {
   const panel = new ApprovalPanel(
     { toolName: 'bash', reason: 'Needs network access', arguments: '{"command":"ls"}' },
-    5,
+    5
   );
   const lines = panel.render(40);
   const text = lines.map(stripVTControlCharacters).join('\n');

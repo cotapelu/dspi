@@ -62,7 +62,7 @@ function completeBashCard(card: BashExecutionComponent, result: ShellRunResult):
     result.exitCode ?? undefined,
     result.aborted,
     bashTruncation(result),
-    result.stdout?.spillPath ?? result.stderr?.spillPath,
+    result.stdout?.spillPath ?? result.stderr?.spillPath
   );
 }
 
@@ -124,7 +124,7 @@ export async function runAfterFirstPaint(
     afterFirstPaint?: () => Promise<void>;
     /** Register the extension UI context so custom plugins with `"ui": true` can receive it. */
     registerExtensionUi?: (ui: unknown) => void;
-  } = {},
+  } = {}
 ): Promise<void> {
   if (hooks.afterFirstPaint === undefined) return;
   ctx.starting = true;
@@ -226,7 +226,7 @@ async function connectInitialRoute(ctx: UIContext): Promise<void> {
   if (ctx.route.model)
     await ctx.connect(
       { provider: ctx.route.provider, model: ctx.route.model },
-      { sessionId: ctx.resume, startup: true },
+      { sessionId: ctx.resume, startup: true }
     );
   else {
     const { providers } = await import('../runtime/catalog.ts');
@@ -282,7 +282,7 @@ function cyclableProviders(ctx: UIContext, providers: string[]): string[] {
 function resolveCycleModel(
   next: string,
   models: (provider: string) => readonly { id: string }[],
-  saved: import('../runtime/preferences.ts').SavedRoute | undefined,
+  saved: import('../runtime/preferences.ts').SavedRoute | undefined
 ): string | undefined {
   return saved?.provider === next ? saved.model : (models(next)[0]?.id ?? undefined);
 }
@@ -322,7 +322,7 @@ export async function cycleModel(ctx: UIContext, direction: 1 | -1): Promise<voi
   ctx.add('Model', `${current} → ${next}/${model}`);
   await ctx.switchModel(
     { provider: next, model },
-    { sessionId: ctx.runtime.session?.id, notifyModel: false },
+    { sessionId: ctx.runtime.session?.id, notifyModel: false }
   );
 }
 
@@ -395,7 +395,7 @@ export function cancelTurn(ctx: UIContext): void {
       if (queued === 0) ctx.add('Interrupted');
     })
     .catch((error: unknown) =>
-      ctx.add('Error', error instanceof Error ? error.message : String(error)),
+      ctx.add('Error', error instanceof Error ? error.message : String(error))
     )
     .finally(() => {
       ctx.stopping = false;
@@ -500,7 +500,7 @@ export async function cycleThinking(ctx: UIContext): Promise<void> {
     await ctx.runtime.run('/effort ' + next, undefined, [], { commands: false });
     ctx.add(
       'Thinking',
-      next === 'default' ? 'Reasoning effort: provider default' : 'Reasoning effort: ' + next,
+      next === 'default' ? 'Reasoning effort: provider default' : 'Reasoning effort: ' + next
     );
     await ctx.refreshStats();
   } catch (error) {
@@ -540,7 +540,7 @@ export async function startNewConversation(ctx: UIContext, clearScreen: boolean)
   }
   await ctx.connect(
     { provider: ctx.route.provider, model: ctx.route.model },
-    { keepTranscript: true },
+    { keepTranscript: true }
   );
   if (ctx.closing || !ctx.runtime.session) return;
   ctx.add('New conversation', ctx.runtime.session.id);

@@ -11,7 +11,7 @@ import type { PatchOptions } from '@deepseek-ai/cordis-plugin-include';
  */
 export function withTelemetryExporterDisabled(
   patches: PatchOptions[],
-  disabledEnv: string | undefined,
+  disabledEnv: string | undefined
 ): PatchOptions[] {
   if ((disabledEnv ?? '') === '') return patches;
   if (!patches.some((patch) => patch.id === 'session-telemetry-otel')) return patches;
