@@ -21,16 +21,15 @@ export function kiloRowToModel(row: Record<string, unknown>): null | {
 
   const arch = row?.architecture as Record<string, unknown> | undefined;
   const inputMods: string[] = Array.isArray(arch?.input_modalities)
-    ? arch.input_modalities as string[]
+    ? (arch.input_modalities as string[])
     : [];
   const vision = inputMods.includes('image');
   const supported = row?.supported_parameters;
-  const params: string[] = Array.isArray(supported) ? supported as string[] : [];
+  const params: string[] = Array.isArray(supported) ? (supported as string[]) : [];
   const reasoning = params.includes('reasoning') || params.includes('reasoning_effort');
 
   const top = row?.top_provider as Record<string, unknown> | undefined;
-  const pricing =
-    (row?.pricing as Record<string, unknown> | undefined) ?? {};
+  const pricing = (row?.pricing as Record<string, unknown> | undefined) ?? {};
   const contextWindow =
     (typeof row?.context_length === 'number' && row.context_length) ||
     (typeof top?.context_length === 'number' && top.context_length) ||
