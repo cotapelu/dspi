@@ -141,7 +141,7 @@ export async function startHealthServer(options: HealthServerOptions): Promise<v
   const { port, host = '127.0.0.1', path = '/health' } = options;
 
   return new Promise((resolve, reject) => {
-    healthServer = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+    const onRequest = async (req: IncomingMessage, res: ServerResponse) => {
       const url = new URL(req.url ?? '/', `http://${host}:${port}`);
 
       try {
@@ -182,6 +182,9 @@ export async function startHealthServer(options: HealthServerOptions): Promise<v
         res.writeHead(HTTP_INTERNAL_ERROR, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ error: 'Internal server error' }));
       }
+    };
+    healthServer = createServer((req: IncomingMessage, res: ServerResponse) => {
+      void onRequest(req, res);
     });
 
     healthServer.listen(port, host, () => {

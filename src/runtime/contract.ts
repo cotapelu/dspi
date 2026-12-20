@@ -8,8 +8,7 @@
  */
 
 import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm';
-import type { SessionEvent } from '@deepseek-ai/dsh-session';
-import { SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session';
+import { SessionId, SESSION_FORMAT_VERSION, type SessionEvent } from '@deepseek-ai/dsh-session';
 import type {
   AskUserQuestionAnswer,
   AskUserQuestionItem,

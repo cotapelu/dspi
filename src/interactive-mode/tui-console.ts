@@ -18,12 +18,13 @@ type ConsoleMethod = 'debug' | 'log' | 'info' | 'warn' | 'error';
  * @returns a function that restores the original console methods and logger.
  */
 export function captureConsole(logFile: string) {
+  const c = console;
   const original = {
-    debug: console.debug,
-    log: console.log,
-    info: console.info,
-    warn: console.warn,
-    error: console.error,
+    debug: c.debug,
+    log: c.log,
+    info: c.info,
+    warn: c.warn,
+    error: c.error,
   };
   let ready = false;
   const write = (method: ConsoleMethod, args: unknown[]) => {
@@ -48,18 +49,18 @@ export function captureConsole(logFile: string) {
     }
   };
   for (const method of ['debug', 'log', 'info', 'warn', 'error'] as const)
-    console[method] = (...args: unknown[]) => write(method, args);
+    c[method] = (...args: unknown[]) => write(method, args);
 
   // The app's own logger does not go through the console, so patching the
   // console alone leaves a second writer on the terminal — see `captureLogger`.
   const restoreLogger = captureLogger(logFile);
 
   return () => {
-    console.debug = original.debug;
-    console.log = original.log;
-    console.info = original.info;
-    console.warn = original.warn;
-    console.error = original.error;
+    c.debug = original.debug;
+    c.log = original.log;
+    c.info = original.info;
+    c.warn = original.warn;
+    c.error = original.error;
     restoreLogger();
   };
 }

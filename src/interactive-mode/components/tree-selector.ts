@@ -553,7 +553,7 @@ class TreeList {
     const skipSet = new Set<string>();
     for (const flatNode of this.flatNodes) {
       const { id, parentId } = flatNode.node.entry;
-      if (parentId != null && (this.foldedNodes.has(parentId) || skipSet.has(parentId))) {
+      if (parentId !== null && parentId !== undefined && (this.foldedNodes.has(parentId) || skipSet.has(parentId))) {
         skipSet.add(id);
       }
     }

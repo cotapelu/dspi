@@ -4,6 +4,7 @@ import { access, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import type { Context } from '@deepseek-ai/cordis';
+import { FIBER_STATE_ACTIVE } from './hook-manifest.ts';
 
 // Constants for magic numbers
 const SIGINT_EXIT_CODE = 130;
@@ -265,7 +266,7 @@ export async function runProfile(options: RunProfileOptions) {
       });
     });
     app = ctx;
-    if (!interrupted && ctx.fiber.state === 2 && ctx.get('loader') !== undefined) appReady.commit();
+    if (!interrupted && Number(ctx.fiber.state) === FIBER_STATE_ACTIVE && ctx.get('loader') !== undefined) appReady.commit();
     return { ctx, shutdown };
   } catch (error) {
     try {

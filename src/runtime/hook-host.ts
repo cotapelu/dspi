@@ -374,7 +374,7 @@ export class HookHost {
 
   /** Whether the host's own fiber is still live enough to accept registrations. */
   isActive(): boolean {
-    return this.ctx.fiber.state === FIBER_STATE_ACTIVE;
+    return Number(this.ctx.fiber.state) === FIBER_STATE_ACTIVE;
   }
 }
 

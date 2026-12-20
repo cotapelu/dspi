@@ -250,9 +250,11 @@ export async function signOut(host: AuthHost, provider?: string): Promise<void> 
       const selector = new OAuthSelectorComponent(
         'logout',
         logoutOptions,
-        async (providerId, _authType) => {
+        (providerId, _authType) => {
           host.dismissPanel();
-          await performLogout(host, providerId, () => host.refreshStats());
+          void performLogout(host, providerId, async () => {
+            await host.refreshStats();
+          });
         },
         () => host.dismissPanel(),
         undefined,

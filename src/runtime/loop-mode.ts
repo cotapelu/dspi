@@ -478,7 +478,7 @@ export class LoopMode {
   /** One serialized pass: decide, reserve, queue. */
   private drive(state: LoopState): void {
     if (state.stopping || !state.enabled || !this.isLive(state)) return;
-    if (this.ctx.fiber.state !== FIBER_STATE_ACTIVE) return;
+    if (Number(this.ctx.fiber.state) !== FIBER_STATE_ACTIVE) return;
     if (state.agent.status !== 'idle') return;
     if (state.reservation !== undefined) return;
     if (state.competing) return;

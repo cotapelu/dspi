@@ -10,12 +10,13 @@ import {
 import type { SessionStats } from '../utils/stats.ts';
 import { Autocomplete } from './autocomplete.ts';
 import { commandMenu } from './commands.ts';
-import type {
-  RuntimeOptions,
-  AdmittedPromptContentPart,
-  Route,
-  Callbacks,
-  CredentialSource,
+import {
+  dshCachePath,
+  type RuntimeOptions,
+  type AdmittedPromptContentPart,
+  type Route,
+  type Callbacks,
+  type CredentialSource,
 } from '../runtime/contract.ts';
 import { BranchSummaryMessageComponent } from './components/branch-summary-message.ts';
 import { ToolLog, ToolRow } from './tools.ts';
@@ -55,7 +56,6 @@ import { captureConsole } from './tui-console.ts';
 import { logger, health, metrics } from '../utils/index.js';
 import { packageVersion } from './utils/version.ts';
 import { formatLoopStatus } from '../runtime/loop-mode.ts';
-import { dshCachePath } from '../runtime/contract.ts';
 
 // Constants for magic numbers
 const DEFAULT_AUTOCOMPLETE_MAX_VISIBLE = 12;
@@ -967,8 +967,8 @@ export async function runUI(
     cancelTurnFlow(ctx);
   }
 
-  editor.onSubmit = async (text: string) => {
-    await handleSubmit(ctx, text);
+  editor.onSubmit = (text: string) => {
+    void handleSubmit(ctx, text);
   };
 
   const keybindings = getAppKeybindings();

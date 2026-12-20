@@ -277,20 +277,21 @@ export async function openScopedModelsPicker(ctx: UIContext): Promise<void> {
       { allModels: models, enabledModelIds: savedEnabledIds },
       {
         onChange: () => {},
-        onPersist: async (enabledIds: string[] | null) => {
+        onPersist: (enabledIds: string[] | null) => {
           // Merge into the raw document: a full read-modify-write through
           // readUiSettings would drop fields this build does not know about.
-          const saved = await patchUiSettings({ scopedModelIds: enabledIds });
-          if (saved === undefined) {
-            ctx.add('Error', 'Could not save the scoped-model selection.');
-            return;
-          }
-          ctx.add(
-            'Scoped Models',
-            enabledIds === null
-              ? 'All models enabled (saved)'
-              : `Enabled: ${saved.scopedModelIds?.length ?? 0} models (saved)`
-          );
+          void patchUiSettings({ scopedModelIds: enabledIds }).then((saved) => {
+            if (saved === undefined) {
+              ctx.add('Error', 'Could not save the scoped-model selection.');
+              return;
+            }
+            ctx.add(
+              'Scoped Models',
+              enabledIds === null
+                ? 'All models enabled (saved)'
+                : `Enabled: ${saved.scopedModelIds?.length ?? 0} models (saved)`
+            );
+          });
         },
         onCancel: ctx.dismissPanel,
       }
