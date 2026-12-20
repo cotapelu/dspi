@@ -10,25 +10,75 @@ import { createHash, randomBytes } from 'node:crypto';
 var CANONICAL_SESSION_RE = /^ses_[0-9a-f]{12}[0-9A-Za-z]{14}$/;
 var DESCENDING_TIME_RE = /^[0-9a-f]{9}f[c-f][0-9a-f]$/;
 var BASE62_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-var SESSION_TIMESTAMP_WINDOW_MS = 30 * 24 * 60 * 60 * 1e3;
-var SESSION_PHASE_MS = 2n ** 36n;
+
+// Time constants
+var SECONDS_PER_MINUTE = 60;
+var MINUTES_PER_HOUR = 60;
+var HOURS_PER_DAY = 24;
+var DAYS_PER_WINDOW = 30;
+var MS_PER_SECOND = 1000;
+var SESSION_TIMESTAMP_WINDOW_MS = DAYS_PER_WINDOW * HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MS_PER_SECOND;
+
+// Session id encoding constants
+var SESSION_PHASE_BASE = 2n;
+var SESSION_PHASE_EXPONENT = 36n;
+var SESSION_PHASE_MS = SESSION_PHASE_BASE ** SESSION_PHASE_EXPONENT;
 var FIELD_BITS = 48n;
-var FIELD_MASK = (1n << FIELD_BITS) - 1n;
-var COUNTER_ONE = 1n;
+var BIGINT_ONE = 1n;
+var FIELD_MASK = (BIGINT_ONE << FIELD_BITS) - BIGINT_ONE;
+var TIMESTAMP_SHIFT_BITS = 12n;
+var BYTE_SHIFT_BITS = 8n;
 var PAYLOAD_OFFSET = 6;
 var PAYLOAD_BYTES = 10;
 var PAYLOAD_CHARS = 14;
+var BASE62_RADIX = 62n;
 var MS_PER_DAY = 864e5;
-var processSalt = randomBytes(16);
+
+// Hash encoding constants
+var BYTE_1_SHIFT = SHIFT_24;
+var BYTE_2_SHIFT = SHIFT_16;
+var BYTE_3_SHIFT = SHIFT_8;
+var BYTE_1_MULTIPLIER = MULTIPLIER_16777216;
+var BYTE_2_MULTIPLIER = MULTIPLIER_65536;
+var BYTE_3_MULTIPLIER = MULTIPLIER_256;
+
+// Session id constants
+var SESSION_ID_PREFIX_LENGTH = 4;
+var SESSION_ID_HEX_LENGTH = 12;
+var SESSION_ID_BASE62_LENGTH = 14;
+var SESSION_ID_SLICE_START = 4;
+var SESSION_ID_SLICE_END = 16;
+
+// Tool constants
+var RANDOM_BYTES_SESSION = 16;
+var RANDOM_BYTES_PROJECT = 20;
+var CLIENT_TOOL_PREFIX_LENGTH = 4;
+var RANDOM_BYTES_TOOL_WIRE_NAME = 16;
+
+// Session id regex constants
+var SESSION_HEX_LENGTH = 12;
+var SESSION_BASE62_LENGTH = 14;
+
+// Shift constants for hash encoding
+var SHIFT_24 = 24;
+var SHIFT_16 = 16;
+var SHIFT_8 = 8;
+
+// Byte multiplier constants
+var MULTIPLIER_16777216 = 16777216;
+var MULTIPLIER_65536 = 65536;
+var MULTIPLIER_256 = 256;
+
+var processSalt = randomBytes(RANDOM_BYTES_SESSION);
 function isOfficialSessionID(value) {
   if (typeof value !== 'string') return false;
   if (!CANONICAL_SESSION_RE.test(value)) return false;
-  return DESCENDING_TIME_RE.test(value.slice(4, 16));
+  return DESCENDING_TIME_RE.test(value.slice(SESSION_ID_SLICE_START, SESSION_ID_SLICE_END));
 }
 function sessionPhaseMs(id) {
   if (!isOfficialSessionID(id)) return null;
-  const stored = BigInt(`0x${id.slice(4, 16)}`);
-  return Number((FIELD_MASK - stored) >> 12n);
+  const stored = BigInt(`0x${id.slice(SESSION_ID_SLICE_START, SESSION_ID_SLICE_END)}`);
+  return Number((FIELD_MASK - stored) >> TIMESTAMP_SHIFT_BITS);
 }
 function currentTimePhaseMs(now = Date.now()) {
   return now % Number(SESSION_PHASE_MS);
@@ -38,19 +88,19 @@ function phaseAgeMs(phase, now = Date.now()) {
   return (((currentTimePhaseMs(now) - phase) % period) + period) % period;
 }
 function encodePhaseField(now = Date.now(), hash) {
-  const offset = hash[0] * 16777216 + hash[1] * 65536 + hash[2] * 256 + hash[3];
+  const offset = hash[0] * BYTE_1_MULTIPLIER + hash[1] * BYTE_2_MULTIPLIER + hash[2] * BYTE_3_MULTIPLIER + hash[3];
   const midnight = Math.floor(now / MS_PER_DAY) * MS_PER_DAY;
   const stamp = midnight - (offset % SESSION_TIMESTAMP_WINDOW_MS);
-  const field = ((BigInt(stamp) << 12n) | COUNTER_ONE) & FIELD_MASK;
+  const field = ((BigInt(stamp) << TIMESTAMP_SHIFT_BITS) | BIGINT_ONE) & FIELD_MASK;
   return (FIELD_MASK - field).toString(16).padStart(12, '0');
 }
 function encodeFixedBase62(bytes, width) {
   let value = 0n;
-  for (const byte of bytes) value = (value << 8n) | BigInt(byte);
+  for (const byte of bytes) value = (value << BYTE_SHIFT_BITS) | BigInt(byte);
   let text = '';
   for (let remaining = width; remaining > 0; remaining -= 1) {
-    text = BASE62_ALPHABET[Number(value % 62n)] + text;
-    value /= 62n;
+    text = BASE62_ALPHABET[Number(value % BASE62_RADIX)] + text;
+    value /= BASE62_RADIX;
   }
   return text;
 }
@@ -74,7 +124,7 @@ function randomID(prefix, size) {
   return prefix + '_' + randomBytes(size).toString('hex');
 }
 function randomProjectID() {
-  return randomBytes(20).toString('hex');
+  return randomBytes(RANDOM_BYTES_PROJECT).toString('hex');
 }
 
 // src/o2a/tool-renames.js

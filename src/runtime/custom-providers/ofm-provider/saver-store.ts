@@ -18,6 +18,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+
+const FILE_PERM_PRIVATE = 0o600;
 import { CAVEMAN_LEVELS, PONYTAIL_LEVELS, OFF } from './token-saver/prompts.js';
 
 const FILE_NAME = 'saver.json';
@@ -98,11 +100,11 @@ export function writeSaver(patch: Partial<SaverSettings>): SaverSettings {
   const temp = `${file}.tmp`;
   fs.mkdirSync(directory, { recursive: true });
   fs.writeFileSync(temp, `${JSON.stringify({ version: 1, saver: next }, undefined, 2)}\n`, {
-    mode: 0o600,
+    mode: FILE_PERM_PRIVATE,
   });
   fs.renameSync(temp, file);
   try {
-    fs.chmodSync(file, 0o600);
+    fs.chmodSync(file, FILE_PERM_PRIVATE);
   } catch {
     /* the rename already carried the temp file's mode on every platform that has one */
   }

@@ -6,8 +6,7 @@
  * reads `ctx.*`, so the state stays owned by the orchestrator.
  */
 
-import type { BashIntent } from './bash-mode.ts';
-import { bashContextBlock } from './bash-mode.ts';
+import { bashContextBlock, type BashIntent } from './bash-mode.ts';
 import { SYSTEM_THEME } from './theme.ts';
 import type { UIContext } from './ui-types.ts';
 import { writeUiSettings } from './settings-store.ts';

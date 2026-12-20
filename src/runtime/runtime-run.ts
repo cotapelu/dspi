@@ -5,8 +5,7 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis';
-import type { Agent, AgentHandle } from '@deepseek-ai/dsh-agent';
-import type { AssistantStreamFrame } from '@deepseek-ai/dsh-agent';
+import type { Agent, AgentHandle, AssistantStreamFrame } from '@deepseek-ai/dsh-agent';
 import { createUserMessage } from '@deepseek-ai/dsh-llm/message';
 import { contentText, isAuthFailure, type RuntimeEvent } from '../runtime-events.ts';
 import { resolveCommand } from '@deepseek-ai/dsh-commands/builtin';

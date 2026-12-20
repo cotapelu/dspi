@@ -5,8 +5,7 @@
 
 import type { Context } from '@deepseek-ai/cordis';
 import type { Agent } from '@deepseek-ai/dsh-agent';
-import type { VibeLevel } from './vibe-mode.ts';
-import { VibeMode } from './vibe-mode.ts';
+import { VibeMode, type VibeLevel } from './vibe-mode.ts';
 
 export class RuntimeVibe {
   private readonly vibeMode: VibeMode;

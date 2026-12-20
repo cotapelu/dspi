@@ -26,6 +26,18 @@ const MIN_VISIBLE_ANCHOR_CONTENT_WIDTH = 4;
 const MAX_VISIBLE_ANCHOR_CONTENT_WIDTH = 20;
 const MIN_ANCHOR_CONTEXT_WIDTH = 2;
 const MAX_ANCHOR_CONTEXT_WIDTH = 12;
+const MAX_ERROR_LENGTH = 80;
+const TOKENS_DIVISOR = 1000;
+const MAX_CONTENT_PREVIEW = 200;
+const MAX_TOOL_ARGS_PREVIEW = 40;
+const MAX_BASH_CMD_PREVIEW = 50;
+const CONTROL_CHAR_THRESHOLD = 32;
+const DEL_CHAR_CODE = 0x7f;
+const C1_CONTROL_START = 0x80;
+const C1_CONTROL_END = 0x9f;
+const MIN_VISIBLE_LINES = 5;
+const TERMINAL_HEIGHT_DIVISOR = 2;
+const EMPTY_TREE_TIMEOUT_MS = 100;
 
 interface SessionTreeNode {
   entry: TreeEntry;
@@ -1032,7 +1044,7 @@ class TreeList {
     const head = theme.fg('success', 'assistant: ');
     if (textContent) return head + textContent;
     if (msg.stopReason === 'aborted') return head + theme.fg('muted', '(aborted)');
-    if (msg.errorMessage) return head + theme.fg('error', normalize(msg.errorMessage).slice(0, 80));
+    if (msg.errorMessage) return head + theme.fg('error', normalize(msg.errorMessage).slice(0, MAX_ERROR_LENGTH));
     return head + theme.fg('muted', '(no content)');
   }
 
@@ -1093,7 +1105,7 @@ class TreeList {
 
   /** Format a compaction entry into a single-line summary. */
   private formatCompactionText(entry: TreeEntry): string {
-    const tokens = Math.round((entry.tokensBefore ?? 0) / 1000);
+    const tokens = Math.round((entry.tokensBefore ?? 0) / TOKENS_DIVISOR);
     return theme.fg('borderAccent', `[compaction: ${tokens}k tokens]`);
   }
 
@@ -1129,7 +1141,7 @@ class TreeList {
   }
 
   extractContent(content: unknown): string {
-    return TreeList.extractFullContent(content).slice(0, 200);
+    return TreeList.extractFullContent(content).slice(0, MAX_CONTENT_PREVIEW);
   }
 
   static extractFullContent(content: unknown): string {
@@ -1200,8 +1212,8 @@ class TreeList {
 
   /** Format the default tool call when no specific formatter exists. */
   private formatDefaultToolCall(name: string, args: ToolCallArgs): string {
-    const argsStr = JSON.stringify(args).slice(0, 40);
-    return `[${name}: ${argsStr}${JSON.stringify(args).length > 40 ? '...' : ''}]`;
+    const argsStr = JSON.stringify(args).slice(0, MAX_TOOL_ARGS_PREVIEW);
+    return `[${name}: ${argsStr}${JSON.stringify(args).length > MAX_TOOL_ARGS_PREVIEW ? '...' : ''}]`;
   }
 
   /** Tool call formatters, keyed by tool name. Static so they need no instance state. */
@@ -1214,8 +1226,8 @@ class TreeList {
       const cmd = rawCmd
         .replace(/[\n\t]/g, ' ')
         .trim()
-        .slice(0, 50);
-      return `[bash: ${cmd}${rawCmd.length > 50 ? '...' : ''}]`;
+        .slice(0, MAX_BASH_CMD_PREVIEW);
+      return `[bash: ${cmd}${rawCmd.length > MAX_BASH_CMD_PREVIEW ? '...' : ''}]`;
     },
     grep: (args) => {
       const pattern = String(args.pattern ?? '');
@@ -1420,7 +1432,7 @@ class TreeList {
     let hasControlChars = false;
     for (let i = 0; i < keyData.length; i++) {
       const code = keyData.charCodeAt(i);
-      if (code < 32 || code === 0x7f || (code >= 0x80 && code <= 0x9f)) {
+      if (code < CONTROL_CHAR_THRESHOLD || code === DEL_CHAR_CODE || (code >= C1_CONTROL_START && code <= C1_CONTROL_END)) {
         hasControlChars = true;
         break;
       }
@@ -1705,7 +1717,7 @@ export class TreeSelectorComponent extends Container {
   ) {
     super();
     this.onLabelChangeCallback = callbacks.onLabelChange;
-    const maxVisibleLines = Math.max(5, Math.floor(terminalHeight / 2));
+    const maxVisibleLines = Math.max(MIN_VISIBLE_LINES, Math.floor(terminalHeight / TERMINAL_HEIGHT_DIVISOR));
     this.treeList = new TreeList(
       tree,
       currentLeafId,
@@ -1733,7 +1745,7 @@ export class TreeSelectorComponent extends Container {
     this.addChild(new Spacer(1));
     this.addChild(new DynamicBorderComponent());
     if (tree.length === 0) {
-      setTimeout(() => callbacks.onCancel(), 100);
+      setTimeout(() => callbacks.onCancel(), EMPTY_TREE_TIMEOUT_MS);
     }
   }
 

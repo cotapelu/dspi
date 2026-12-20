@@ -10,11 +10,17 @@ import {
 import type { SessionStats } from '../utils/stats.ts';
 import { Autocomplete } from './autocomplete.ts';
 import { commandMenu } from './commands.ts';
-import type { RuntimeOptions, AdmittedPromptContentPart } from '../runtime/contract.ts';
+import type {
+  RuntimeOptions,
+  AdmittedPromptContentPart,
+  Route,
+  Callbacks,
+  CredentialSource,
+} from '../runtime/contract.ts';
+import { BranchSummaryMessageComponent } from './components/branch-summary-message.ts';
 import { ToolLog, ToolRow } from './tools.ts';
 import { AssistantMessageComponent } from './components/assistant-message.ts';
 import { CompactionSummaryMessageComponent } from './components/compaction-summary-message.ts';
-import { BranchSummaryMessageComponent } from './components/branch-summary-message.ts';
 import { editInExternalEditor, editorCommand } from './external-editor.ts';
 import { BashExecutionComponent } from './bash-execution.ts';
 import { createMermaidMarkdownTransformer } from './components/mermaid.ts';
@@ -37,21 +43,23 @@ import {
   type OverlayHandle,
   type EditorTheme,
   type SelectItem,
+  type TuiAltScreen,
 } from '@earendil-works/pi-tui';
 import { createInteractiveTui } from './tui-renderer.ts';
-import type { TuiAltScreen } from '@earendil-works/pi-tui';
 
 import { signIn as signInFlow, signOut as signOutFlow, type AuthHost } from './auth-flow.ts';
 import type { Runtime } from '../runtime/runtime.ts';
-import type { Route, Callbacks, CredentialSource } from '../runtime/contract.ts';
-import { dshCachePath } from '../runtime/contract.ts';
-
 import type { BashIntent } from './bash-mode.ts';
 import { captureConsole } from './tui-console.ts';
 
 import { logger, health, metrics } from '../utils/index.js';
 import { packageVersion } from './utils/version.ts';
 import { formatLoopStatus } from '../runtime/loop-mode.ts';
+import { dshCachePath } from '../runtime/contract.ts';
+
+// Constants for magic numbers
+const DEFAULT_AUTOCOMPLETE_MAX_VISIBLE = 12;
+const DEFAULT_IMAGE_WIDTH_CELLS = 40;
 
 import {
   PromptEditor,
@@ -62,16 +70,23 @@ import {
   editorBorder,
 } from './presentation.ts';
 import { HeaderComponent } from './components/header.ts';
-import { ThemeController, readThemeSetting, SYSTEM_THEME } from './theme.ts';
+import {
+  ThemeController,
+  readThemeSetting,
+  SYSTEM_THEME,
+  safeText,
+  dim,
+  theme as themeProxy,
+  getMarkdownTheme,
+  setThemeByName,
+  currentThemeName_,
+} from './theme.ts';
 import {
   DEFAULT_UI_SETTINGS,
   readUiSettings,
   type MermaidMode,
   type UiSettings,
 } from './settings-store.ts';
-import { safeText, dim } from './theme.ts';
-import { theme as themeProxy } from './theme.ts';
-import { getMarkdownTheme, setThemeByName, currentThemeName_ } from './theme/theme.ts';
 
 /**
  * The two palettes this build ships. The theme creator UI is still missing
@@ -138,8 +153,8 @@ import {
   select as selectFlow,
   persistThemeSetting as persistThemeSettingFlow,
   chooseResumeDirectory as chooseResumeDirectoryFlow,
+  type Panel,
 } from './ui-panels.ts';
-import type { Panel } from './ui-panels.ts';
 import {
   suspendToBackground as suspendToBackgroundFlow,
   cycleModel as cycleModelFlow,
@@ -222,7 +237,7 @@ function createEditor(
     selectList: { ...selectionTheme, noMatch: dim },
   };
   const editor = new PromptEditor(tui, editorTheme, {
-    autocompleteMaxVisible: uiSettings.autocompleteMaxVisible ?? 12,
+    autocompleteMaxVisible: uiSettings.autocompleteMaxVisible ?? DEFAULT_AUTOCOMPLETE_MAX_VISIBLE,
     ...(uiSettings.editorPaddingX === undefined ? {} : { paddingX: uiSettings.editorPaddingX }),
   });
   editor.onPasteImage = pasteFromClipboard;
@@ -259,7 +274,7 @@ function createToolLogInstance(uiSettings: UiSettings): ToolLog {
     showImages: uiSettings.showImages ?? true,
     blockImages: uiSettings.blockImages ?? false,
     autoResizeImages: uiSettings.autoResizeImages ?? true,
-    imageWidthCells: uiSettings.imageWidthCells ?? 40,
+    imageWidthCells: uiSettings.imageWidthCells ?? DEFAULT_IMAGE_WIDTH_CELLS,
   };
   return toolLog;
 }
@@ -564,22 +579,23 @@ export async function runUI(
   }
 
   function update() {
+    updateProgramStatus();
+    updateExtensionWidgets();
+    updateLoopStatus();
+    updateVibeStatus();
+    updateEditorState();
+    tui.requestRender();
+  }
+
+  function updateProgramStatus() {
     const directory = st.stats?.session?.directory ?? options.cwd;
-    // Same shortening the footer and session list use (see `ui-helpers.ts`).
     const shownDirectory = displayDirectory(directory);
     const queued = queue.length ? ` · ${queue.length} queued` : '';
     const routeLine = `${st.route.provider}/${st.route.model ?? 'no model'} · ${shownDirectory}${queued}`;
-    // A streaming turn owns the status row and the program status: `update()`
-    // runs from every `runBusy`/`connect`/`enqueue` boundary, so writing the
-    // idle form unconditionally used to flip a live stream to "Ready" and the
-    // program status to idle — the assistant kept typing while the chrome
-    // claimed it had finished. The streaming loop already sets the precise row
-    // (working / thinking / retry / compaction), so while a turn runs this only
-    // restores the program status and never stamps over it.
+
     if (st.running) {
       programStatus.working();
-    } else if (queued) {
-      // The route/context line lives in the footer; the queue count rides the status area.
+    } else if (queue.length > 0) {
       statusContainer.show('idle', {
         message: `Ready · ${queue.length} queued`,
       });
@@ -587,8 +603,9 @@ export async function runUI(
     } else {
       programStatus.idle(routeLine);
     }
-    // Extension widgets may contribute a one-line footer status; a widget
-    // without one (or one that stopped reporting) drops out of the row.
+  }
+
+  function updateExtensionWidgets() {
     for (const widget of extensionWidgets.getAll()) {
       let text: string | undefined;
       try {
@@ -596,30 +613,37 @@ export async function runUI(
       } catch {
         text = undefined;
       }
-      if (text === undefined || text.trim() === '')
+      if (text === undefined || text.trim() === '') {
         footerDataProvider.removeExtensionStatus(widget.id);
-      else footerDataProvider.setExtensionStatus(widget.id, text);
+      } else {
+        footerDataProvider.setExtensionStatus(widget.id, text);
+      }
     }
-    // Loop mode's footer row. The driver owns the state; this only asks for the
-    // one-line rendering and adds or removes the row, so the loop read of the
-    // status never depends on the footer being mounted.
+  }
+
+  function updateLoopStatus() {
     const loopLine = safeRead(ctx.runtime, () => formatLoopStatus(ctx.runtime.loopStatus()));
-    if (loopLine === undefined || loopLine.trim() === '')
+    if (loopLine === undefined || loopLine.trim() === '') {
       footerDataProvider.removeExtensionStatus('dspi.loop');
-    else footerDataProvider.setExtensionStatus('dspi.loop', loopLine);
+    } else {
+      footerDataProvider.setExtensionStatus('dspi.loop', loopLine);
+    }
+  }
+
+  function updateVibeStatus() {
     const vibe = safeRead(ctx.runtime, () => {
       const status = ctx.runtime.vibeStatus();
       return status.enabled ? `🌈 Vibe (${status.level})` : undefined;
     });
-    if (vibe === undefined || vibe.trim() === '')
+    if (vibe === undefined || vibe.trim() === '') {
       footerDataProvider.removeExtensionStatus('dspi.vibe');
-    else footerDataProvider.setExtensionStatus('dspi.vibe', vibe);
-    // Submission gates live in `handleSubmit`, which reports why it refused (a
-    // transient operation is applying, the boot is still starting). Locking the
-    // editor itself on `busy` made Enter a no-op with zero feedback mid-stream,
-    // so only lifecycle gates belong here.
+    } else {
+      footerDataProvider.setExtensionStatus('dspi.vibe', vibe);
+    }
+  }
+
+  function updateEditorState() {
     editor.disableSubmit = (st.starting || st.startupFailed || st.stopping) && !st.decision;
-    tui.requestRender();
   }
 
   async function refreshStats() {

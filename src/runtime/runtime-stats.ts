@@ -5,11 +5,10 @@
 
 import type { Context } from '@deepseek-ai/cordis';
 import type { Agent } from '@deepseek-ai/dsh-agent';
-import { credentialRef } from '@deepseek-ai/dsh-credentials';
+import { credentialRef, type CredentialRecord } from '@deepseek-ai/dsh-credentials';
 import { latestRequestStats } from '../utils/stats.ts';
 import { readLimits } from '../utils/limits.ts';
 import { builtinProviders } from './provider-catalog.ts';
-import type { CredentialRecord } from '@deepseek-ai/dsh-credentials';
 import type { RuntimeOptions } from './contract.ts';
 import type { TokenUsage } from '@deepseek-ai/dsh-llm';
 

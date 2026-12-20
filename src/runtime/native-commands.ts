@@ -13,6 +13,8 @@ import { open } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 
+const FILE_PERM_PRIVATE = 0o600;
+
 export function registerCommands(ctx: Context) {
   ctx.effect(
     () =>
@@ -31,7 +33,7 @@ export function registerCommands(ctx: Context) {
           await flushLiveSessionLog(deps, id, signal);
           const content = await readSessionLogText(deps.sessionPersistence, id, signal);
           if (content === undefined) throw new Error('Session log not found');
-          const file = await open(path, 'wx', 0o600);
+          const file = await open(path, 'wx', FILE_PERM_PRIVATE);
           try {
             await pipeline(
               streamSessionLogZip(

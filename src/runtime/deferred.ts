@@ -1,9 +1,11 @@
-import { Context } from '@deepseek-ai/cordis';
-import type { Plugin } from '@deepseek-ai/cordis';
+import { Context, type Plugin } from '@deepseek-ai/cordis';
 import { interpolate } from '@deepseek-ai/cordis-plugin-loader';
 import { isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { RUNTIME_SERVICES_TIMEOUT_MS } from '../utils/constants.ts';
+
+// Constants for magic numbers
+const SERVICE_POLL_INTERVAL_MS = 25;
 
 /**
  * Plugin rows the interactive TUI does not need before its first frame.
@@ -296,7 +298,7 @@ export async function waitForRuntimeServices(
     if (missing.length === 0) return;
     if (Date.now() >= deadline)
       throw new Error(`dspi: services did not start: ${missing.join(', ')}`);
-    await new Promise((resolve) => setTimeout(resolve, 25));
+    await new Promise((resolve) => setTimeout(resolve, SERVICE_POLL_INTERVAL_MS));
   }
 }
 

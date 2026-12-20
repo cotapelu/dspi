@@ -22,6 +22,7 @@
 import {
   CHAIN_PREFIX,
   CHAIN_PROVIDER,
+  MAX_STICKY_LIMIT,
   buildChainEdit,
   chainByName,
   chainId,
@@ -358,12 +359,12 @@ export default async function (pi: any) {
           patch = {
             strategy: parsed[1].toLowerCase(),
             stickyLimit:
-              parsed[2] === undefined ? named.stickyLimit : Math.min(16, Number(parsed[2])),
+              parsed[2] === undefined ? named.stickyLimit : Math.min(MAX_STICKY_LIMIT, Number(parsed[2])),
           };
         } else {
           const sticky = Number(match[3].trim());
-          if (!Number.isInteger(sticky) || sticky < 1 || sticky > 16) {
-            notify('sticky must be 1..16');
+          if (!Number.isInteger(sticky) || sticky < 1 || sticky > MAX_STICKY_LIMIT) {
+            notify(`sticky must be 1..${MAX_STICKY_LIMIT}`);
             return;
           }
           patch = { stickyLimit: sticky };

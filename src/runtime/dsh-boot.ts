@@ -4,6 +4,9 @@ import { access, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import type { Context } from '@deepseek-ai/cordis';
+
+// Constants for magic numbers
+const SIGINT_EXIT_CODE = 130;
 import {
   PROFILES_DIR,
   PluginPackages,
@@ -203,7 +206,7 @@ export async function runProfile(options: RunProfileOptions) {
         interrupt(0);
       });
       process.on('SIGINT', () => {
-        interrupt(130);
+        interrupt(SIGINT_EXIT_CODE);
       });
     }
     // The resume picker needs the Runtime before the TUI exists, so that path

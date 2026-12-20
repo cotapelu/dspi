@@ -10,6 +10,17 @@
 import { fuzzyMatch } from '@earendil-works/pi-tui';
 import { realpathSync } from 'node:fs';
 
+// Constants for magic numbers
+const MS_PER_MINUTE = 60000;
+const MS_PER_HOUR = 3600000;
+const MS_PER_DAY = 86400000;
+const MINUTES_PER_HOUR = 60;
+const HOURS_PER_DAY = 24;
+const DAYS_PER_WEEK = 7;
+const DAYS_PER_MONTH = 30;
+const DAYS_PER_YEAR = 365;
+const TIER_WEIGHT = 1_000_000;
+
 /** Session record from DSH runtime. */
 export interface SessionRecord {
   id: string;
@@ -37,16 +48,16 @@ export function hasSessionName(session: SessionRecord): boolean {
 export function formatSessionDate(modified: number): string {
   const now = Date.now();
   const diffMs = now - modified;
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
+  const diffMins = Math.floor(diffMs / MS_PER_MINUTE);
+  const diffHours = Math.floor(diffMs / MS_PER_HOUR);
+  const diffDays = Math.floor(diffMs / MS_PER_DAY);
   if (diffMins < 1) return 'now';
-  if (diffMins < 60) return `${diffMins}m`;
-  if (diffHours < 24) return `${diffHours}h`;
-  if (diffDays < 7) return `${diffDays}d`;
-  if (diffDays < 30) return `${Math.floor(diffDays / 7)}w`;
-  if (diffDays < 365) return `${Math.floor(diffDays / 30)}mo`;
-  return `${Math.floor(diffDays / 365)}y`;
+  if (diffMins < MINUTES_PER_HOUR) return `${diffMins}m`;
+  if (diffHours < HOURS_PER_DAY) return `${diffHours}h`;
+  if (diffDays < DAYS_PER_WEEK) return `${diffDays}d`;
+  if (diffDays < DAYS_PER_MONTH) return `${Math.floor(diffDays / DAYS_PER_WEEK)}w`;
+  if (diffDays < DAYS_PER_YEAR) return `${Math.floor(diffDays / DAYS_PER_MONTH)}mo`;
+  return `${Math.floor(diffDays / DAYS_PER_YEAR)}y`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -61,7 +72,6 @@ function normalizeWhitespaceLower(text: string): string {
 const TIER_NAME = 0; // query text appears in the session name
 const TIER_TEXT = 1; // query text appears in the session id or directory
 const TIER_FUZZY = 2; // query characters appear scattered in the session name or directory
-const TIER_WEIGHT = 1_000_000;
 
 function tierScore(tier: number, score = 0): number {
   return tier * TIER_WEIGHT + score;

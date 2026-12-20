@@ -17,9 +17,8 @@ import {
   Text,
   type Component,
 } from '@earendil-works/pi-tui';
-import { theme } from '../theme/theme.ts';
+import { theme, accent, dim, safeText } from '../theme/theme.ts';
 import { DynamicBorder } from './dynamic-border.ts';
-import { accent, dim, safeText } from '../theme/theme.ts';
 import { keyHint } from '../keybinding-hints.ts';
 import { narrowedUi } from '../tui-renderer.ts';
 import { AuthUrlComponent } from './auth-url.ts';

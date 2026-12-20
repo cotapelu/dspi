@@ -12,8 +12,7 @@
  * - `SubagentPanelComponent` — the `/agents` overlay panel (`r` re-walks)
  */
 
-import { Container, Spacer, Text, matchesKey } from '@earendil-works/pi-tui';
-import type { TUI } from '@earendil-works/pi-tui';
+import { Container, Spacer, Text, matchesKey, type TUI } from '@earendil-works/pi-tui';
 import { theme, accent, dim } from './theme.ts';
 import { keyHint } from './keybinding-hints.ts';
 import { DynamicBorder } from './components/index.ts';

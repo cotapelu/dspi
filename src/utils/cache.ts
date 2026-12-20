@@ -6,6 +6,11 @@
 
 import { logger } from './logger.js';
 
+// Constants for magic numbers
+const DEFAULT_TTL_MS = 300000; // 5 minutes
+const DEFAULT_MAX_SIZE = 1000;
+const DEFAULT_CLEANUP_INTERVAL_MS = 60000; // 1 minute
+
 export interface CacheOptions<T> {
   ttlMs?: number;
   maxSize?: number;
@@ -42,12 +47,12 @@ export class TTLCache<T> {
   constructor(name: string, options: CacheOptions<T> = {}) {
     this.name = name;
     this.options = options;
-    const { ttlMs = 300000, maxSize = 1000 } = options; // Default 5 min TTL, 1000 entries
+    const { ttlMs = DEFAULT_TTL_MS, maxSize = DEFAULT_MAX_SIZE } = options;
     this.options.ttlMs = ttlMs;
     this.options.maxSize = maxSize;
 
     // Periodic cleanup of expired entries
-    this.cleanupInterval = setInterval(() => this.cleanup(), Math.min(ttlMs, 60000));
+    this.cleanupInterval = setInterval(() => this.cleanup(), Math.min(ttlMs, DEFAULT_CLEANUP_INTERVAL_MS));
   }
 
   private readonly name: string;
@@ -85,10 +90,10 @@ export class TTLCache<T> {
   /** Set value in cache */
   set(key: string, value: T, ttlMs?: number): void {
     const now = Date.now();
-    const ttl = ttlMs ?? this.options.ttlMs ?? 300000;
+    const ttl = ttlMs ?? this.options.ttlMs ?? DEFAULT_TTL_MS;
 
     // Evict if at capacity
-    if (this.cache.size >= (this.options.maxSize ?? 1000) && !this.cache.has(key)) {
+    if (this.cache.size >= (this.options.maxSize ?? DEFAULT_MAX_SIZE) && !this.cache.has(key)) {
       this.evictLRU();
     }
 

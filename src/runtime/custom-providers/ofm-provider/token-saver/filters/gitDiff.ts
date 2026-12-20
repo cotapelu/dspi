@@ -15,13 +15,16 @@
 import { GIT_DIFF_HUNK_MAX_LINES } from '../constants.js';
 import type { RtkFilter } from '../applyFilter.js';
 
+// Default maximum lines for git diff output
+const DEFAULT_GIT_DIFF_MAX_LINES = 500;
+
 /**
  * @param diff - raw `git diff` output
  * @param maxLines - cap on output lines; the trailing marker is appended when
  *   the cap is hit, so the caller can tell a complete compaction from a
  *   truncated one.
  */
-export function gitDiff(diff: string, maxLines = 500): string {
+export function gitDiff(diff: string, maxLines = DEFAULT_GIT_DIFF_MAX_LINES): string {
   const result: string[] = [];
   let currentFile = '';
   let added = 0;

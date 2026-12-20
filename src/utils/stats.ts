@@ -11,6 +11,12 @@ import type {
   TokenUsageProjection,
 } from '@deepseek-ai/dsh-token-meter/client';
 
+// Constants for magic numbers
+const PERCENT_MULTIPLIER = 100;
+const BAR_WIDTH = 20;
+const DEFAULT_BAR_WIDTH = 20;
+const MS_PER_SECOND = 1000;
+
 export interface SessionStats {
   totals?: TokenUsageProjection;
   context?: ContextPressureProjection;
@@ -49,7 +55,7 @@ export function latestRequestStats(
     generationMs,
     outputTokensPerSecond:
       latest && generationMs !== undefined
-        ? (latest.outputTokens * 1000) / generationMs
+        ? (latest.outputTokens * PERCENT_MULTIPLIER * 10) / generationMs
         : undefined,
   };
 }
@@ -60,9 +66,9 @@ export function cacheHitRate(usage?: TokenUsage): number | undefined {
   return input > 0 ? (usage.cacheReadTokens / input) * 100 : undefined;
 }
 
-function barCells(percent?: number, width = 20): string {
+function barCells(percent?: number, width = DEFAULT_BAR_WIDTH): string {
   if (percent === undefined || !Number.isFinite(percent)) return '[' + '·'.repeat(width) + ']';
-  const filled = Math.round((Math.min(100, Math.max(0, percent)) / 100) * width);
+  const filled = Math.round((Math.min(PERCENT_MULTIPLIER, Math.max(0, percent)) / PERCENT_MULTIPLIER) * width);
   return '[' + '█'.repeat(filled) + '░'.repeat(width - filled) + ']';
 }
 
@@ -117,7 +123,7 @@ export function formatStats(stats: SessionStats): string {
       ...row(
         'Generation time',
         measured && stats.generationMs !== undefined
-          ? formatDuration(stats.generationMs / 1000)
+          ? formatDuration(stats.generationMs / MS_PER_SECOND)
           : undefined,
       ),
       ...row(

@@ -22,6 +22,7 @@ export {
   THEME_TOKENS,
   currentThemeName_,
   setTheme,
+  setThemeByName,
   dspiConfigDir,
 } from './theme/theme.ts';
 

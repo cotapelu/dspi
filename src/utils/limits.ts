@@ -6,6 +6,17 @@ import {
 } from '@deepseek-ai/dsh-credentials';
 import { formatDuration } from './format.ts';
 
+// Constants for magic numbers
+const SECONDS_IN_WEEK = 604800;
+const PERCENT_MAX = 100;
+const HTTP_OK = 200;
+const HTTP_BAD_REQUEST = 400;
+const HTTP_FORBIDDEN = 403;
+const HTTP_NOT_FOUND = 404;
+const HTTP_INTERNAL_ERROR = 500;
+const REQUEST_TIMEOUT_MS = 10000;
+const FILE_PERM_PRIVATE = 0o600;
+
 export interface AccountLimits {
   plan?: string;
   credits?: string;
@@ -36,10 +47,10 @@ export function parseLimits(value: unknown): AccountLimits {
       continue;
     windows.push({
       name:
-        window.limit_window_seconds === 604800
+        window.limit_window_seconds === SECONDS_IN_WEEK
           ? 'Weekly limit'
           : `${formatDuration(window.limit_window_seconds).replace(/ 0s$/, '')} limit`,
-      left: Math.max(0, Math.min(100, 100 - window.used_percent)),
+      left: Math.max(0, Math.min(PERCENT_MAX, PERCENT_MAX - window.used_percent)),
       resetsAt:
         typeof window.reset_at === 'number' &&
         Number.isFinite(window.reset_at) &&
@@ -86,7 +97,7 @@ export function parseProviderUsage(provider: string, value: unknown): AccountLim
       if (finite(window.percent))
         result.windows.push({
           name,
-          left: Math.max(0, 100 - window.percent),
+          left: Math.max(0, PERCENT_MAX - window.percent),
           resetsAt: resetTime(window.resetsAt),
         });
     }
@@ -101,7 +112,7 @@ export function parseProviderUsage(provider: string, value: unknown): AccountLim
       if (finite(window.utilization))
         result.windows.push({
           name,
-          left: Math.max(0, 100 - window.utilization),
+          left: Math.max(0, PERCENT_MAX - window.utilization),
           resetsAt: resetTime(window.resets_at),
         });
     }
@@ -146,7 +157,7 @@ export function parseProviderUsage(provider: string, value: unknown): AccountLim
     )
       result.windows.push({
         name: 'Weekly limit',
-        left: Math.max(0, 100 - (used / limit) * 100),
+        left: Math.max(0, PERCENT_MAX - (used / limit) * PERCENT_MAX),
         resetsAt: resetTime(usage.resetTime),
       });
     for (const item of Array.isArray(data.limits) ? data.limits : []) {
@@ -166,7 +177,7 @@ export function parseProviderUsage(provider: string, value: unknown): AccountLim
       )
         result.windows.push({
           name: `${formatDuration(window.duration * 60).replace(/ 0s$/, '')} limit`,
-          left: Math.max(0, (remaining / limit) * 100),
+          left: Math.max(0, (remaining / limit) * PERCENT_MAX),
           resetsAt: resetTime(detail.resetTime),
         });
     }
@@ -220,13 +231,13 @@ export async function readLimits(
     headers,
     redirect: 'error',
     signal: signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(10000)])
-      : AbortSignal.timeout(10000),
+      ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
+      : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   } satisfies RequestInit;
   let response = await fetch(endpoint, request);
-  if (provider === 'opencode-go' && response.status === 404)
+  if (provider === 'opencode-go' && response.status === HTTP_NOT_FOUND)
     response = await fetch('https://opencode.ai/inference/go/v1/usage', request);
-  if (response.status === 403 || response.status === 404)
+  if (response.status === HTTP_FORBIDDEN || response.status === HTTP_NOT_FOUND)
     return { windows: [], unavailable: 'Account usage is not available for this credential' };
   if (!response.ok) throw new Error(`Could not read account usage (HTTP ${response.status}).`);
   return parseProviderUsage(provider, await response.json());

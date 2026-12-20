@@ -8,10 +8,9 @@
  */
 
 import type { Component } from '@earendil-works/pi-tui';
-import { AuthorizationDeclinedError } from '../runtime/contract.ts';
+import { AuthorizationDeclinedError, type Callbacks, type CredentialSource } from '../runtime/contract.ts';
 import { OAuthSelectorComponent, type ProviderOption } from './components/oauth-selector.ts';
 import type { Runtime } from '../runtime/runtime.ts';
-import type { Callbacks, CredentialSource } from '../runtime/contract.ts';
 
 /** How one login attempt ended, as the back stack that started it sees it. */
 type LoginOutcome =

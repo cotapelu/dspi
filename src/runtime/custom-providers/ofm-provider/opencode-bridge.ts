@@ -32,20 +32,36 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { OpenCode } from '@opencode/client/promise';
 
+// Constants for magic numbers
+const DEFAULT_BRIDGE_PORT = 47183;
+const BASE36_RADIX = 36;
+const BASE36_SLICE_START = 2;
+const HTTP_OK = 200;
+const HTTP_NOT_FOUND = 404;
+const HTTP_INTERNAL_ERROR = 500;
+const SSE_CHUNK_PREFIX = 'data: ';
+const SSE_DONE = 'data: [DONE]\n\n';
+const KILOBYTE = 1024;
+const MEGABYTE = KILOBYTE * KILOBYTE;
+const DEFAULT_TURN_TIMEOUT_MS = 300_000;
+const SERVICE_START_TIMEOUT_MS = 30_000;
+const BRIDGE_PROBE_INTERVAL_MS = 50;
+const BRIDGE_PROBE_TIMEOUT_MS = 100;
+
 /**
  * The port our OpenAI-compatible shim listens on. Distinct from common agent
  * runtime ports (which can occupy 4097 on a dev box), overridable via
  * OFM_OPENCODE_SDK_BRIDGE_PORT.
  */
-export const BRIDGE_PORT = Number(process.env.OFM_OPENCODE_SDK_BRIDGE_PORT ?? 47183);
+export const BRIDGE_PORT = Number(process.env.OFM_OPENCODE_SDK_BRIDGE_PORT ?? DEFAULT_BRIDGE_PORT);
 /** The agent the free-tier gate fingerprints. */
 const FREE_LANE_AGENT = 'build';
 /** Provider id under which every free model is served on the OpenCode gateway. */
 const GATEWAY_PROVIDER = 'opencode';
 /** Upper bound for one session turn before we give up, so a wedged feed cannot hang the caller. */
-const TURN_TIMEOUT_MS = Number(process.env.OFM_OPENCODE_SDK_TURN_TIMEOUT_MS ?? 300_000);
+const TURN_TIMEOUT_MS = Number(process.env.OFM_OPENCODE_SDK_TURN_TIMEOUT_MS ?? DEFAULT_TURN_TIMEOUT_MS);
 /** Read the request body up to this many bytes. */
-const MAX_BODY_BYTES = 16 * 1024 * 1024;
+const MAX_BODY_BYTES = 16 * MEGABYTE;
 
 /** The OpenAI base dspi should point its `ofm-opencode-sdk` route at. */
 export const BRIDGE_BASE_URL = `http://127.0.0.1:${BRIDGE_PORT}/v1`;
@@ -65,7 +81,7 @@ function servicePasswordPath(): string {
  * credential and is answered `401`.
  */
 async function connectService(): Promise<ReturnType<typeof OpenCode.make>> {
-  const { stdout } = await execAsync('opencode service start', { timeout: 30000 });
+  const { stdout } = await execAsync('opencode service start', { timeout: SERVICE_START_TIMEOUT_MS });
   const url = /https?:\/\/[^\s]+/.exec(stdout)?.[0] ?? 'http://127.0.0.1:4096';
   let password = '';
   try {
@@ -126,7 +142,7 @@ async function awaitRunningBridge(attempts: number, everyMs: number): Promise<bo
 
 /** Lost a race with a just-starting shim: wait for it, adopt it, or fail. */
 async function adoptOrFail(resolve: () => void, reject: (error: Error) => void): Promise<void> {
-  if (await awaitRunningBridge(50, 100)) {
+  if (await awaitRunningBridge(BRIDGE_PROBE_INTERVAL_MS, BRIDGE_PROBE_TIMEOUT_MS)) {
     adoptRunningBridge();
     resolve();
     return;
@@ -284,12 +300,12 @@ function cleanupSession(sdk: any, sessionID: string): void {
 function answerRoute(req: IncomingMessage, res: ServerResponse, url: URL): boolean {
   // Health/listing route the reuse probe (and OpenAI clients) hit.
   if (req.method === 'GET' && url.pathname.endsWith('/models')) {
-    res.writeHead(200, { 'content-type': 'application/json' });
+    res.writeHead(HTTP_OK, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ object: 'list', data: [] }));
     return true;
   }
   if (req.method !== 'POST' || !url.pathname.endsWith('/chat/completions')) {
-    res.writeHead(404, { 'content-type': 'application/json' });
+    res.writeHead(HTTP_NOT_FOUND, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: { message: 'Not found. Use POST /v1/chat/completions.' } }));
     return true;
   }
@@ -338,13 +354,13 @@ function openSseStream(
   res: ServerResponse,
   model: string,
 ): (delta: Record<string, unknown>, finish?: string | null) => void {
-  res.writeHead(200, {
+  res.writeHead(HTTP_OK, {
     'content-type': 'text/event-stream; charset=utf-8',
     'cache-control': 'no-cache',
     connection: 'keep-alive',
     'x-accel-buffering': 'no',
   });
-  const chunkId = `chatcmpl-${Math.random().toString(36).slice(2)}`;
+  const chunkId = `chatcmpl-${Math.random().toString(BASE36_RADIX).slice(BASE36_SLICE_START)}`;
   return (delta: Record<string, unknown>, finish: string | null = null) => {
     res.write(chatChunkLine(chunkId, model, delta, finish));
   };
@@ -432,6 +448,6 @@ function sendError(res: ServerResponse, error: Error): void {
     res.end(`data: ${JSON.stringify({ error: { message: error.message } })}\n\ndata: [DONE]\n\n`);
     return;
   }
-  res.writeHead(500, { 'content-type': 'application/json' });
+  res.writeHead(HTTP_INTERNAL_ERROR, { 'content-type': 'application/json' });
   res.end(JSON.stringify({ error: { message: error.message, type: 'server_error' } }));
 }

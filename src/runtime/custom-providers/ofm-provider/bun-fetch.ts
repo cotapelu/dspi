@@ -30,6 +30,12 @@ import {
 /** Host whose `/inference` traffic must ride the Bun TLS. */
 const BUN_TUNNEL_HOST = 'opencode.ai';
 
+// Constants for magic numbers
+const HTTP_INTERNAL_ERROR = 500;
+const HTTP_BAD_REQUEST = 400;
+const TUNNEL_TIMEOUT_MS = 120000;
+const ERROR_BODY_PREVIEW_LENGTH = 500;
+
 /**
  * Collapse a parsed payload to the minimal shape the free gateway accepts.
  *
@@ -289,7 +295,7 @@ function logTunnelErrorResponse(response: Response): void {
   cloned
     .text()
     .then((t) =>
-      process.stderr.write(`[ofm-http] status=${response.status} body=${t.slice(0, 500)}\n`),
+      process.stderr.write(`[ofm-http] status=${response.status} body=${t.slice(0, ERROR_BODY_PREVIEW_LENGTH)}\n`),
     )
     .catch((err: unknown) => {
       console.error('Failed to log error response:', err);
@@ -303,7 +309,7 @@ async function tunnelAttempt(bun: string, input: any, init?: any): Promise<Respo
   let response: Response;
   try {
     response = await withTimeout(readTunneledResponse(proc), {
-      timeoutMs: 120000,
+      timeoutMs: TUNNEL_TIMEOUT_MS,
       message: 'Bun worker request timed out after 120s: ' + request.url,
     });
   } catch (error: unknown) {
@@ -311,7 +317,7 @@ async function tunnelAttempt(bun: string, input: any, init?: any): Promise<Respo
     const workerErr = workerError();
     throw new Error(`bun worker failed: ${msg}${workerErr ? ` — ${workerErr}` : ''}`);
   }
-  if (response.status >= 400) logTunnelErrorResponse(response);
+  if (response.status >= HTTP_BAD_REQUEST) logTunnelErrorResponse(response);
   return response;
 }
 

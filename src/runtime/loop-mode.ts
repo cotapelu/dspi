@@ -49,6 +49,12 @@ import { createUserMessage } from '@deepseek-ai/dsh-llm/message';
 import type { ContentBlock, MessageSource } from '@deepseek-ai/dsh-llm';
 import { LOOP_ITERATION_DELAY_MS } from '../utils/constants.ts';
 
+// Constants for magic numbers
+const MS_PER_SECOND = 1000;
+
+/** `Fiber.state` value for an active (live) fiber. */
+export const FIBER_STATE_ACTIVE = 2;
+
 /** Durable record type: the grammar `dsh-session` requires is `plugin:<seg>/<seg>`. */
 export const LOOP_RECORD_TYPE = 'plugin:dspi/loop-mode';
 
@@ -87,15 +93,6 @@ declare module '@deepseek-ai/dsh-session' {
     [LOOP_RECORD_TYPE]: LoopRecordData;
   }
 }
-
-/**
- * `Fiber.state` value for an active (live) fiber.
- *
- * Compared as the numeric literal because cordis exports `FiberState` as a
- * type only — importing it as a value fails at runtime, which the source-mode
- * boot the profile tests drive would hit. `dsh-boot.ts` uses the same literal.
- */
-const FIBER_STATE_ACTIVE = 2;
 
 /** Declare this record outside `SessionEventMap`, where plugin records live. */
 declare module '@deepseek-ai/dsh-session/types' {

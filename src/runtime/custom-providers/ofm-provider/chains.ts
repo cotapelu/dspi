@@ -39,6 +39,9 @@ export const CHAIN_STRATEGIES = ['fallback', 'round-robin', 'smart', 'usage', 'p
 const PI_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 const UNBOUNDED = Number.MAX_SAFE_INTEGER;
 
+/** Maximum sticky limit for chain rotation. */
+export const MAX_STICKY_LIMIT = 16;
+
 /** Stable, URL-safe id: `My Chain` -> `chain:my-chain`. */
 export function chainId(name: string) {
   const normalized = String(name ?? '')
@@ -71,7 +74,7 @@ function normalizeChainLinks(row: any, id: string): string[] {
 /** The sticky window a stored value may honour, clamped to the rotation. */
 function normalizeStickyLimit(value: any): number {
   const wanted = Number(value);
-  return Number.isFinite(wanted) && wanted > 0 ? Math.min(16, Math.trunc(wanted)) : 1;
+  return Number.isFinite(wanted) && wanted > 0 ? Math.min(MAX_STICKY_LIMIT, Math.trunc(wanted)) : 1;
 }
 
 /** The chain id a stored row carries, or `chainId(name)` when it has none. */

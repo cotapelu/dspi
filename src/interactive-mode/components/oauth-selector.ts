@@ -15,8 +15,7 @@ import {
   Text,
   TruncatedText,
 } from '@earendil-works/pi-tui';
-import { theme } from '../theme/theme.ts';
-import { safeText } from '../theme/theme.ts';
+import { theme, safeText } from '../theme/theme.ts';
 import { DynamicBorder } from './dynamic-border.ts';
 import { getProviderBrandStyle, startBrandAnimation } from './provider-brand.ts';
 

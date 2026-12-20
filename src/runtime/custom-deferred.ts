@@ -15,8 +15,7 @@
  * ]
  */
 
-import { Context } from '@deepseek-ai/cordis';
-import type { Plugin } from '@deepseek-ai/cordis';
+import { Context, type Plugin } from '@deepseek-ai/cordis';
 import { interpolate } from '@deepseek-ai/cordis-plugin-loader';
 import type { HookGrant } from './hook-manifest.ts';
 import { readFile } from 'node:fs/promises';

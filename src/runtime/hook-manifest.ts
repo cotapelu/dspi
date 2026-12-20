@@ -59,6 +59,9 @@ import type { AssembleContext, PromptContext, PromptSection } from '@deepseek-ai
 import type { SubagentProvider } from '@deepseek-ai/dsh-subagent';
 import type { ActionCardKind } from '@deepseek-ai/dsh-action-cards';
 
+/** `Fiber.state` value for an active (live) fiber. */
+export const FIBER_STATE_ACTIVE = 2;
+
 /**
  * Every event DSH's loaded packages declare, as one optional-listener map.
  *

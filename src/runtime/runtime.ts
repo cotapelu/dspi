@@ -3,10 +3,10 @@ import type { Agent, AgentHandle, ModelSelection } from '@deepseek-ai/dsh-agent'
 import { SessionId, type SessionEvent, type Session } from '@deepseek-ai/dsh-session';
 import { bunFetch, shouldTunnel } from './custom-providers/ofm-provider/bun-fetch.js';
 import type { ReasoningEffortId, TokenUsage } from '@deepseek-ai/dsh-llm';
-import { LoopMode } from './loop-mode.ts';
-import type { LoopConfig, LoopStatus } from './loop-mode.ts';
+import { LoopMode, type LoopConfig, type LoopStatus } from './loop-mode.ts';
+import type { ToolExecutionStartParams, ToolExecutionUpdateParams, ToolExecutionEndParams, RuntimeEvent } from '../runtime-events.ts';
 import { HookHost } from './hook-host.ts';
-import { VibeMode } from './vibe-mode.ts';
+import { VibeMode, type VibeLevel } from './vibe-mode.ts';
 import { RuntimeAuth } from './runtime-auth.ts';
 import { RuntimeMCP } from './runtime-mcp.ts';
 import { RuntimeSessionRef } from './runtime-session-ref.ts';
@@ -38,9 +38,8 @@ import { RuntimeApproval } from './runtime-approval.ts';
 import { RuntimeUserQuestions } from './runtime-user-questions.ts';
 import { RuntimeShell } from './runtime-shell.ts';
 import { RuntimeCommands } from './runtime-commands.ts';
-import type { VibeLevel } from './vibe-mode.ts';
 import type { CredentialInfo } from '@deepseek-ai/dsh-credentials';
-import { UserQuestionError } from '@deepseek-ai/dsh-user-questions';
+import { UserQuestionError, type UserQuestionService } from '@deepseek-ai/dsh-user-questions';
 
 import type { AdmittedPromptContentPart, ImageMediaType } from '@deepseek-ai/dsh-attachment';
 import type { SubagentDescendantListEntry } from '@deepseek-ai/dsh-subagent';
@@ -52,7 +51,6 @@ import type {
   CompactionResult,
   CompactionTrigger,
 } from '@deepseek-ai/dsh-compaction';
-import type { UserQuestionService } from '@deepseek-ai/dsh-user-questions';
 
 // Phase 2: High Priority services
 import type McpServerManager from '@deepseek-ai/dsh-mcp-manager';
@@ -235,12 +233,7 @@ import { gatewayHeaders, sessionFor } from './custom-providers/ofm-provider/fing
 import { registerCommands } from './native-commands.ts';
 import { ApprovalGrants, resolveApprovalOutcome } from './approvals.ts';
 import { ActivitySet } from './activities.ts';
-import { type RuntimeEvent } from '../runtime-events.ts';
-import type {
-  ToolExecutionEndParams,
-  ToolExecutionStartParams,
-  ToolExecutionUpdateParams,
-} from '../runtime-events.ts';
+
 
 /**
  * Module-level fetch wrapper, applied once at import (a second global

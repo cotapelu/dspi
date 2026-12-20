@@ -44,7 +44,7 @@ import type { PromptContext, PromptSection } from '@deepseek-ai/dsh-system-promp
 import type { SubagentProvider } from '@deepseek-ai/dsh-subagent';
 
 import type { HookAuditRow, HookGrant, HookManifest } from './hook-manifest.ts';
-import { isEmptyManifest, manifestEventNames } from './hook-manifest.ts';
+import { isEmptyManifest, manifestEventNames, FIBER_STATE_ACTIVE } from './hook-manifest.ts';
 
 /** Shape of the optional context logger, so absence is not a special case. */
 interface LoggerLike {
@@ -67,9 +67,6 @@ interface GrantState {
   readonly at: number;
   disposed: boolean;
 }
-
-/** `Fiber.state` value for an active (live) fiber. See `dsh-boot.ts`. */
-const FIBER_STATE_ACTIVE = 2;
 
 /** Human-readable value for logs — never throws on a non-Error. */
 function describe(value: unknown): string {
@@ -236,7 +233,7 @@ export class HookHost {
     const tools = grant.manifest.tools;
     if (tools === undefined) return;
     for (const tool of tools) {
-      const dispose = this.ctx.tools.register(tool as ToolDefinition);
+      const dispose = this.ctx.tools.register(tool);
       grant.rows.push({ kind: 'registry', name: `tools.${String(tool.name)}`, dispose });
     }
   }
@@ -245,7 +242,7 @@ export class HookHost {
     const sections = grant.manifest.sections;
     if (sections === undefined) return;
     for (const section of sections) {
-      const dispose = this.ctx.systemPrompt.section(section as PromptSection);
+      const dispose = this.ctx.systemPrompt.section(section);
       grant.rows.push({ kind: 'registry', name: `systemPrompt.section.${section.name}`, dispose });
     }
   }
@@ -265,7 +262,7 @@ export class HookHost {
     }
     for (const context of contexts) {
       const key = `systemPrompt.context.${context.name}`;
-      const dispose = service.context(context as PromptContext) as () => void;
+      const dispose = service.context(context) as () => void;
       grant.rows.push({ kind: 'registry', name: key, dispose });
     }
   }
@@ -287,16 +284,12 @@ export class HookHost {
       // The registry has two overloads — one for a declared `SessionProjectionMap`
       // key, one for an arbitrary key. Both return a Promise of a handle whose
       // unregister is the disposer.
-      const handle = this.ctx.sessionProjections.register(
-        projection as unknown as ProjectionDefinition<string, never>,
-      );
+      const handle = this.ctx.sessionProjections.register(projection);
       grant.rows.push({
         kind: 'registry',
         name: `sessionProjections.${projection.key}`,
         dispose: () => {
-          void (handle as Promise<{ unregister?: () => void }>)
-            .then((registered) => registered?.unregister?.())
-            .catch(() => undefined);
+          void handle.then((registered) => registered?.dispose()).catch(() => undefined);
         },
       });
     }
@@ -306,7 +299,7 @@ export class HookHost {
     const providers = grant.manifest.providers;
     if (providers === undefined) return;
     for (const provider of providers) {
-      const dispose = this.ctx.subagents.registerProvider(provider as SubagentProvider);
+      const dispose = this.ctx.subagents.registerProvider(provider);
       grant.rows.push({ kind: 'registry', name: `subagents.${provider.name}`, dispose });
     }
   }
@@ -314,7 +307,7 @@ export class HookHost {
   private wireCommands(grant: GrantState): void {
     const commands = grant.manifest.commands;
     if (commands === undefined) return;
-    for (const command of commands as readonly CommandDefinition[]) {
+    for (const command of commands) {
       const key = `commands.${command.name}`;
       const dispose = this.ctx.commands.register(command);
       grant.rows.push({ kind: 'registry', name: key, dispose });
@@ -324,7 +317,7 @@ export class HookHost {
   private wireCards(grant: GrantState): void {
     const cards = grant.manifest.cards;
     if (cards === undefined) return;
-    for (const card of cards as readonly ActionCardKind<never>[]) {
+    for (const card of cards) {
       const dispose = this.ctx.actionCards.register(card);
       grant.rows.push({ kind: 'registry', name: `actionCards.${card.action}`, dispose });
     }
@@ -333,8 +326,7 @@ export class HookHost {
   private wireServices(grant: GrantState): void {
     const services = grant.manifest.services;
     if (services === undefined) return;
-    for (const key of Object.keys(services)) {
-      const value = (services as Record<string, unknown>)[key];
+    for (const [key, value] of Object.entries(services)) {
       if (value === undefined) continue;
       // Writing a service makes it visible to later plugins through `ctx.get`,
       // exactly as DSH's own services become visible.
@@ -343,7 +335,7 @@ export class HookHost {
         kind: 'registry',
         name: `provide.${key}`,
         dispose: () => {
-          this.ctx.set(key as never, undefined as never);
+          this.ctx.set(key, undefined);
         },
       });
     }

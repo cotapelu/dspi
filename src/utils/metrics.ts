@@ -7,6 +7,13 @@
 
 import { logger } from './logger.js';
 
+// Constants for magic numbers
+const MS_PER_SECOND = 1000;
+const DEFAULT_MAX_AGE_MS = 300_000; // 5 minutes
+const DEFAULT_MAX_ENTRIES = 1000;
+const DEFAULT_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
+const PROCESS_METRICS_INTERVAL_MS = 10_000;
+
 export type MetricType = 'counter' | 'gauge' | 'histogram' | 'summary';
 
 export interface Metric {
@@ -96,12 +103,12 @@ export function observeHistogram(
     const bucket = histograms.get(key) ?? [];
     bucket.push({ value, timestamp: now });
     // Purge observations older than maxAgeMs (default 5 min) and keep max 1000
-    const maxAge = metric.maxAgeMs ?? 300_000;
+    const maxAge = metric.maxAgeMs ?? DEFAULT_MAX_AGE_MS;
     const cutoff = now - maxAge;
     let i = 0;
     while (i < bucket.length && bucket[i].timestamp < cutoff) i++;
     if (i > 0) bucket.splice(0, i);
-    if (bucket.length > 1000) bucket.splice(0, bucket.length - 1000);
+    if (bucket.length > DEFAULT_MAX_ENTRIES) bucket.splice(0, bucket.length - DEFAULT_MAX_ENTRIES);
     histograms.set(key, bucket);
     metric.value = value; // Last observed value
   } else {
@@ -119,7 +126,7 @@ export function recordHttpRequest(
 ): void {
   const labels = { method, path: normalizePath(path), status: String(status) };
   incrementCounter('http_requests_total', labels);
-  observeHistogram('http_request_duration_seconds', labels, durationMs / 1000);
+  observeHistogram('http_request_duration_seconds', labels, durationMs / MS_PER_SECOND);
 }
 
 /** Record error metric */
@@ -154,7 +161,7 @@ export function getPrometheusMetrics(): string {
         const sum = observations.reduce((a, b) => a + b, 0);
 
         // Default buckets if not specified
-        const buckets = metric.buckets ?? [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
+        const buckets = metric.buckets ?? DEFAULT_BUCKETS;
         const bucketCounts = new Map<number, number>();
         for (const b of buckets) bucketCounts.set(b, 0);
 
@@ -215,7 +222,7 @@ export function initDefaultMetrics(): void {
     'histogram',
     'HTTP request duration in seconds',
     { method: 'GET', path: '/', status: '200' },
-    [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
+    DEFAULT_BUCKETS,
   );
   registerMetric('errors_total', 'counter', 'Total errors', {
     type: 'unknown',
@@ -248,7 +255,7 @@ export function updateProcessMetrics(): void {
 export function init(): void {
   initDefaultMetrics();
   // Update process metrics every 10 seconds
-  processMetricsInterval = setInterval(updateProcessMetrics, 10_000);
+  processMetricsInterval = setInterval(updateProcessMetrics, PROCESS_METRICS_INTERVAL_MS);
 }
 
 /** Shutdown metrics system (clears intervals) */

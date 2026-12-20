@@ -60,13 +60,17 @@ export const OFM_OPENCODE_SDK_DISPLAY_NAME = 'OFM OpenCode Free';
 const FREE_LANE_AGENT = 'build';
 /** Local port the spawned `opencode serve` listens on. */
 const SERVER_PORT = Number(process.env.OFM_OPENCODE_SDK_PORT ?? 4096);
+/** Default turn timeout in milliseconds (5 minutes). */
+const DEFAULT_TURN_TIMEOUT_MS = 300_000;
 /** Upper bound for one session turn before we give up, so a wedged feed cannot hang the caller. */
-const TURN_TIMEOUT_MS = Number(process.env.OFM_OPENCODE_SDK_TURN_TIMEOUT_MS ?? 300_000);
+const TURN_TIMEOUT_MS = Number(process.env.OFM_OPENCODE_SDK_TURN_TIMEOUT_MS ?? DEFAULT_TURN_TIMEOUT_MS);
 
 /** The wire effort menu a reasoning model publishes, off rung spelled `none`. */
 const SDK_EFFORTS = { off: 'none', low: 'low', medium: 'medium', high: 'high' } as const;
 /** The lane is keyless: every model costs nothing. */
 const ZERO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } as ModelCost;
+/** Usage cost — same shape plus the required `total`. */
+const ZERO_USAGE_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
 
 /** Singleton server/client instances. */
 let serverInstance: { url: string; close(): void; password?: string } | null = null;
@@ -220,8 +224,8 @@ function blankMessage(model: Model<Api>, modelId: string): AssistantMessage {
       input: 0,
       output: 0,
       total: 0,
-      cost: ZERO_COST,
-    } as unknown as AssistantMessage['usage'],
+      cost: ZERO_USAGE_COST,
+    },
     stopReason: 'stop',
     timestamp: Date.now(),
   };
@@ -264,7 +268,7 @@ function emitStart(state: TurnState): void {
 /** Open a fresh thinking block at the cursor (every reasoning.started does). */
 function openThinking(state: TurnState): void {
   state.thinkingIndex = state.message.content.length;
-  state.message.content.push({ type: 'thinking', thinking: '' } as ThinkingContent);
+  state.message.content.push({ type: 'thinking', thinking: '' });
   state.outer.push({
     type: 'thinking_start',
     contentIndex: state.thinkingIndex,
@@ -275,7 +279,7 @@ function openThinking(state: TurnState): void {
 /** Open a fresh text block at the cursor (every text.started does). */
 function openText(state: TurnState): void {
   state.textIndex = state.message.content.length;
-  state.message.content.push({ type: 'text', text: '' } as TextContent);
+  state.message.content.push({ type: 'text', text: '' });
   state.outer.push({
     type: 'text_start',
     contentIndex: state.textIndex,
@@ -351,7 +355,7 @@ function recordToolCall(state: TurnState, data: any): void {
   const { key, name, args } = toolCallShape(data, toolCallKey(data, state.toolIndices.size));
   if (state.toolIndices.has(key)) return;
   const index = state.message.content.length;
-  state.message.content.push({ type: 'toolCall', id: key, name, arguments: args } as ToolCall);
+  state.message.content.push({ type: 'toolCall', id: key, name, arguments: args });
   state.toolIndices.set(key, index);
   state.outer.push({
     type: 'toolcall_start',
@@ -420,7 +424,7 @@ function linkAbort(signal: AbortSignal | undefined): AbortController {
 /** Create the session with the model + build agent pre-selected. */
 async function createTurnSession(sdkClient: any, model: Model<Api>): Promise<string> {
   const modelId = String(model.id);
-  const providerID = (model.provider as string) || 'opencode';
+  const providerID = String(model.provider ?? 'opencode');
   const session = await sdkClient.session.create({
     model: { id: modelId, providerID },
     agent: FREE_LANE_AGENT,
@@ -633,12 +637,10 @@ function toModel(m: (typeof OFM_OPENCODE_SDK_MODELS)[number]): Model<Api> {
   return {
     id: m.id,
     name: m.name,
-    api: 'openai-completions' as Api,
-    provider: 'opencode' as ProviderId,
+    api: 'openai-completions',
+    provider: 'opencode',
     baseUrl: BRIDGE_BASE_URL,
-    input: m.vision
-      ? (['text', 'image'] as ModelInputModality[])
-      : (['text'] as ModelInputModality[]),
+    input: m.vision ? ['text', 'image'] : ['text'],
     cost: ZERO_COST,
     contextWindow: m.contextWindow,
     maxTokens: m.maxTokens,

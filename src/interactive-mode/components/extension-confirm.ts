@@ -1,5 +1,4 @@
-import { Container, Text, Spacer } from '@earendil-works/pi-tui';
-import { getKeybindings } from '@earendil-works/pi-tui';
+import { Container, Text, Spacer, getKeybindings } from '@earendil-works/pi-tui';
 import { theme } from '../theme/theme.ts';
 import { DynamicBorder } from './dynamic-border.ts';
 import { keyHint } from '../keybinding-hints.ts';

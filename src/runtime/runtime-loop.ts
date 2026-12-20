@@ -5,8 +5,7 @@
 
 import type { Context } from '@deepseek-ai/cordis';
 import type { Agent } from '@deepseek-ai/dsh-agent';
-import type { LoopConfig, LoopStatus } from './loop-mode.ts';
-import { LoopMode } from './loop-mode.ts';
+import { LoopMode, type LoopConfig, type LoopStatus } from './loop-mode.ts';
 
 export class RuntimeLoop {
   private readonly loopMode: LoopMode;

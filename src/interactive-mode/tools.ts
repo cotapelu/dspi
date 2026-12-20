@@ -314,9 +314,9 @@ export class ToolRow implements Component {
   /** The row's one-line target: what the call pointed at, in the tool's idiom. */
   private targetFor(toolName: string, args: Record<string, unknown>): string {
     const fileArg = (): string =>
-      (getStringArg(args, 'file_path') as string) ||
-      (getStringArg(args, 'filePath') as string) ||
-      (getStringArg(args, 'path') as string) ||
+      getStringArg(args, 'file_path') ||
+      getStringArg(args, 'filePath') ||
+      getStringArg(args, 'path') ||
       '';
     switch (toolName) {
       case 'read': {
@@ -334,15 +334,15 @@ export class ToolRow implements Component {
           ? `"${getStringArg(args, 'pattern')}" ${getStringArg(args, 'path')}`
           : `"${getStringArg(args, 'pattern')}"`;
       case 'glob':
-        return (getStringArg(args, 'pattern') as string) || '';
+        return getStringArg(args, 'pattern') || '';
       case 'find':
         return getStringArg(args, 'path')
           ? `${getStringArg(args, 'path')} ${getStringArg(args, 'pattern')}`
-          : (getStringArg(args, 'pattern') as string) || '';
+          : getStringArg(args, 'pattern') || '';
       case 'ls':
-        return (getStringArg(args, 'path') as string) || '';
+        return getStringArg(args, 'path') || '';
       case 'bash':
-        return (getStringArg(args, 'command') as string) || '';
+        return getStringArg(args, 'command') || '';
       default:
         return this.label;
     }
@@ -375,7 +375,7 @@ export class ToolRow implements Component {
 
   /** The read row's suffix: range, truncation, and byte size. */
   private suffixForRead(metaObj: unknown, text: string): string {
-    const m = metaObj as ReadMeta | undefined;
+    const m = metaObj as ReadMeta;
     let suffix = '';
     if (
       m &&
@@ -401,7 +401,7 @@ export class ToolRow implements Component {
 
   /** The write row's suffix: create/update and byte size. */
   private suffixForWrite(metaObj: unknown, text: string): string {
-    const m = metaObj as WriteMeta | undefined;
+    const m = metaObj as WriteMeta;
     const op = m?.operation === 'create' ? 'CREATE' : 'UPDATE';
     let suffix = ` [${op}]`;
     if (typeof text === 'string') suffix += ` ${formatBytes(text.length)}`;

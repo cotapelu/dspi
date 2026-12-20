@@ -19,6 +19,27 @@ export const CLIENT_UA = 'opencode/latest/2.2.5/cli';
 
 const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
+// Constants for magic numbers used in session id encoding
+const TIMESTAMP_SHIFT_BITS = 12;
+const TIMESTAMP_SHIFT = BigInt(1 << TIMESTAMP_SHIFT_BITS);
+const BYTE_BITS = 8;
+const BYTE_MASK = BigInt((1 << BYTE_BITS) - 1);
+const NIBBLE_BITS = 4;
+const NIBBLE_MASK = BigInt((1 << NIBBLE_BITS) - 1);
+const NIBBLE_MIN = BigInt(12);
+const NIBBLE_MAX = BigInt(15);
+const SESSION_COUNTER_MAX = BigInt(62);
+/** Session id entropy length (14 base62 chars). */
+const SESSION_ENTROPY_LEN = 14;
+/** Hex digits in session id prefix (12 = 6 bytes * 2). */
+const SESSION_HEX_DIGITS = 12;
+/** Total session id length (ses_ + 12 hex + 14 base62 = 3 + 12 + 14 = 29). */
+const SESSION_TOTAL_LEN = 29;
+/** Number of bytes in session id prefix (6 bytes = 12 hex digits). */
+const SESSION_ID_BYTES = 6;
+/** Hex radix for byte-to-hex conversion. */
+const HEX_RADIX = 16;
+
 /** The two tools the v2 gate requires. Verbatim from OpenCode v2.2.5 — never reword. */
 export const FINGERPRINT_TOOL_DEFINITIONS = {
   read: {
@@ -110,13 +131,13 @@ export function mintSessionId(timestamp = Date.now(), seqState = { last: 0, stam
     seqState.last = 0;
   }
   seqState.last += 1;
-  const value = ~(BigInt(timestamp) * 0x1000n + BigInt(seqState.last));
+  const value = ~(BigInt(timestamp) * TIMESTAMP_SHIFT + BigInt(seqState.last));
   let hex = '';
-  for (let i = 0; i < 6; i += 1)
-    hex += Number((value >> BigInt(40 - 8 * i)) & 0xffn)
-      .toString(16)
+  for (let i = 0; i < SESSION_ID_BYTES; i += 1)
+    hex += Number((value >> BigInt(40 - 8 * i)) & BYTE_MASK)
+      .toString(HEX_RADIX)
       .padStart(2, '0');
-  return `ses_${hex}${base62From(cryptoRandomBytes(14))}`;
+  return `ses_${hex}${base62From(cryptoRandomBytes(SESSION_ENTROPY_LEN))}`;
 }
 
 const counter = { last: 0, stamp: 0 };

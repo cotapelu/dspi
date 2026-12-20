@@ -18,6 +18,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+const FILE_PERM_PRIVATE = 0o600;
+
 /** Bump to re-show the notice after the copy or the lanes change. */
 export const NOTICE_VERSION = 1;
 
@@ -53,11 +55,11 @@ export function writeAck(dataDir?: string) {
   fs.writeFileSync(
     temp,
     `${JSON.stringify({ version: NOTICE_VERSION, at: Date.now() }, undefined, 2)}\n`,
-    { mode: 0o600 },
+    { mode: FILE_PERM_PRIVATE },
   );
   fs.renameSync(temp, file);
   try {
-    fs.chmodSync(file, 0o600);
+    fs.chmodSync(file, FILE_PERM_PRIVATE);
   } catch {
     /* the rename already carried the temp file's mode on every platform that has one */
   }

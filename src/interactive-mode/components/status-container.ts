@@ -14,6 +14,10 @@ import {
   IdleStatus,
 } from './status-indicator.ts';
 
+// Constants for magic numbers
+const DEFAULT_RETRY_DELAY_MS = 1000;
+const DEFAULT_MAX_ATTEMPTS = 3;
+
 export interface StatusOptions {
   message?: string;
   retryCount?: number;
@@ -71,8 +75,8 @@ export class StatusIndicatorContainer extends Container {
         this.currentIndicator = new RetryStatusIndicator(
           this.tui,
           options.retryCount ?? 1,
-          options.maxAttempts ?? 3,
-          options.delayMs ?? 1000,
+          options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS,
+          options.delayMs ?? DEFAULT_RETRY_DELAY_MS,
         );
         break;
       case 'compaction':

@@ -14,6 +14,7 @@ import path from 'node:path';
 import { normalizeChains } from './chains.js';
 
 const FILE_NAME = 'chains.json';
+const FILE_PERM_PRIVATE = 0o600;
 
 /** `~/.our-free-model/chains.json`, overridable for tests. */
 export function chainsPath() {
@@ -41,11 +42,11 @@ export function writeChains(chains: any[]) {
   const temp = `${file}.tmp`;
   fs.mkdirSync(directory, { recursive: true });
   fs.writeFileSync(temp, `${JSON.stringify({ version: 1, chains: normalized }, undefined, 2)}\n`, {
-    mode: 0o600,
+    mode: FILE_PERM_PRIVATE,
   });
   fs.renameSync(temp, file);
   try {
-    fs.chmodSync(file, 0o600);
+    fs.chmodSync(file, FILE_PERM_PRIVATE);
   } catch {
     /* the rename already carried the temp file's mode on every platform that has one */
   }

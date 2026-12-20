@@ -11,6 +11,7 @@ import type {
   CredentialSource,
   SessionStats,
   AdmittedPromptContentPart,
+  RuntimeOptions,
 } from '../runtime/contract.ts';
 import type {
   Component,
@@ -18,37 +19,33 @@ import type {
   EditorTheme,
   TuiAltScreen,
   SelectItem,
+  Container,
+  ScrollView,
+  SlashCommand,
 } from '@earendil-works/pi-tui';
 import type { UiSettings, MermaidMode } from './settings-store.ts';
-import type { RuntimeOptions } from '../runtime/contract.ts';
 import type { BashIntent } from './bash-mode.ts';
 import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm';
 
-import { ToolLog } from './tools.ts';
+import { ToolLog, ToolRow } from './tools.ts';
 import { AssistantMessageComponent } from './components/assistant-message.ts';
-import { ToolRow } from './tools.ts';
 import { BashExecutionComponent } from './bash-execution.ts';
 import { CompactionSummaryMessageComponent } from './components/compaction-summary-message.ts';
 import { BranchSummaryMessageComponent } from './components/branch-summary-message.ts';
 import { HeaderComponent } from './components/header.ts';
-import { Transcript } from './presentation.ts';
-import { QueueView } from './presentation.ts';
-import { QueuedMessage } from './presentation.ts';
-import { PromptEditor } from './presentation.ts';
+import { Transcript, QueueView, QueuedMessage, PromptEditor } from './presentation.ts';
 import { StatusIndicatorContainer } from './components/status-container.ts';
 import { ProgramStatusReporter } from './program-status.ts';
 import type { ProgramResumeReporter } from './program-resume.ts';
 import { FooterDataProvider } from './footer-data-provider.ts';
 import { FooterComponent } from './footer.ts';
-import { Container } from '@earendil-works/pi-tui';
-import { ScrollView } from '@earendil-works/pi-tui';
+
 import { ThemeController } from './theme.ts';
 import { ModelPickerHost } from './model-picker.ts';
 import { AuthHost } from './auth-flow.ts';
 import { KeybindingsManager } from './keybindings.ts';
 import { createExtensionWidgetContainer } from './extensions.ts';
 import type { SearchPicker } from './picker.ts';
-import type { SlashCommand } from '@earendil-works/pi-tui';
 
 /**
  * Footer session data shape used by FooterComponent.

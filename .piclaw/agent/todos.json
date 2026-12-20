@@ -3,57 +3,37 @@
   "phases": [
     {
       "id": "phase-1",
-      "name": "Fix lint and TypeScript errors",
+      "name": "Q-1: Fix remaining excluded files",
       "tasks": [
         {
           "id": "task-1",
-          "content": "Remove unused imports in runtime.ts (resolve, MAX_FILE_SIZE)",
-          "status": "completed"
+          "content": "Check violations in interactive-mode components",
+          "status": "in_progress"
         },
         {
           "id": "task-2",
-          "content": "Remove unused imports in runtime-commands.ts (ImageMediaType)",
-          "status": "completed"
+          "content": "Check violations in runtime files",
+          "status": "pending"
         },
         {
           "id": "task-3",
-          "content": "Remove unused imports in runtime-validation.ts (FsTarget)",
-          "status": "completed"
+          "content": "Check violations in custom providers",
+          "status": "pending"
         },
         {
           "id": "task-4",
-          "content": "Fix moveFileFs function length in runtime.ts (22 -> max 20 lines)",
-          "status": "completed"
+          "content": "Refactor and remove exclusions file by file",
+          "status": "pending"
         },
         {
           "id": "task-5",
-          "content": "Fix attach function length in runtime-commands.ts (29 -> max 20 lines)",
-          "status": "completed"
-        },
-        {
-          "id": "task-6",
-          "content": "Fix toolEventFromSessionEvent function length in runtime-utils.ts (34 -> max 20 lines)",
-          "status": "completed"
-        },
-        {
-          "id": "task-7",
-          "content": "Export AuthPromptState from runtime.ts",
-          "status": "completed"
-        },
-        {
-          "id": "task-8",
-          "content": "Fix TypeScript type issues in runtime-utils.ts",
-          "status": "completed"
-        },
-        {
-          "id": "task-9",
-          "content": "Fix ValidationError import in test file",
-          "status": "completed"
+          "content": "Run lint + test to verify",
+          "status": "pending"
         }
       ]
     }
   ],
-  "nextTaskId": 10,
+  "nextTaskId": 6,
   "nextPhaseId": 2,
-  "updatedAt": "2026-12-19T08:43:26.608Z"
+  "updatedAt": "2026-12-19T09:03:29.581Z"
 }

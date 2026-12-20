@@ -11,9 +11,9 @@ import {
   type EditorOptions,
   type EditorTheme,
   type TUI,
+  type Keybindings,
 } from '@earendil-works/pi-tui';
 import { getAppKeybindings } from '../keybindings.ts';
-import type { Keybindings } from '@earendil-works/pi-tui';
 
 /**
  * Custom editor that handles app-level keybindings for coding-agent.

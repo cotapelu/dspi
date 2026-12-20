@@ -10,6 +10,10 @@
  * @module pi-extension/token-saver/constants.js
  */
 
+// Base size constants
+const KILOBYTE = 1024;
+const MEGABYTE = KILOBYTE * KILOBYTE;
+
 /**
  * Hard ceiling on a single tool-output blob (10 MiB).
  *
@@ -17,7 +21,7 @@
  * runaway dump. Running thirteen regexes across it buys nothing and costs
  * latency on the request's critical path, so the blob passes through untouched.
  */
-export const RAW_CAP = 10 * 1024 * 1024;
+export const RAW_CAP = 10 * MEGABYTE;
 
 /**
  * Blobs below 500 bytes are never compacted.
@@ -36,7 +40,7 @@ export const MIN_COMPRESS_SIZE = 500;
  * per blob instead of O(size) — the whole point of the saver is to be cheaper
  * than the tokens it saves.
  */
-export const DETECT_WINDOW = 1024;
+export const DETECT_WINDOW = KILOBYTE;
 
 /** Per-hunk line cap: one 10 000-line hunk must not eat the whole diff budget. */
 export const GIT_DIFF_HUNK_MAX_LINES = 100;

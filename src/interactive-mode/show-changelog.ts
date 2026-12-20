@@ -1,5 +1,4 @@
-import { Container } from '@earendil-works/pi-tui';
-import type { TUI } from '@earendil-works/pi-tui';
+import { Container, type TUI } from '@earendil-works/pi-tui';
 import { ChangelogComponent } from './changelog.ts';
 
 /** Show the changelog panel. */

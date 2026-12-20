@@ -6,8 +6,7 @@
  * done, or error. pi-tui owns the encoding; this module owns when to report.
  */
 
-import { formatProgramStatus, type ProgramStatus } from '@earendil-works/pi-tui';
-import type { TUI } from '@earendil-works/pi-tui';
+import { formatProgramStatus, type ProgramStatus, type TUI } from '@earendil-works/pi-tui';
 
 const APP = 'dspi';
 

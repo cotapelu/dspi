@@ -42,6 +42,11 @@ import { RAW_CAP, MIN_COMPRESS_SIZE } from './constants.js';
 import { autoDetectFilter } from './autodetect.js';
 import { safeApply } from './applyFilter.js';
 
+// Constants for magic numbers
+const PERCENT_MULTIPLIER = 100;
+const KILOBYTE = 1024;
+const MEGABYTE = KILOBYTE * KILOBYTE;
+
 /** One recorded compaction: which wire shape, which filter, how many bytes. */
 export interface RtkHit {
   shape: string;
@@ -288,7 +293,7 @@ export function describeSavings(stats: RtkStats | null | undefined): string | nu
   const before = Number.isFinite(stats.bytesBefore) ? stats.bytesBefore : 0;
   const after = Number.isFinite(stats.bytesAfter) ? stats.bytesAfter : 0;
   const saved = before - after;
-  const pct = before > 0 ? Math.round((saved / before) * 100) : 0;
+  const pct = before > 0 ? Math.round((saved / before) * PERCENT_MULTIPLIER) : 0;
   const hits = Array.isArray(stats.hits) ? stats.hits : [];
   const filters = Array.from(new Set(hits.map((hit) => hit.filter)));
   if (hits.length === 0) {
@@ -299,8 +304,8 @@ export function describeSavings(stats: RtkStats | null | undefined): string | nu
 
 /** Byte count as a human would read it: B below 1 KiB, one decimal above. */
 function humanBytes(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes >= MEGABYTE) return `${(bytes / MEGABYTE).toFixed(1)} MB`;
+  if (bytes >= KILOBYTE) return `${(bytes / KILOBYTE).toFixed(1)} KB`;
   return `${bytes} B`;
 }
 

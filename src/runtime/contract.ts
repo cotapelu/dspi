@@ -9,10 +9,14 @@
 
 import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm';
 import type { SessionEvent } from '@deepseek-ai/dsh-session';
+import { SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session';
 import type {
   AskUserQuestionAnswer,
   AskUserQuestionItem,
   AskUserQuestionRequest,
+  UserQuestionService,
+  TimedUserQuestionResult,
+  UserQuestionError,
 } from '@deepseek-ai/dsh-user-questions';
 import type { ApprovalService, ApprovalPolicy } from '@deepseek-ai/dsh-user-approval';
 import type {
@@ -23,11 +27,6 @@ import type {
   CompactionTrigger,
   ManualCompactionError,
 } from '@deepseek-ai/dsh-compaction';
-import type {
-  UserQuestionService,
-  TimedUserQuestionResult,
-  UserQuestionError,
-} from '@deepseek-ai/dsh-user-questions';
 
 // Phase 2: High Priority services
 import type McpServerManager from '@deepseek-ai/dsh-mcp-manager';
@@ -191,7 +190,6 @@ import type { SessionStats } from '../utils/stats.ts';
 import type { AdmittedPromptContentPart } from '@deepseek-ai/dsh-attachment';
 import type { CommandDescriptor } from '@deepseek-ai/dsh-commands/types';
 import type { CommandId } from '@deepseek-ai/dsh-commands';
-import { SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session';
 import { AuthorizationDeclinedError } from '@deepseek-ai/dsh-authorization';
 import { activeAtToken } from '@deepseek-ai/dsh-file-reference/grammar';
 import { dshCachePath } from '@deepseek-ai/dsh-home-paths';

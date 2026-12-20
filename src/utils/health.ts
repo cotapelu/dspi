@@ -8,6 +8,12 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { logger } from './logger.js';
 
+// HTTP status codes
+const HTTP_OK = 200;
+const HTTP_SERVICE_UNAVAILABLE = 503;
+const HTTP_NOT_FOUND = 404;
+const HTTP_INTERNAL_ERROR = 500;
+
 export interface HealthStatus {
   status: 'healthy' | 'degraded' | 'unhealthy';
   timestamp: string;
@@ -141,14 +147,14 @@ export async function startHealthServer(options: HealthServerOptions): Promise<v
       try {
         if (url.pathname === `${path}/live` && req.method === 'GET') {
           const status = getLiveness();
-          res.writeHead(200, { 'content-type': 'application/json' });
+          res.writeHead(HTTP_OK, { 'content-type': 'application/json' });
           res.end(JSON.stringify(status));
           return;
         }
 
         if (url.pathname === `${path}/ready` && req.method === 'GET') {
           const status = await getReadiness();
-          const code = status.status === 'healthy' ? 200 : status.status === 'degraded' ? 200 : 503;
+          const code = status.status === 'healthy' ? HTTP_OK : status.status === 'degraded' ? HTTP_OK : HTTP_SERVICE_UNAVAILABLE;
           res.writeHead(code, { 'content-type': 'application/json' });
           res.end(JSON.stringify(status));
           return;
@@ -157,18 +163,18 @@ export async function startHealthServer(options: HealthServerOptions): Promise<v
         if (url.pathname.startsWith(`${path}/`) && req.method === 'GET') {
           const component = url.pathname.slice(path.length + 1);
           const status = await getComponentHealth(component);
-          res.writeHead(200, { 'content-type': 'application/json' });
+          res.writeHead(HTTP_OK, { 'content-type': 'application/json' });
           res.end(JSON.stringify(status));
           return;
         }
 
-        res.writeHead(404, { 'content-type': 'application/json' });
+        res.writeHead(HTTP_NOT_FOUND, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ error: 'Not found' }));
       } catch (error) {
         logger.error('Health endpoint error', {
           error: error instanceof Error ? error.message : String(error),
         });
-        res.writeHead(500, { 'content-type': 'application/json' });
+        res.writeHead(HTTP_INTERNAL_ERROR, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ error: 'Internal server error' }));
       }
     });

@@ -9,11 +9,16 @@ import type { TUI } from '@earendil-works/pi-tui';
  * OSC 7577 ; <command> ST
  */
 
+// Constants for magic numbers
+const TOKEN_RADIX = 36;
+const TOKEN_SUBSTRING_START = 2;
+const TOKEN_SUBSTRING_END = 15;
+
 /**
  * Generate a unique token for this session.
  */
 function generateToken(): string {
-  return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+  return Math.random().toString(TOKEN_RADIX).substring(TOKEN_SUBSTRING_START, TOKEN_SUBSTRING_END) + Math.random().toString(TOKEN_RADIX).substring(TOKEN_SUBSTRING_START, TOKEN_SUBSTRING_END);
 }
 
 export interface ProgramResumeOptions {

@@ -6,6 +6,13 @@
 
 import { logger } from './logger.js';
 
+// Constants for magic numbers
+const DEFAULT_CIRCUIT_TIMEOUT_MS = 60000;
+const DEFAULT_MIN_HALF_OPEN_DURATION_MS = 30000;
+const DEFAULT_MAX_DELAY_MS = 30000;
+const DEFAULT_TIMEOUT_MS = 3600000; // 1 hour
+const DEFAULT_SYNC_TIMEOUT_MS = 5000;
+
 export interface RetryOptions {
   maxAttempts?: number;
   baseDelayMs?: number;
@@ -92,7 +99,7 @@ export class CircuitBreaker {
 
   getState(): CircuitState {
     if (this.state === 'open') {
-      const { timeoutMs = 60000 } = this.options;
+      const { timeoutMs = DEFAULT_CIRCUIT_TIMEOUT_MS } = this.options;
       if (Date.now() - this.lastFailureTime >= timeoutMs) {
         this.transitionTo('half-open');
       }
@@ -124,7 +131,7 @@ export class CircuitBreaker {
       this.successCount++;
       const { successThreshold = 3 } = this.options; // Increased default to 3
       // Prevent thrashing: require minimum time in half-open before closing
-      const { minHalfOpenDurationMs = 30000 } = this.options;
+      const { minHalfOpenDurationMs = DEFAULT_MIN_HALF_OPEN_DURATION_MS } = this.options;
       if (
         this.successCount >= successThreshold &&
         Date.now() - this.halfOpenEnterTime >= minHalfOpenDurationMs
@@ -140,7 +147,7 @@ export class CircuitBreaker {
 
     if (this.state === 'half-open') {
       // Prevent thrashing: require minimum time in half-open before re-opening
-      const { minHalfOpenDurationMs = 30000 } = this.options;
+      const { minHalfOpenDurationMs = DEFAULT_MIN_HALF_OPEN_DURATION_MS } = this.options;
       if (Date.now() - this.halfOpenEnterTime >= minHalfOpenDurationMs) {
         this.transitionTo('open');
       }
@@ -261,7 +268,7 @@ function sleep(ms: number): Promise<void> {
  */
 export function withSyncTimeout<T>(
   fn: () => T,
-  options: TimeoutOptions = { timeoutMs: 5000 },
+  options: TimeoutOptions = { timeoutMs: DEFAULT_SYNC_TIMEOUT_MS },
 ): Promise<T> {
   const { timeoutMs, message = `Sync I/O timed out after ${timeoutMs}ms` } = options;
 

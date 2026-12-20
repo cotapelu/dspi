@@ -21,10 +21,9 @@ import {
   visibleWidth,
 } from '@earendil-works/pi-tui';
 import { theme } from './theme.ts';
-import { KeybindingsManager } from './keybindings.ts';
 import { DynamicBorder } from './components/dynamic-border.ts';
+import { getAppKeybindings, KeybindingsManager } from './keybindings.ts';
 import { keyHint, keyText } from './keybinding-hints.ts';
-import { getAppKeybindings } from './keybindings.ts';
 import { FILTER_DEBOUNCE_MS, SESSION_STATUS_DELAY_MS } from '../utils/constants.ts';
 import {
   matchSession,
@@ -34,6 +33,14 @@ import {
   type SessionSortMode,
   type SessionNameFilter,
 } from './components/session-selector-search.ts';
+
+// Constants for magic numbers in formatAge
+const MS_PER_MINUTE = 60_000;
+const MINUTES_PER_HOUR = 60;
+const MS_PER_DAY = 86_400_000;
+const DAYS_PER_WEEK = 7;
+const DAYS_PER_MONTH = 30;
+const DAYS_PER_YEAR = 365;
 
 export interface SessionSelectorCallbacks {
   onSelect(sessionId: string): void | Promise<void>;
@@ -60,16 +67,16 @@ export interface SessionSelectorOptions extends SessionSelectorCallbacks {
 function formatAge(modified: number): string {
   const now = Date.now();
   const diffMs = Math.max(0, now - modified);
-  const mins = Math.floor(diffMs / 60_000);
-  const hours = Math.floor(mins / 60);
-  const days = Math.floor(diffMs / 86_400_000);
+  const mins = Math.floor(diffMs / MS_PER_MINUTE);
+  const hours = Math.floor(mins / MINUTES_PER_HOUR);
+  const days = Math.floor(diffMs / MS_PER_DAY);
   if (mins < 1) return 'now';
-  if (mins < 60) return `${mins}m`;
+  if (mins < MINUTES_PER_HOUR) return `${mins}m`;
   if (hours < 24) return `${hours}h`;
-  if (days < 7) return `${days}d`;
-  if (days < 30) return `${Math.floor(days / 7)}w`;
-  if (days < 365) return `${Math.floor(days / 30)}mo`;
-  return `${Math.floor(days / 365)}y`;
+  if (days < DAYS_PER_WEEK) return `${days}d`;
+  if (days < DAYS_PER_MONTH) return `${Math.floor(days / DAYS_PER_WEEK)}w`;
+  if (days < DAYS_PER_YEAR) return `${Math.floor(days / DAYS_PER_MONTH)}mo`;
+  return `${Math.floor(days / DAYS_PER_YEAR)}y`;
 }
 
 /**
