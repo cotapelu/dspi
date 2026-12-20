@@ -44,7 +44,7 @@
   },
   "scripts": {
     "start": "node dist/cli.mjs",
-    "build": "npm run build:plugins && vp pack",
+    "build": "npm run typecheck && npm run build:plugins && vp pack",
     "build:plugins": "for f in packages/*/tsconfig.json; do tsc -p \"$f\"; done",
     "dev": "vp dev",
     "preview": "vp preview",
