@@ -38,13 +38,14 @@ export async function loadModel(path: string): Promise<SavedRoute | undefined> {
   }
 }
 function isValidSavedRoute(value: unknown): value is SavedRoute {
+  const route = value as SavedRoute;
   return (
-    value &&
+    Boolean(value) &&
     typeof value === 'object' &&
-    typeof value.provider === 'string' &&
-    value.provider.trim() &&
-    typeof value.model === 'string' &&
-    value.model.trim()
+    typeof route.provider === 'string' &&
+    !!route.provider.trim() &&
+    typeof route.model === 'string' &&
+    !!route.model.trim()
   );
 }
 

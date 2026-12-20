@@ -162,14 +162,7 @@ export function getPrometheusMetrics(): string {
 
         // Default buckets if not specified
         const buckets = metric.buckets ?? DEFAULT_BUCKETS;
-        const bucketCounts = new Map<number, number>();
-        for (const b of buckets) bucketCounts.set(b, 0);
-
-        for (const obs of observations) {
-          for (const b of buckets) {
-            if (obs <= b) bucketCounts.set(b, (bucketCounts.get(b) ?? 0) + 1);
-          }
-        }
+        const bucketCounts = countBucketObservations(observations, buckets);
 
         for (const [bucket, count] of bucketCounts) {
           lines.push(`${metric.name}_bucket{${labelStr},le="${bucket}"} ${count}`);
@@ -184,6 +177,21 @@ export function getPrometheusMetrics(): string {
   }
 
   return lines.join('\n') + '\n';
+}
+
+function countBucketObservations(
+  observations: number[],
+  buckets: number[]
+): Map<number, number> {
+  const bucketCounts = new Map<number, number>();
+  for (const b of buckets) bucketCounts.set(b, 0);
+
+  for (const obs of observations) {
+    for (const b of buckets) {
+      if (obs <= b) bucketCounts.set(b, (bucketCounts.get(b) ?? 0) + 1);
+    }
+  }
+  return bucketCounts;
 }
 
 function metricKey(name: string, labels: Record<string, string>): string {
