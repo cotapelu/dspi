@@ -63,29 +63,7 @@ export class StatusIndicatorContainer extends Container {
     }
 
     // Create new indicator
-    switch (kind) {
-      case 'working':
-        this.currentIndicator = new WorkingStatusIndicator(
-          this.tui,
-          options.message ?? 'Working',
-          undefined
-        );
-        break;
-      case 'retry':
-        this.currentIndicator = new RetryStatusIndicator(
-          this.tui,
-          options.retryCount ?? 1,
-          options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS,
-          options.delayMs ?? DEFAULT_RETRY_DELAY_MS
-        );
-        break;
-      case 'compaction':
-        this.currentIndicator = new CompactionStatusIndicator(this.tui, options.reason ?? 'manual');
-        break;
-      case 'idle':
-        this.currentIndicator = new IdleStatus(options.message ?? 'Ready');
-        break;
-    }
+    this.currentIndicator = buildIndicator(this.tui, kind, options);
 
     this.currentKind = kind;
     this.addChild(this.currentIndicator);
@@ -100,5 +78,27 @@ export class StatusIndicatorContainer extends Container {
     if (this.currentIndicator) {
       this.currentIndicator.invalidate();
     }
+  }
+}
+
+function buildIndicator(
+  tui: TuiHost,
+  kind: 'working' | 'retry' | 'compaction' | 'idle',
+  options: StatusOptions
+): WorkingStatusIndicator | RetryStatusIndicator | CompactionStatusIndicator | IdleStatus {
+  switch (kind) {
+    case 'working':
+      return new WorkingStatusIndicator(tui, options.message ?? 'Working', undefined);
+    case 'retry':
+      return new RetryStatusIndicator(
+        tui,
+        options.retryCount ?? 1,
+        options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS,
+        options.delayMs ?? DEFAULT_RETRY_DELAY_MS
+      );
+    case 'compaction':
+      return new CompactionStatusIndicator(tui, options.reason ?? 'manual');
+    case 'idle':
+      return new IdleStatus(options.message ?? 'Ready');
   }
 }

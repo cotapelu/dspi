@@ -30,6 +30,33 @@ function autoValue(option: AutoThemeOption): string {
   return `${option.light}/${option.dark}`;
 }
 
+interface ThemeItem {
+  value: string;
+  label: string;
+  description: string | undefined;
+}
+
+/** Available themes with the auto row on top when the option is provided. */
+function buildThemeItems(currentTheme: string, autoOption?: AutoThemeOption): ThemeItem[] {
+  const themeItems: ThemeItem[] = getAvailableThemes().map((name: string) => ({
+    value: name,
+    label: name,
+    description: name === currentTheme ? '(current)' : undefined,
+  }));
+  // The auto row rides on top so it is reachable without scrolling.
+  const autoItem =
+    autoOption === undefined
+      ? undefined
+      : {
+          value: autoValue(autoOption),
+          label: 'auto (follow terminal)',
+          description: autoOption.active
+            ? '(active)'
+            : `light → ${autoOption.light} · dark → ${autoOption.dark}`,
+        };
+  return autoItem === undefined ? themeItems : [autoItem, ...themeItems];
+}
+
 /**
  * Component that renders a theme selector. `onSelect`/`onPreview` receive a
  * theme name, or the `"<light>/<dark>"` pair when the auto row is chosen.
@@ -47,27 +74,7 @@ export class ThemeSelectorComponent extends Container {
   ) {
     super();
     this.onPreview = onPreview;
-
-    // Get available themes and create select items
-    const themes = getAvailableThemes();
-    const themeItems = themes.map((name: string) => ({
-      value: name,
-      label: name,
-      description: name === currentTheme ? '(current)' : undefined,
-    }));
-
-    // The auto row rides on top so it is reachable without scrolling.
-    const autoItem =
-      autoOption === undefined
-        ? undefined
-        : {
-            value: autoValue(autoOption),
-            label: 'auto (follow terminal)',
-            description: autoOption.active
-              ? '(active)'
-              : `light → ${autoOption.light} · dark → ${autoOption.dark}`,
-          };
-    const items = autoItem === undefined ? themeItems : [autoItem, ...themeItems];
+    const items = buildThemeItems(currentTheme, autoOption);
 
     // Add top border
     this.addChild(new DynamicBorder());

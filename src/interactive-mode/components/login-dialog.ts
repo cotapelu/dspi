@@ -285,42 +285,43 @@ export class LoginDialog extends Container {
   }
 
   handleInput(data: string): void {
-    if (this.prompt.kind === 'notice') {
-      // The OAuth notice is cancelled with Escape, Enter activates device code
-      if (matchesKey(data, 'escape')) {
-        this.done(null);
-      }
+    if (this.prompt.kind === 'notice') return this.handleNoticeInput(data);
+    if (this.prompt.kind === 'select') return this.handleSelectInput(data);
+    this.handleSecretInput(data);
+  }
+
+  private handleNoticeInput(data: string): void {
+    // The OAuth notice is cancelled with Escape, Enter activates device code
+    if (matchesKey(data, 'escape')) this.done(null);
+  }
+
+  private handleSelectInput(data: string): void {
+    const options = this.prompt.options ?? [];
+    if (data === 'up' || data === 'down') {
+      const delta = data === 'up' ? -1 : 1;
+      this.optionIndex = Math.max(0, Math.min(options.length - 1, this.optionIndex + delta));
+      this.rebuild();
+      this.tui.requestRender();
       return;
     }
-    if (this.prompt.kind === 'select') {
-      const options = this.prompt.options ?? [];
-      if (data === 'up' || data === 'down') {
-        const delta = data === 'up' ? -1 : 1;
-        this.optionIndex = Math.max(0, Math.min(options.length - 1, this.optionIndex + delta));
-        this.rebuild();
-        this.tui.requestRender();
-        return;
-      }
-      if (matchesKey(data, 'enter')) {
-        this.done(preferredSelectOption(options, this.optionIndex)?.id ?? null);
-        return;
-      }
-      if (/^[1-9]$/.test(data)) {
-        const option = options[Number(data) - 1];
-        if (option !== undefined) this.done(option.id);
-        return;
-      }
-      const shortcut = shortcutSelectOption(data, options);
-      if (shortcut !== undefined) {
-        this.done(shortcut.id);
-        return;
-      }
-      if (matchesKey(data, 'escape')) {
-        this.done(null);
-        return;
-      }
+    if (matchesKey(data, 'enter')) {
+      this.done(preferredSelectOption(options, this.optionIndex)?.id ?? null);
       return;
     }
+    if (/^[1-9]$/.test(data)) {
+      const option = options[Number(data) - 1];
+      if (option !== undefined) this.done(option.id);
+      return;
+    }
+    const shortcut = shortcutSelectOption(data, options);
+    if (shortcut !== undefined) {
+      this.done(shortcut.id);
+      return;
+    }
+    if (matchesKey(data, 'escape')) this.done(null);
+  }
+
+  private handleSecretInput(data: string): void {
     if (this.input === undefined) return;
     if (matchesKey(data, 'enter')) {
       // An empty answer is a no-op, not a cancellation: a stray Enter on the

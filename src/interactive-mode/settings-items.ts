@@ -3,9 +3,11 @@
  *
  * Items are grouped by category and rendered by `SettingsSelectorComponent`.
  * Values come from launch options; items marked `info` are read-only hints.
+ * The catalog is a data table (`SETTING_ROWS`) mapped to `SettingsItem`s so
+ * adding a preference is one row, not one object literal.
  */
 
-import type { SettingsItem } from './settings-types.ts';
+import type { SettingsCategory, SettingsItem, SettingsOption, SettingsValue } from './settings-types.ts';
 import { packageVersion } from './utils/version.ts';
 
 export interface SettingsSelectorOptions {
@@ -53,413 +55,175 @@ export interface SettingsSelectorOptions {
   onSelect?: (key: string, value: string) => void;
 }
 
-export function initializeItems(options: SettingsSelectorOptions): SettingsItem[] {
+/** One catalog row: key, label, description, category, type, default value. */
+type SettingRow = [
+  key: string,
+  label: string,
+  description: string,
+  category: SettingsCategory,
+  type: SettingsItem['type'],
+  value?: SettingsValue,
+  options?: SettingsOption[],
+];
+
+const YES_NO: SettingsOption[] = [
+  { value: true, label: 'Yes' },
+  { value: false, label: 'No' },
+];
+
+const THEME_OPTIONS: SettingsOption[] = [
+  { value: 'default', label: 'Default (dark)' },
+  { value: 'light', label: 'Light' },
+];
+
+const MERMAID_OPTIONS: SettingsOption[] = [
+  { value: 'off', label: 'off' },
+  { value: 'final', label: 'final (on completion)' },
+  { value: 'streaming', label: 'streaming (live)' },
+];
+
+const AUTO_COMPACT_DESC = 'On when the DSH context policy decides — not a TUI setting';
+const STORED_MODEL = 'Stored only — the model is picked at launch (--provider/--model or preferences)';
+const STORED_THINKING = 'Stored only — set reasoning per session with /effort';
+
+function settingRows(options: SettingsSelectorOptions): SettingRow[] {
   return [
-    // ── General ── (original tab: confirmExit first, autoCompact as info)
-    {
-      key: 'autoCompact',
-      label: 'Auto-compact context',
-      description: 'On when the DSH context policy decides — not a TUI setting',
-      category: 'general',
-      type: 'info',
-    },
-    {
-      key: 'confirmExit',
-      label: 'Confirm on exit',
-      description: 'Ask for confirmation when pressing Ctrl+D or an idle Ctrl+C',
-      category: 'general',
-      type: 'toggle',
-      value: options.confirmExit ?? false,
-    },
-
-    // ── Appearance ── (original tab order)
-    {
-      key: 'theme',
-      label: 'Theme',
-      description: 'Color theme for the UI',
-      category: 'appearance',
-      type: 'select',
-      value: options.currentTheme ?? 'default',
-      options: [
-        { value: 'default', label: 'Default (dark)' },
-        { value: 'light', label: 'Light' },
-      ],
-    },
-    {
-      key: 'transparentBackground',
-      label: 'Background',
-      description: 'Set by the active theme — edit its JSON for a transparent background',
-      category: 'appearance',
-      type: 'info',
-    },
-    {
-      key: 'mermaidMode',
-      label: 'Mermaid diagrams',
-      description: 'Render ```mermaid blocks as Unicode diagrams — never, on completion, or live',
-      category: 'appearance',
-      type: 'select',
-      value: options.mermaidMode ?? 'final',
-      options: [
-        { value: 'off', label: 'off' },
-        { value: 'final', label: 'final (on completion)' },
-        { value: 'streaming', label: 'streaming (live)' },
-      ],
-    },
-    {
-      key: 'showLineNumbers',
-      label: 'Line numbers in code',
-      description: 'Not rendered by the Markdown component — theme and colors only',
-      category: 'appearance',
-      type: 'info',
-    },
-    {
-      key: 'showImages',
-      label: 'Show images',
-      description: 'Display images inline in the terminal',
-      category: 'appearance',
-      type: 'select',
-      value: options.showImages ?? true,
-      options: [
-        { value: true, label: 'Yes' },
-        { value: false, label: 'No' },
-      ],
-    },
-    {
-      key: 'imageWidthCells',
-      label: 'Image width (cells)',
-      description: 'Width of inline images in terminal cells',
-      category: 'appearance',
-      type: 'text',
-      value: options.imageWidthCells ?? 40,
-    },
-    {
-      key: 'autoResizeImages',
-      label: 'Auto-resize images',
-      description: 'Automatically resize images to fit terminal width',
-      category: 'appearance',
-      type: 'toggle',
-      value: options.autoResizeImages ?? true,
-    },
-    {
-      key: 'blockImages',
-      label: 'Block images',
-      description: 'Block all images from being displayed',
-      category: 'appearance',
-      type: 'toggle',
-      value: options.blockImages ?? false,
-    },
-    {
-      key: 'submenu',
-      label: 'Settings submenu',
-      description: 'Open submenu for additional settings',
-      category: 'appearance',
-      type: 'info',
-    },
-
-    // ── Keybindings ──
-    {
-      key: 'keybindings',
-      label: 'Configure keybindings',
-      description: 'Open keybindings configuration file',
-      category: 'keybindings',
-      type: 'info',
-    },
-
-    // ── Extensions ──
-    {
-      key: 'extensions',
-      label: 'Manage extensions',
-      description: 'View and configure installed extensions',
-      category: 'extensions',
-      type: 'info',
-    },
-
-    // ── About ──
-    {
-      key: 'version',
-      label: 'Version',
-      description: 'dspi version information',
-      category: 'about',
-      type: 'info',
-      value: options.version ?? packageVersion(),
-    },
-    {
-      key: 'github',
-      label: 'GitHub repository',
-      description: 'Open dspi on GitHub',
-      category: 'about',
-      type: 'info',
-    },
-    {
-      key: 'license',
-      label: 'License',
-      description: 'MIT License',
-      category: 'about',
-      type: 'info',
-    },
-
-    // ── Model ── (new categories)
-    {
-      key: 'autoCompact',
-      label: 'Auto-compact context',
-      description: 'On when the DSH context policy decides — not a TUI setting',
-      category: 'model',
-      type: 'info',
-    },
-    {
-      key: 'defaultModel',
-      label: 'Default model',
-      description:
-        'Stored only — the model is picked at launch (--provider/--model or preferences)',
-      category: 'model',
-      type: 'info',
-    },
-    {
-      key: 'thinkingLevel',
-      label: 'Thinking level',
-      description: 'Stored only — set reasoning per session with /effort',
-      category: 'model',
-      type: 'info',
-    },
-    {
-      key: 'modelThinkingLevels',
-      label: 'Per-model thinking levels',
-      description: 'Configure per-model reasoning effort overrides',
-      category: 'model',
-      type: 'info',
-    },
-
-    // ── Images ──
-    {
-      key: 'showImages',
-      label: 'Show images',
-      description: 'Display images inline in the terminal',
-      category: 'images',
-      type: 'select',
-      value: options.showImages ?? true,
-      options: [
-        { value: true, label: 'Yes' },
-        { value: false, label: 'No' },
-      ],
-    },
-    {
-      key: 'imageWidthCells',
-      label: 'Image width (cells)',
-      description: 'Width of inline images in terminal cells',
-      category: 'images',
-      type: 'text',
-      value: options.imageWidthCells ?? 40,
-    },
-    {
-      key: 'autoResizeImages',
-      label: 'Auto-resize images',
-      description: 'Automatically resize images to fit terminal width',
-      category: 'images',
-      type: 'toggle',
-      value: options.autoResizeImages ?? true,
-    },
-    {
-      key: 'blockImages',
-      label: 'Block images',
-      description: 'Block all images from being displayed',
-      category: 'images',
-      type: 'toggle',
-      value: options.blockImages ?? false,
-    },
-
-    // ── Skills ──
-    {
-      key: 'enableSkillCommands',
-      label: 'Enable skill commands',
-      description: 'Stored only — skills are loaded by DSH; no toggle yet',
-      category: 'skills',
-      type: 'info',
-    },
-
-    // ── Steering/FollowUp ──
-    {
-      key: 'steeringMode',
-      label: 'Steering mode',
-      description: 'Stored only — mid-turn steering is not configurable yet',
-      category: 'steering',
-      type: 'info',
-    },
-    {
-      key: 'followUpMode',
-      label: 'Follow-up mode',
-      description: 'Stored only — follow-ups queue after the turn',
-      category: 'steering',
-      type: 'info',
-    },
-
-    // ── Transport ──
-    {
-      key: 'transport',
-      label: 'Transport',
-      description: 'Stored only — transport is chosen by the provider runtime',
-      category: 'transport',
-      type: 'info',
-    },
-    {
-      key: 'sessionShareDestination',
-      label: 'Session share destination',
-      description: 'Stored only — share target is not configurable yet',
-      category: 'transport',
-      type: 'info',
-    },
-    {
-      key: 'httpIdleTimeoutMs',
-      label: 'HTTP idle timeout (ms)',
-      description: 'Stored only — owned by the HTTP transport',
-      category: 'transport',
-      type: 'info',
-    },
-    {
-      key: 'cacheWarmingMode',
-      label: 'Cache warming mode',
-      description: 'Stored only — cache warming is provider-managed',
-      category: 'transport',
-      type: 'info',
-    },
-
-    // ── Thinking ──
-    {
-      key: 'thinkingLevel',
-      label: 'Thinking level',
-      description: 'Stored only — set reasoning per session with /effort',
-      category: 'thinking',
-      type: 'info',
-    },
-    {
-      key: 'hideThinkingBlock',
-      label: 'Hide thinking block',
-      description: 'Collapse reasoning blocks by default',
-      category: 'thinking',
-      type: 'toggle',
-      value: options.hideThinkingBlock ?? false,
-    },
-    {
-      key: 'modelThinkingLevels',
-      label: 'Per-model thinking levels',
-      description: 'Per-model reasoning effort overrides',
-      category: 'thinking',
-      type: 'info',
-    },
-
-    // ── Changelog ──
-    {
-      key: 'collapseChangelog',
-      label: 'Collapse changelog',
-      description: 'Stored only — changelog opens via /changelog only',
-      category: 'changelog',
-      type: 'info',
-    },
-
-    // ── Editor ──
-    {
-      key: 'doubleEscapeAction',
-      label: 'Double escape action',
-      description: 'Stored only — double-Escape behavior is fixed for now',
-      category: 'editor',
-      type: 'info',
-    },
-    {
-      key: 'treeFilterMode',
-      label: 'Tree filter mode',
-      description: 'Stored only — filter is chosen inside the tree view',
-      category: 'editor',
-      type: 'info',
-    },
-    {
-      key: 'showHardwareCursor',
-      label: 'Show hardware cursor',
-      description: 'Show terminal hardware cursor in editor',
-      category: 'editor',
-      type: 'toggle',
-      value: options.showHardwareCursor ?? true,
-    },
-    {
-      key: 'defaultProjectTrust',
-      label: 'Default project trust',
-      description: 'Stored only — trust is decided per project via /trust',
-      category: 'editor',
-      type: 'info',
-    },
-    {
-      key: 'editorPaddingX',
-      label: 'Editor padding X',
-      description: 'Horizontal padding inside the editor',
-      category: 'editor',
-      type: 'text',
-      value: options.editorPaddingX ?? 1,
-    },
-    {
-      key: 'outputPad',
-      label: 'Output padding',
-      description: 'Stored only — output padding is fixed',
-      category: 'editor',
-      type: 'info',
-    },
-    {
-      key: 'autocompleteMaxVisible',
-      label: 'Autocomplete max visible',
-      description: 'Maximum autocomplete suggestions to show',
-      category: 'editor',
-      type: 'text',
-      value: options.autocompleteMaxVisible ?? 10,
-    },
-
-    // ── Terminal ──
-    {
-      key: 'clearOnShrink',
-      label: 'Clear on shrink',
-      description: 'Stored only — not wired in this build',
-      category: 'terminal',
-      type: 'info',
-    },
-    {
-      key: 'showTerminalProgress',
-      label: 'Show terminal progress',
-      description: 'Stored only — terminal title progress is not wired yet',
-      category: 'terminal',
-      type: 'info',
-    },
-    {
-      key: 'tuiMode',
-      label: 'TUI mode',
-      description: 'Stored only — fullscreen is the only wired mode',
-      category: 'terminal',
-      type: 'info',
-    },
-    {
-      key: 'fullscreenExitOutput',
-      label: 'Fullscreen exit output',
-      description: 'Not supported by this terminal backend',
-      category: 'terminal',
-      type: 'info',
-    },
-    {
-      key: 'fullscreenScrollbar',
-      label: 'Fullscreen scrollbar',
-      description: 'Not supported by this terminal backend',
-      category: 'terminal',
-      type: 'info',
-    },
-    {
-      key: 'fullscreenCopyOnSelect',
-      label: 'Fullscreen copy on select',
-      description: 'Copy selection to clipboard on mouse release',
-      category: 'terminal',
-      type: 'toggle',
-      value: options.fullscreenCopyOnSelect ?? true,
-    },
-    {
-      key: 'fullscreenWheelScrollLines',
-      label: 'Fullscreen wheel scroll lines',
-      description: 'Lines to scroll per mouse wheel notch in fullscreen',
-      category: 'terminal',
-      type: 'text',
-      value: options.fullscreenWheelScrollLines ?? 3,
-    },
+    ...GeneralRows(options),
+    ...AppearanceRows(options),
+    ...KeybindingsExtensionsAboutRows(options),
+    ...ModelRows(),
+    ...ImagesRows(options),
+    ...SkillsSteeringRows(),
+    ...TransportRows(),
+    ...ThinkingChangelogRows(options),
+    ...EditorRows(options),
+    ...TerminalRows(options),
   ];
 }
+
+function GeneralRows(options: SettingsSelectorOptions): SettingRow[] {
+  return [
+    // ── General ──
+    ['autoCompact', 'Auto-compact context', AUTO_COMPACT_DESC, 'general', 'info'],
+    ['confirmExit', 'Confirm on exit', 'Ask for confirmation when pressing Ctrl+D or an idle Ctrl+C', 'general', 'toggle', options.confirmExit ?? false],
+  ];
+}
+
+function AppearanceRows(options: SettingsSelectorOptions): SettingRow[] {
+  return [
+    // ── Appearance ──
+    ['theme', 'Theme', 'Color theme for the UI', 'appearance', 'select', options.currentTheme ?? 'default', THEME_OPTIONS],
+    ['transparentBackground', 'Background', 'Set by the active theme — edit its JSON for a transparent background', 'appearance', 'info'],
+    ['mermaidMode', 'Mermaid diagrams', 'Render ```mermaid blocks as Unicode diagrams — never, on completion, or live', 'appearance', 'select', options.mermaidMode ?? 'final', MERMAID_OPTIONS],
+    ['showLineNumbers', 'Line numbers in code', 'Not rendered by the Markdown component — theme and colors only', 'appearance', 'info'],
+    ['showImages', 'Show images', 'Display images inline in the terminal', 'appearance', 'select', options.showImages ?? true, YES_NO],
+    ['imageWidthCells', 'Image width (cells)', 'Width of inline images in terminal cells', 'appearance', 'text', options.imageWidthCells ?? 40],
+    ['autoResizeImages', 'Auto-resize images', 'Automatically resize images to fit terminal width', 'appearance', 'toggle', options.autoResizeImages ?? true],
+    ['blockImages', 'Block images', 'Block all images from being displayed', 'appearance', 'toggle', options.blockImages ?? false],
+    ['submenu', 'Settings submenu', 'Open submenu for additional settings', 'appearance', 'info'],
+  ];
+}
+
+function KeybindingsExtensionsAboutRows(options: SettingsSelectorOptions): SettingRow[] {
+  return [
+    // ── Keybindings / Extensions / About ──
+    ['keybindings', 'Configure keybindings', 'Open keybindings configuration file', 'keybindings', 'info'],
+    ['extensions', 'Manage extensions', 'View and configure installed extensions', 'extensions', 'info'],
+    ['version', 'Version', 'dspi version information', 'about', 'info', options.version ?? packageVersion()],
+    ['github', 'GitHub repository', 'Open dspi on GitHub', 'about', 'info'],
+    ['license', 'License', 'MIT License', 'about', 'info'],
+  ];
+}
+
+function ModelRows(): SettingRow[] {
+  return [
+    // ── Model ──
+    ['autoCompact', 'Auto-compact context', AUTO_COMPACT_DESC, 'model', 'info'],
+    ['defaultModel', 'Default model', STORED_MODEL, 'model', 'info'],
+    ['thinkingLevel', 'Thinking level', STORED_THINKING, 'model', 'info'],
+    ['modelThinkingLevels', 'Per-model thinking levels', 'Configure per-model reasoning effort overrides', 'model', 'info'],
+  ];
+}
+
+function ImagesRows(options: SettingsSelectorOptions): SettingRow[] {
+  return [
+    // ── Images ──
+    ['showImages', 'Show images', 'Display images inline in the terminal', 'images', 'select', options.showImages ?? true, YES_NO],
+    ['imageWidthCells', 'Image width (cells)', 'Width of inline images in terminal cells', 'images', 'text', options.imageWidthCells ?? 40],
+    ['autoResizeImages', 'Auto-resize images', 'Automatically resize images to fit terminal width', 'images', 'toggle', options.autoResizeImages ?? true],
+    ['blockImages', 'Block images', 'Block all images from being displayed', 'images', 'toggle', options.blockImages ?? false],
+  ];
+}
+
+function SkillsSteeringRows(): SettingRow[] {
+  return [
+    // ── Skills / Steering ──
+    ['enableSkillCommands', 'Enable skill commands', 'Stored only — skills are loaded by DSH; no toggle yet', 'skills', 'info'],
+    ['steeringMode', 'Steering mode', 'Stored only — mid-turn steering is not configurable yet', 'steering', 'info'],
+    ['followUpMode', 'Follow-up mode', 'Stored only — follow-ups queue after the turn', 'steering', 'info'],
+  ];
+}
+
+function TransportRows(): SettingRow[] {
+  return [
+    // ── Transport ──
+    ['transport', 'Transport', 'Stored only — transport is chosen by the provider runtime', 'transport', 'info'],
+    ['sessionShareDestination', 'Session share destination', 'Stored only — share target is not configurable yet', 'transport', 'info'],
+    ['httpIdleTimeoutMs', 'HTTP idle timeout (ms)', 'Stored only — owned by the HTTP transport', 'transport', 'info'],
+    ['cacheWarmingMode', 'Cache warming mode', 'Stored only — cache warming is provider-managed', 'transport', 'info'],
+  ];
+}
+
+function ThinkingChangelogRows(options: SettingsSelectorOptions): SettingRow[] {
+  return [
+    // ── Thinking / Changelog ──
+    ['thinkingLevel', 'Thinking level', STORED_THINKING, 'thinking', 'info'],
+    ['hideThinkingBlock', 'Hide thinking block', 'Collapse reasoning blocks by default', 'thinking', 'toggle', options.hideThinkingBlock ?? false],
+    ['modelThinkingLevels', 'Per-model thinking levels', 'Per-model reasoning effort overrides', 'thinking', 'info'],
+    ['collapseChangelog', 'Collapse changelog', 'Stored only — changelog opens via /changelog only', 'changelog', 'info'],
+  ];
+}
+
+function EditorRows(options: SettingsSelectorOptions): SettingRow[] {
+  return [
+    // ── Editor ──
+    ['doubleEscapeAction', 'Double escape action', 'Stored only — double-Escape behavior is fixed for now', 'editor', 'info'],
+    ['treeFilterMode', 'Tree filter mode', 'Stored only — filter is chosen inside the tree view', 'editor', 'info'],
+    ['showHardwareCursor', 'Show hardware cursor', 'Show terminal hardware cursor in editor', 'editor', 'toggle', options.showHardwareCursor ?? true],
+    ['defaultProjectTrust', 'Default project trust', 'Stored only — trust is decided per project via /trust', 'editor', 'info'],
+    ['editorPaddingX', 'Editor padding X', 'Horizontal padding inside the editor', 'editor', 'text', options.editorPaddingX ?? 1],
+    ['outputPad', 'Output padding', 'Stored only — output padding is fixed', 'editor', 'info'],
+    ['autocompleteMaxVisible', 'Autocomplete max visible', 'Maximum autocomplete suggestions to show', 'editor', 'text', options.autocompleteMaxVisible ?? 10],
+  ];
+}
+
+function TerminalRows(options: SettingsSelectorOptions): SettingRow[] {
+  return [
+    // ── Terminal ──
+    ['clearOnShrink', 'Clear on shrink', 'Stored only — not wired in this build', 'terminal', 'info'],
+    ['showTerminalProgress', 'Show terminal progress', 'Stored only — terminal title progress is not wired yet', 'terminal', 'info'],
+    ['tuiMode', 'TUI mode', 'Stored only — fullscreen is the only wired mode', 'terminal', 'info'],
+    ['fullscreenExitOutput', 'Fullscreen exit output', 'Not supported by this terminal backend', 'terminal', 'info'],
+    ['fullscreenScrollbar', 'Fullscreen scrollbar', 'Not supported by this terminal backend', 'terminal', 'info'],
+    ['fullscreenCopyOnSelect', 'Fullscreen copy on select', 'Copy selection to clipboard on mouse release', 'terminal', 'toggle', options.fullscreenCopyOnSelect ?? true],
+    ['fullscreenWheelScrollLines', 'Fullscreen wheel scroll lines', 'Lines to scroll per mouse wheel notch in fullscreen', 'terminal', 'text', options.fullscreenWheelScrollLines ?? 3],
+  ];
+}
+
+function toItem(row: SettingRow): SettingsItem {
+  const [key, label, description, category, type, value, options] = row;
+  return {
+    key,
+    label,
+    description,
+    category,
+    type,
+    ...(value === undefined ? {} : { value }),
+    ...(options === undefined ? {} : { options }),
+  };
+}
+
+export function initializeItems(options: SettingsSelectorOptions): SettingsItem[] {
+  return settingRows(options).map(toItem);
+}
+

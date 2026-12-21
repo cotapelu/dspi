@@ -1,5 +1,6 @@
 import { cliLogin, cliLogout } from './cli-auth.ts';
 import type { Runtime } from '../runtime/runtime.ts';
+import type { Callbacks } from '../runtime/contract.ts';
 
 export type CommandOptions = {
   command: 'ask' | 'login' | 'logout';
@@ -34,22 +35,7 @@ export async function runCommand(runtime: Runtime, config: CommandOptions, signa
   try {
     await runtime.open(
       { provider: config.provider, model: config.model },
-      {
-        resume: config.resume,
-        onAuth: async () => {
-          throw new Error(`Login required. Run dspi login ${config.provider} in a terminal first.`);
-        },
-        onApproval: async () => {
-          stopForInteraction(
-            'Approval is required. Set an appropriate --permission preset before using ask.'
-          );
-          return { outcome: 'rejected' };
-        },
-        onUserQuestion: async () => {
-          stopForInteraction('Interactive questions are unavailable in ask mode.');
-          return { cancelled: true };
-        },
-      }
+      askCallbacks(config, stopForInteraction)
     );
     if (config.permission) await runtime.choices('permissions', config.permission);
     const result = await runtime.run(config.prompt, undefined, [], {
@@ -63,4 +49,27 @@ export async function runCommand(runtime: Runtime, config: CommandOptions, signa
   } finally {
     await runtime.close();
   }
+}
+
+/** Ask-mode callbacks: every interactive prompt fails the run instead of blocking. */
+function askCallbacks(
+  config: CommandOptions,
+  stopForInteraction: (message: string) => void
+): Callbacks {
+  return {
+    resume: config.resume,
+    onAuth: async () => {
+      throw new Error(`Login required. Run dspi login ${config.provider} in a terminal first.`);
+    },
+    onApproval: async () => {
+      stopForInteraction(
+        'Approval is required. Set an appropriate --permission preset before using ask.'
+      );
+      return { outcome: 'rejected' };
+    },
+    onUserQuestion: async () => {
+      stopForInteraction('Interactive questions are unavailable in ask mode.');
+      return { cancelled: true };
+    },
+  };
 }

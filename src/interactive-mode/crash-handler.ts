@@ -58,15 +58,7 @@ export function installCrashHandlers(options: CrashHandlerOptions): () => void {
   // A stream error is only ours to handle when it means the terminal is gone.
   // EPIPE to a piped stdout, for example, is the reader going away — bash
   // pipelines rely on the process dying quietly rather than dumping a trace.
-  const streamHandlers = streams.map((stream) => {
-    const handler = (error: NodeJS.ErrnoException): void => {
-      if (!isDeadTerminalError(error)) return;
-      log(`dspi: terminal lost (${error.code ?? error.message})`);
-      shutdown(TERMINAL_LOST_EXIT_CODE);
-    };
-    stream.on('error', handler);
-    return [stream, handler] as const;
-  });
+  const streamHandlers = streams.map((stream) => watchStream(stream, log, shutdown));
 
   process.prependListener('uncaughtException', onUncaughtException);
   process.prependListener('unhandledRejection', onUnhandledRejection);
@@ -78,4 +70,18 @@ export function installCrashHandlers(options: CrashHandlerOptions): () => void {
       (stream as NodeJS.EventEmitter).removeListener('error', handler);
     }
   };
+}
+
+function watchStream(
+  stream: NodeJS.ReadStream | NodeJS.WriteStream,
+  log: (...args: unknown[]) => void,
+  shutdown: (code: number) => void
+): readonly [NodeJS.ReadStream | NodeJS.WriteStream, (error: NodeJS.ErrnoException) => void] {
+  const handler = (error: NodeJS.ErrnoException): void => {
+    if (!isDeadTerminalError(error)) return;
+    log(`dspi: terminal lost (${error.code ?? error.message})`);
+    shutdown(TERMINAL_LOST_EXIT_CODE);
+  };
+  stream.on('error', handler);
+  return [stream, handler] as const;
 }

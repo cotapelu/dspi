@@ -223,6 +223,7 @@ export interface UIContext extends UIState {
   // Functions
   update: () => void;
   refreshStats: () => Promise<void>;
+  refreshSkillCommands: () => Promise<void>;
   add: (
     label: string,
     text?: unknown,

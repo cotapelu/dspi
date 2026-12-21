@@ -9,11 +9,10 @@ import {
 
 import type { SessionStats } from '../utils/stats.ts';
 import { Autocomplete } from './autocomplete.ts';
-import { commandMenu } from './commands.ts';
+import { createInitialState } from './ui-initial-state.ts';
 import {
   dshCachePath,
   type RuntimeOptions,
-  type AdmittedPromptContentPart,
   type Route,
   type Callbacks,
   type CredentialSource,
@@ -41,7 +40,6 @@ import {
   VStack,
   Container,
   type Component,
-  type OverlayHandle,
   type EditorTheme,
   type SelectItem,
   type TuiAltScreen,
@@ -356,90 +354,6 @@ function createLayout(
 }
 
 // ===== Additional helpers extracted from runUI =====
-
-function createInitialState(
-  initial: {
-    provider: string;
-    model?: string;
-    resume?: string;
-    resumeDirectory?: string;
-    resumeArgs?: string[];
-  },
-  uiSettings: UiSettings,
-  toolLog: ToolLog
-): {
-  toolLog: ToolLog;
-  route: { provider: string; model?: string };
-  resume: string | undefined;
-  resumeDirectory: string | undefined;
-  commands: ReturnType<typeof commandMenu>;
-  stats: SessionStats | undefined;
-  pendingFiles: AdmittedPromptContentPart[];
-  liveAssistant: AssistantMessageComponent | undefined;
-  hideThinkingBlock: boolean;
-  busyDepth: number;
-  starting: boolean;
-  startupFailed: boolean;
-  checkingAuth: boolean;
-  blockedPrompt: string | undefined;
-  announcedAuth: Set<string>;
-  running: boolean;
-  closing: boolean;
-  stopping: boolean;
-  submittingQueued: boolean;
-  continuationId: string | undefined;
-  pendingStartupConnection: { route: Route; sessionId?: string } | undefined;
-  decision: ((value: string | null) => void) | undefined;
-  askQueue: { message: string; signal?: AbortSignal; resolve: (value: string | null) => void }[];
-  selecting: boolean;
-  overlayHandles: OverlayHandle[];
-  overlayPanels: Component[];
-  bashContext: string;
-  uiSettings: UiSettings;
-  themeSetting: string | undefined;
-  lastAssistant: string | undefined;
-  gndspOn: boolean;
-  gndspTimer: ReturnType<typeof setTimeout> | undefined;
-} {
-  return {
-    toolLog,
-    route: initial,
-    resume: initial.resume,
-    resumeDirectory: initial.resumeDirectory,
-    commands: commandMenu(),
-    stats: undefined as SessionStats | undefined,
-    pendingFiles: [] as AdmittedPromptContentPart[],
-    liveAssistant: undefined as AssistantMessageComponent | undefined,
-    hideThinkingBlock: uiSettings.hideThinkingBlock ?? false,
-    busyDepth: 0,
-    starting: false,
-    startupFailed: false,
-    checkingAuth: false,
-    blockedPrompt: undefined as string | undefined,
-    announcedAuth: new Set<string>(),
-    running: false,
-    closing: false,
-    stopping: false,
-    submittingQueued: false,
-    continuationId: undefined as string | undefined,
-    pendingStartupConnection: undefined as { route: Route; sessionId?: string } | undefined,
-    decision: undefined as ((value: string | null) => void) | undefined,
-    askQueue: [] as {
-      message: string;
-      signal?: AbortSignal;
-      resolve: (value: string | null) => void;
-    }[],
-    selecting: false,
-    overlayHandles: [] as OverlayHandle[],
-    overlayPanels: [] as Component[],
-    bashContext: '',
-    uiSettings,
-    themeSetting: readThemeSetting(),
-    lastAssistant: undefined as string | undefined,
-    gndspOn: false,
-    gndspTimer: undefined as ReturnType<typeof setTimeout> | undefined,
-  };
-}
 
 // ===== End helpers =====
 

@@ -60,44 +60,42 @@ export default async function (pi: any) {
   // The prompt families shape how the model *writes*, so they ride the system
   // prompt itself — the one place every lane and every turn observes. Appending
   // rather than replacing is what keeps the user's own instructions intact.
-  pi.on('before_agent_start', (event: any) => {
-    const saver = readSaver();
-    const prompts = activePrompts(saver);
-    if (prompts.length === 0) return;
-    return {
-      systemPrompt: `${event.systemPrompt}\n\n${prompts.map((entry) => entry.text).join('\n\n')}`,
-    };
-  });
+  pi.on('before_agent_start', (event: any) => appendActivePrompts(event));
 
+  registerOfmCommand(pi, chains);
+}
+
+function appendActivePrompts(event: any) {
+  const prompts = activePrompts(readSaver());
+  if (prompts.length === 0) return;
+  return {
+    systemPrompt: `${event.systemPrompt}\n\n${prompts.map((entry) => entry.text).join('\n\n')}`,
+  };
+}
+
+function registerOfmCommand(pi: any, chains: any[]): void {
   pi.registerCommand('ofm', {
     description:
       'Our Free Model: status | refresh | saver [on|off|stats] | chain [add|set|remove|enable|disable]',
     handler: async (arg: string, ctx: any) => {
-      const words = String(arg ?? '')
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean);
+      const words = String(arg ?? '').trim().split(/\s+/).filter(Boolean);
       const head = (words[0] ?? 'status').toLowerCase();
       const rest = words.slice(1).join(' ');
       const notify = (message: string) => {
         if (ctx.hasUI) ctx.ui.notify(message, 'info');
       };
-
       if (head === 'chain') {
         await handleChainSubcommand(words, rest, ctx, chains, pi, notify);
         return;
       }
-
       if (head === 'refresh') {
         await handleRefresh(ctx, pi, notify);
         return;
       }
-
       if (head === 'saver') {
         handleSaver(words, notify);
         return;
       }
-
       notify(
         `ofm-kilo: ${ctx.modelRegistry.getModelsOfType('chat', KILO_ID).length} free models · ofm-opencode: ${ctx.modelRegistry.getModelsOfType('chat', OPENCODE_ID).length} free models · chains: ${chains.length}`
       );

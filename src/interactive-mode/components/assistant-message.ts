@@ -22,14 +22,13 @@
 import {
   Box,
   Container,
-  Markdown,
-  Marked,
   MouseRegion,
   type Component,
   Spacer,
   Text,
 } from '@earendil-works/pi-tui';
 import { getMarkdownTheme, theme } from '../theme/theme.ts';
+import { BlockLedger } from './block-ledger.ts';
 import { createMarkdownTransform, type MarkdownTransformers } from './markdown-transform.ts';
 import { createIncrementalHighlightCode } from '../stream-highlight.ts';
 import { OSC133_ZONE_START, OSC133_ZONE_END, OSC133_ZONE_FINAL } from './osc.ts';
@@ -82,104 +81,6 @@ class ThinkingBoundary extends Container {
  * No fence/math/latex scanner is reimplemented here: `Marked.lexer()` is the
  * authority, so boundaries can never drift out of sync with the renderer.
  */
-class BlockLedger {
-  private committed = ''; // text frozen into `committedBlocks`
-  private committedBlocks: Markdown[] = [];
-  private tail: Markdown;
-  private fullText = '';
-  private lastLexerLen = 0; // throttle: only re-lex when text grew enough
-  private readonly pad: number;
-  private readonly frozenTheme: ReturnType<typeof getMarkdownTheme>;
-  private readonly tailTheme: ReturnType<typeof getMarkdownTheme>;
-  private readonly colorFn?: (text: string) => string;
-  private readonly italic: boolean;
-  private readonly transform?: (markdown: string, availableWidth: number) => string;
-
-  constructor(
-    pad: number,
-    frozenTheme: ReturnType<typeof getMarkdownTheme>,
-    tailTheme: ReturnType<typeof getMarkdownTheme>,
-    colorFn?: (text: string) => string,
-    italic = false,
-    transform?: (markdown: string, availableWidth: number) => string
-  ) {
-    this.pad = pad;
-    this.frozenTheme = frozenTheme;
-    this.tailTheme = tailTheme;
-    this.colorFn = colorFn;
-    this.italic = italic;
-    this.transform = transform;
-    this.tail = this.makeMarkdown('', tailTheme);
-  }
-
-  private makeMarkdown(text: string, theme: ReturnType<typeof getMarkdownTheme>): Markdown {
-    const style = this.colorFn ? { color: this.colorFn, italic: this.italic } : undefined;
-    const opts = this.transform ? { transform: this.transform } : undefined;
-    return new Markdown(text, this.pad, 0, theme, style, opts);
-  }
-
-  /** Set the full accumulated text (called on every update). */
-  setText(fullText: string): void {
-    if (fullText === this.fullText) return; // nothing changed
-    // Text shrank (reset / new message): discard frozen blocks.
-    if (fullText.length < this.committed.length) {
-      this.committed = '';
-      this.committedBlocks = [];
-      this.lastLexerLen = 0;
-    }
-    this.fullText = fullText;
-    this.tryCommit();
-    this.tail.setText(fullText.slice(this.committed.length));
-  }
-
-  private tryCommit(): void {
-    const tail = this.fullText.slice(this.committed.length);
-    if (tail.length < 8) return; // too short to form a block
-    // Cheap gate: only run the lexer when there's a plausible block boundary
-    // (blank line, fence, or enough new text since the last check).
-    const hasBoundaryHint = /\n[ \t]*\n/.test(tail) || /\n```/.test(tail) || /\n~~~/.test(tail);
-    if (!hasBoundaryHint && this.lastLexerLen === this.fullText.length) return;
-    if (!hasBoundaryHint) {
-      this.lastLexerLen = this.fullText.length;
-      return;
-    }
-    this.lastLexerLen = this.fullText.length;
-
-    // Lex only the uncommitted tail. The committed prefix ends at a complete
-    // block boundary, so the lexer's state is neutral at the tail's start and
-    // the blocks it returns are identical to the tail portion of a full-text lex
-    // — at O(tail) instead of O(fullText) per boundary, which is what keeps
-    // streaming a long message from becoming quadratic.
-    const tokens = new Marked().lexer(tail);
-    // Everything except the last token is a complete block.
-    let committedInTail = 0;
-    for (let i = 0; i < tokens.length - 1; i++) {
-      committedInTail += tokens[i].raw.length;
-    }
-    const committedLen = this.committed.length + committedInTail;
-    if (committedLen <= this.committed.length) return;
-
-    const newBlockText = this.fullText.slice(this.committed.length, committedLen);
-    this.committedBlocks.push(this.makeMarkdown(newBlockText, this.frozenTheme));
-    this.committed = this.fullText.slice(0, committedLen);
-  }
-
-  /** All renderable pieces: frozen blocks + the live tail (if non-empty). */
-  getComponents(): Component[] {
-    const result: Component[] = [...this.committedBlocks];
-    const remaining = this.fullText.slice(this.committed.length);
-    if (remaining.trim()) result.push(this.tail);
-    return result;
-  }
-
-  reset(): void {
-    this.committed = '';
-    this.committedBlocks = [];
-    this.fullText = '';
-    this.lastLexerLen = 0;
-    this.tail.setText('');
-  }
-}
 
 export class AssistantMessageComponent extends Box {
   private contentContainer: Container;
@@ -307,118 +208,151 @@ export class AssistantMessageComponent extends Box {
     for (let index = 0; index < message.content.length; index++) {
       const content = message.content[index];
       if (content.type === 'text' && content.text?.trim()) {
-        const text = content.text.trim();
-        const ledgerIndex = this.ledgers.length;
-        const prev = previousLedgers[ledgerIndex];
-        const ledger =
-          prev !== undefined
-            ? prev
-            : new BlockLedger(
-                this.outputPad,
-                this.markdownTheme, // frozen blocks: full one-shot highlight
-                incrementalTheme, // tail: incremental highlight
-                undefined,
-                false,
-                createMarkdownTransform(
-                  'assistant',
-                  () => this.isStreaming,
-                  this.markdownTransformers,
-                  this.messageId,
-                  this.timestamp
-                )
-              );
-        ledger.setText(text);
-        this.ledgers.push(ledger);
-        for (const component of ledger.getComponents()) addVisibleChild(component);
+        this.appendTextBlock(content.text.trim(), previousLedgers, incrementalTheme, addVisibleChild);
       } else if (content.type === 'thinking') {
-        const thinkingBlocks: string[] = [];
-        for (; index < message.content.length; index++) {
-          const next = message.content[index];
-          if (next.type !== 'thinking') break;
-          const thinking = next.thinking?.trim();
-          if (thinking === undefined || thinking === '') continue;
-          thinkingBlocks.push(thinking);
-        }
-        index--;
-        if (thinkingBlocks.length === 0) continue;
-
-        const runIndex = thinkingRunIndex++;
-        const hidden = this.thinkingVisibilityOverrides.get(runIndex) ?? this.hideThinkingBlock;
-        // A hidden run with an empty label renders nothing at all.
-        if (hidden && this.hiddenThinkingLabel.trim() === '') continue;
-
-        const thinking = thinkingBlocks.join('\n\n');
-        const ledgerIndex = this.ledgers.length;
-        const prev = previousLedgers[ledgerIndex];
-        const ledger =
-          prev !== undefined
-            ? prev
-            : new BlockLedger(
-                this.outputPad,
-                this.markdownTheme,
-                incrementalTheme,
-                (text: string) => theme.fg('thinkingText', text),
-                true,
-                createMarkdownTransform(
-                  'assistant-thinking',
-                  () => this.isStreaming,
-                  this.markdownTransformers,
-                  this.messageId,
-                  this.timestamp
-                )
-              );
-        ledger.setText(thinking);
-        this.ledgers.push(ledger);
-
-        const zone = new ThinkingBoundary([
-          ...(hidden
-            ? [
-                new Text(
-                  theme.italic(theme.fg('thinkingText', this.hiddenThinkingLabel)),
-                  this.outputPad,
-                  0
-                ),
-              ]
-            : ledger.getComponents()),
-        ]);
-        addVisibleChild(
-          new MouseRegion(zone, (event) => {
-            if (event.type !== 'click' || event.button !== 'left') return undefined;
-            this.thinkingVisibilityOverrides.set(runIndex, !hidden);
-            if (this.lastMessage !== undefined) this.updateContent(this.lastMessage);
-            return { handled: true };
-          })
-        );
+        index = this.appendThinkingBlocks(message, index, previousLedgers, incrementalTheme, thinkingRunIndex, addVisibleChild);
+        thinkingRunIndex++;
       }
     }
 
     this.hasToolCalls = message.content.some((content) => content.type === 'toolCall');
+    this.appendStopReason(message);
+  }
 
-    if (message.stopReason === 'length') {
-      this.contentContainer.addChild(new Spacer(1));
-      this.contentContainer.addChild(
-        new Text(theme.fg('error', 'Response was truncated before completion.'), this.outputPad, 0)
-      );
-    } else if (!this.hasToolCalls) {
-      if (message.stopReason === 'aborted') {
-        const abortMessage =
-          message.errorMessage !== undefined && message.errorMessage !== 'Request was aborted'
-            ? message.errorMessage
-            : 'Operation aborted';
-        this.contentContainer.addChild(new Spacer(1));
-        this.contentContainer.addChild(
-          new Text(theme.fg('error', abortMessage), this.outputPad, 0)
-        );
-      } else if (message.stopReason === 'error') {
-        this.contentContainer.addChild(new Spacer(1));
-        this.contentContainer.addChild(
-          new Text(
-            theme.fg('error', `Error: ${message.errorMessage ?? 'Unknown error'}`),
+  private appendTextBlock(
+    text: string,
+    previousLedgers: BlockLedger[],
+    incrementalTheme: ReturnType<typeof getMarkdownTheme>,
+    addVisibleChild: (child: Component) => void
+  ): void {
+    const ledgerIndex = this.ledgers.length;
+    const prev = previousLedgers[ledgerIndex];
+    const ledger =
+      prev !== undefined
+        ? prev
+        : new BlockLedger(
             this.outputPad,
-            0
-          )
-        );
-      }
+            this.markdownTheme, // frozen blocks: full one-shot highlight
+            incrementalTheme, // tail: incremental highlight
+            undefined,
+            false,
+            createMarkdownTransform(
+              'assistant',
+              () => this.isStreaming,
+              this.markdownTransformers,
+              this.messageId,
+              this.timestamp
+            )
+          );
+    ledger.setText(text);
+    this.ledgers.push(ledger);
+    for (const component of ledger.getComponents()) addVisibleChild(component);
+  }
+
+  /** Consumes the run of thinking blocks starting at `index`; returns its last index. */
+  private appendThinkingBlocks(
+    message: AssistantMessage,
+    index: number,
+    previousLedgers: BlockLedger[],
+    incrementalTheme: ReturnType<typeof getMarkdownTheme>,
+    runIndex: number,
+    addVisibleChild: (child: Component) => void
+  ): number {
+    const thinkingBlocks: string[] = [];
+    for (; index < message.content.length; index++) {
+      const next = message.content[index];
+      if (next.type !== 'thinking') break;
+      const thinking = next.thinking?.trim();
+      if (thinking === undefined || thinking === '') continue;
+      thinkingBlocks.push(thinking);
     }
+    index--;
+    if (thinkingBlocks.length === 0) return index;
+
+    const hidden = this.thinkingVisibilityOverrides.get(runIndex) ?? this.hideThinkingBlock;
+    // A hidden run with an empty label renders nothing at all.
+    if (hidden && this.hiddenThinkingLabel.trim() === '') return index;
+
+    const thinking = thinkingBlocks.join('\n\n');
+    const ledger = this.thinkingLedger(thinking, previousLedgers, incrementalTheme);
+    this.renderThinkingZone(ledger, hidden, runIndex, addVisibleChild);
+    return index;
+  }
+
+  private thinkingLedger(
+    thinking: string,
+    previousLedgers: BlockLedger[],
+    incrementalTheme: ReturnType<typeof getMarkdownTheme>
+  ): BlockLedger {
+    const prev = previousLedgers[this.ledgers.length];
+    const ledger =
+      prev !== undefined
+        ? prev
+        : new BlockLedger(
+            this.outputPad,
+            this.markdownTheme,
+            incrementalTheme,
+            (text: string) => theme.fg('thinkingText', text),
+            true,
+            createMarkdownTransform(
+              'assistant-thinking',
+              () => this.isStreaming,
+              this.markdownTransformers,
+              this.messageId,
+              this.timestamp
+            )
+          );
+    ledger.setText(thinking);
+    this.ledgers.push(ledger);
+    return ledger;
+  }
+
+  private renderThinkingZone(
+    ledger: BlockLedger,
+    hidden: boolean,
+    runIndex: number,
+    addVisibleChild: (child: Component) => void
+  ): void {
+    const zone = new ThinkingBoundary([
+      ...(hidden
+        ? [
+            new Text(
+              theme.italic(theme.fg('thinkingText', this.hiddenThinkingLabel)),
+              this.outputPad,
+              0
+            ),
+          ]
+        : ledger.getComponents()),
+    ]);
+    addVisibleChild(
+      new MouseRegion(zone, (event) => {
+        if (event.type !== 'click' || event.button !== 'left') return undefined;
+        this.thinkingVisibilityOverrides.set(runIndex, !hidden);
+        if (this.lastMessage !== undefined) this.updateContent(this.lastMessage);
+        return { handled: true };
+      })
+    );
+  }
+
+  private appendStopReason(message: AssistantMessage): void {
+    if (message.stopReason === 'length') {
+      this.addErrorLine('Response was truncated before completion.');
+      return;
+    }
+    if (this.hasToolCalls) return;
+    if (message.stopReason === 'aborted') {
+      const abortMessage =
+        message.errorMessage !== undefined && message.errorMessage !== 'Request was aborted'
+          ? message.errorMessage
+          : 'Operation aborted';
+      this.addErrorLine(abortMessage);
+    } else if (message.stopReason === 'error') {
+      this.addErrorLine(`Error: ${message.errorMessage ?? 'Unknown error'}`);
+    }
+  }
+
+  private addErrorLine(text: string): void {
+    this.contentContainer.addChild(new Spacer(1));
+    this.contentContainer.addChild(new Text(theme.fg('error', text), this.outputPad, 0));
   }
 }

@@ -84,44 +84,48 @@ export async function pickModel(
     saved === undefined
       ? undefined
       : { provider: saved.provider, id: saved.model, name: saved.model };
+  const close = () => {
+    host.dismissPanel();
+    picker.dispose();
+  };
   const picker = new ModelSelectorComponent(
     host.tui,
     current,
     catalogModelRuntime(),
     scoped.map((model) => ({ model })),
     (model) => {
-      host.dismissPanel();
-      picker.dispose();
+      close();
       void host.switchModel(
         { provider: model.provider, model: model.id },
         { sessionId, notifyModel: true }
       );
     },
-    () => {
-      host.dismissPanel();
-      picker.dispose();
-    },
+    close,
     '',
     (model) => {
-      host.dismissPanel();
-      picker.dispose();
+      close();
       void saveModelDefault(host, model);
     },
     defaultModel,
-    async (model) => {
-      try {
-        host.add('Test Connection', `Testing ${model.provider}/${model.id}...`);
-        await host.runtime.testModelConnection(model.provider, model.id);
-        host.add('Test Connection', `✓ ${model.provider}/${model.id} connected successfully`);
-      } catch (error) {
-        host.add(
-          'Test Connection',
-          `✗ ${model.provider}/${model.id} failed: ${error instanceof Error ? error.message : String(error)}`
-        );
-      }
-    }
+    (model) => testModelConnection(host, model)
   );
   host.showPanel(picker);
+}
+
+async function testModelConnection(
+  host: ModelPickerHost,
+  model: { provider: string; id: string }
+): Promise<void> {
+  try {
+    host.add('Test Connection', `Testing ${model.provider}/${model.id}...`);
+    await host.runtime.testModelConnection(model.provider, model.id);
+    host.add('Test Connection', `✓ ${model.provider}/${model.id} connected successfully`);
+  } catch (error) {
+    host.add(
+      'Test Connection',
+      `✗ ${model.provider}/${model.id} failed: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
 }
 
 /** Provider already chosen — show its models as a flat searchable list. */

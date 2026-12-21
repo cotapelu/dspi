@@ -45,7 +45,7 @@
   "scripts": {
     "start": "node dist/cli.mjs",
     "build": "npm run typecheck && npm run build:plugins && vp pack",
-    "build:plugins": "for f in packages/*/tsconfig.json; do tsc -p \"$f\"; done",
+    "build:plugins": "for f in packages/*/tsconfig.json; do tsrs -p \"$f\"; done",
     "dev": "vp dev",
     "preview": "vp preview",
     "check": "vp check",
@@ -56,7 +56,7 @@
     "test:cov": "vp test --coverage",
     "lint": "vp lint",
     "lint:fix": "vp lint --fix",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "fmt": "vp fmt",
     "staged": "vp staged",
     "ci": "vp check && vp test --run && npm run build",
@@ -171,6 +171,7 @@
     "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "^5.1.0",
     "husky": "^9.1.7",
+    "tsrs": "^7.1.0",
     "typescript": "^7.0.2",
     "vite-plus": "^1.6.0"
   },

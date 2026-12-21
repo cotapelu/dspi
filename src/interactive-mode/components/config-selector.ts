@@ -252,46 +252,55 @@ export interface ConfigGroup {
  */
 export function buildConfigGroups(rows: readonly ConfigRow[], home?: string): ConfigGroup[] {
   const groups = new Map<string, ConfigGroup>();
-  for (const row of rows) {
-    const baseDir = row.kind === 'skills' ? skillRootDir(row.path) : undefined;
-    // Bundled skills, runtime contributions and built-in themes all read as one
-    // "Built-in" bucket, so the row keeps its own source for search and display.
-    const bucket = BUILTIN_SOURCES.has(row.source) ? BUILTIN_BUCKET : row.source;
-    const groupKey = `${row.origin}:${row.scope}:${bucket}:${baseDir ?? ''}`;
-    let group = groups.get(groupKey);
-    if (group === undefined) {
-      group = {
-        key: groupKey,
-        label: describeGroupLabel(
-          {
-            origin: row.origin,
-            scope: row.scope,
-            source: bucket,
-            ...(baseDir === undefined ? {} : { baseDir }),
-          },
-          home
-        ),
-        origin: row.origin,
-        scope: row.scope,
-        source: bucket,
-        subgroups: [],
-      };
-      groups.set(groupKey, group);
-    }
-    let subgroup = group.subgroups.find((entry) => entry.kind === row.kind);
-    if (subgroup === undefined) {
-      subgroup = { kind: row.kind, label: RESOURCE_KIND_LABELS[row.kind], items: [] };
-      group.subgroups.push(subgroup);
-    }
-    subgroup.items.push({
-      key: `${row.kind}:${row.id}`,
-      row,
-      displayName: normalizeDisplayName(row),
-      groupKey,
-      subgroupKey: `${groupKey}:${row.kind}`,
-    });
+  for (const row of rows) addConfigRow(groups, row, home);
+  return orderConfigGroups([...groups.values()]);
+}
+
+function addConfigRow(
+  groups: Map<string, ConfigGroup>,
+  row: ConfigRow,
+  home: string | undefined
+): void {
+  const baseDir = row.kind === 'skills' ? skillRootDir(row.path) : undefined;
+  // Bundled skills, runtime contributions and built-in themes all read as one
+  // "Built-in" bucket, so the row keeps its own source for search and display.
+  const bucket = BUILTIN_SOURCES.has(row.source) ? BUILTIN_BUCKET : row.source;
+  const groupKey = `${row.origin}:${row.scope}:${bucket}:${baseDir ?? ''}`;
+  let group = groups.get(groupKey);
+  if (group === undefined) {
+    group = {
+      key: groupKey,
+      label: describeGroupLabel(
+        {
+          origin: row.origin,
+          scope: row.scope,
+          source: bucket,
+          ...(baseDir === undefined ? {} : { baseDir }),
+        },
+        home
+      ),
+      origin: row.origin,
+      scope: row.scope,
+      source: bucket,
+      subgroups: [],
+    };
+    groups.set(groupKey, group);
   }
-  const ordered = [...groups.values()];
+  let subgroup = group.subgroups.find((entry) => entry.kind === row.kind);
+  if (subgroup === undefined) {
+    subgroup = { kind: row.kind, label: RESOURCE_KIND_LABELS[row.kind], items: [] };
+    group.subgroups.push(subgroup);
+  }
+  subgroup.items.push({
+    key: `${row.kind}:${row.id}`,
+    row,
+    displayName: normalizeDisplayName(row),
+    groupKey,
+    subgroupKey: `${groupKey}:${row.kind}`,
+  });
+}
+
+function orderConfigGroups(ordered: ConfigGroup[]): ConfigGroup[] {
   ordered.sort((a, b) => {
     if (a.origin !== b.origin) return a.origin === 'package' ? -1 : 1;
     if (a.scope !== b.scope) return a.scope === 'user' ? -1 : 1;
@@ -653,34 +662,33 @@ export class ConfigSelectorComponent extends Container {
 
   handleInput(data: string): void {
     const kb = getAppKeybindings();
-    if (kb.matches(data, 'tui.select.up')) {
-      this.selectedIndex = nextItemIndex(this.entries, this.selectedIndex, -1);
-      this.updateList();
-      return;
-    }
-    if (kb.matches(data, 'tui.select.down')) {
-      this.selectedIndex = nextItemIndex(this.entries, this.selectedIndex, 1);
-      this.updateList();
-      return;
-    }
-    const pageIndex = getSelectPageIndex(
-      kb,
-      data,
-      this.selectedIndex,
-      this.entries.length,
-      this.maxVisible
-    );
-    if (pageIndex !== undefined) {
-      const target = nearestItemIndex(this.entries, pageIndex);
-      if (target >= 0) this.selectedIndex = target;
-      this.updateList();
-      return;
-    }
+    if (this.handleNavigation(data, kb)) return;
     if (kb.matches(data, 'tui.select.confirm')) {
       const row = this.selectedRow();
       if (row !== undefined) this.options.onSelect(row);
       return;
     }
+    this.handleActionKeys(data, kb);
+  }
+
+  private handleNavigation(data: string, kb: ReturnType<typeof getAppKeybindings>): boolean {
+    if (kb.matches(data, 'tui.select.up') || kb.matches(data, 'tui.select.down')) {
+      const delta = kb.matches(data, 'tui.select.up') ? -1 : 1;
+      this.selectedIndex = nextItemIndex(this.entries, this.selectedIndex, delta);
+      this.updateList();
+      return true;
+    }
+    const pageIndex = getSelectPageIndex(kb, data, this.selectedIndex, this.entries.length, this.maxVisible);
+    if (pageIndex !== undefined) {
+      const target = nearestItemIndex(this.entries, pageIndex);
+      if (target >= 0) this.selectedIndex = target;
+      this.updateList();
+      return true;
+    }
+    return false;
+  }
+
+  private handleActionKeys(data: string, kb: ReturnType<typeof getAppKeybindings>): void {
     // Escape is `app.interrupt` here, exactly like the other pickers: it clears
     // an active search before it closes the panel.
     if (kb.matches(data, 'app.interrupt')) {

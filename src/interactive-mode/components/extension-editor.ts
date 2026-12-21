@@ -18,6 +18,26 @@ export interface ExtensionEditorOptions {
   [key: string]: unknown;
 }
 
+function resolveExternalEditorCommand(command?: string): string {
+  return (
+    command ||
+    process.env.VISUAL ||
+    process.env.EDITOR ||
+    (process.platform === 'win32' ? 'notepad' : 'nano')
+  );
+}
+
+function externalEditorHint(): string {
+  return (
+    keyHint('tui.select.confirm', 'submit') +
+    '  ' +
+    keyHint('tui.input.newLine', 'newline') +
+    '  ' +
+    keyHint('tui.select.cancel', 'cancel') +
+    `  ${keyHint('app.editor.external', 'external editor')}`
+  );
+}
+
 /**
  * Component that renders an extension multi-line editor.
  */
@@ -54,26 +74,19 @@ export class ExtensionEditorComponent extends Container {
     super();
     this.tui = tui;
     this.keybindings = keybindings;
-    this.externalEditorCommand =
-      externalEditorCommand ||
-      process.env.VISUAL ||
-      process.env.EDITOR ||
-      (process.platform === 'win32' ? 'notepad' : 'nano');
+    this.externalEditorCommand = resolveExternalEditorCommand(externalEditorCommand);
     this.onSubmitCallback = onSubmit;
     this.onCancelCallback = onCancel;
     const { description, ...editorOptions } = options ?? {};
 
-    // Add top border
     this.addChild(new DynamicBorder());
     this.addChild(new Spacer(1));
-    // Add title and optional description
     this.addChild(new Text(theme.fg('accent', title), 1, 0));
     if (description) {
       this.addChild(new Spacer(1));
       this.addChild(new Text(theme.fg('text', description), 1, 0));
     }
     this.addChild(new Spacer(1));
-    // Create editor
     this.editor = new Editor(narrowedUi(tui), getEditorTheme(), editorOptions);
     if (prefill) {
       this.editor.setText(prefill);
@@ -85,17 +98,8 @@ export class ExtensionEditorComponent extends Container {
     this.addChild(this.editor);
     this.addChild(this.externalEditorStatus);
     this.addChild(new Spacer(1));
-    // Add hint
-    const hint =
-      keyHint('tui.select.confirm', 'submit') +
-      '  ' +
-      keyHint('tui.input.newLine', 'newline') +
-      '  ' +
-      keyHint('tui.select.cancel', 'cancel') +
-      `  ${keyHint('app.editor.external', 'external editor')}`;
-    this.addChild(new Text(hint, 1, 0));
+    this.addChild(new Text(externalEditorHint(), 1, 0));
     this.addChild(new Spacer(1));
-    // Add bottom border
     this.addChild(new DynamicBorder());
   }
 

@@ -84,6 +84,29 @@ function getStringArg(args: ToolArgs | undefined, key: string): string {
   return typeof val === 'string' ? val : '';
 }
 
+function fileArg(args: ToolArgs | undefined): string {
+  return (
+    getStringArg(args, 'file_path') ||
+    getStringArg(args, 'filePath') ||
+    getStringArg(args, 'path') ||
+    ''
+  );
+}
+
+function readTarget(args: ToolArgs | undefined): string {
+  const path = fileArg(args);
+  const offset = getStringArg(args, 'offset') ? Number(getStringArg(args, 'offset')) : 1;
+  const limit = getStringArg(args, 'limit') ? Number(getStringArg(args, 'limit')) : 0;
+  if (path && limit > 0) return `${path}:${offset}-${offset + limit - 1}`;
+  return path ? `${path}:${offset}-` : '';
+}
+
+function grepTarget(args: ToolArgs | undefined): string {
+  const pattern = getStringArg(args, 'pattern');
+  const path = getStringArg(args, 'path');
+  return path ? `"${pattern}" ${path}` : `"${pattern}"`;
+}
+
 interface ReadMeta {
   totalLines?: number;
   offset?: number;
@@ -318,26 +341,14 @@ export class ToolRow implements Component {
   /** Extract target from label or arguments (cached) */
   /** The row's one-line target: what the call pointed at, in the tool's idiom. */
   private targetFor(toolName: string, args: Record<string, unknown>): string {
-    const fileArg = (): string =>
-      getStringArg(args, 'file_path') ||
-      getStringArg(args, 'filePath') ||
-      getStringArg(args, 'path') ||
-      '';
     switch (toolName) {
-      case 'read': {
-        const path = fileArg();
-        const offset = getStringArg(args, 'offset') ? Number(getStringArg(args, 'offset')) : 1;
-        const limit = getStringArg(args, 'limit') ? Number(getStringArg(args, 'limit')) : 0;
-        if (path && limit > 0) return `${path}:${offset}-${offset + limit - 1}`;
-        return path ? `${path}:${offset}-` : '';
-      }
+      case 'read':
+        return readTarget(args);
       case 'write':
       case 'edit':
-        return fileArg();
+        return fileArg(args);
       case 'grep':
-        return getStringArg(args, 'path')
-          ? `"${getStringArg(args, 'pattern')}" ${getStringArg(args, 'path')}`
-          : `"${getStringArg(args, 'pattern')}"`;
+        return grepTarget(args);
       case 'glob':
         return getStringArg(args, 'pattern') || '';
       case 'find':
@@ -479,32 +490,8 @@ export class ToolRow implements Component {
       const detail = reason || text || 'Tool failed';
       return ` [${this.getErrorCode(reason)}] "${safeText(detail).split('\n')[0]}"`;
     }
-
-    const metaObj = meta as ToolMeta | undefined;
-    const toolName = this.getToolName();
-
     try {
-      switch (toolName) {
-        case 'read':
-          return this.suffixForRead(metaObj, text);
-        case 'write':
-          return this.suffixForWrite(metaObj, text);
-        case 'edit':
-          return this.suffixForEdit(metaObj);
-        case 'grep':
-          return this.suffixForGrep(metaObj);
-        case 'glob':
-        case 'find':
-          return ` ${(metaObj as GlobFindMeta | undefined)?.matches?.length || 0}`;
-        case 'ls': {
-          const m = metaObj as LsMeta | undefined;
-          return ` ${m?.dirs?.length || 0}D/${m?.files?.length || 0}F`;
-        }
-        case 'bash':
-          return this.suffixForBash(metaObj, text);
-        default:
-          return '';
-      }
+      return this.okSuffix(text, meta as ToolMeta | undefined);
     } catch {
       // Fallback: show first line of result
       if (text) {
@@ -513,6 +500,23 @@ export class ToolRow implements Component {
       }
       return '';
     }
+  }
+
+  private okSuffix(text: string, metaObj: ToolMeta | undefined): string {
+    const builders: Record<string, () => string> = {
+      read: () => this.suffixForRead(metaObj, text),
+      write: () => this.suffixForWrite(metaObj, text),
+      edit: () => this.suffixForEdit(metaObj),
+      grep: () => this.suffixForGrep(metaObj),
+      glob: () => ` ${(metaObj as GlobFindMeta | undefined)?.matches?.length || 0}`,
+      find: () => ` ${(metaObj as GlobFindMeta | undefined)?.matches?.length || 0}`,
+      ls: () => {
+        const m = metaObj as LsMeta | undefined;
+        return ` ${m?.dirs?.length || 0}D/${m?.files?.length || 0}F`;
+      },
+      bash: () => this.suffixForBash(metaObj, text),
+    };
+    return builders[this.getToolName()]?.() ?? '';
   }
 
   private getErrorCode(reason?: string): string {

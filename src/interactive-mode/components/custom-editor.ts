@@ -103,9 +103,7 @@ export class CustomEditor extends Editor {
 
   handleInput(data: string): void {
     // Check extension-registered shortcuts first
-    if (this.onExtensionShortcut?.(data)) {
-      return;
-    }
+    if (this.onExtensionShortcut?.(data)) return;
     // Selection page keys move an open autocomplete menu before app actions run.
     // This lets users bind Ctrl+V even though it pastes images by default.
     if (
@@ -121,30 +119,7 @@ export class CustomEditor extends Editor {
       this.onPasteImage?.();
       return;
     }
-    // Check app keybindings first
-    // Escape/interrupt - only if autocomplete is NOT active
-    if (this.keybindings.matches(data, 'app.interrupt')) {
-      if (!this.isShowingAutocomplete()) {
-        // Use dynamic onEscape if set, otherwise registered handler
-        const handler = this.onEscape ?? this.actionHandlers.get('app.interrupt');
-        if (handler) {
-          handler();
-          return;
-        }
-      }
-      // Let parent handle escape for autocomplete cancellation
-      super.handleInput(data);
-      return;
-    }
-    // Exit (Ctrl+D) - only when editor is empty
-    if (this.keybindings.matches(data, 'app.exit')) {
-      if (this.getText().length === 0) {
-        const handler = this.onCtrlD ?? this.actionHandlers.get('app.exit');
-        if (handler) handler();
-        return;
-      }
-      // Fall through to editor handling for delete-char-forward when not empty
-    }
+    if (this.handleAppAction(data)) return;
     // Explicit history bindings take precedence over app actions while the editor is focused.
     // This lets users bind Ctrl+P even though it cycles models by default.
     if (
@@ -167,5 +142,31 @@ export class CustomEditor extends Editor {
     }
     // Pass to parent for editor handling
     super.handleInput(data);
+  }
+
+  /** Escape/interrupt and exit (Ctrl+D); returns true when the key was consumed. */
+  private handleAppAction(data: string): boolean {
+    // Escape/interrupt - only if autocomplete is NOT active
+    if (this.keybindings.matches(data, 'app.interrupt')) {
+      if (!this.isShowingAutocomplete()) {
+        // Use dynamic onEscape if set, otherwise registered handler
+        const handler = this.onEscape ?? this.actionHandlers.get('app.interrupt');
+        if (handler) {
+          handler();
+          return true;
+        }
+      }
+      // Let parent handle escape for autocomplete cancellation
+      super.handleInput(data);
+      return true;
+    }
+    // Exit (Ctrl+D) - only when editor is empty; fall through to editor
+    // handling for delete-char-forward when not empty
+    if (this.keybindings.matches(data, 'app.exit') && this.getText().length === 0) {
+      const handler = this.onCtrlD ?? this.actionHandlers.get('app.exit');
+      if (handler) handler();
+      return true;
+    }
+    return false;
   }
 }

@@ -73,12 +73,8 @@ export function ls(input: string): string {
   const byExt = new Map<string, number>();
 
   for (const line of input.split('\n')) {
-    if (line.startsWith('total ') || line.length === 0) continue;
     const parsed = parseLsLine(line);
-    if (!parsed) continue;
-    if (parsed.name === '.' || parsed.name === '..') continue;
-
-    if (LS_NOISE_DIRS.includes(parsed.name)) continue;
+    if (!isListedEntry(parsed)) continue;
 
     if (parsed.fileType === 'd') {
       dirs.push(parsed.name);
@@ -96,6 +92,13 @@ export function ls(input: string): string {
   for (const [name, size] of files) out += `${name}  ${size}\n`;
 
   return out + formatLsSummary(files.length, dirs.length, byExt);
+}
+
+/** Skips headers, blanks, the dot entries, and known noise directories. */
+function isListedEntry(parsed: LsRow | null): parsed is LsRow {
+  if (!parsed) return false;
+  if (parsed.name === '.' || parsed.name === '..') return false;
+  return !LS_NOISE_DIRS.includes(parsed.name);
 }
 
 function fileExtension(name: string): string {

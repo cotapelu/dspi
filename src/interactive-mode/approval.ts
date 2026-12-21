@@ -170,33 +170,40 @@ export class ApprovalPanel implements Component {
     const before = this.field('old_string');
     const after = this.field('new_string');
     const patch = this.field('input');
-    let name = this.operation === undefined ? 'Arguments' : 'Full arguments';
-    let body: string[];
-    if ((this.toolName === 'bash' || this.toolName === 'bash_persistent') && command?.trim()) {
-      name = 'Full command';
-      body = detailText(command, width);
-    } else if (this.toolName === 'write' && content !== undefined) {
-      name = 'Content';
-      body = content === '' ? detailText('(empty file)', width, gray) : detailText(content, width);
-    } else if (
-      this.toolName === 'edit' &&
-      path !== undefined &&
-      before !== undefined &&
-      after !== undefined
-    ) {
-      name = 'Changes';
-      body = detailDiff([{ path, oldText: before, newText: after }], width, false);
-    } else if (this.toolName === 'apply_patch' && patch?.trim()) {
-      name = 'Full patch';
-      body = detailText(patch, width);
-    } else {
-      body = raw();
-    }
+    const { name, body } = this.knownDetails(raw, { command, content, path, before, after, patch }, width);
     const details = { name, body };
     this.cachedDetails = details;
     this.cachedWidth = width;
     return details;
   }
+/** The readable body for tools whose arguments have a known shape. */
+  private knownDetails(
+    raw: () => string[],
+    fields: {
+      command: string | undefined;
+      content: string | undefined;
+      path: string | undefined;
+      before: string | undefined;
+      after: string | undefined;
+      patch: string | undefined;
+    },
+    width: number
+  ): { name: string; body: string[] } {
+    const { command, content, path, before, after, patch } = fields;
+    const isBash = this.toolName === 'bash' || this.toolName === 'bash_persistent';
+    if (isBash && command?.trim()) return { name: 'Full command', body: detailText(command, width) };
+    if (this.toolName === 'write' && content !== undefined)
+      return {
+        name: 'Content',
+        body: content === '' ? detailText('(empty file)', width, gray) : detailText(content, width),
+      };
+    if (this.toolName === 'edit' && hasEditFields(fields))
+      return { name: 'Changes', body: detailDiff([{ path: path!, oldText: before!, newText: after! }], width, false) };
+    if (this.toolName === 'apply_patch' && patch?.trim())
+      return { name: 'Full patch', body: detailText(patch, width) };
+    return { name: this.operation === undefined ? 'Arguments' : 'Full arguments', body: raw() };
+  }
+
   /** Tool headline plus a short preview of the command/file/patch being approved. */
   private operationLines(width: number): readonly string[] {
     const text = (value: string, indent: number) => new Text(value, indent, 0).render(width);
@@ -227,6 +234,42 @@ export class ApprovalPanel implements Component {
       }
       return;
     }
+    this.handleScrollOrChoice(data);
+  }
+
+  /** The visible slice of the expanded details, with scroll state updated. */
+  private sliceDetails(
+    content: { name: string; body: string[] } | undefined,
+    detailRows: number,
+    room: number,
+    innerWidth: number
+  ): { lines: string[]; clipped: boolean } {
+    if (!content || detailRows === 0 || room <= 0) {
+      this.detailOffset = 0;
+      this.detailPage = 1;
+      return { lines: [], clipped: false };
+    }
+    this.detailOffset = Math.max(0, Math.min(this.detailOffset, detailRows - room));
+    const visible = content.body.slice(this.detailOffset, this.detailOffset + room);
+    this.detailPage = Math.max(1, visible.length);
+    const clipped = detailRows > visible.length;
+    const label = clipped
+      ? `${content.name} ${this.detailOffset + 1}–${this.detailOffset + visible.length} of ${detailRows}`
+      : content.name;
+    return { lines: ['', ...detailLabel(label, innerWidth), ...visible], clipped };
+  }
+
+  private hintText(shownDetails: boolean, clipped: boolean): string {
+    return [
+      keyHint('tui.select.down', 'move'),
+      keyHint('tui.select.confirm', 'confirm'),
+      keyHint('tui.select.cancel', 'cancel'),
+      ...(shownDetails && clipped ? ['PgUp/PgDn scroll'] : []),
+      ...(this.argumentsText === undefined ? [] : [shownDetails ? 'd hide' : 'd details']),
+    ].join(' · ');
+  }
+
+  private handleScrollOrChoice(data: string): void {
     if (matchesKey(data, 'pageUp') || matchesKey(data, 'pageDown')) {
       if (this.expanded && this.argumentsText !== undefined) {
         const direction = matchesKey(data, 'pageUp') ? -1 : 1;
@@ -253,25 +296,7 @@ export class ApprovalPanel implements Component {
       : [];
     const head = [...text(dim('Approval required')), '', ...operation, ...reason];
     const question = text('Do you want to allow this?');
-    // Descriptions only when they fit beside the labels; narrow terminals get
-    // the full Yes/No text instead of a truncated label. The primary column is
-    // sized to the longest label so descriptions start right after it.
-    const labels = options.map((option, index) => `${index + 1}) ${option.label}`);
-    const labelWidth = Math.max(...labels.map((label) => visibleWidth(label))) + 2;
-    const list = new SelectList(
-      options.map((option, index) => ({
-        value: option.value,
-        label: labels[index],
-        description: innerWidth >= 50 ? option.description : undefined,
-      })),
-      options.length,
-      selectionTheme,
-      { minPrimaryColumnWidth: labelWidth, maxPrimaryColumnWidth: labelWidth }
-    );
-    list.setSelectedIndex(this.index);
-    const listLines = list
-      .render(Math.max(1, innerWidth - 2))
-      .map((line) => truncateToWidth('  ' + line, innerWidth));
+    const listLines = this.optionListLines(innerWidth);
     // Measure the widest possible footer first, so a long hint cannot push the
     // panel past the terminal budget.
     const maxFoot = [
@@ -289,31 +314,14 @@ export class ApprovalPanel implements Component {
           ? detailRows
           : Math.max(0, budget - head.length - 1 - question.length - maxFoot.length - 2);
 
-    let details: string[] = [];
-    let clipped = false;
-    if (content && detailRows > 0 && room > 0) {
-      this.detailOffset = Math.max(0, Math.min(this.detailOffset, detailRows - room));
-      const visible = content.body.slice(this.detailOffset, this.detailOffset + room);
-      this.detailPage = Math.max(1, visible.length);
-      clipped = detailRows > visible.length;
-      const label = clipped
-        ? `${content.name} ${this.detailOffset + 1}–${this.detailOffset + visible.length} of ${detailRows}`
-        : content.name;
-      details = ['', ...detailLabel(label, innerWidth), ...visible];
-    } else {
-      this.detailOffset = 0;
-      this.detailPage = 1;
-    }
-
-    const shownDetails = details.length > 0;
-    const hint = [
-      keyHint('tui.select.down', 'move'),
-      keyHint('tui.select.confirm', 'confirm'),
-      keyHint('tui.select.cancel', 'cancel'),
-      ...(shownDetails && clipped ? ['PgUp/PgDn scroll'] : []),
-      ...(this.argumentsText === undefined ? [] : [shownDetails ? 'd hide' : 'd details']),
-    ].join(' · ');
-    const foot = ['', ...listLines, '', ...text(dim(hint))];
+    const detailsBlock = this.sliceDetails(content, detailRows, room, innerWidth);
+    const details = detailsBlock.lines;
+    const foot = [
+      '',
+      ...listLines,
+      '',
+      ...text(dim(this.hintText(details.length > 0, detailsBlock.clipped))),
+    ];
 
     let lines = [...head, ...details, '', ...question, ...foot];
     if (budget !== Number.POSITIVE_INFINITY && lines.length > budget) {
@@ -325,4 +333,33 @@ export class ApprovalPanel implements Component {
     }
     return lines;
   }
+
+  /**
+   * The Yes/No/Always list. Descriptions only when they fit beside the labels;
+   * narrow terminals get the full Yes/No text instead of a truncated label.
+   * The primary column is sized to the longest label so descriptions start
+   * right after it.
+   */
+  private optionListLines(innerWidth: number): string[] {
+    const labels = options.map((option, index) => `${index + 1}) ${option.label}`);
+    const labelWidth = Math.max(...labels.map((label) => visibleWidth(label))) + 2;
+    const list = new SelectList(
+      options.map((option, index) => ({
+        value: option.value,
+        label: labels[index],
+        description: innerWidth >= 50 ? option.description : undefined,
+      })),
+      options.length,
+      selectionTheme,
+      { minPrimaryColumnWidth: labelWidth, maxPrimaryColumnWidth: labelWidth }
+    );
+    list.setSelectedIndex(this.index);
+    return list
+      .render(Math.max(1, innerWidth - 2))
+      .map((line) => truncateToWidth('  ' + line, innerWidth));
+  }
+}
+
+function hasEditFields(fields: { path?: string; before?: string; after?: string }): boolean {
+  return fields.path !== undefined && fields.before !== undefined && fields.after !== undefined;
 }

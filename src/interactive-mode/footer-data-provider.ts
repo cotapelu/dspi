@@ -50,135 +50,160 @@ export interface FooterDataProvider {
   dispose(): void;
 }
 
+interface BranchState {
+  cwd: string;
+  gitBranch: string | undefined;
+  callbacks: (() => void)[];
+}
+
+/** Update git branch and notify listeners */
+function updateGitBranch(state: BranchState): void {
+  const child = spawn('git', ['branch', '--show-current'], {
+    cwd: state.cwd,
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  let output = '';
+  child.stdout.setEncoding('utf-8');
+  child.stdout.on('data', (chunk) => {
+    output += chunk;
+  });
+  child.on('close', (code) => {
+    if (code !== 0) return;
+    const newBranch = output?.trim();
+    if (newBranch !== state.gitBranch) {
+      state.gitBranch = newBranch || undefined;
+      state.callbacks.forEach((cb) => cb());
+    }
+  });
+  // A missing binary (ENOENT) or a refused spawn emits `error` with no
+  // `close`; without this handler the exception escapes as an uncaught
+  // crash, so treat it like a branch that simply went away.
+  child.on('error', () => {
+    if (state.gitBranch !== undefined) {
+      state.gitBranch = undefined;
+      state.callbacks.forEach((cb) => cb());
+    }
+  });
+}
+
+/** Watches `.git/HEAD` and refreshes the branch when it changes. */
+class BranchWatcher {
+  private state: BranchState;
+  private watcher: FSWatcher | undefined;
+
+  constructor(state: BranchState) {
+    this.state = state;
+  }
+
+  start(): void {
+    if (this.watcher) return;
+    updateGitBranch(this.state);
+    const headPath = join(this.state.cwd, '.git', 'HEAD');
+    if (!existsSync(headPath)) return;
+    try {
+      this.watcher = watch(headPath, () => updateGitBranch(this.state));
+      this.watcher.on('error', () => this.stop());
+    } catch {
+      this.watcher = undefined;
+    }
+  }
+
+  stop(): void {
+    this.watcher?.close();
+    this.watcher = undefined;
+  }
+}
+
 /**
  * Creates a footer data provider with git branch watching and extension status management.
  */
 export function createFooterDataProvider(initialCwd: string): FooterDataProvider {
-  let cwd = initialCwd;
-  let gitBranch: string | undefined;
-  let branchChangeCallbacks: (() => void)[] = [];
-  const extensionStatuses = new Map<string, string>();
-  let availableProviderCount = 0;
-  let todos: TodoItem[] = [];
-  let subagents: SubagentInfo[] = [];
-
-  /** Update git branch and notify listeners */
-  function updateGitBranch(): void {
-    const child = spawn('git', ['branch', '--show-current'], {
-      cwd,
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
-    let output = '';
-    child.stdout.setEncoding('utf-8');
-    child.stdout.on('data', (chunk) => {
-      output += chunk;
-    });
-    child.on('close', (code) => {
-      if (code !== 0) return;
-      const newBranch = output?.trim();
-      if (newBranch && newBranch !== gitBranch) {
-        gitBranch = newBranch;
-        branchChangeCallbacks.forEach((cb) => cb());
-      } else if (!newBranch && gitBranch) {
-        gitBranch = undefined;
-        branchChangeCallbacks.forEach((cb) => cb());
-      }
-    });
-    // A missing binary (ENOENT) or a refused spawn emits `error` with no
-    // `close`; without this handler the exception escapes as an uncaught
-    // crash, so treat it like a branch that simply went away.
-    child.on('error', () => {
-      if (gitBranch !== undefined) {
-        gitBranch = undefined;
-        branchChangeCallbacks.forEach((cb) => cb());
-      }
-    });
-  }
-
-  /** Start watching for git branch changes */
-  let branchWatcher: FSWatcher | undefined;
-  function startBranchWatcher(): void {
-    if (branchWatcher) return;
-    updateGitBranch();
-    const headPath = join(cwd, '.git', 'HEAD');
-    if (!existsSync(headPath)) return;
-    try {
-      branchWatcher = watch(headPath, () => updateGitBranch());
-      branchWatcher.on('error', () => {
-        branchWatcher?.close();
-        branchWatcher = undefined;
-      });
-    } catch {
-      branchWatcher = undefined;
-    }
-  }
-
+  const state: BranchState = { cwd: initialCwd, gitBranch: undefined, callbacks: [] };
+  const branchWatcher = new BranchWatcher(state);
+  const registry = createExtensionStatusRegistry();
+  const counters = createCounters();
+  const lists = createLists();
   return {
-    getGitBranch(): string | undefined {
-      return gitBranch;
-    },
+    getGitBranch: () => state.gitBranch,
 
-    getExtensionStatuses(): Map<string, string> {
-      return extensionStatuses;
-    },
+    getExtensionStatuses: registry.getExtensionStatuses,
 
-    setExtensionStatus(key: string, text: string): void {
-      extensionStatuses.set(key, sanitizeStatusText(text));
-    },
+    setExtensionStatus: registry.setExtensionStatus,
 
-    removeExtensionStatus(key: string): void {
-      extensionStatuses.delete(key);
-    },
+    removeExtensionStatus: registry.removeExtensionStatus,
 
-    clearExtensionStatuses(): void {
-      extensionStatuses.clear();
-    },
+    clearExtensionStatuses: registry.clearExtensionStatuses,
 
-    getAvailableProviderCount(): number {
-      return availableProviderCount;
-    },
+    getAvailableProviderCount: counters.getAvailableProviderCount,
 
-    setAvailableProviderCount(count: number): void {
-      availableProviderCount = count;
-    },
+    setAvailableProviderCount: counters.setAvailableProviderCount,
 
-    getTodos(): TodoItem[] {
-      return todos;
-    },
+    getTodos: lists.getTodos,
 
-    setTodos(nextTodos: TodoItem[]): void {
-      todos = nextTodos;
-    },
+    setTodos: lists.setTodos,
 
-    getSubagents(): SubagentInfo[] {
-      return subagents;
-    },
+    getSubagents: lists.getSubagents,
 
-    setSubagents(nextSubagents: SubagentInfo[]): void {
-      subagents = nextSubagents;
-    },
+    setSubagents: lists.setSubagents,
 
     onBranchChange(callback: () => void): void {
-      branchChangeCallbacks.push(callback);
-      if (branchChangeCallbacks.length === 1) {
-        startBranchWatcher();
+      state.callbacks.push(callback);
+      if (state.callbacks.length === 1) {
+        branchWatcher.start();
       }
     },
 
     setCwd(newCwd: string): void {
-      branchWatcher?.close();
-      branchWatcher = undefined;
-      cwd = newCwd;
-      startBranchWatcher();
+      branchWatcher.stop();
+      state.cwd = newCwd;
+      branchWatcher.start();
     },
 
-    getCwd(): string {
-      return cwd;
-    },
+    getCwd: () => state.cwd,
 
     dispose(): void {
-      branchWatcher?.close();
-      branchWatcher = undefined;
+      branchWatcher.stop();
+    },
+  };
+}
+
+function createExtensionStatusRegistry() {
+  const extensionStatuses = new Map<string, string>();
+  return {
+    getExtensionStatuses: (): Map<string, string> => extensionStatuses,
+    setExtensionStatus: (key: string, text: string): void => {
+      extensionStatuses.set(key, sanitizeStatusText(text));
+    },
+    removeExtensionStatus: (key: string): void => {
+      extensionStatuses.delete(key);
+    },
+    clearExtensionStatuses: (): void => {
+      extensionStatuses.clear();
+    },
+  };
+}
+
+function createCounters() {
+  let availableProviderCount = 0;
+  return {
+    getAvailableProviderCount: (): number => availableProviderCount,
+    setAvailableProviderCount: (count: number): void => {
+      availableProviderCount = count;
+    },
+  };
+}
+
+function createLists() {
+  let todos: TodoItem[] = [];
+  let subagents: SubagentInfo[] = [];
+  return {
+    getTodos: (): TodoItem[] => todos,
+    setTodos: (nextTodos: TodoItem[]): void => {
+      todos = nextTodos;
+    },
+    getSubagents: (): SubagentInfo[] => subagents,
+    setSubagents: (nextSubagents: SubagentInfo[]): void => {
+      subagents = nextSubagents;
     },
   };
 }

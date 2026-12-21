@@ -311,26 +311,40 @@ function scanLine(line: string, state: ScanState, rules: LanguageRules): ScanSta
 
     if (rules.lineComments.some((prefix) => line.startsWith(prefix, index))) return {};
 
-    const blockOpen = rules.blockComments.find(([open]) => line.startsWith(open, index));
-    if (blockOpen !== undefined) {
-      block = blockOpen[1];
-      index += blockOpen[0].length;
+    const next = scanDelimiters(line, index, rules);
+    if (next.kind === 'plain') {
+      index += 1;
       continue;
     }
-
-    const quoteOpen = rules.quotes.find((rule) => line.startsWith(rule.open, index));
-    if (quoteOpen !== undefined) {
-      quote = quoteOpen;
-      index += quoteOpen.open.length;
-      continue;
+    if (next.kind === 'block') {
+      block = next.close;
+      index += next.open.length;
+    } else {
+      quote = next.rule;
+      index += next.rule.open.length;
     }
-
-    index += 1;
   }
 
   if (block !== undefined) return { block };
   if (quote !== undefined) return { quote };
   return {};
+}
+
+type DelimiterHit =
+  | { kind: 'plain' }
+  | { kind: 'block'; open: string; close: string }
+  | { kind: 'quote'; rule: QuoteRule };
+
+function scanDelimiters(
+  line: string,
+  index: number,
+  rules: LanguageRules
+): DelimiterHit {
+  const blockOpen = rules.blockComments.find(([open]) => line.startsWith(open, index));
+  if (blockOpen !== undefined) return { kind: 'block', open: blockOpen[0], close: blockOpen[1] };
+  const quoteOpen = rules.quotes.find((rule) => line.startsWith(rule.open, index));
+  if (quoteOpen !== undefined) return { kind: 'quote', rule: quoteOpen };
+  return { kind: 'plain' };
 }
 
 /* ------------------------------------------------------------------ */

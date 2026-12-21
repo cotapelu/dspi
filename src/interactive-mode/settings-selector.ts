@@ -88,66 +88,57 @@ export class SettingsSelectorComponent extends Container {
   }
 
   handleInput(data: string): void {
-    if (matchesKey(data, 'tab')) {
-      this.cycleCategory(1);
+    if (matchesKey(data, 'tab') || matchesKey(data, 'shift+tab')) {
+      this.cycleCategory(matchesKey(data, 'tab') ? 1 : -1);
       this.tui.requestRender();
       return;
     }
-
-    if (matchesKey(data, 'shift+tab')) {
-      this.cycleCategory(-1);
-      this.tui.requestRender();
-      return;
-    }
-
-    if (matchesKey(data, 'up')) {
-      this.selectedIndex = Math.max(0, this.selectedIndex - 1);
+    if (matchesKey(data, 'up') || matchesKey(data, 'down')) {
+      const delta = matchesKey(data, 'up') ? -1 : 1;
+      this.selectedIndex = Math.max(
+        0,
+        Math.min(this.filteredItems.length - 1, this.selectedIndex + delta)
+      );
       this.rebuild();
       this.tui.requestRender();
       return;
     }
-
-    if (matchesKey(data, 'down')) {
-      this.selectedIndex = Math.min(this.filteredItems.length - 1, this.selectedIndex + 1);
-      this.rebuild();
-      this.tui.requestRender();
-      return;
-    }
-
     if (matchesKey(data, 'enter')) {
-      const item = this.filteredItems[this.selectedIndex];
-      if (!item) return;
-
-      if (this.onActivate?.(item.key) === true) return;
-
-      if (item.type === 'toggle') {
-        item.value = !item.value;
-        item.onChange?.(item.value);
-        this.onToggle?.(item.key, Boolean(item.value));
-        this.rebuild();
-        this.tui.requestRender();
-      } else if (item.type === 'select' && item.options) {
-        const currentIdx = item.options.findIndex((o) => o.value === item.value);
-        const nextIdx = (currentIdx + 1) % item.options.length;
-        item.value = item.options[nextIdx].value;
-        item.onChange?.(item.value);
-        this.onSelect?.(item.key, String(item.value));
-        this.rebuild();
-        this.tui.requestRender();
-      } else if (item.type === 'info') {
-        if (item.key === 'keybindings') {
-          void openKeybindingsConfig();
-        } else if (item.key === 'github') {
-          void openGitHub();
-        }
-      }
+      this.activateSelected();
       return;
     }
-
     if (matchesKey(data, 'escape')) {
       this.onCancel?.();
       return;
     }
+  }
+
+  private activateSelected(): void {
+    const item = this.filteredItems[this.selectedIndex];
+    if (!item) return;
+    if (this.onActivate?.(item.key) === true) return;
+    if (item.type === 'toggle') {
+      item.value = !item.value;
+      item.onChange?.(item.value);
+      this.onToggle?.(item.key, Boolean(item.value));
+      this.rebuild();
+      this.tui.requestRender();
+    } else if (item.type === 'select' && item.options) {
+      const currentIdx = item.options.findIndex((o) => o.value === item.value);
+      const nextIdx = (currentIdx + 1) % item.options.length;
+      item.value = item.options[nextIdx].value;
+      item.onChange?.(item.value);
+      this.onSelect?.(item.key, String(item.value));
+      this.rebuild();
+      this.tui.requestRender();
+    } else if (item.type === 'info') {
+      this.openInfoLink(item.key);
+    }
+  }
+
+  private openInfoLink(key: string): void {
+    if (key === 'keybindings') void openKeybindingsConfig();
+    else if (key === 'github') void openGitHub();
   }
 
   private cycleCategory(direction: 1 | -1): void {

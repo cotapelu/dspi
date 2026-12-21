@@ -296,113 +296,8 @@ export class ScopedModelsSelectorComponent extends Container {
     // pi-tui's TUI-only manager never matched them, so reorder / enable-all /
     // clear-all / toggle-provider were dead keys.
     const kb = getAppKeybindings();
-    // Navigation
-    if (kb.matches(data, 'tui.select.up')) {
-      if (this.filteredItems.length === 0) return;
-      this.selectedIndex =
-        this.selectedIndex === 0 ? this.filteredItems.length - 1 : this.selectedIndex - 1;
-      this.updateList();
-      return;
-    }
-    if (kb.matches(data, 'tui.select.down')) {
-      if (this.filteredItems.length === 0) return;
-      this.selectedIndex =
-        this.selectedIndex === this.filteredItems.length - 1 ? 0 : this.selectedIndex + 1;
-      this.updateList();
-      return;
-    }
-    const pageIndex = getSelectPageIndex(
-      kb,
-      data,
-      this.selectedIndex,
-      this.filteredItems.length,
-      this.maxVisible
-    );
-    if (pageIndex !== undefined) {
-      if (this.filteredItems.length === 0) return;
-      this.selectedIndex = pageIndex;
-      this.updateList();
-      return;
-    }
-    // Reorder enabled models
-    const reorderUp = kb.matches(data, 'app.models.reorderUp');
-    const reorderDown = kb.matches(data, 'app.models.reorderDown');
-    if (reorderUp || reorderDown) {
-      if (this.enabledIds === null) return;
-      const item = this.filteredItems[this.selectedIndex];
-      if (item && isEnabled(this.enabledIds, item.fullId)) {
-        const delta = reorderUp ? -1 : 1;
-        const currentIndex = this.enabledIds.indexOf(item.fullId);
-        const newIndex = currentIndex + delta;
-        // Only move if within bounds
-        if (newIndex >= 0 && newIndex < this.enabledIds.length) {
-          this.enabledIds = move(this.enabledIds, item.fullId, delta);
-          this.isDirty = true;
-          this.selectedIndex += delta;
-          this.refresh();
-          this.notifyChange();
-        }
-      }
-      return;
-    }
-    // Toggle on Enter
-    if (kb.matches(data, 'tui.select.confirm')) {
-      const item = this.filteredItems[this.selectedIndex];
-      if (item) {
-        this.enabledIds = toggle(this.enabledIds, this.allIds, item.fullId);
-        this.isDirty = true;
-        this.refresh();
-        this.notifyChange();
-      }
-      return;
-    }
-    // Enable all (filtered if search active, otherwise all)
-    if (kb.matches(data, 'app.models.enableAll')) {
-      const targetIds = this.searchInput.getValue()
-        ? this.filteredItems.map((i) => i.fullId)
-        : undefined;
-      this.enabledIds = enableAll(this.enabledIds, this.allIds, targetIds);
-      this.isDirty = true;
-      this.refresh();
-      this.notifyChange();
-      return;
-    }
-    // Clear all (filtered if search active, otherwise all)
-    if (kb.matches(data, 'app.models.clearAll')) {
-      const targetIds = this.searchInput.getValue()
-        ? this.filteredItems.map((i) => i.fullId)
-        : undefined;
-      this.enabledIds = clearAll(this.enabledIds, this.allIds, targetIds);
-      this.isDirty = true;
-      this.refresh();
-      this.notifyChange();
-      return;
-    }
-    // Toggle provider of current item
-    if (kb.matches(data, 'app.models.toggleProvider')) {
-      const item = this.filteredItems[this.selectedIndex];
-      if (item?.model) {
-        const provider = item.model.provider;
-        const providerIds = this.allIds.filter(
-          (id) => this.modelsById.get(id)?.provider === provider
-        );
-        const allEnabled = providerIds.every((id) => isEnabled(this.enabledIds, id));
-        this.enabledIds = allEnabled
-          ? clearAll(this.enabledIds, this.allIds, providerIds)
-          : enableAll(this.enabledIds, this.allIds, providerIds);
-        this.isDirty = true;
-        this.refresh();
-        this.notifyChange();
-      }
-      return;
-    }
-    // Save/persist to settings
-    if (kb.matches(data, 'app.models.save')) {
-      this.callbacks.onPersist(this.enabledIds === null ? null : [...this.enabledIds]);
-      this.isDirty = false;
-      this.footerText.setText(this.getFooterText());
-      return;
-    }
+    if (this.handleNavigation(data, kb)) return;
+    if (this.handleModelAction(data, kb)) return;
     // Ctrl+C - clear search or cancel if empty
     if (kb.matches(data, 'app.interrupt')) {
       if (this.searchInput.getValue()) {
@@ -421,6 +316,100 @@ export class ScopedModelsSelectorComponent extends Container {
     // Pass everything else to search input
     this.searchInput.handleInput(data);
     this.refresh();
+  }
+
+  private handleNavigation(data: string, kb: ReturnType<typeof getAppKeybindings>): boolean {
+    if (kb.matches(data, 'tui.select.up') || kb.matches(data, 'tui.select.down')) {
+      if (this.filteredItems.length === 0) return true;
+      const last = this.filteredItems.length - 1;
+      if (kb.matches(data, 'tui.select.up'))
+        this.selectedIndex = this.selectedIndex === 0 ? last : this.selectedIndex - 1;
+      else this.selectedIndex = this.selectedIndex === last ? 0 : this.selectedIndex + 1;
+      this.updateList();
+      return true;
+    }
+    const pageIndex = getSelectPageIndex(kb, data, this.selectedIndex, this.filteredItems.length, this.maxVisible);
+    if (pageIndex !== undefined) {
+      if (this.filteredItems.length === 0) return true;
+      this.selectedIndex = pageIndex;
+      this.updateList();
+      return true;
+    }
+    return false;
+  }
+
+  /** Model mutations (reorder/toggle/enable-all/clear-all/toggleProvider/save); true when consumed. */
+  private handleModelAction(data: string, kb: ReturnType<typeof getAppKeybindings>): boolean {
+    const reorderUp = kb.matches(data, 'app.models.reorderUp');
+    const reorderDown = kb.matches(data, 'app.models.reorderDown');
+    if (reorderUp || reorderDown) {
+      this.reorderSelected(reorderUp ? -1 : 1);
+      return true;
+    }
+    if (kb.matches(data, 'tui.select.confirm')) {
+      const item = this.filteredItems[this.selectedIndex];
+      if (item) this.commitEnabled(toggle(this.enabledIds, this.allIds, item.fullId));
+      return true;
+    }
+    if (kb.matches(data, 'app.models.enableAll') || kb.matches(data, 'app.models.clearAll')) {
+      const enable = kb.matches(data, 'app.models.enableAll');
+      const targetIds = this.searchInput.getValue()
+        ? this.filteredItems.map((i) => i.fullId)
+        : undefined;
+      this.commitEnabled(
+        enable
+          ? enableAll(this.enabledIds, this.allIds, targetIds)
+          : clearAll(this.enabledIds, this.allIds, targetIds)
+      );
+      return true;
+    }
+    if (kb.matches(data, 'app.models.toggleProvider')) {
+      this.toggleCurrentProvider();
+      return true;
+    }
+    if (kb.matches(data, 'app.models.save')) {
+      this.callbacks.onPersist(this.enabledIds === null ? null : [...this.enabledIds]);
+      this.isDirty = false;
+      this.footerText.setText(this.getFooterText());
+      return true;
+    }
+    return false;
+  }
+
+  private commitEnabled(next: string[] | null): void {
+    this.enabledIds = next;
+    this.isDirty = true;
+    this.refresh();
+    this.notifyChange();
+  }
+
+  private reorderSelected(delta: number): void {
+    if (this.enabledIds === null) return;
+    const item = this.filteredItems[this.selectedIndex];
+    if (!item || !isEnabled(this.enabledIds, item.fullId)) return;
+    const newIndex = this.enabledIds.indexOf(item.fullId) + delta;
+    // Only move if within bounds
+    if (newIndex < 0 || newIndex >= this.enabledIds.length) return;
+    this.enabledIds = move(this.enabledIds, item.fullId, delta);
+    this.isDirty = true;
+    this.selectedIndex += delta;
+    this.refresh();
+    this.notifyChange();
+  }
+
+  private toggleCurrentProvider(): void {
+    const item = this.filteredItems[this.selectedIndex];
+    if (!item?.model) return;
+    const provider = item.model.provider;
+    const providerIds = this.allIds.filter(
+      (id) => this.modelsById.get(id)?.provider === provider
+    );
+    const allEnabled = providerIds.every((id) => isEnabled(this.enabledIds, id));
+    this.commitEnabled(
+      allEnabled
+        ? clearAll(this.enabledIds, this.allIds, providerIds)
+        : enableAll(this.enabledIds, this.allIds, providerIds)
+    );
   }
 
   getSearchInput(): Input {

@@ -328,18 +328,19 @@ export function detailDiff(diffs: readonly FileDiff[], width: number, showLabels
       coarse ? { ...WORD_DIFF_LIMITS, maxPairs: 0 } : WORD_DIFF_LIMITS
     );
     const digits = rows.reduce((widest, row) => Math.max(widest, String(row.line).length), 1);
-    for (const row of rows) {
-      const sign = row.kind === 'add' ? '+' : row.kind === 'del' ? '-' : ' ';
-      const gutter = formatGutter(sign, row.line, digits);
-      const segments =
-        row.kind === 'del' ? row.words?.removed : row.kind === 'add' ? row.words?.added : undefined;
-      const content = segments ? emphasize(segments) : row.text;
-      const color =
-        row.kind === 'add' ? fg.toolDiffAdded : row.kind === 'del' ? fg.toolDiffRemoved : dim;
-      lines.push(...wrappedPrefix(gutter, ' '.repeat(gutter.length), content, width, color));
-    }
+    for (const row of rows) lines.push(...diffRowLines(row, digits, width));
   }
   return capLines(lines, width);
+}
+
+function diffRowLines(row: DiffRow, digits: number, width: number): string[] {
+  const sign = row.kind === 'add' ? '+' : row.kind === 'del' ? '-' : ' ';
+  const gutter = formatGutter(sign, row.line, digits);
+  const segments =
+    row.kind === 'del' ? row.words?.removed : row.kind === 'add' ? row.words?.added : undefined;
+  const content = segments ? emphasize(segments) : row.text;
+  const color = row.kind === 'add' ? fg.toolDiffAdded : row.kind === 'del' ? fg.toolDiffRemoved : dim;
+  return wrappedPrefix(gutter, ' '.repeat(gutter.length), content, width, color);
 }
 
 /**

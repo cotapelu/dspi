@@ -145,11 +145,26 @@ function parseSettings(doc: Record<string, unknown>): UiSettings {
         ? mode
         : DEFAULT_UI_SETTINGS.mermaidMode,
   };
+  applyImageSettings(doc, result);
+  applyModelSettings(doc, result);
+  applyTransportSettings(doc, result);
+  applyMiscSettings(doc, result);
+  applyThemeSettings(doc, result);
+  applyLoopSettings(doc, result);
+  applyEditorSettings(doc, result);
+  applyFullscreenSettings(doc, result);
+  applyScopedModelIds(doc, result);
+  return result;
+}
+
+function applyImageSettings(doc: Record<string, unknown>, result: UiSettings): void {
   if (typeof doc.showImages === 'boolean') result.showImages = doc.showImages;
   if (typeof doc.autoResizeImages === 'boolean') result.autoResizeImages = doc.autoResizeImages;
   if (typeof doc.blockImages === 'boolean') result.blockImages = doc.blockImages;
   if (typeof doc.imageWidthCells === 'number') result.imageWidthCells = doc.imageWidthCells;
+}
 
+function applyModelSettings(doc: Record<string, unknown>, result: UiSettings): void {
   // Model settings
   if (typeof doc.autoCompact === 'boolean') result.autoCompact = doc.autoCompact;
   if (typeof doc.defaultModel === 'string') result.defaultModel = doc.defaultModel;
@@ -168,43 +183,6 @@ function parseSettings(doc: Record<string, unknown>): UiSettings {
   if (typeof doc.followUpMode === 'string')
     result.followUpMode = doc.followUpMode as 'manual' | 'auto';
 
-  // Transport, Session Share, HTTP, Cache Warming
-  if (typeof doc.transport === 'string') result.transport = doc.transport;
-  if (typeof doc.sessionShareDestination === 'string')
-    result.sessionShareDestination = doc.sessionShareDestination;
-  if (typeof doc.httpIdleTimeoutMs === 'number') result.httpIdleTimeoutMs = doc.httpIdleTimeoutMs;
-  if (typeof doc.cacheWarmingMode === 'string') result.cacheWarmingMode = doc.cacheWarmingMode;
-
-  // Theme
-  if (typeof doc.currentTheme === 'string') result.currentTheme = doc.currentTheme;
-  if (typeof doc.terminalTheme === 'string') result.terminalTheme = doc.terminalTheme;
-  if (doc.mermaidRenderingMode === 'unicode' || doc.mermaidRenderingMode === 'svg')
-    result.mermaidRenderingMode = doc.mermaidRenderingMode;
-
-  // Changelog
-  if (typeof doc.collapseChangelog === 'boolean') result.collapseChangelog = doc.collapseChangelog;
-
-  // Double Escape
-  if (typeof doc.doubleEscapeAction === 'string')
-    result.doubleEscapeAction = doc.doubleEscapeAction as 'exit' | 'clear' | 'none';
-
-  // Loop mode: only the numeric and boolean fields this build understands, so a
-  // config written by a newer build cannot smuggle in an unknown shape.
-  if (doc.vibeLevel === 'explore' || doc.vibeLevel === 'build' || doc.vibeLevel === 'anything')
-    result.vibeLevel = doc.vibeLevel;
-
-  if (doc.loopConfig !== null && typeof doc.loopConfig === 'object') {
-    const raw = doc.loopConfig as Record<string, unknown>;
-    const loop: UiSettings['loopConfig'] = {};
-    if (typeof raw.maxIterations === 'number' && raw.maxIterations > 0)
-      loop.maxIterations = Math.floor(raw.maxIterations);
-    if (typeof raw.maxDurationMs === 'number' && raw.maxDurationMs > 0)
-      loop.maxDurationMs = Math.floor(raw.maxDurationMs);
-    if (typeof raw.stopOnError === 'boolean') loop.stopOnError = raw.stopOnError;
-    if (typeof raw.stopOnSuccess === 'boolean') loop.stopOnSuccess = raw.stopOnSuccess;
-    if (Object.keys(loop).length > 0) result.loopConfig = loop;
-  }
-
   // Tree Filter
   if (typeof doc.treeFilterMode === 'string')
     result.treeFilterMode = doc.treeFilterMode as
@@ -221,12 +199,25 @@ function parseSettings(doc: Record<string, unknown>): UiSettings {
   // Project Trust
   if (typeof doc.defaultProjectTrust === 'string')
     result.defaultProjectTrust = doc.defaultProjectTrust;
+}
 
-  // Editor
-  if (typeof doc.editorPaddingX === 'number') result.editorPaddingX = doc.editorPaddingX;
-  if (typeof doc.outputPad === 'number') result.outputPad = doc.outputPad;
-  if (typeof doc.autocompleteMaxVisible === 'number')
-    result.autocompleteMaxVisible = doc.autocompleteMaxVisible;
+function applyTransportSettings(doc: Record<string, unknown>, result: UiSettings): void {
+  // Transport, Session Share, HTTP, Cache Warming
+  if (typeof doc.transport === 'string') result.transport = doc.transport;
+  if (typeof doc.sessionShareDestination === 'string')
+    result.sessionShareDestination = doc.sessionShareDestination;
+  if (typeof doc.httpIdleTimeoutMs === 'number') result.httpIdleTimeoutMs = doc.httpIdleTimeoutMs;
+  if (typeof doc.cacheWarmingMode === 'string') result.cacheWarmingMode = doc.cacheWarmingMode;
+
+}
+
+function applyMiscSettings(doc: Record<string, unknown>, result: UiSettings): void {
+  // Changelog
+  if (typeof doc.collapseChangelog === 'boolean') result.collapseChangelog = doc.collapseChangelog;
+
+  // Double Escape
+  if (typeof doc.doubleEscapeAction === 'string')
+    result.doubleEscapeAction = doc.doubleEscapeAction as 'exit' | 'clear' | 'none';
 
   // Quiet Startup
   if (typeof doc.quietStartup === 'boolean' || doc.quietStartup === 'header')
@@ -242,6 +233,49 @@ function parseSettings(doc: Record<string, unknown>): UiSettings {
   // TUI Mode
   if (typeof doc.tuiMode === 'string') result.tuiMode = doc.tuiMode;
 
+  // Warnings, Notices
+  if (doc.warnings && typeof doc.warnings === 'object')
+    result.warnings = doc.warnings as Record<string, boolean>;
+  if (doc.notices && typeof doc.notices === 'object')
+    result.notices = doc.notices as Record<string, boolean>;
+}
+
+function applyThemeSettings(doc: Record<string, unknown>, result: UiSettings): void {
+  // Theme
+  if (typeof doc.currentTheme === 'string') result.currentTheme = doc.currentTheme;
+  if (typeof doc.terminalTheme === 'string') result.terminalTheme = doc.terminalTheme;
+  if (doc.mermaidRenderingMode === 'unicode' || doc.mermaidRenderingMode === 'svg')
+    result.mermaidRenderingMode = doc.mermaidRenderingMode;
+}
+
+function applyLoopSettings(doc: Record<string, unknown>, result: UiSettings): void {
+  // Loop mode: only the numeric and boolean fields this build understands, so a
+  // config written by a newer build cannot smuggle in an unknown shape.
+  if (doc.vibeLevel === 'explore' || doc.vibeLevel === 'build' || doc.vibeLevel === 'anything')
+    result.vibeLevel = doc.vibeLevel;
+
+  if (doc.loopConfig !== null && typeof doc.loopConfig === 'object') {
+    const raw = doc.loopConfig as Record<string, unknown>;
+    const loop: UiSettings['loopConfig'] = {};
+    if (typeof raw.maxIterations === 'number' && raw.maxIterations > 0)
+      loop.maxIterations = Math.floor(raw.maxIterations);
+    if (typeof raw.maxDurationMs === 'number' && raw.maxDurationMs > 0)
+      loop.maxDurationMs = Math.floor(raw.maxDurationMs);
+    if (typeof raw.stopOnError === 'boolean') loop.stopOnError = raw.stopOnError;
+    if (typeof raw.stopOnSuccess === 'boolean') loop.stopOnSuccess = raw.stopOnSuccess;
+    if (Object.keys(loop).length > 0) result.loopConfig = loop;
+  }
+}
+
+function applyEditorSettings(doc: Record<string, unknown>, result: UiSettings): void {
+  // Editor
+  if (typeof doc.editorPaddingX === 'number') result.editorPaddingX = doc.editorPaddingX;
+  if (typeof doc.outputPad === 'number') result.outputPad = doc.outputPad;
+  if (typeof doc.autocompleteMaxVisible === 'number')
+    result.autocompleteMaxVisible = doc.autocompleteMaxVisible;
+}
+
+function applyFullscreenSettings(doc: Record<string, unknown>, result: UiSettings): void {
   // Fullscreen
   if (typeof doc.fullscreenExitOutput === 'string')
     result.fullscreenExitOutput = doc.fullscreenExitOutput;
@@ -251,13 +285,9 @@ function parseSettings(doc: Record<string, unknown>): UiSettings {
     result.fullscreenCopyOnSelect = doc.fullscreenCopyOnSelect;
   if (typeof doc.fullscreenWheelScrollLines === 'number')
     result.fullscreenWheelScrollLines = doc.fullscreenWheelScrollLines;
+}
 
-  // Warnings, Notices
-  if (doc.warnings && typeof doc.warnings === 'object')
-    result.warnings = doc.warnings as Record<string, boolean>;
-  if (doc.notices && typeof doc.notices === 'object')
-    result.notices = doc.notices as Record<string, boolean>;
-
+function applyScopedModelIds(doc: Record<string, unknown>, result: UiSettings): void {
   // Scoped Models: null means "all enabled"; an array is an explicit set.
   if (doc.scopedModelIds === null) result.scopedModelIds = null;
   else if (
@@ -265,8 +295,6 @@ function parseSettings(doc: Record<string, unknown>): UiSettings {
     doc.scopedModelIds.every((id) => typeof id === 'string')
   )
     result.scopedModelIds = doc.scopedModelIds;
-
-  return result;
 }
 
 /** Read the persisted preferences (sync), falling back per-field on anything unreadable. */

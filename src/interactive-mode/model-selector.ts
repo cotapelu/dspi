@@ -30,7 +30,7 @@ import { modelsAreEqual } from './utils/models-are-equal.ts';
 export class ModelSelectorComponent extends Container {
   capturesViewportInput = true;
 
-  private searchInput: Input;
+  private searchInput!: Input;
   private _focused = false;
   private listContainer: Container;
   private allModels: CatalogModel[] = [];
@@ -84,20 +84,37 @@ export class ModelSelectorComponent extends Container {
 
     this.addChild(new DynamicBorder());
     this.addChild(new Spacer(1));
+    this.addScopeHeader(scopedModels);
+    this.addChild(new Spacer(1));
+    this.addSearchInput(initialSearchInput);
+    this.addChild(new Spacer(1));
+    this.listContainer = new Container();
+    this.addChild(this.listContainer);
+    this.addChild(new Spacer(1));
+    this.addChild(new Text(theme.fg('dim', `  ${this.hintLine()}`), 0, 0));
+    this.addChild(new DynamicBorder());
 
+    this.loadModelsFromSnapshot();
+    if (initialSearchInput) this.applyFilter(initialSearchInput);
+    else this.updateList();
+    this.tui.requestRender();
+
+    void this.refreshModels();
+  }
+
+  private addScopeHeader(scopedModels: ScopedModel[]): void {
     if (scopedModels.length > 0) {
       this.scopeText = { setText: (_t) => {} };
       this.addChild(new Text(this.renderScopeText(), 0, 0));
       this.scopeHintText = { setText: (_t) => {} };
       this.addChild(new Text(this.renderScopeHintText(), 0, 0));
-    } else {
-      const hintText =
-        'Only showing models from configured providers. Use /login to add providers.';
-      this.addChild(new Text(theme.fg('warning', hintText), 0, 0));
+      return;
     }
+    const hintText = 'Only showing models from configured providers. Use /login to add providers.';
+    this.addChild(new Text(theme.fg('warning', hintText), 0, 0));
+  }
 
-    this.addChild(new Spacer(1));
-
+  private addSearchInput(initialSearchInput: string): void {
     this.searchInput = new Input();
     if (initialSearchInput) {
       this.searchInput.setValue(initialSearchInput);
@@ -108,12 +125,9 @@ export class ModelSelectorComponent extends Container {
       }
     };
     this.addChild(this.searchInput);
-    this.addChild(new Spacer(1));
+  }
 
-    this.listContainer = new Container();
-    this.addChild(this.listContainer);
-    this.addChild(new Spacer(1));
-
+  private hintLine(): string {
     const hintParts = [
       `${keyDisplayText('tui.select.confirm')} to select`,
       `${keyDisplayText('tui.select.cancel')} to cancel`,
@@ -124,28 +138,20 @@ export class ModelSelectorComponent extends Container {
     if (this.onTestConnectionCallback) {
       hintParts.push(`${keyDisplayText('app.models.testConnection')} to test connection`);
     }
-    this.addChild(new Text(theme.fg('dim', `  ${hintParts.join(' · ')}`), 0, 0));
+    return hintParts.join(' · ');
+  }
 
-    this.addChild(new DynamicBorder());
-
-    this.loadModelsFromSnapshot();
-    if (initialSearchInput) {
-      const result = filterModels(
-        initialSearchInput,
-        this.activeModels,
-        this.currentModel,
-        this.defaultModel,
-        undefined,
-        this.selectedIndex
-      );
-      this.filteredModels = result.filteredModels;
-      this.selectedIndex = result.selectedIndex;
-    } else {
-      this.updateList();
-    }
-    this.tui.requestRender();
-
-    void this.refreshModels();
+  private applyFilter(query: string): void {
+    const result = filterModels(
+      query,
+      this.activeModels,
+      this.currentModel,
+      this.defaultModel,
+      undefined,
+      this.selectedIndex
+    );
+    this.filteredModels = result.filteredModels;
+    this.selectedIndex = result.selectedIndex;
   }
 
   get focused(): boolean {
@@ -199,19 +205,7 @@ export class ModelSelectorComponent extends Container {
       );
       if (this.closed) return;
       this.refreshStatusMessage = '';
-      if (result.aborted && timedOut) {
-        this.errorMessage = 'Model refresh timed out; showing cached models.';
-      } else if (result.errors.size === 1) {
-        this.errorMessage = `Could not refresh ${result.errors.keys().next().value}; showing cached models.`;
-      } else if (result.errors.size > 1) {
-        this.errorMessage = `Could not refresh ${result.errors.size} model catalogs (${[...result.errors.keys()].join(', ')}); showing cached models.`;
-      } else {
-        this.errorMessage = this.modelRuntime.getError?.();
-        if (!this.errorMessage) {
-          this.refreshStatusMessage = 'Model catalogs refreshed.';
-          this.refreshStatusSuccess = true;
-        }
-      }
+      this.applyRefreshResult(result, timedOut);
       const selectedModel = this.filteredModels[this.selectedIndex];
       this.loadModelsFromSnapshot();
       const filterResult = filterModels(
@@ -235,6 +229,26 @@ export class ModelSelectorComponent extends Container {
       this.tui.requestRender();
     } finally {
       if (this.refreshTimeout) clearTimeout(this.refreshTimeout);
+    }
+  }
+
+  private applyRefreshResult(result: { aborted: boolean; errors: Map<string, unknown> }, timedOut: boolean): void {
+    if (result.aborted && timedOut) {
+      this.errorMessage = 'Model refresh timed out; showing cached models.';
+      return;
+    }
+    if (result.errors.size === 1) {
+      this.errorMessage = `Could not refresh ${result.errors.keys().next().value}; showing cached models.`;
+      return;
+    }
+    if (result.errors.size > 1) {
+      this.errorMessage = `Could not refresh ${result.errors.size} model catalogs (${[...result.errors.keys()].join(', ')}); showing cached models.`;
+      return;
+    }
+    this.errorMessage = this.modelRuntime.getError?.();
+    if (!this.errorMessage) {
+      this.refreshStatusMessage = 'Model catalogs refreshed.';
+      this.refreshStatusSuccess = true;
     }
   }
 
@@ -287,14 +301,6 @@ export class ModelSelectorComponent extends Container {
 
   handleInput(keyData: string): void {
     const kb = getAppKeybindings();
-    const pageIndex = getSelectPageIndex(
-      kb,
-      keyData,
-      this.selectedIndex,
-      this.filteredModels.length,
-      10
-    );
-
     if (kb.matches(keyData, 'tui.input.tab')) {
       if (this.scopedCatalogModels.length > 0) {
         const nextScope = this.scope === 'all' ? 'scoped' : 'all';
@@ -302,79 +308,69 @@ export class ModelSelectorComponent extends Container {
       }
       return;
     }
+    if (this.handleNavigation(keyData, kb)) return;
+    if (this.handleActionKeys(keyData, kb)) return;
+    this.handleSearchInput(keyData);
+  }
 
+  private handleNavigation(keyData: string, kb: ReturnType<typeof getAppKeybindings>): boolean {
+    if (this.filteredModels.length === 0) return false;
+    const pageIndex = getSelectPageIndex(kb, keyData, this.selectedIndex, this.filteredModels.length, 10);
     if (kb.matches(keyData, 'tui.select.up')) {
-      if (this.filteredModels.length === 0) return;
-      this.selectedIndex =
-        this.selectedIndex === 0 ? this.filteredModels.length - 1 : this.selectedIndex - 1;
-      this.updateList();
-      return;
-    }
-
-    if (kb.matches(keyData, 'tui.select.down')) {
-      if (this.filteredModels.length === 0) return;
-      this.selectedIndex =
-        this.selectedIndex === this.filteredModels.length - 1 ? 0 : this.selectedIndex + 1;
-      this.updateList();
-      return;
-    }
-
-    if (pageIndex !== undefined) {
-      if (this.filteredModels.length === 0) return;
+      this.selectedIndex = this.selectedIndex === 0 ? this.filteredModels.length - 1 : this.selectedIndex - 1;
+    } else if (kb.matches(keyData, 'tui.select.down')) {
+      this.selectedIndex = this.selectedIndex === this.filteredModels.length - 1 ? 0 : this.selectedIndex + 1;
+    } else if (pageIndex !== undefined) {
       this.selectedIndex = pageIndex;
-      this.updateList();
-      return;
+    } else {
+      return false;
     }
+    this.updateList();
+    return true;
+  }
 
+  private handleActionKeys(keyData: string, kb: ReturnType<typeof getAppKeybindings>): boolean {
     if (kb.matches(keyData, 'tui.select.confirm')) {
       const selectedModel = this.filteredModels[this.selectedIndex];
-      if (selectedModel) {
-        this.handleSelect(selectedModel);
-      }
-      return;
+      if (selectedModel) this.handleSelect(selectedModel);
+      return true;
     }
-
     if (kb.matches(keyData, 'tui.select.cancel')) {
       this.dispose();
       this.onCancelCallback();
-      return;
+      return true;
     }
-
     if (kb.matches(keyData, 'app.models.save') && this.onSelectAsDefaultCallback) {
       const selectedModel = this.filteredModels[this.selectedIndex];
       if (selectedModel) {
         this.dispose();
         this.onSelectAsDefaultCallback(selectedModel);
       }
-      return;
+      return true;
     }
-
     if (kb.matches(keyData, 'app.models.testConnection') && this.onTestConnectionCallback) {
-      const selectedModel = this.filteredModels[this.selectedIndex];
-      if (selectedModel) {
-        this.onTestConnectionCallback(selectedModel).catch((error) => {
-          this.errorMessage = error instanceof Error ? error.message : String(error);
-          this.updateList();
-        });
-      }
-      return;
+      this.testConnection();
+      return true;
     }
+    return false;
+  }
 
+  private testConnection(): void {
+    const selectedModel = this.filteredModels[this.selectedIndex];
+    if (!selectedModel || !this.onTestConnectionCallback) return;
+    this.onTestConnectionCallback(selectedModel).catch((error) => {
+      this.errorMessage = error instanceof Error ? error.message : String(error);
+      this.updateList();
+    });
+  }
+
+  private handleSearchInput(keyData: string): void {
     this.searchInput.handleInput(keyData);
     this.tui.requestRender();
     if (this.filterTimer !== undefined) clearTimeout(this.filterTimer);
     this.filterTimer = setTimeout(() => {
       this.filterTimer = undefined;
-      const result = filterModels(
-        this.searchInput.getValue(),
-        this.activeModels,
-        this.currentModel,
-        this.defaultModel,
-        undefined,
-        this.selectedIndex
-      );
-      this.filteredModels = result.filteredModels;
-      this.selectedIndex = result.selectedIndex;
+      this.applyFilter(this.searchInput.getValue());
       this.tui.requestRender();
     }, FILTER_DEBOUNCE_MS);
   }

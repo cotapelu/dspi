@@ -157,89 +157,10 @@ export async function runProfile(options: RunProfileOptions) {
   const disposeProxy = await installProxyFromEnvironment(options.environment, (message) => {
     process.stderr.write(`${NAME}: ${message}\n`);
   });
-  let app: Context | undefined;
-  let disposal: Promise<void> | undefined;
-  const dispose = () =>
-    (disposal ??= (async () => {
-      const failures: unknown[] = [];
-      for (const release of [() => app?.fiber.dispose(), disposeProxy]) {
-        try {
-          await release();
-        } catch (error) {
-          failures.push(error);
-        }
-      }
-      if (failures.length === 1) throw failures[0];
-      if (failures.length > 1)
-        throw new AggregateError(failures, `${NAME}: profile cleanup failed`);
-    })());
+  const holder: { app: Context | undefined } = { app: undefined };
+  const dispose = createDispose(holder, disposeProxy);
   try {
-    const composed = await composeProfile(options.profile, options.patchFiles);
-    const appReady = createAppReady();
-    const shutdown = createProcessShutdown(dispose);
-    let interrupted = false;
-    const interrupt = (code: number) => {
-      interrupted = true;
-      shutdown.interrupt(code);
-    };
-    installFailLoud(NAME, process, async () => {
-      await app?.fiber.dispose();
-    });
-    const rootConfig = join(composed.profile.dir, PROFILE_ROOT_FILENAME);
-    const profileContext: ProfileContext = {
-      name: options.profile,
-      dir: composed.profile.dir,
-      patchPath: composed.profile.patchPath,
-      installAnchor: INSTALL_ANCHOR,
-      startedBundles: composed.profile.layers.map((layer) => layer.packageName),
-      cwd: process.cwd(),
-      home: resolveDshHome(),
-      overlayPaths: options.patchFiles,
-      telemetryDisabledEnv: process.env.DSH_TELEMETRY_DISABLED,
-    };
-    const patches = withTelemetryExporterDisabled(
-      readProfilePatches(NAME, profileContext, composed.profile),
-      process.env.DSH_TELEMETRY_DISABLED
-    );
-    const entries = composeEntries([patches]);
-    const appEntry = entries.find((entry) => entry.id === 'dspi');
-    const appConfig = appEntry?.config ?? {};
-    const interactive = appEntry !== undefined && appConfig.command === undefined;
-    installSignalHandlers(interactive, interrupt);
-    // The resume picker needs the Runtime before the TUI exists, so that path
-    // keeps the selective list and boots the core services eagerly.
-    const plan = createDeferredPlan(interactive, appConfig, entries, composed.profile.dir);
-    const home = resolveDshHome();
-    const { resolution, bootPatches } = await createProfileBoot(
-      plan.full,
-      appEntry,
-      appConfig,
-      INSTALL_ANCHOR,
-      home,
-      composed.profile,
-      patches,
-      plan.rows
-    );
-    const ctx = await boot(NAME, rootConfig, bootPatches, async (hostCtx) => {
-      app = hostCtx;
-      hostCtx.provide('profileContext', profileContext);
-      hostCtx.provide(DSH_LAUNCH_ENVIRONMENT_KEY, options.environment);
-      hostCtx.provide('dspiDeferred', plan);
-      await hostCtx.plugin(PluginPackages, { resolution });
-      provideCmdline(hostCtx, {
-        args: options.args,
-        exit: (code) => void shutdown.shutdown(code),
-        ready: appReady.service,
-      });
-    });
-    app = ctx;
-    if (
-      !interrupted &&
-      Number(ctx.fiber.state) === FIBER_STATE_ACTIVE &&
-      ctx.get('loader') !== undefined
-    )
-      appReady.commit();
-    return { ctx, shutdown };
+    return await bootProfile(options, holder, dispose);
   } catch (error) {
     try {
       await dispose();
@@ -251,6 +172,129 @@ export async function runProfile(options: RunProfileOptions) {
     }
     throw error;
   }
+}
+
+/** Dispose the app fiber and the proxy, reporting every failure. */
+function createDispose(
+  holder: { app: Context | undefined },
+  disposeProxy: () => Promise<void>
+): () => Promise<void> {
+  let disposal: Promise<void> | undefined;
+  return () =>
+    (disposal ??= (async () => {
+      const failures: unknown[] = [];
+      for (const release of [() => holder.app?.fiber.dispose(), disposeProxy]) {
+        try {
+          await release();
+        } catch (error) {
+          failures.push(error);
+        }
+      }
+      if (failures.length === 1) throw failures[0];
+      if (failures.length > 1)
+        throw new AggregateError(failures, `${NAME}: profile cleanup failed`);
+    })());
+}
+
+interface BootPlan {
+  profileContext: ProfileContext;
+  plan: DeferredPlan;
+  resolution: ProfileRuntimeResolution;
+  bootPatches: PatchOptions[];
+  rootConfig: string;
+}
+
+async function prepareBoot(options: RunProfileOptions, composed: Awaited<ReturnType<typeof composeProfile>>, interrupted: { value: boolean }, shutdown: ReturnType<typeof createProcessShutdown>): Promise<BootPlan> {
+  const profileContext = buildProfileContext(options, composed.profile);
+  const patches = withTelemetryExporterDisabled(
+    readProfilePatches(NAME, profileContext, composed.profile),
+    process.env.DSH_TELEMETRY_DISABLED
+  );
+  const entries = composeEntries([patches]);
+  const appEntry = entries.find((entry) => entry.id === 'dspi');
+  const appConfig = appEntry?.config ?? {};
+  const interactive = appEntry !== undefined && appConfig.command === undefined;
+  installSignalHandlers(interactive, (code) => {
+    interrupted.value = true;
+    shutdown.interrupt(code);
+  });
+  // The resume picker needs the Runtime before the TUI exists, so that path
+  // keeps the selective list and boots the core services eagerly.
+  const plan = createDeferredPlan(interactive, appConfig, entries, composed.profile.dir);
+  const { resolution, bootPatches } = await createProfileBoot(
+    plan.full,
+    appEntry,
+    appConfig,
+    INSTALL_ANCHOR,
+    resolveDshHome(),
+    composed.profile,
+    patches,
+    plan.rows
+  );
+  return { profileContext, plan, resolution, bootPatches, rootConfig: join(composed.profile.dir, PROFILE_ROOT_FILENAME) };
+}
+
+async function bootProfile(
+  options: RunProfileOptions,
+  holder: { app: Context | undefined },
+  dispose: () => Promise<void>
+) {
+  const composed = await composeProfile(options.profile, options.patchFiles);
+  const appReady = createAppReady();
+  const shutdown = createProcessShutdown(dispose);
+  const interrupted = { value: false };
+  installFailLoud(NAME, process, async () => {
+    await holder.app?.fiber.dispose();
+  });
+  const prepared = await prepareBoot(options, composed, interrupted, shutdown);
+  const host = (hostCtx: Context) =>
+    wireHostContext(hostCtx, options, prepared, holder, shutdown, appReady);
+  const ctx = await boot(NAME, prepared.rootConfig, prepared.bootPatches, host);
+  holder.app = ctx;
+  if (
+    !interrupted.value &&
+    Number(ctx.fiber.state) === FIBER_STATE_ACTIVE &&
+    ctx.get('loader') !== undefined
+  )
+    appReady.commit();
+  return { ctx, shutdown };
+}
+
+async function wireHostContext(
+  hostCtx: Context,
+  options: RunProfileOptions,
+  prepared: BootPlan,
+  holder: { app: Context | undefined },
+  shutdown: { shutdown(code: number): Promise<void> },
+  appReady: { service: { onReady(listener: () => void): () => void } }
+): Promise<void> {
+  holder.app = hostCtx;
+  hostCtx.provide('profileContext', prepared.profileContext);
+  hostCtx.provide(DSH_LAUNCH_ENVIRONMENT_KEY, options.environment);
+  hostCtx.provide('dspiDeferred', prepared.plan);
+  await hostCtx.plugin(PluginPackages, { resolution: prepared.resolution });
+  provideCmdline(hostCtx, {
+    args: options.args,
+    exit: (code) => void shutdown.shutdown(code),
+    ready: appReady.service,
+  });
+}
+
+function buildProfileContext(
+  options: RunProfileOptions,
+  profile: Profile
+): ProfileContext {
+  return {
+    name: options.profile,
+    dir: profile.dir,
+    patchPath: profile.patchPath,
+    installAnchor: INSTALL_ANCHOR,
+    startedBundles: profile.layers.map((layer) => layer.packageName),
+    cwd: process.cwd(),
+    home: resolveDshHome(),
+    overlayPaths: options.patchFiles,
+    telemetryDisabledEnv: process.env.DSH_TELEMETRY_DISABLED,
+  };
 }
 
 function createDeferredPlan(

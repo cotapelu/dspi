@@ -7,6 +7,7 @@ import type {
 import type { Theme, ThemeController } from './theme/theme.ts';
 import type { FooterDataProvider } from './footer-data-provider.ts';
 import { addExtensionTerminalInputListener } from './extension-terminal-input.ts';
+import type { ExtensionUIContext } from './extension-ui-types.ts';
 import { ExtensionDialogStack } from './extension-dialog-stack.ts';
 import { setExtensionWidget } from './extension-widgets.ts';
 
@@ -22,124 +23,6 @@ import { setExtensionWidget } from './extension-widgets.ts';
  * `createExtensionUIContext`.
  */
 
-export interface ExtensionUIContext {
-  /** Select from a list of options. */
-  select: (
-    title: string,
-    options: { id: string; label: string; description?: string; action?: () => void }[],
-    opts?: {
-      onToggleToolsExpanded?: () => void;
-      timeout?: number;
-    }
-  ) => Promise<string | undefined>;
-
-  /** Show a confirmation dialog. */
-  confirm: (title: string, message: string, opts?: { timeout?: number }) => Promise<boolean>;
-
-  /** Show a text input dialog. */
-  input: (
-    title: string,
-    placeholder: string,
-    opts?: { initialValue?: string; timeout?: number }
-  ) => Promise<string | undefined>;
-
-  /** Show a notification message. */
-  notify: (message: string, type?: 'info' | 'warning' | 'error') => void;
-
-  /** Register a terminal input handler. */
-  onTerminalInput: (handler: (data: string) => boolean) => () => void;
-
-  /** Set a status message in the footer. */
-  setStatus: (key: string, text: string) => void;
-
-  /** Set the working message. */
-  setWorkingMessage: (message: string) => void;
-
-  /** Show/hide the working indicator. */
-  setWorkingVisible: (visible: boolean) => void;
-
-  /** Set working indicator with options. */
-  setWorkingIndicator: (options: { message: string; style?: 'spinner' | 'dots' | 'bar' }) => void;
-
-  /** Set hidden thinking label. */
-  setHiddenThinkingLabel: (label: string) => void;
-
-  /** Set a widget. */
-  setWidget: (
-    key: string,
-    content: Component | string[],
-    options?: { placement: 'aboveEditor' | 'belowEditor' }
-  ) => void;
-
-  /** Set the footer factory. */
-  setFooter: (factory: () => Component) => void;
-
-  /** Set the header factory. */
-  setHeader: (factory: () => Component) => void;
-
-  /** Set the window title. */
-  setTitle: (title: string) => void;
-
-  /** Show a custom component. */
-  custom: (
-    factory: (
-      ui: { stop: () => void; start: () => void; requestRender: (force?: boolean) => void },
-      theme: ThemeController,
-      keybindings: { matches: (data: string, key: string) => boolean },
-      close: (result: unknown) => void
-    ) => Component,
-    options?: {
-      overlay?: boolean;
-      overlayOptions?: OverlayOptions | (() => OverlayOptions);
-      blocked?: boolean;
-      onHandle?: (handle: OverlayHandle) => void;
-    }
-  ) => Promise<unknown>;
-
-  /** Paste text into the editor. */
-  pasteToEditor: (text: string) => void;
-
-  /** Set editor text. */
-  setEditorText: (text: string) => void;
-
-  /** Get editor text. */
-  getEditorText: () => string;
-
-  /** Show an editor dialog. */
-  editor: (title: string, prefill: string) => Promise<string | undefined>;
-
-  /** Add an autocomplete provider. */
-  addAutocompleteProvider: (
-    factory: (prefix: string) => Promise<{ value: string; label: string; description?: string }[]>
-  ) => void;
-
-  /** Set editor component factory. */
-  setEditorComponent: (factory: () => Component) => void;
-
-  /** Get editor component factory. */
-  getEditorComponent: () => (() => Component) | undefined;
-
-  /** Get theme controller. */
-  get theme(): ThemeController;
-
-  /** Get all available themes. */
-  getAllThemes: () => { name: string; path: string }[];
-
-  /** Get a theme by name. */
-  getTheme: (name: string) => Theme | undefined;
-
-  /** Set the current theme. */
-  setTheme: (themeOrName: Theme | string) => { success: boolean; error?: string };
-
-  /** Get whether tools are expanded. */
-  getToolsExpanded: () => boolean;
-
-  /** Set whether tools are expanded. */
-  setToolsExpanded: (expanded: boolean) => void;
-
-  /** The extension dialog stack, so a plugin can inspect what it opened. */
-  readonly dialogs: ExtensionDialogStack;
-}
 
 /** Host services a `createExtensionUIContext` caller must supply. */
 export interface ExtensionUIHost {
@@ -195,193 +78,29 @@ export interface ExtensionUIHost {
  */
 export function createExtensionUIContext(host: ExtensionUIHost): ExtensionUIContext {
   const dialogs = new ExtensionDialogStack();
-  const tuiBridge = {
-    stop: () => host.tui.stop(),
-    start: () => host.tui.start(),
-    requestRender: (force?: boolean) => host.tui.requestRender(force),
-  };
-
-  /** Show a component as an extension dialog and track it on the stack. */
-  function openDialog(component: Component, blocked = true): void {
-    const handle = host.showPanelTracked(component);
-    dialogs.push(component, blocked, handle);
-  }
+  const tuiBridge = createTuiBridge(host);
+  const dialogHost = { host, dialogs, tuiBridge };
 
   return {
     dialogs,
 
-    select: async (title, options, opts) => {
-      const { ExtensionSelectorComponent } = await import('./components/extension-selector.ts');
-      return new Promise((resolve) => {
-        const selector = new ExtensionSelectorComponent(
-          title,
-          options.map((o) => o.label),
-          (value) => resolve(value),
-          () => resolve(undefined),
-          {
-            tui: host.tui,
-            description: options[0]?.description,
-            timeout: opts?.timeout,
-            onToggleToolsExpanded: opts?.onToggleToolsExpanded,
-          }
-        );
-        host.showPanel(selector);
-      });
-    },
+    select: (title, options, opts) => selectDialog(dialogHost, title, options, opts),
 
-    confirm: async (title, message, opts) => {
-      const { ExtensionConfirmComponent } = await import('./components/extension-confirm.ts');
-      return new Promise((resolve) => {
-        const confirm = new ExtensionConfirmComponent(
-          title,
-          message,
-          () => resolve(true),
-          () => resolve(false),
-          { tui: host.tui, timeout: opts?.timeout }
-        );
-        host.showPanel(confirm);
-      });
-    },
+    confirm: (title, message, opts) => confirmDialog(dialogHost, title, message, opts),
 
-    input: async (title, placeholder, opts) => {
-      const { ExtensionInputComponent } = await import('./components/extension-input.ts');
-      return new Promise((resolve) => {
-        const input = new ExtensionInputComponent(
-          title,
-          placeholder,
-          (value) => resolve(value),
-          () => resolve(undefined),
-          { tui: host.tui, initialValue: opts?.initialValue, timeout: opts?.timeout }
-        );
-        host.showPanel(input);
-      });
-    },
+    input: (title, placeholder, opts) => inputDialog(dialogHost, title, placeholder, opts),
 
-    notify: (message, type) => {
-      const label = type === 'error' ? 'Error' : type === 'warning' ? 'Warning' : 'Info';
-      host.add(label, message);
-      host.tui.requestRender();
-    },
+    notify: (message, type) => notifyMessage(host, message, type),
 
     onTerminalInput: (handler) => addExtensionTerminalInputListener(handler),
 
-    setStatus: (key, text) => {
-      // The footer's extension row is a key/text map; removing the text
-      // (empty string) removes the entry.
-      if (text === '') host.footerData.removeExtensionStatus(key);
-      else host.footerData.setExtensionStatus(key, text);
-      host.tui.requestRender();
-    },
+    ...statusMethods(host),
 
-    setWorkingMessage: (message) => host.status.show('working', message),
+    ...chromeMethods(host),
 
-    setWorkingVisible: (visible) => {
-      host.status.show(visible ? 'working' : 'idle');
-    },
+    custom: (factory, options) => customOverlay(dialogHost, factory, options),
 
-    setWorkingIndicator: (options) => {
-      // The status container renders one spinner style; the requested style is
-      // folded into the message so the extension still says something.
-      host.status.show('working', options.message);
-    },
-
-    setHiddenThinkingLabel: (label) => {
-      host.status.show(label === '' ? 'idle' : 'working', label);
-    },
-
-    setWidget: (key, content, options) => {
-      setExtensionWidget(key, content, {
-        placement: options?.placement ?? 'belowEditor',
-      });
-      host.tui.requestRender();
-    },
-
-    setFooter: (factory) => {
-      if (host.setFooter) host.setFooter(factory());
-      else host.add('Extension', 'This build has no replaceable footer.');
-    },
-
-    setHeader: (factory) => {
-      if (host.setHeader) host.setHeader(factory());
-      else host.add('Extension', 'This build has no replaceable header.');
-    },
-
-    setTitle: (title) => {
-      // pi-tui has no window-title hook, so the request is reported rather
-      // than silently dropped.
-      host.add('Extension', `Window title is not settable in this build: ${title}`);
-    },
-
-    custom: async (factory, options) => {
-      const { createOverlayCustom } = await import('./components/extension-custom.ts');
-      return new Promise((resolve) => {
-        let settled = false;
-        const close = (result: unknown) => {
-          if (settled) return;
-          settled = true;
-          const top = dialogs.getTop();
-          if (top !== undefined) {
-            dialogs.pop(top.component);
-            host.dismissPanel(false);
-          }
-          resolve(result);
-        };
-        const component = createOverlayCustom(
-          factory,
-          tuiBridge,
-          host.theme,
-          host.keybindings,
-          close,
-          {
-            ...(options?.overlayOptions === undefined
-              ? {}
-              : { overlayOptions: options.overlayOptions }),
-            ...(options?.blocked === undefined ? {} : { blocked: options.blocked }),
-          }
-        );
-        openDialog(component, options?.blocked ?? true);
-        options?.onHandle?.(dialogs.getTop()!.handle);
-      });
-    },
-
-    pasteToEditor: (text) => host.editor.setText(host.editor.getText() + text),
-
-    setEditorText: (text) => host.editor.setText(text),
-
-    getEditorText: () => host.editor.getText(),
-
-    editor: async (title, prefill) => {
-      const { ExtensionEditorComponent } = await import('./components/extension-editor.ts');
-      return new Promise((resolve) => {
-        const editor = new ExtensionEditorComponent(
-          tuiBridge,
-          host.keybindings,
-          title,
-          prefill,
-          (text) => resolve(text),
-          () => resolve(undefined)
-        );
-        host.showPanel(editor);
-      });
-    },
-
-    addAutocompleteProvider: (factory) => {
-      if (!host.autocomplete) {
-        host.add('Extension', 'This build has no autocomplete provider slot.');
-        return;
-      }
-      void host.autocomplete.addProvider('@').then(() => {
-        // The provider is stored; results are pulled on the next completion
-        // pass through the same factory the plugin supplied.
-        void factory('');
-      });
-    },
-
-    setEditorComponent: (factory) => {
-      host.editorComponent?.set(factory);
-    },
-
-    getEditorComponent: () => undefined,
+    ...editorMethods(host, dialogHost),
 
     get theme() {
       return host.theme;
@@ -397,4 +116,268 @@ export function createExtensionUIContext(host: ExtensionUIHost): ExtensionUICont
 
     setToolsExpanded: (expanded) => host.toolsExpanded?.set(expanded),
   };
+}
+
+function editorMethods(host: ExtensionUIHost, dialogHost: DialogHost) {
+  return {
+    pasteToEditor: (text: string) => host.editor.setText(host.editor.getText() + text),
+
+    setEditorText: (text: string) => host.editor.setText(text),
+
+    getEditorText: () => host.editor.getText(),
+
+    editor: (title: string, prefill: string) => editorDialog(dialogHost, title, prefill),
+
+    addAutocompleteProvider: (
+      factory: (prefix: string) => Promise<{ value: string; label: string; description?: string }[]>
+    ) => addAutocomplete(host, factory),
+
+    setEditorComponent: (factory: () => Component) => {
+      host.editorComponent?.set(factory);
+    },
+
+    getEditorComponent: () => undefined,
+  };
+}
+
+function notifyMessage(
+  host: ExtensionUIHost,
+  message: string,
+  type?: 'info' | 'warning' | 'error'
+): void {
+  const label = type === 'error' ? 'Error' : type === 'warning' ? 'Warning' : 'Info';
+  host.add(label, message);
+  host.tui.requestRender();
+}
+
+/** Status/working-indicator and widget methods, all funnelled into `host.status`. */
+function statusMethods(host: ExtensionUIHost) {
+  return {
+    setStatus: (key: string, text: string) => {
+      // The footer's extension row is a key/text map; removing the text
+      // (empty string) removes the entry.
+      if (text === '') host.footerData.removeExtensionStatus(key);
+      else host.footerData.setExtensionStatus(key, text);
+      host.tui.requestRender();
+    },
+
+    setWorkingMessage: (message: string) => host.status.show('working', message),
+
+    setWorkingVisible: (visible: boolean) => {
+      host.status.show(visible ? 'working' : 'idle');
+    },
+
+    setWorkingIndicator: (options: { message: string; style?: 'spinner' | 'dots' | 'bar' }) => {
+      // The status container renders one spinner style; the requested style is
+      // folded into the message so the extension still says something.
+      host.status.show('working', options.message);
+    },
+
+    setHiddenThinkingLabel: (label: string) => {
+      host.status.show(label === '' ? 'idle' : 'working', label);
+    },
+
+    setWidget: (
+      key: string,
+      content: Component | string[],
+      options?: { placement: 'aboveEditor' | 'belowEditor' }
+    ) => {
+      setExtensionWidget(key, content, {
+        placement: options?.placement ?? 'belowEditor',
+      });
+      host.tui.requestRender();
+    },
+  };
+}
+
+/** Footer/header/title slots: reported rather than silently dropped when absent. */
+function chromeMethods(host: ExtensionUIHost) {
+  return {
+    setFooter: (factory: () => Component) => {
+      if (host.setFooter) host.setFooter(factory());
+      else host.add('Extension', 'This build has no replaceable footer.');
+    },
+
+    setHeader: (factory: () => Component) => {
+      if (host.setHeader) host.setHeader(factory());
+      else host.add('Extension', 'This build has no replaceable header.');
+    },
+
+    setTitle: (title: string) => {
+      // pi-tui has no window-title hook, so the request is reported rather
+      // than silently dropped.
+      host.add('Extension', `Window title is not settable in this build: ${title}`);
+    },
+  };
+}
+
+function addAutocomplete(
+  host: ExtensionUIHost,
+  factory: (prefix: string) => Promise<{ value: string; label: string; description?: string }[]>
+): void {
+  if (!host.autocomplete) {
+    host.add('Extension', 'This build has no autocomplete provider slot.');
+    return;
+  }
+  void host.autocomplete.addProvider('@').then(() => {
+    // The provider is stored; results are pulled on the next completion
+    // pass through the same factory the plugin supplied.
+    void factory('');
+  });
+}
+
+interface DialogHost {
+  host: ExtensionUIHost;
+  dialogs: ExtensionDialogStack;
+  tuiBridge: { stop: () => void; start: () => void; requestRender: (force?: boolean) => void };
+}
+
+function createTuiBridge(host: ExtensionUIHost) {
+  return {
+    stop: () => host.tui.stop(),
+    start: () => host.tui.start(),
+    requestRender: (force?: boolean) => host.tui.requestRender(force),
+  };
+}
+
+/** Show a component as an extension dialog and track it on the stack. */
+function openDialog(context: DialogHost, component: Component, blocked = true): void {
+  const handle = context.host.showPanelTracked(component);
+  context.dialogs.push(component, blocked, handle);
+}
+
+type SelectOption = { id: string; label: string; description?: string; action?: () => void };
+
+function selectDialog(
+  context: DialogHost,
+  title: string,
+  options: SelectOption[],
+  opts?: { onToggleToolsExpanded?: () => void; timeout?: number }
+): Promise<string | undefined> {
+  return (async () => {
+    const { ExtensionSelectorComponent } = await import('./components/extension-selector.ts');
+    return new Promise<string | undefined>((resolve) => {
+      const selector = new ExtensionSelectorComponent(
+        title,
+        options.map((o) => o.label),
+        (value) => resolve(value),
+        () => resolve(undefined),
+        {
+          tui: context.host.tui,
+          description: options[0]?.description,
+          timeout: opts?.timeout,
+          onToggleToolsExpanded: opts?.onToggleToolsExpanded,
+        }
+      );
+      context.host.showPanel(selector);
+    });
+  })();
+}
+
+function confirmDialog(
+  context: DialogHost,
+  title: string,
+  message: string,
+  opts?: { timeout?: number }
+): Promise<boolean> {
+  return (async () => {
+    const { ExtensionConfirmComponent } = await import('./components/extension-confirm.ts');
+    return new Promise<boolean>((resolve) => {
+      const confirm = new ExtensionConfirmComponent(title, message, () => resolve(true), () =>
+        resolve(false), { tui: context.host.tui, timeout: opts?.timeout });
+      context.host.showPanel(confirm);
+    });
+  })();
+}
+
+function inputDialog(
+  context: DialogHost,
+  title: string,
+  placeholder: string,
+  opts?: { initialValue?: string; timeout?: number }
+): Promise<string | undefined> {
+  return (async () => {
+    const { ExtensionInputComponent } = await import('./components/extension-input.ts');
+    return new Promise<string | undefined>((resolve) => {
+      const input = new ExtensionInputComponent(
+        title,
+        placeholder,
+        (value) => resolve(value),
+        () => resolve(undefined),
+        { tui: context.host.tui, initialValue: opts?.initialValue, timeout: opts?.timeout }
+      );
+      context.host.showPanel(input);
+    });
+  })();
+}
+
+function editorDialog(
+  context: DialogHost,
+  title: string,
+  prefill: string
+): Promise<string | undefined> {
+  return (async () => {
+    const { ExtensionEditorComponent } = await import('./components/extension-editor.ts');
+    return new Promise<string | undefined>((resolve) => {
+      const editor = new ExtensionEditorComponent(
+        context.tuiBridge,
+        context.host.keybindings,
+        title,
+        prefill,
+        (text) => resolve(text),
+        () => resolve(undefined)
+      );
+      context.host.showPanel(editor);
+    });
+  })();
+}
+
+type CustomOptions = {
+  overlay?: boolean;
+  overlayOptions?: OverlayOptions | (() => OverlayOptions);
+  blocked?: boolean;
+  onHandle?: (handle: OverlayHandle) => void;
+};
+
+type CustomFactory = (
+  ui: { stop: () => void; start: () => void; requestRender: (force?: boolean) => void },
+  theme: ThemeController,
+  keybindings: { matches: (data: string, key: string) => boolean },
+  close: (result: unknown) => void
+) => Component;
+
+function customOverlay(
+  context: DialogHost,
+  factory: CustomFactory,
+  options?: CustomOptions
+): Promise<unknown> {
+  return (async () => {
+    const { createOverlayCustom } = await import('./components/extension-custom.ts');
+    return new Promise((resolve) => {
+      let settled = false;
+      const close = (result: unknown) => {
+        if (settled) return;
+        settled = true;
+        const top = context.dialogs.getTop();
+        if (top !== undefined) {
+          context.dialogs.pop(top.component);
+          context.host.dismissPanel(false);
+        }
+        resolve(result);
+      };
+      const component = createOverlayCustom(
+        factory,
+        context.tuiBridge,
+        context.host.theme,
+        context.host.keybindings,
+        close,
+        {
+          ...(options?.overlayOptions === undefined ? {} : { overlayOptions: options.overlayOptions }),
+          ...(options?.blocked === undefined ? {} : { blocked: options.blocked }),
+        }
+      );
+      openDialog(context, component, options?.blocked ?? true);
+      options?.onHandle?.(context.dialogs.getTop()!.handle);
+    });
+  })();
 }

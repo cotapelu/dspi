@@ -486,10 +486,12 @@ export class LoopMode {
       this.disarm(state);
       return;
     }
+    this.reserveAndQueue(state);
+  }
 
+  private reserveAndQueue(state: LoopState): void {
     const round = state.iteration + 1;
-    const text = renderLoopPrompt(round);
-    const content: ContentBlock[] = [{ type: 'text', text }];
+    const content: ContentBlock[] = [{ type: 'text', text: renderLoopPrompt(round) }];
     const message = createUserMessage({ content, source: { kind: 'dspi-loop', round } });
     state.reservation = {
       content,
@@ -514,35 +516,41 @@ export class LoopMode {
     if (state.run !== undefined) return;
     let run: Promise<void>;
     try {
-      run = this.ctx.agents.withoutInitiator(async () => {
-        while (state.requested && !state.stopping) {
-          state.requested = false;
-          try {
-            this.drive(state);
-            // Another round already coalesced onto this task — pace the
-            // delivery so back-to-back rounds stay legible in the log.
-            if (state.requested && !state.stopping) await sleep(LOOP_ITERATION_DELAY_MS);
-          } catch (error: unknown) {
-            this.warn(`loop mode drive failed: ${describe(error)}`);
-            this.disarm(state);
-          }
-        }
-      });
+      run = this.ctx.agents.withoutInitiator(() => this.drainRequests(state));
     } catch (error: unknown) {
       this.warn(`loop mode could not start its driver: ${describe(error)}`);
       this.disarm(state);
       return;
     }
     state.run = run;
-    const retire = (): void => {
-      state.run = undefined;
-      if (state.requested && !state.stopping) this.requestDrive(state);
-    };
-    void run.then(retire, (error: unknown) => {
-      this.warn(`loop mode driver task rejected: ${describe(error)}`);
-      this.disarm(state);
-      retire();
-    });
+    void run.then(
+      () => this.retireRun(state),
+      (error: unknown) => {
+        this.warn(`loop mode driver task rejected: ${describe(error)}`);
+        this.disarm(state);
+        this.retireRun(state);
+      }
+    );
+  }
+
+  private async drainRequests(state: LoopState): Promise<void> {
+    while (state.requested && !state.stopping) {
+      state.requested = false;
+      try {
+        this.drive(state);
+        // Another round already coalesced onto this task — pace the
+        // delivery so back-to-back rounds stay legible in the log.
+        if (state.requested && !state.stopping) await sleep(LOOP_ITERATION_DELAY_MS);
+      } catch (error: unknown) {
+        this.warn(`loop mode drive failed: ${describe(error)}`);
+        this.disarm(state);
+      }
+    }
+  }
+
+  private retireRun(state: LoopState): void {
+    state.run = undefined;
+    if (state.requested && !state.stopping) this.requestDrive(state);
   }
 
   private log(message: string): void {
@@ -688,34 +696,48 @@ export class LoopMode {
       !sameReservation(submitted.content, submitted.source, reservation)
     ) {
       this.restoreOthers(agent, messages, submitted.id);
-      if (state !== undefined) state.reservation = undefined;
-      if (state !== undefined) this.requestDrive(state);
+      this.abandonReservation(state);
       return { kind: 'reject' };
     }
     let decision: PreStepDecision;
     try {
       decision = await next();
     } catch (error: unknown) {
-      state.reservation = undefined;
-      this.requestDrive(state);
+      this.abandonReservation(state);
       throw error;
     }
-    if (signal.aborted) {
+    return this.admitDecision(state, agent, submitted, decision, signal.aborted);
+  }
+
+  /** Gate the waterfall's decision against the reservation and the abort signal. */
+  private admitDecision(
+    state: LoopState,
+    agent: Agent,
+    submitted: UserMessage & { source: { kind: 'dspi-loop'; round: number } },
+    decision: PreStepDecision,
+    aborted: boolean
+  ): PreStepDecision {
+    if (aborted) {
       if (decision.kind === 'enter') this.restoreOthers(agent, decision.messages, submitted.id);
       return decision;
     }
     if (decision.kind === 'reject') {
-      state.reservation = undefined;
-      this.requestDrive(state);
+      this.abandonReservation(state);
       return decision;
     }
     if (!this.reservationValid(state, submitted.content, submitted.source)) {
-      state.reservation = undefined;
+      this.abandonReservation(state);
       this.restoreOthers(agent, decision.messages, submitted.id);
-      this.requestDrive(state);
       return { kind: 'reject' };
     }
     return { ...decision, startsRequestSeries: true };
+  }
+
+  /** Release a reservation and re-arm the driver for the next round. */
+  private abandonReservation(state: LoopState | undefined): void {
+    if (state === undefined) return;
+    state.reservation = undefined;
+    this.requestDrive(state);
   }
 
   /**
@@ -729,10 +751,32 @@ export class LoopMode {
   manifest(): HookManifest {
     // Arrow functions, so each handler closes over the driver instance that
     // produced the manifest; DSH dispatches them with its own `this`, which
-    // must not reach the driver's state.
-    // Each handler is typed by the event's own declaration through
-    // `HookListeners`, so a DSH signature change (a new payload field, a
-    // waterfall gaining or losing `next`) fails here rather than at dispatch.
+    // must not reach the driver's state. Each handler is typed by the event's
+    // own declaration through `HookListeners`, so a DSH signature change fails
+    // here rather than at dispatch.
+    return {
+      on: this.buildHookListeners(),
+      records: {
+        [LOOP_RECORD_TYPE]: { enabled: false, config: {} },
+      },
+    };
+  }
+
+  private buildHookListeners(): NonNullable<HookManifest['on']> {
+    // Arrow functions, so each handler closes over the driver instance that
+    // produced the manifest; DSH dispatches them with its own `this`, which
+    // must not reach the driver's state. Each handler is typed by the event's
+    // own declaration through `HookListeners`, so a DSH signature change fails
+    // here rather than at dispatch.
+    return {
+      ...this.buildAgentListeners(),
+      ...this.buildInboxListeners(),
+      'session/event': (session, event) => this.onSessionEvent(session, event),
+      'agent/pre-step': (payload, next) => this.onPreStep(payload, next),
+    };
+  }
+
+  private buildAgentListeners() {
     const onAgentCreated: NonNullable<HookListeners['agent/created']> = (payload) => {
       this.onAgentCreated(payload.agent);
     };
@@ -745,6 +789,10 @@ export class LoopMode {
     const onAgentStatus: NonNullable<HookListeners['agent/status']> = (payload) => {
       this.onAgentStatus(payload.agent, payload.status);
     };
+    return { 'agent/created': onAgentCreated, 'agent/disposed': onAgentDisposed, 'agent/error': onAgentError, 'agent/status': onAgentStatus };
+  }
+
+  private buildInboxListeners() {
     const onInboxInserted: NonNullable<HookListeners['agent/inbox/inserted']> = (payload) => {
       this.onInboxInserted(payload.agent, payload.message);
     };
@@ -754,28 +802,7 @@ export class LoopMode {
     const onInboxDiscarded: NonNullable<HookListeners['agent/inbox/discarded']> = (payload) => {
       this.onInboxDiscarded(payload.agent, payload.message);
     };
-    const onSessionEvent: NonNullable<HookListeners['session/event']> = (session, event) => {
-      this.onSessionEvent(session, event);
-    };
-    const onPreStep: NonNullable<HookListeners['agent/pre-step']> = (payload, next) =>
-      this.onPreStep(payload, next);
-
-    return {
-      on: {
-        'agent/created': onAgentCreated,
-        'agent/disposed': onAgentDisposed,
-        'agent/error': onAgentError,
-        'agent/status': onAgentStatus,
-        'agent/inbox/inserted': onInboxInserted,
-        'agent/inbox/claimed': onInboxClaimed,
-        'agent/inbox/discarded': onInboxDiscarded,
-        'session/event': onSessionEvent,
-        'agent/pre-step': onPreStep,
-      },
-      records: {
-        [LOOP_RECORD_TYPE]: { enabled: false, config: {} },
-      },
-    };
+    return { 'agent/inbox/inserted': onInboxInserted, 'agent/inbox/claimed': onInboxClaimed, 'agent/inbox/discarded': onInboxDiscarded };
   }
 }
 

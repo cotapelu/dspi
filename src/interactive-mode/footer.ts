@@ -96,51 +96,13 @@ export class FooterComponent {
     let latestCacheHitRate: number | undefined;
 
     for (const entry of sessionManager.getEntries()) {
-      if (entry.type === 'usage') {
-        usageTotals.input += entry.usage.input ?? 0;
-        usageTotals.output += entry.usage.output ?? 0;
-        usageTotals.cacheRead += entry.usage.cacheRead ?? 0;
-        usageTotals.cacheWrite += entry.usage.cacheWrite ?? 0;
-        usageTotals.cost += entry.usage.cost ?? 0;
-        usageTotals.reasoning += entry.usage.reasoningTokens ?? 0;
-        const latestPromptTokens =
-          (entry.usage.input ?? 0) + (entry.usage.cacheRead ?? 0) + (entry.usage.cacheWrite ?? 0);
-        if (latestPromptTokens > 0) {
-          latestCacheHitRate = ((entry.usage.cacheRead ?? 0) / latestPromptTokens) * 100;
-        }
-      } else if (entry.type === 'message' && entry.message.role === 'assistant') {
-        usageTotals.input += entry.message.usage?.input ?? 0;
-        usageTotals.output += entry.message.usage?.output ?? 0;
-        usageTotals.cacheRead += entry.message.usage?.cacheRead ?? 0;
-        usageTotals.cacheWrite += entry.message.usage?.cacheWrite ?? 0;
-        usageTotals.cost += entry.message.usage?.cost ?? 0;
-        usageTotals.reasoning += entry.message.usage?.reasoningTokens ?? 0;
-        const latestPromptTokens =
-          (entry.message.usage?.input ?? 0) +
-          (entry.message.usage?.cacheRead ?? 0) +
-          (entry.message.usage?.cacheWrite ?? 0);
-        if (latestPromptTokens > 0) {
-          latestCacheHitRate = ((entry.message.usage?.cacheRead ?? 0) / latestPromptTokens) * 100;
-        }
-      } else if (
-        entry.type === 'message' &&
-        entry.message.role === 'toolResult' &&
-        entry.message.usage
-      ) {
-        usageTotals.input += entry.message.usage.input ?? 0;
-        usageTotals.output += entry.message.usage.output ?? 0;
-        usageTotals.cacheRead += entry.message.usage.cacheRead ?? 0;
-        usageTotals.cacheWrite += entry.message.usage.cacheWrite ?? 0;
-        usageTotals.cost += entry.message.usage.cost ?? 0;
-        usageTotals.reasoning += entry.message.usage.reasoningTokens ?? 0;
-      } else if ((entry.type === 'branch_summary' || entry.type === 'compaction') && entry.usage) {
-        usageTotals.input += entry.usage.input ?? 0;
-        usageTotals.output += entry.usage.output ?? 0;
-        usageTotals.cacheRead += entry.usage.cacheRead ?? 0;
-        usageTotals.cacheWrite += entry.usage.cacheWrite ?? 0;
-        usageTotals.cost += entry.usage.cost ?? 0;
-        usageTotals.reasoning += entry.usage.reasoningTokens ?? 0;
-      }
+      const usage = entryUsage(entry);
+      if (usage === undefined) continue;
+      accumulateTotals(usageTotals, usage);
+      const hitRate = cacheHitRateOf(usage);
+      // Assistant and usage entries carry the per-request prompt shape; they
+      // are the freshest sample of the cache hit rate.
+      if (hitRate !== undefined && tracksCacheHitRate(entry)) latestCacheHitRate = hitRate;
     }
 
     // Context usage from session
@@ -198,6 +160,46 @@ export class FooterComponent {
   }
 }
 
+interface UsageCounters {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  cost: number;
+  reasoning: number;
+}
+
+/** The usage block of any entry that carries one, regardless of entry type. */
+function entryUsage(entry: unknown): Record<string, number | undefined> | undefined {
+  const record = entry as {
+    type?: string;
+    usage?: Record<string, number | undefined>;
+    message?: { role?: string; usage?: Record<string, number | undefined> };
+  };
+  if (record.type === 'message') return record.message?.usage;
+  return record.usage ?? record.message?.usage;
+}
+
+function accumulateTotals(totals: UsageCounters, usage: Record<string, number | undefined>): void {
+  totals.input += usage.input ?? 0;
+  totals.output += usage.output ?? 0;
+  totals.cacheRead += usage.cacheRead ?? 0;
+  totals.cacheWrite += usage.cacheWrite ?? 0;
+  totals.cost += usage.cost ?? 0;
+  totals.reasoning += usage.reasoningTokens ?? 0;
+}
+
+function cacheHitRateOf(usage: Record<string, number | undefined>): number | undefined {
+  const promptTokens =
+    (usage.input ?? 0) + (usage.cacheRead ?? 0) + (usage.cacheWrite ?? 0);
+  if (promptTokens <= 0) return undefined;
+  return ((usage.cacheRead ?? 0) / promptTokens) * 100;
+}
+
+function tracksCacheHitRate(entry: { type?: string; message?: { role?: string } }): boolean {
+  return entry.type === 'usage' || (entry.type === 'message' && entry.message?.role === 'assistant');
+}
+
 function renderPwdLine(
   session: FooterOptions['session'],
   footerData: FooterDataProvider,
@@ -233,8 +235,31 @@ function renderStatsLine(
   footerData: FooterDataProvider,
   width: number
 ): string {
-  const statsParts: string[] = [];
+  const statsLeft = buildStatsLeft(
+    usageTotals,
+    latestCacheHitRate,
+    contextPercent,
+    contextPercentValue,
+    contextWindow,
+    autoCompactEnabled,
+    state,
+    width
+  );
+  const rightSide = buildStatsRight(state, footerData, width, visibleWidth(statsLeft));
+  return theme.fg('dim', statsLeft) + theme.fg('dim', joinStatsLine(statsLeft, rightSide, width));
+}
 
+function buildStatsLeft(
+  usageTotals: { input: number; output: number; cacheRead: number; cacheWrite: number; cost: number; reasoning: number },
+  latestCacheHitRate: number | undefined,
+  contextPercent: string,
+  contextPercentValue: number,
+  contextWindow: number,
+  autoCompactEnabled: boolean,
+  state: FooterSessionData,
+  width: number
+): string {
+  const statsParts: string[] = [];
   if (usageTotals.input > 0) statsParts.push(`↑${formatTokens(usageTotals.input)}`);
   if (usageTotals.output > 0) statsParts.push(`↓${formatTokens(usageTotals.output)}`);
   if (usageTotals.reasoning > 0) statsParts.push(`T${formatTokens(usageTotals.reasoning)}`);
@@ -246,40 +271,40 @@ function renderStatsLine(
   ) {
     statsParts.push(`CH${latestCacheHitRate.toFixed(1)}%`);
   }
-
   const usingSubscription = state.limits?.plan !== undefined;
   if (usageTotals.cost > 0 || usingSubscription) {
-    const costStr = `$${usageTotals.cost.toFixed(3)}${usingSubscription ? ' (sub)' : ''}`;
-    statsParts.push(costStr);
+    statsParts.push(`$${usageTotals.cost.toFixed(3)}${usingSubscription ? ' (sub)' : ''}`);
   }
+  statsParts.push(renderContextUsage(contextPercent, contextPercentValue, contextWindow, autoCompactEnabled));
+  const joined = statsParts.join(' ');
+  return visibleWidth(joined) > width ? truncateToWidth(joined, width, '...') : joined;
+}
 
+function renderContextUsage(
+  contextPercent: string,
+  contextPercentValue: number,
+  contextWindow: number,
+  autoCompactEnabled: boolean
+): string {
   const autoIndicator = autoCompactEnabled ? ' (auto)' : '';
-  const contextPercentDisplay =
+  const display =
     contextPercent === '?'
       ? `?/${formatTokens(contextWindow)}${autoIndicator}`
       : `${contextPercent}%/${formatTokens(contextWindow)}${autoIndicator}`;
+  if (contextPercentValue > 90) return theme.fg('error', display);
+  if (contextPercentValue > 70) return theme.fg('warning', display);
+  return display;
+}
 
-  let contextPercentStr: string;
-  if (contextPercentValue > 90) {
-    contextPercentStr = theme.fg('error', contextPercentDisplay);
-  } else if (contextPercentValue > 70) {
-    contextPercentStr = theme.fg('warning', contextPercentDisplay);
-  } else {
-    contextPercentStr = contextPercentDisplay;
-  }
-  statsParts.push(contextPercentStr);
+const MIN_PADDING = 2;
 
-  let statsLeft = statsParts.join(' ');
-  let statsLeftWidth = visibleWidth(statsLeft);
-
-  if (statsLeftWidth > width) {
-    statsLeft = truncateToWidth(statsLeft, width, '...');
-    statsLeftWidth = visibleWidth(statsLeft);
-  }
-
-  const minPadding = 2;
+function buildStatsRight(
+  state: FooterSessionData,
+  footerData: FooterDataProvider,
+  width: number,
+  statsLeftWidth: number
+): string {
   const modelName = state.model?.id || 'no-model';
-
   let rightSideWithoutProvider = modelName;
   if (state.thinkingLevel !== undefined || state.model?.reasoning) {
     const thinkingLevel = state.thinkingLevel || 'off';
@@ -288,44 +313,29 @@ function renderStatsLine(
         ? `${modelName} ${theme.fg('dim', '• thinking off')}`
         : `${modelName} ${theme.fg('dim', '•')} ${thinkingLevel}`;
   }
-
   const routed = state.routedModel;
   if (routed) {
     const level = routed.thinkingLevel ? ` ${theme.fg('dim', '•')} ${routed.thinkingLevel}` : '';
     rightSideWithoutProvider += ` ${theme.fg('dim', '→')} ${routed.model.model}${level}`;
   }
-
-  let rightSide = rightSideWithoutProvider;
   if (footerData.getAvailableProviderCount() > 1 && state.model) {
-    rightSide = `${theme.fg('dim', '(')}${state.model.provider}${theme.fg('dim', ')')} ${rightSideWithoutProvider}`;
-    if (statsLeftWidth + minPadding + visibleWidth(rightSide) > width) {
-      rightSide = rightSideWithoutProvider;
-    }
+    const withProvider = `${theme.fg('dim', '(')}${state.model.provider}${theme.fg('dim', ')')} ${rightSideWithoutProvider}`;
+    if (statsLeftWidth + MIN_PADDING + visibleWidth(withProvider) <= width) return withProvider;
   }
+  return rightSideWithoutProvider;
+}
 
+function joinStatsLine(statsLeft: string, rightSide: string, width: number): string {
+  const statsLeftWidth = visibleWidth(statsLeft);
   const rightSideWidth = visibleWidth(rightSide);
-  const totalNeeded = statsLeftWidth + minPadding + rightSideWidth;
-
-  let statsLine: string;
-  if (totalNeeded <= width) {
-    const padding = ' '.repeat(width - statsLeftWidth - rightSideWidth);
-    statsLine = statsLeft + padding + rightSide;
-  } else {
-    const availableForRight = width - statsLeftWidth - minPadding;
-    if (availableForRight > 0) {
-      const truncatedRight = truncateToWidth(rightSide, availableForRight, '');
-      const truncatedRightWidth = visibleWidth(truncatedRight);
-      const padding = ' '.repeat(Math.max(0, width - statsLeftWidth - truncatedRightWidth));
-      statsLine = statsLeft + padding + truncatedRight;
-    } else {
-      statsLine = statsLeft;
-    }
+  if (statsLeftWidth + MIN_PADDING + rightSideWidth <= width) {
+    return ' '.repeat(width - statsLeftWidth - rightSideWidth) + rightSide;
   }
-
-  const dimStatsLeft = theme.fg('dim', statsLeft);
-  const remainder = statsLine.slice(statsLeft.length);
-  const dimRemainder = theme.fg('dim', remainder);
-  return dimStatsLeft + dimRemainder;
+  const availableForRight = width - statsLeftWidth - MIN_PADDING;
+  if (availableForRight <= 0) return '';
+  const truncatedRight = truncateToWidth(rightSide, availableForRight, '');
+  const padding = ' '.repeat(Math.max(0, width - statsLeftWidth - visibleWidth(truncatedRight)));
+  return padding + truncatedRight;
 }
 
 function renderExtensionStatuses(footerData: FooterDataProvider, width: number): string[] {

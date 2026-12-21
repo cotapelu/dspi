@@ -3,54 +3,37 @@
   "phases": [
     {
       "id": "phase-1",
-      "name": "Fix 9 failing tests",
+      "name": "Fix lint errors by difficulty",
       "tasks": [
         {
           "id": "task-1",
-          "content": "Fix history.test.ts - tool/call and tool/result events not processed in historyRows",
-          "status": "in_progress",
-          "notes": "rows[1] should be ToolRow but tool/call & tool/result events are only handled inside assistant/message block"
+          "content": "Batch 1: quick wins — functions 1-15 lines over limit (crash-handler, command-runner, cli main, stream-highlight, ls, detail, status-container, extension-editor, theme-selector)",
+          "status": "in_progress"
         },
         {
           "id": "task-2",
-          "content": "Fix limits.test.ts - ChatGPT-Account-Id header not sent for openai-codex",
-          "status": "pending",
-          "notes": "accountId from credential grant not passed to fetchUsage"
+          "content": "Batch 2: medium — complexity 16-20 & functions 50-70 lines (model-picker, oauth-selector, login-dialog, config-selector, plugin.ts start, question.ts render, model-selector refreshModels, chain-commands, lane, token-saver)",
+          "status": "pending"
         },
         {
           "id": "task-3",
-          "content": "Fix limits.test.ts - anthropic OAuth error message",
-          "status": "pending",
-          "notes": "anthropic without grant key should return OAuth-related unavailable message, not 'Account credential unavailable'"
+          "content": "Batch 3: hard — big functions (ui.ts runUI, history, footer, settings-store, gitDiff, ui-keybindings, ui-callbacks, scoped-models, session-selector, model-selector handleInput, assistant-message, approval, tools, dsh-boot, loop-mode)",
+          "status": "pending"
         },
         {
           "id": "task-4",
-          "content": "Fix opencode-o2a.test.ts - NaN in encodePhaseField",
-          "status": "pending",
-          "notes": "BigInt(stamp) fails when stamp is NaN, likely constant export issue"
+          "content": "Batch 4: max-lines file splits (kilo-models, runtime, tree-selector, ui-commands, ui-panels, ui-streaming, contract, catalog, chains, fingerprint, transport, opencode-sdk/bridge, theme, ui-lifecycle, settings-items, tools)",
+          "status": "pending"
         },
         {
           "id": "task-5",
-          "content": "Fix question.test.ts - short panel line count and tall panel (1/13) indicator",
-          "status": "pending",
-          "notes": "Line count off by one, missing page indicator in SelectList output"
-        },
-        {
-          "id": "task-6",
-          "content": "Fix upgrade.test.ts - Vite+ global installId comparison wrong",
-          "status": "pending",
-          "notes": "isVpLayout/installId comparison uses basename(vpPackage)='dspi' instead of install directory name"
-        },
-        {
-          "id": "task-7",
-          "content": "Run each test file individually to verify fixes",
-          "status": "pending",
-          "notes": "Run test files one by one per project instructions"
+          "content": "Final: npm run check passes warning-free + npm test",
+          "status": "pending"
         }
       ]
     }
   ],
-  "nextTaskId": 8,
+  "nextTaskId": 6,
   "nextPhaseId": 2,
-  "updatedAt": "2026-12-21T05:56:25.709Z"
+  "updatedAt": "2026-12-21T06:29:33.409Z"
 }

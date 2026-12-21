@@ -99,8 +99,8 @@ export function formatAuthSelectorProviderStatus(provider: ProviderOption): stri
 export class OAuthSelectorComponent extends Container {
   capturesViewportInput = true;
 
-  searchInput: Input;
-  listContainer: Container;
+  searchInput!: Input;
+  listContainer!: Container;
   /** Ambient notice for the highlighted row; login only, where routes are offered. */
   ambientDetail: Container | undefined;
   allProviders: ProviderOption[];
@@ -144,20 +144,12 @@ export class OAuthSelectorComponent extends Container {
 
     this.addChild(new DynamicBorder());
     this.addChild(new Spacer(1));
-
     const title = mode === 'login' ? 'Select provider to configure:' : 'Select provider to logout:';
     this.addChild(new TruncatedText(theme.fg('accent', theme.bold(title)), 1, 0));
     this.addChild(new Spacer(1));
-
-    this.searchInput = new Input();
-    if (initialSearchInput) this.searchInput.setValue(initialSearchInput);
-    this.searchInput.onSubmit = () => {
-      const selectedProvider = this.filteredProviders[this.selectedIndex];
-      if (selectedProvider) this.onSelectCallback(selectedProvider.id, selectedProvider.authType);
-    };
+    this.buildSearchInput(initialSearchInput);
     this.addChild(this.searchInput);
     this.addChild(new Spacer(1));
-
     this.listContainer = new Container();
     this.addChild(this.listContainer);
     if (mode === 'login') {
@@ -172,10 +164,16 @@ export class OAuthSelectorComponent extends Container {
 
     this.filterProviders(initialSearchInput ?? '');
     if (tui)
-      this.stopAnimation = startBrandAnimation(
-        tui,
-        () => this.getSelectedBrandStyle() !== undefined
-      );
+      this.stopAnimation = startBrandAnimation(tui, () => this.getSelectedBrandStyle() !== undefined);
+  }
+
+  private buildSearchInput(initialSearchInput: string): void {
+    this.searchInput = new Input();
+    if (initialSearchInput) this.searchInput.setValue(initialSearchInput);
+    this.searchInput.onSubmit = () => {
+      const selectedProvider = this.filteredProviders[this.selectedIndex];
+      if (selectedProvider) this.onSelectCallback(selectedProvider.id, selectedProvider.authType);
+    };
   }
 
   private lastListUpdateMs = 0;
@@ -220,6 +218,21 @@ export class OAuthSelectorComponent extends Container {
 
   updateList(): void {
     this.listContainer.clear();
+    const { startIndex, endIndex } = this.visibleRange();
+    for (let i = startIndex; i < endIndex; i++) {
+      const provider = this.filteredProviders[i];
+      if (provider) this.listContainer.addChild(new TruncatedText(this.renderRow(provider, i === this.selectedIndex), 1, 0));
+    }
+    if (startIndex > 0 || endIndex < this.filteredProviders.length) {
+      this.listContainer.addChild(new TruncatedText(theme.fg('muted', `  (${this.selectedIndex + 1}/${this.filteredProviders.length})`), 1, 0));
+    }
+    if (this.filteredProviders.length === 0) {
+      this.listContainer.addChild(new TruncatedText(theme.fg('muted', `  ${this.emptyMessage()}`), 1, 0));
+    }
+    this.updateAmbientDetail();
+  }
+
+  private visibleRange(): { startIndex: number; endIndex: number } {
     const startIndex = Math.max(
       0,
       Math.min(
@@ -227,56 +240,29 @@ export class OAuthSelectorComponent extends Container {
         this.filteredProviders.length - MAX_VISIBLE
       )
     );
-    const endIndex = Math.min(startIndex + MAX_VISIBLE, this.filteredProviders.length);
+    return { startIndex, endIndex: Math.min(startIndex + MAX_VISIBLE, this.filteredProviders.length) };
+  }
 
-    for (let i = startIndex; i < endIndex; i++) {
-      const provider = this.filteredProviders[i];
-      if (!provider) continue;
-      const isSelected = i === this.selectedIndex;
-      const statusIndicator = formatAuthSelectorProviderStatus({ ...provider });
-      const partnerMarker = isSelected ? theme.fg('muted', ' ✦') : '';
-      const authTypeLabel = this.showAuthTypeLabels
-        ? theme.fg(
-            'muted',
-            ` [${formatAuthSelectorProviderType(provider.authType, provider.subscription)}]`
-          )
-        : '';
+  private emptyMessage(): string {
+    if (this.allProviders.length > 0) return 'No matching providers';
+    if (this.mode === 'login') return 'No providers available';
+    return 'No providers logged in. Use /login first.';
+  }
 
-      let line = '';
-      if (isSelected) {
-        const prefix = theme.fg('accent', '→ ');
-        const brandStyle = this.stopAnimation && this.getSelectedBrandStyle();
-        const text = brandStyle
-          ? brandStyle(provider.name, performance.now() - this.animationStart)
-          : theme.fg('accent', provider.name);
-        line = prefix + text + partnerMarker + authTypeLabel + statusIndicator;
-      } else {
-        const text = `  ${theme.fg('text', provider.name)}`;
-        line = text + partnerMarker + authTypeLabel + statusIndicator;
-      }
-      this.listContainer.addChild(new TruncatedText(line, 1, 0));
+  private renderRow(provider: ProviderOption, isSelected: boolean): string {
+    const statusIndicator = formatAuthSelectorProviderStatus({ ...provider });
+    const partnerMarker = isSelected ? theme.fg('muted', ' ✦') : '';
+    const authTypeLabel = this.showAuthTypeLabels
+      ? theme.fg('muted', ` [${formatAuthSelectorProviderType(provider.authType, provider.subscription)}]`)
+      : '';
+    if (isSelected) {
+      const brandStyle = this.stopAnimation && this.getSelectedBrandStyle();
+      const text = brandStyle
+        ? brandStyle(provider.name, performance.now() - this.animationStart)
+        : theme.fg('accent', provider.name);
+      return theme.fg('accent', '→ ') + text + partnerMarker + authTypeLabel + statusIndicator;
     }
-
-    if (startIndex > 0 || endIndex < this.filteredProviders.length) {
-      const scrollInfo = theme.fg(
-        'muted',
-        `  (${this.selectedIndex + 1}/${this.filteredProviders.length})`
-      );
-      this.listContainer.addChild(new TruncatedText(scrollInfo, 1, 0));
-    }
-
-    if (this.filteredProviders.length === 0) {
-      const message =
-        this.allProviders.length === 0
-          ? this.mode === 'login'
-            ? 'No providers available'
-            : this.mode === 'logout'
-              ? 'No providers logged in. Use /login first.'
-              : 'No matching providers'
-          : 'No matching providers';
-      this.listContainer.addChild(new TruncatedText(theme.fg('muted', `  ${message}`), 1, 0));
-    }
-    this.updateAmbientDetail();
+    return `  ${theme.fg('text', provider.name)}` + partnerMarker + authTypeLabel + statusIndicator;
   }
 
   /**

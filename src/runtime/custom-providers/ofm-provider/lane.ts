@@ -47,49 +47,20 @@ export function restoreAliases(
 ) {
   const outer = createAssistantMessageEventStream();
   const scrubber = scrubDsml ? createDsmlScrubber() : null;
-  let lastText: any = null;
+  const state: { lastText: any } = { lastText: null };
   // The provider appends every delta to the message's text block as it goes,
-  // and it can be ahead of this wrapper (the SDK pushes without waiting for us),
-  // so the block is written from this accumulator rather than by editing out a
-  // suffix: `block.text = cleanSoFar` is right however much the SDK has appended.
-  let cleanSoFar = '';
+  // and can be ahead of this wrapper, so the block is written from this
+  // accumulator, not by editing a suffix.
+  const acc = { cleanSoFar: '' };
   async function processEvents() {
     try {
       for await (const event of inner) {
-        if (
-          aliases &&
-          aliases.size > 0 &&
-          typeof event?.type === 'string' &&
-          event.type.startsWith('toolcall')
-        ) {
-          const block = event.partial?.content?.[event.contentIndex];
-          if (block && aliases.has(block.name)) block.name = aliases.get(block.name);
-          if (event.toolCall?.name && aliases.has(event.toolCall.name))
-            event.toolCall.name = aliases.get(event.toolCall.name);
-        }
-        if (scrubber !== null && event?.type === 'text_delta' && typeof event.delta === 'string') {
-          lastText = event;
-          const raw = event.delta;
-          const scrubbed = scrubber.push(raw);
-          cleanSoFar += scrubbed;
-          event.delta = scrubbed;
-          const block = event.partial?.content?.[event.contentIndex];
-          if (block?.type === 'text') block.text = cleanSoFar;
-        }
+        rewriteToolCallNames(event, aliases);
+        applyScrubbedDelta(event, scrubber, state, acc);
         outer.push(translateError(event));
         onEvent?.(event);
       }
-      // A held tail that never resolved into a markup opening is spare text; it
-      // rides the last text block, the only one that can carry it.
-      if (scrubber !== null && lastText !== null) {
-        const tail = scrubber.flush();
-        if (tail !== '') {
-          cleanSoFar += tail;
-          lastText.delta = `${lastText.delta ?? ''}${tail}`;
-          const block = lastText.partial?.content?.[lastText.contentIndex];
-          if (block?.type === 'text') block.text = cleanSoFar;
-        }
-      }
+      flushScrubberTail(scrubber, state, acc);
       outer.end();
     } catch (error) {
       outer.push({ type: 'error', reason: 'error', error: errorMessageOf(error) });
@@ -98,6 +69,52 @@ export function restoreAliases(
   }
   void processEvents();
   return outer;
+}
+
+/** Rename fingerprinted tool-call names back to the caller's own tools. */
+function rewriteToolCallNames(event: any, aliases: any): void {
+  if (
+    !aliases ||
+    aliases.size === 0 ||
+    typeof event?.type !== 'string' ||
+    !event.type.startsWith('toolcall')
+  )
+    return;
+  const block = event.partial?.content?.[event.contentIndex];
+  if (block && aliases.has(block.name)) block.name = aliases.get(block.name);
+  if (event.toolCall?.name && aliases.has(event.toolCall.name))
+    event.toolCall.name = aliases.get(event.toolCall.name);
+}
+
+function applyScrubbedDelta(
+  event: any,
+  scrubber: ReturnType<typeof createDsmlScrubber> | null,
+  state: { lastText: any },
+  acc: { cleanSoFar: string }
+): void {
+  if (scrubber === null || event?.type !== 'text_delta' || typeof event.delta !== 'string') return;
+  state.lastText = event;
+  const scrubbed = scrubber.push(event.delta);
+  acc.cleanSoFar += scrubbed;
+  event.delta = scrubbed;
+  const block = event.partial?.content?.[event.contentIndex];
+  if (block?.type === 'text') block.text = acc.cleanSoFar;
+}
+
+/** A held tail that never resolved into a markup opening is spare text; it
+ * rides the last text block, the only one that can carry it. */
+function flushScrubberTail(
+  scrubber: ReturnType<typeof createDsmlScrubber> | null,
+  state: { lastText: any },
+  acc: { cleanSoFar: string }
+): void {
+  if (scrubber === null || state.lastText === null) return;
+  const tail = scrubber.flush();
+  if (tail === '') return;
+  acc.cleanSoFar += tail;
+  state.lastText.delta = `${state.lastText.delta ?? ''}${tail}`;
+  const block = state.lastText.partial?.content?.[state.lastText.contentIndex];
+  if (block?.type === 'text') block.text = acc.cleanSoFar;
 }
 
 function errorMessageOf(error: unknown): any {
@@ -192,38 +209,45 @@ export function sseGuard(next: typeof fetch) {
   return async (input: any, init?: any) => {
     const response = await next(input, init);
     if (!response.ok || response.body === null) return response;
-    const guarded = (stream: ReadableStream<Uint8Array> | null) => {
-      const body = withIdleTimeout(stream, IDLE_MS);
-      return body === stream
-        ? response
-        : new Response(body, {
-            status: response.status,
-            statusText: response.statusText,
-            headers: response.headers,
-          });
-    };
     const type = String(response.headers.get('content-type') ?? '').toLowerCase();
-    if (type.includes('text/event-stream')) return guarded(response.body);
-    // Not labelled SSE: sniff only a head, so a live SSE stream is not buffered
-    // to its end before the first token (issue #6). The head bytes are replayed
-    // in front of the still-live reader; a non-stream body is finished and read.
-    const head = await readHead(response.body, SNIFF_BYTES, {
-      signal: init?.signal,
-      timeoutMs: IDLE_MS,
-    });
-    const shape = sniffBody(head.text);
-    if (shape === 'sse') return sseResponse(replayStream(head), response.status, response.headers);
-    const text = head.done ? head.text : await readRemainder(head);
-    if (shape === 'json') return sseResponse(foldToSse(text), response.status, response.headers);
-    if (shape === 'empty')
-      throw new Error(
-        'the gateway answered 200 with an empty body; the request produced no stream'
-      );
-    throw new Error(
-      friendlyMessage(text) ??
-        `the gateway answered 200 with a non-stream body: ${text.slice(0, 200)}`
-    );
+    if (type.includes('text/event-stream')) return guardIdle(response);
+    return sniffAndReshape(response, init);
   };
+}
+
+function guardIdle(response: Response): Response {
+  const stream = response.body as ReadableStream<Uint8Array<ArrayBufferLike>> | null;
+  const body = withIdleTimeout(stream, IDLE_MS);
+  return body === stream
+    ? response
+    : new Response(body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      });
+}
+
+/** Not labelled SSE: sniff only a head, so a live SSE stream is not buffered
+ * to its end before the first token (issue #6). The head bytes are replayed
+ * in front of the still-live reader; a non-stream body is finished and read. */
+async function sniffAndReshape(response: Response, init: any): Promise<Response> {
+  const body = response.body as ReadableStream<Uint8Array<ArrayBufferLike>>;
+  const head = await readHead(body, SNIFF_BYTES, {
+    signal: init?.signal,
+    timeoutMs: IDLE_MS,
+  });
+  const shape = sniffBody(head.text);
+  if (shape === 'sse') return sseResponse(replayStream(head), response.status, response.headers);
+  const text = head.done ? head.text : await readRemainder(head);
+  if (shape === 'json') return sseResponse(foldToSse(text), response.status, response.headers);
+  if (shape === 'empty')
+    throw new Error(
+      'the gateway answered 200 with an empty body; the request produced no stream'
+    );
+  throw new Error(
+    friendlyMessage(text) ??
+      `the gateway answered 200 with a non-stream body: ${text.slice(0, 200)}`
+  );
 }
 
 /**

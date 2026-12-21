@@ -364,60 +364,70 @@ export class SessionSelector extends Container {
       return;
     }
 
-    const startIndex = Math.max(
-      0,
-      Math.min(this.selectedIndex - Math.floor(MAX_VISIBLE / 2), this.filtered.length - MAX_VISIBLE)
-    );
-    const endIndex = Math.min(startIndex + MAX_VISIBLE, this.filtered.length);
-
+    const { startIndex, endIndex } = this.visibleRange();
     for (let index = startIndex; index < endIndex; index++) {
       const session = this.filtered[index];
       if (session === undefined) continue;
-      const isSelected = index === this.selectedIndex;
-      const isCurrent = session.id === this.currentSessionId;
-      const pinned = session.pinned;
-      const isMultiSelected = this.selectedSet.has(session.id);
-
-      const cursor = isSelected ? theme.fg('accent', '› ') : '  ';
-      const marker = isCurrent
-        ? theme.fg('accent', '✓ ')
-        : pinned
-          ? theme.fg('warning', '★ ')
-          : isMultiSelected
-            ? theme.fg('accent', '✓ ')
-            : '  ';
-      const label = session.title.trim() === '' ? session.id : session.title;
-
-      const rightParts: string[] = [];
-      if (isCurrent) rightParts.push(theme.fg('accent', 'current'));
-      if (pinned) rightParts.push(theme.fg('warning', 'pinned'));
-      if (isMultiSelected) rightParts.push(theme.fg('accent', 'selected'));
-      if (this.showPath) rightParts.push(shortenHome(session.directory));
-      rightParts.push(`${session.messageCount} msg`);
-      rightParts.push(formatAge(session.modified));
-      const rightPart = rightParts.join(theme.fg('dim', ' · '));
-
-      const availableForLabel = Math.max(
-        10,
-        this.widthForLabel(
-          visibleWidth(cursor) + visibleWidth(marker) + visibleWidth(rightPart) + 2
-        )
-      );
-      const truncatedLabel = truncateToWidth(label, availableForLabel, '…');
-      const styledLabel = isSelected ? theme.bold(truncatedLabel) : truncatedLabel;
-
-      const left = `${cursor}${marker}${styledLabel}`;
-      const leftWidth = visibleWidth(left);
-      const spacing = Math.max(1, this.widthForLabel(0) - leftWidth - visibleWidth(rightPart));
-      this.listContainer.addChild(
-        new Text(`${left}${' '.repeat(spacing)}${theme.fg('dim', rightPart)}`, 0, 0)
-      );
+      this.listContainer.addChild(new Text(this.renderRow(session, index), 0, 0));
     }
 
     if (startIndex > 0 || endIndex < this.filtered.length)
       this.listContainer.addChild(
         new Text(theme.fg('muted', `  (${this.selectedIndex + 1}/${this.filtered.length})`), 0, 0)
       );
+  }
+
+  private visibleRange(): { startIndex: number; endIndex: number } {
+    const startIndex = Math.max(
+      0,
+      Math.min(this.selectedIndex - Math.floor(MAX_VISIBLE / 2), this.filtered.length - MAX_VISIBLE)
+    );
+    return { startIndex, endIndex: Math.min(startIndex + MAX_VISIBLE, this.filtered.length) };
+  }
+
+  private renderRow(session: SessionRecord, index: number): string {
+    const isSelected = index === this.selectedIndex;
+    const isCurrent = session.id === this.currentSessionId;
+    const pinned = session.pinned;
+    const isMultiSelected = this.selectedSet.has(session.id);
+
+    const cursor = isSelected ? theme.fg('accent', '› ') : '  ';
+    const marker = isCurrent
+      ? theme.fg('accent', '✓ ')
+      : pinned
+        ? theme.fg('warning', '★ ')
+        : isMultiSelected
+          ? theme.fg('accent', '✓ ')
+          : '  ';
+    const label = session.title.trim() === '' ? session.id : session.title;
+    const rightPart = this.rowRightPart(session, isCurrent, pinned, isMultiSelected);
+
+    const availableForLabel = Math.max(
+      10,
+      this.widthForLabel(visibleWidth(cursor) + visibleWidth(marker) + visibleWidth(rightPart) + 2)
+    );
+    const truncatedLabel = truncateToWidth(label, availableForLabel, '…');
+    const styledLabel = isSelected ? theme.bold(truncatedLabel) : truncatedLabel;
+
+    const left = `${cursor}${marker}${styledLabel}`;
+    const spacing = Math.max(1, this.widthForLabel(0) - visibleWidth(left) - visibleWidth(rightPart));
+    return `${left}${' '.repeat(spacing)}${theme.fg('dim', rightPart)}`;
+  }
+
+  private rowRightPart(
+    session: SessionRecord,
+    isCurrent: boolean,
+    pinned: boolean | undefined,
+    isMultiSelected: boolean
+  ): string {
+    const rightParts: string[] = [];
+    if (isCurrent) rightParts.push(theme.fg('accent', 'current'));
+    if (pinned) rightParts.push(theme.fg('warning', 'pinned'));
+    if (isMultiSelected) rightParts.push(theme.fg('accent', 'selected'));
+    if (this.showPath) rightParts.push(shortenHome(session.directory));
+    rightParts.push(`${session.messageCount} msg`);
+    rightParts.push(formatAge(session.modified));
+    return rightParts.join(theme.fg('dim', ' · '));
   }
 
   dispose(): void {
@@ -430,37 +440,42 @@ export class SessionSelector extends Container {
 
   handleInput(data: string): void {
     const kb = getAppKeybindings();
+    if (this.handleToggleKeys(data, kb)) return;
+    if (this.handleSelectionKeys(data, kb)) return;
+    this.handleSearchInput(data);
+  }
+
+  private refilter(): void {
+    this.filter(this.searchInput.getValue());
+    this.callbacks.requestRender();
+  }
+
+  /** Scope / sort / named-filter / path toggles; true when the key was consumed. */
+  private handleToggleKeys(data: string, kb: KeybindingsManager): boolean {
     if (kb.matches(data, 'tui.input.tab')) {
       const next = this.scope === 'all' ? 'current' : 'all';
       this.scope = next;
       this.header.setScope(next);
       this.callbacks.onToggleScope?.(next);
-      this.filter(this.searchInput.getValue());
-      this.callbacks.requestRender();
-      return;
+      this.refilter();
+      return true;
     }
     if (kb.matches(data, 'app.session.toggleSort')) {
       const next =
-        this.sortMode === 'threaded'
-          ? 'recent'
-          : this.sortMode === 'recent'
-            ? 'relevance'
-            : 'threaded';
+        this.sortMode === 'threaded' ? 'recent' : this.sortMode === 'recent' ? 'relevance' : 'threaded';
       this.sortMode = next;
       this.header.setSortMode(next);
       this.callbacks.onToggleSort?.(next);
-      this.filter(this.searchInput.getValue());
-      this.callbacks.requestRender();
-      return;
+      this.refilter();
+      return true;
     }
     if (kb.matches(data, 'app.session.toggleNamedFilter')) {
       const next = this.nameFilter === 'all' ? 'named' : 'all';
       this.nameFilter = next;
       this.header.setNameFilter(next);
       this.callbacks.onToggleNamedFilter?.(next);
-      this.filter(this.searchInput.getValue());
-      this.callbacks.requestRender();
-      return;
+      this.refilter();
+      return true;
     }
     if (kb.matches(data, 'app.session.togglePath')) {
       this.showPath = !this.showPath;
@@ -468,82 +483,90 @@ export class SessionSelector extends Container {
       this.callbacks.onTogglePath?.(this.showPath);
       this.renderList();
       this.callbacks.requestRender();
-      return;
+      return true;
     }
+    return false;
+  }
+
+  /** Delete / multi-select / rename / navigation / confirm / cancel keys. */
+  private handleSelectionKeys(data: string, kb: KeybindingsManager): boolean {
     if (this.canDelete && kb.matches(data, 'app.session.delete')) {
-      const selected = this.filtered[this.selectedIndex];
-      if (selected !== undefined && selected.id !== this.currentSessionId)
-        void this.callbacks.onDelete?.(selected.id);
-      else if (selected !== undefined)
-        this.setStatus(
-          { type: 'error', message: 'Cannot archive the current session' },
-          SESSION_STATUS_DELAY_MS
-        );
-      return;
+      this.deleteSelected();
+      return true;
     }
     if (data === ' ' && this.canMultiDelete) {
-      const selected = this.filtered[this.selectedIndex];
-      if (selected !== undefined && selected.id !== this.currentSessionId) {
-        if (this.selectedSet.has(selected.id)) {
-          this.selectedSet.delete(selected.id);
-        } else {
-          this.selectedSet.add(selected.id);
-        }
-        this.renderList();
-      }
-      return;
+      this.toggleMultiSelect();
+      return true;
     }
     if (this.canMultiDelete && kb.matches(data, 'app.session.deleteMultiple')) {
-      if (this.selectedSet.size === 0) {
-        this.setStatus(
-          { type: 'error', message: 'No sessions selected. Use Space to select multiple.' },
-          SESSION_STATUS_DELAY_MS
-        );
-      } else {
-        const ids = Array.from(this.selectedSet);
-        void this.callbacks.onDeleteMultiple?.(ids);
-        this.selectedSet.clear();
-      }
-      return;
+      this.deleteMultiple();
+      return true;
     }
     if (this.canRename && kb.matches(data, 'app.session.rename')) {
       const selected = this.filtered[this.selectedIndex];
       if (selected !== undefined) this.callbacks.onRename?.(selected.id);
-      return;
+      return true;
     }
-    if (kb.matches(data, 'tui.select.up')) {
-      this.selectedIndex = Math.max(0, this.selectedIndex - 1);
-      this.renderList();
-      this.callbacks.requestRender();
-      return;
-    }
-    if (kb.matches(data, 'tui.select.down')) {
-      this.selectedIndex = Math.min(this.filtered.length - 1, this.selectedIndex + 1);
-      this.renderList();
-      this.callbacks.requestRender();
-      return;
-    }
-    if (kb.matches(data, 'tui.select.pageUp')) {
-      this.selectedIndex = Math.max(0, this.selectedIndex - MAX_VISIBLE);
-      this.renderList();
-      this.callbacks.requestRender();
-      return;
-    }
-    if (kb.matches(data, 'tui.select.pageDown')) {
-      this.selectedIndex = Math.min(this.filtered.length - 1, this.selectedIndex + MAX_VISIBLE);
-      this.renderList();
-      this.callbacks.requestRender();
-      return;
-    }
+    if (this.moveSelection(data)) return true;
     if (kb.matches(data, 'tui.select.confirm')) {
       const selected = this.filtered[this.selectedIndex];
       if (selected !== undefined) void this.callbacks.onSelect(selected.id);
-      return;
+      return true;
     }
     if (kb.matches(data, 'tui.select.cancel')) {
       this.callbacks.onCancel();
+      return true;
+    }
+    return false;
+  }
+
+  private moveSelection(data: string): boolean {
+    const kb = getAppKeybindings();
+    let next = this.selectedIndex;
+    if (kb.matches(data, 'tui.select.up')) next = Math.max(0, this.selectedIndex - 1);
+    else if (kb.matches(data, 'tui.select.down')) next = Math.min(this.filtered.length - 1, this.selectedIndex + 1);
+    else if (kb.matches(data, 'tui.select.pageUp')) next = Math.max(0, this.selectedIndex - MAX_VISIBLE);
+    else if (kb.matches(data, 'tui.select.pageDown')) next = Math.min(this.filtered.length - 1, this.selectedIndex + MAX_VISIBLE);
+    else return false;
+    this.selectedIndex = next;
+    this.renderList();
+    this.callbacks.requestRender();
+    return true;
+  }
+
+  private deleteSelected(): void {
+    const selected = this.filtered[this.selectedIndex];
+    if (selected === undefined) return;
+    if (selected.id !== this.currentSessionId) void this.callbacks.onDelete?.(selected.id);
+    else
+      this.setStatus(
+        { type: 'error', message: 'Cannot archive the current session' },
+        SESSION_STATUS_DELAY_MS
+      );
+  }
+
+  private toggleMultiSelect(): void {
+    const selected = this.filtered[this.selectedIndex];
+    if (selected === undefined || selected.id === this.currentSessionId) return;
+    if (this.selectedSet.has(selected.id)) this.selectedSet.delete(selected.id);
+    else this.selectedSet.add(selected.id);
+    this.renderList();
+  }
+
+  private deleteMultiple(): void {
+    if (this.selectedSet.size === 0) {
+      this.setStatus(
+        { type: 'error', message: 'No sessions selected. Use Space to select multiple.' },
+        SESSION_STATUS_DELAY_MS
+      );
       return;
     }
+    const ids = Array.from(this.selectedSet);
+    void this.callbacks.onDeleteMultiple?.(ids);
+    this.selectedSet.clear();
+  }
+
+  private handleSearchInput(data: string): void {
     this.searchInput.handleInput(data);
     // Coalesce rapid keystrokes: rebuild the filtered list at most every 80 ms.
     // The input itself renders immediately so the typed text stays responsive.

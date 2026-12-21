@@ -141,9 +141,7 @@ export function compressRequest(
 ): RtkResult {
   const enabled = resolveEnabled(options);
   const stats: RtkStats = { enabled, bytesBefore: 0, bytesAfter: 0, saved: 0, hits: [] };
-  if (!enabled) return { payload, stats };
-  if (payload === null || typeof payload !== 'object') return { payload, stats };
-
+  if (!enabled || payload === null || typeof payload !== 'object') return { payload, stats };
   // Snapshot so a partial in-place mutation can be rolled back on failure.
   let snapshot: unknown;
   try {
@@ -151,34 +149,41 @@ export function compressRequest(
   } catch {
     snapshot = undefined;
   }
-
   try {
-    if (wire === 'chat') compressChatPayload(payload as Record<string, unknown>, stats);
-    else if (wire === 'messages')
-      compressMessagesPayload(payload as Record<string, unknown>, stats);
-    else if (wire === 'responses')
-      compressResponsesPayload(payload as Record<string, unknown>, stats);
+    compressByWire(wire, payload as Record<string, unknown>, stats);
   } catch (error) {
     console.warn(
       `[rtk] compressRequest error: ${error instanceof Error ? error.message : String(error)}`
     );
-    // Roll back any partial in-place mutation so payload stays consistent.
-    if (snapshot !== undefined && payload && typeof payload === 'object') {
-      try {
-        for (const key of Object.keys(payload)) delete (payload as Record<string, unknown>)[key];
-        Object.assign(payload as Record<string, unknown>, snapshot as Record<string, unknown>);
-      } catch {
-        // best-effort
-      }
-    }
+    rollbackPayload(payload, snapshot);
     // Treat the request as passed through untouched on the failure path.
     stats.bytesAfter = stats.bytesBefore;
     stats.saved = 0;
     stats.hits = [];
   }
-
   stats.saved = stats.bytesBefore - stats.bytesAfter;
   return { payload, stats };
+}
+
+function compressByWire(
+  wire: 'chat' | 'messages' | 'responses',
+  payload: Record<string, unknown>,
+  stats: RtkStats
+): void {
+  if (wire === 'chat') compressChatPayload(payload, stats);
+  else if (wire === 'messages') compressMessagesPayload(payload, stats);
+  else if (wire === 'responses') compressResponsesPayload(payload, stats);
+}
+
+/** Roll back any partial in-place mutation so payload stays consistent. */
+function rollbackPayload(payload: unknown, snapshot: unknown): void {
+  if (snapshot === undefined || !payload || typeof payload !== 'object') return;
+  try {
+    for (const key of Object.keys(payload)) delete (payload as Record<string, unknown>)[key];
+    Object.assign(payload as Record<string, unknown>, snapshot as Record<string, unknown>);
+  } catch {
+    // best-effort
+  }
 }
 
 /** `chat`: OpenAI Chat Completions — `{role:'tool'}` results, string or text blocks. */
@@ -213,6 +218,29 @@ function compressChatPayload(payload: Record<string, unknown>, stats: RtkStats) 
   }
 }
 
+/** Compress the `text` fields of an array of typed text parts, in place. */
+function compressTextParts(
+  parts: unknown[],
+  partType: string,
+  kind: string,
+  stats: RtkStats
+): void {
+  for (const part of parts) {
+    if (
+      part &&
+      typeof part === 'object' &&
+      (part as Record<string, unknown>).type === partType &&
+      typeof (part as Record<string, unknown>).text === 'string'
+    ) {
+      (part as Record<string, unknown>).text = compressText(
+        (part as Record<string, unknown>).text as string,
+        stats,
+        kind
+      );
+    }
+  }
+}
+
 /** `messages`: Anthropic — `tool_result` blocks inside a user turn. */
 function compressMessagesPayload(payload: Record<string, unknown>, stats: RtkStats) {
   const items = Array.isArray(payload.messages) ? (payload.messages as unknown[]) : [];
@@ -231,20 +259,7 @@ function compressMessagesPayload(payload: Record<string, unknown>, stats: RtkSta
         continue;
       }
       if (!Array.isArray(entry.content)) continue;
-      for (const part of entry.content as unknown[]) {
-        if (
-          part &&
-          typeof part === 'object' &&
-          (part as Record<string, unknown>).type === 'text' &&
-          typeof (part as Record<string, unknown>).text === 'string'
-        ) {
-          (part as Record<string, unknown>).text = compressText(
-            (part as Record<string, unknown>).text as string,
-            stats,
-            'claude-array'
-          );
-        }
-      }
+      compressTextParts(entry.content as unknown[], 'text', 'claude-array', stats);
     }
   }
 }

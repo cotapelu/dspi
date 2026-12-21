@@ -185,6 +185,24 @@ export class QuestionPanel implements Component {
   }
 
   render(width: number): string[] {
+    const parts = this.renderParts(width);
+    if (parts.visible < 1) return this.renderCompact(parts.questionLines, parts.inputLines, parts.budget);
+    return renderFull(
+      width,
+      parts.questionLines,
+      parts.detailLines,
+      parts.inputLines,
+      parts.helpLines,
+      parts.headingLines,
+      parts.showDetail,
+      parts.showHelp,
+      parts.labels,
+      parts.budget,
+      parts.visible
+    );
+  }
+
+  private renderParts(width: number) {
     const options = this.question.options ?? [];
     const labels = buildLabels(options, this.customAllowed);
     const questionLines = renderText(safeText(this.question.question), width);
@@ -196,68 +214,25 @@ export class QuestionPanel implements Component {
           .render(Math.max(1, width - 4))
           .map((line) => truncateToWidth('  ' + line, width))
       : [];
-    const labelCount = labels.length;
     const helpKey = buildHelpKey(
       Boolean(this.editing),
       Boolean(this.question.multiSelect),
-      labelCount,
+      labels.length,
       Boolean(this.questions.length > 1)
     );
     const helpLines = renderText(dim(helpKey), width);
     const headingLines = renderText(dim('Question'), width);
     const budget = this.budget();
-
-    const need = Math.min(2, labels.length);
-    let showDetail = true;
-    let showHelp = true;
-    let visible = computeVisible(
+    const layout = fitQuestionList(
       labels.length,
       budget,
       questionLines,
       detailLines,
       inputLines,
       helpLines,
-      true,
-      true,
       this.editing
     );
-    for (const candidate of [
-      { detail: true, help: false },
-      { detail: false, help: false },
-    ]) {
-      if (visible >= need) break;
-      const rows = computeVisible(
-        labels.length,
-        budget,
-        questionLines,
-        detailLines,
-        inputLines,
-        helpLines,
-        candidate.detail,
-        candidate.help,
-        this.editing
-      );
-      if (rows > visible) {
-        visible = rows;
-        showDetail = candidate.detail;
-        showHelp = candidate.help;
-      }
-    }
-
-    if (visible < 1) return this.renderCompact(questionLines, inputLines, budget);
-    return renderFull(
-      width,
-      questionLines,
-      detailLines,
-      inputLines,
-      helpLines,
-      headingLines,
-      showDetail,
-      showHelp,
-      labels,
-      budget,
-      visible
-    );
+    return { labels, questionLines, detailLines, inputLines, helpLines, headingLines, budget, ...layout };
   }
 
   private renderCompact(question: string[], input: string[], budget: number): string[] {
@@ -301,6 +276,44 @@ function buildHelpKey(
 
 function renderText(value: string, width: number): string[] {
   return [...new Text(value, 2, 0).render(width)];
+}
+
+interface QuestionLayout {
+  visible: number;
+  showDetail: boolean;
+  showHelp: boolean;
+}
+
+/**
+ * Pick how much detail/help to keep so the option list still fits: drop the
+ * detail block first, then the help line, taking whichever frees more rows.
+ */
+function fitQuestionList(
+  labelCount: number,
+  budget: number,
+  questionLines: string[],
+  detailLines: string[],
+  inputLines: string[],
+  helpLines: string[],
+  editing: boolean
+): QuestionLayout {
+  const need = Math.min(2, labelCount);
+  let visible = computeVisible(labelCount, budget, questionLines, detailLines, inputLines, helpLines, true, true, editing);
+  let showDetail = true;
+  let showHelp = true;
+  for (const candidate of [
+    { detail: true, help: false },
+    { detail: false, help: false },
+  ]) {
+    if (visible >= need) break;
+    const rows = computeVisible(labelCount, budget, questionLines, detailLines, inputLines, helpLines, candidate.detail, candidate.help, editing);
+    if (rows > visible) {
+      visible = rows;
+      showDetail = candidate.detail;
+      showHelp = candidate.help;
+    }
+  }
+  return { visible, showDetail, showHelp };
 }
 
 function computeVisible(
