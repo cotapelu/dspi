@@ -371,6 +371,7 @@ export class ModelSelectorComponent extends Container {
     this.filterTimer = setTimeout(() => {
       this.filterTimer = undefined;
       this.applyFilter(this.searchInput.getValue());
+      this.updateList();
       this.tui.requestRender();
     }, FILTER_DEBOUNCE_MS);
   }
