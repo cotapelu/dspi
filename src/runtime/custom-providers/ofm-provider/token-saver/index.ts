@@ -165,8 +165,7 @@ export function compressRequest(
     // Roll back any partial in-place mutation so payload stays consistent.
     if (snapshot !== undefined && payload && typeof payload === 'object') {
       try {
-        for (const key of Object.keys(payload))
-          delete (payload as Record<string, unknown>)[key];
+        for (const key of Object.keys(payload)) delete (payload as Record<string, unknown>)[key];
         Object.assign(payload as Record<string, unknown>, snapshot as Record<string, unknown>);
       } catch {
         // best-effort

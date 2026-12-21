@@ -51,7 +51,13 @@ function buildKiloModel(row: Record<string, unknown>): KiloModel {
       cacheRead: perMillion(pricing.input_cache_read),
       cacheWrite: perMillion(pricing.input_cache_write),
     },
-    contextWindow: (row as { context_length?: number }).context_length ?? (top as { context_length?: number }).context_length ?? 4096,
-    maxTokens: (top as { max_completion_tokens?: number }).max_completion_tokens ?? (top as { max_tokens?: number }).max_tokens ?? 4096,
+    contextWindow:
+      (row as { context_length?: number }).context_length ??
+      (top as { context_length?: number }).context_length ??
+      4096,
+    maxTokens:
+      (top as { max_completion_tokens?: number }).max_completion_tokens ??
+      (top as { max_tokens?: number }).max_tokens ??
+      4096,
   };
 }

@@ -119,11 +119,7 @@ export class WelcomeComponent extends Container {
 
   private renderLspRow(server: LspServerInfo): Text {
     const statusColor =
-      server.status === 'running'
-        ? 'success'
-        : server.status === 'starting'
-          ? 'warning'
-          : 'muted';
+      server.status === 'running' ? 'success' : server.status === 'starting' ? 'warning' : 'muted';
     return new Text(
       `  ${server.name} [${theme.fg(statusColor, server.status)}] ${dim(server.command)}`,
       0,
@@ -134,10 +130,16 @@ export class WelcomeComponent extends Container {
   private renderQuickStart(): void {
     this.addChild(new Text(accent('Quick Start'), 0, 0));
     this.addChild(new Spacer(1));
-    this.addChild(new Text(`  ${keyHint('tui.select.confirm', 'play')}  Play intro tutorial`, 0, 0));
-    this.addChild(new Text(`  ${keyHint('tui.select.confirm', 'new')}  Start new conversation`, 0, 0));
+    this.addChild(
+      new Text(`  ${keyHint('tui.select.confirm', 'play')}  Play intro tutorial`, 0, 0)
+    );
+    this.addChild(
+      new Text(`  ${keyHint('tui.select.confirm', 'new')}  Start new conversation`, 0, 0)
+    );
     this.addChild(new Text(`  ${keyHint('tui.select.confirm', 'model')}  Select model`, 0, 0));
-    this.addChild(new Text(`  ${keyHint('tui.select.confirm', 'help')}  Show all keybindings`, 0, 0));
+    this.addChild(
+      new Text(`  ${keyHint('tui.select.confirm', 'help')}  Show all keybindings`, 0, 0)
+    );
     this.addChild(new Spacer(1));
   }
 

@@ -31,7 +31,12 @@ function handleBlankLine(out: string[], state: DedupState): DedupState {
   return { prev: null, runCount: 0, blankStreak: state.blankStreak + 1 };
 }
 
-function handleNonBlankLine(out: string[], line: string, state: DedupState, maxLines: number): { state: DedupState; stop?: string } {
+function handleNonBlankLine(
+  out: string[],
+  line: string,
+  state: DedupState,
+  maxLines: number
+): { state: DedupState; stop?: string } {
   state.blankStreak = 0;
   if (line === state.prev) {
     return { state: { ...state, runCount: state.runCount + 1 } };

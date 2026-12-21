@@ -81,11 +81,7 @@ import {
   setThemeByName,
   currentThemeName_,
 } from './theme.ts';
-import {
-  DEFAULT_UI_SETTINGS,
-  readUiSettings,
-  type UiSettings,
-} from './settings-store.ts';
+import { DEFAULT_UI_SETTINGS, readUiSettings, type UiSettings } from './settings-store.ts';
 
 /**
  * The two palettes this build ships. The theme creator UI is still missing

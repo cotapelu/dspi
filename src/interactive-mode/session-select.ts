@@ -47,7 +47,15 @@ export async function selectSession(
   tui.setFocus(sessions);
   tui.requestRender();
 
-  const result = await runSessionPicker(runtime, sessions, container, tui, signal, currentDirectory, limit);
+  const result = await runSessionPicker(
+    runtime,
+    sessions,
+    container,
+    tui,
+    signal,
+    currentDirectory,
+    limit
+  );
 
   tui.stop({ preserveScreen: true });
   return result;
@@ -62,7 +70,15 @@ async function runSessionPicker(
   currentDirectory: string,
   limit: number
 ): Promise<SessionSelection | null> {
-  return runSessionPickerPromise(runtime, sessions, container, tui, signal, currentDirectory, limit);
+  return runSessionPickerPromise(
+    runtime,
+    sessions,
+    container,
+    tui,
+    signal,
+    currentDirectory,
+    limit
+  );
 }
 
 function runSessionPickerPromise(
@@ -77,7 +93,18 @@ function runSessionPickerPromise(
   return new Promise<SessionSelection | null>((resolve, reject) => {
     const { settle, fail, abort } = makeSettlers(signal, resolve, reject);
     signal.addEventListener('abort', abort, { once: true });
-    setupSessionHandlers(runtime, sessions, container, tui, signal, currentDirectory, limit, settle, fail, abort);
+    setupSessionHandlers(
+      runtime,
+      sessions,
+      container,
+      tui,
+      signal,
+      currentDirectory,
+      limit,
+      settle,
+      fail,
+      abort
+    );
   });
 }
 
@@ -85,7 +112,11 @@ function makeSettlers(
   signal: AbortSignal,
   resolve: (value: SessionSelection | null) => void,
   reject: (error: unknown) => void
-): { settle: (value: SessionSelection | null) => void; fail: (error: unknown) => void; abort: () => void } {
+): {
+  settle: (value: SessionSelection | null) => void;
+  fail: (error: unknown) => void;
+  abort: () => void;
+} {
   let settled = false;
   let abort: () => void;
   const settle = (value: SessionSelection | null) => {
@@ -117,7 +148,20 @@ function setupSessionHandlers(
   abort: () => void
 ): void {
   let settled = false;
-  sessions.onSelect = (id) => chooseDirectory(runtime, sessions, container, tui, signal, currentDirectory, limit, id, settle, fail, settled);
+  sessions.onSelect = (id) =>
+    chooseDirectory(
+      runtime,
+      sessions,
+      container,
+      tui,
+      signal,
+      currentDirectory,
+      limit,
+      id,
+      settle,
+      fail,
+      settled
+    );
   sessions.onCancel = abort;
   runtime.choices('sessions').then((choices) => {
     if (settled) return;
@@ -181,7 +225,12 @@ export async function selectResumeDirectory(
 ): Promise<ResumeDirectorySelection | null> {
   const sessionDirectory = await runtime.sessionDirectory(sessionId);
   if (!sessionDirectory || (await sameDirectory(sessionDirectory, currentDirectory))) return {};
-  return selectResumeDirectoryInteractive(runtime, sessionDirectory, currentDirectory, lifetimeSignal);
+  return selectResumeDirectoryInteractive(
+    runtime,
+    sessionDirectory,
+    currentDirectory,
+    lifetimeSignal
+  );
 }
 
 async function selectResumeDirectoryInteractive(

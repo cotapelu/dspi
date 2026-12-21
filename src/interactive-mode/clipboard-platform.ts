@@ -6,11 +6,7 @@
 import { spawn } from 'node:child_process';
 import { withTimeout, withRetry } from '../utils/resilience.js';
 
-export function run(
-  command: string,
-  args: string[],
-  input?: string
-): Promise<boolean> {
+export function run(command: string, args: string[], input?: string): Promise<boolean> {
   return withTimeout(
     withRetry(
       () =>

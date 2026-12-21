@@ -285,7 +285,8 @@ function scanLine(line: string, state: ScanState, rules: LanguageRules): ScanSta
           continue;
         }
         if (line.startsWith(rule.close, cursor)) {
-          const isDoubledClose = rule.doubled && line.startsWith(rule.close, cursor + rule.close.length);
+          const isDoubledClose =
+            rule.doubled && line.startsWith(rule.close, cursor + rule.close.length);
           if (isDoubledClose) {
             cursor += rule.close.length * 2;
             continue;

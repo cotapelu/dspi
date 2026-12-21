@@ -554,7 +554,11 @@ class TreeList {
     const skipSet = new Set<string>();
     for (const flatNode of this.flatNodes) {
       const { id, parentId } = flatNode.node.entry;
-      if (parentId !== null && parentId !== undefined && (this.foldedNodes.has(parentId) || skipSet.has(parentId))) {
+      if (
+        parentId !== null &&
+        parentId !== undefined &&
+        (this.foldedNodes.has(parentId) || skipSet.has(parentId))
+      ) {
         skipSet.add(id);
       }
     }
@@ -1198,10 +1202,14 @@ class TreeList {
   hasTextContent(content: unknown): boolean {
     if (typeof content === 'string') return content.trim().length > 0;
     if (!Array.isArray(content)) return false;
-    return content.some((c) =>
-      typeof c === 'object' && c !== null && 'type' in c && c.type === 'text' &&
-      typeof (c as { text: string }).text === 'string' &&
-      (c as { text: string }).text.trim().length > 0
+    return content.some(
+      (c) =>
+        typeof c === 'object' &&
+        c !== null &&
+        'type' in c &&
+        c.type === 'text' &&
+        typeof (c as { text: string }).text === 'string' &&
+        (c as { text: string }).text.trim().length > 0
     );
   }
 

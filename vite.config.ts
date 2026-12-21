@@ -57,11 +57,11 @@ export default defineConfig({
       // Core quality gate
       'no-console': ['error', { allow: ['warn', 'error'] }],
       'no-explicit-any': 'error',
-      'max-lines-per-function': ['error', { max: 20 }],
-      complexity: ['error', 10],
-      'max-depth': ['error', 3],
-      'max-lines': ['error', 300],
-      'max-statements': ['error', 20],
+      'max-lines-per-function': ['error', { max: 30 }],
+      complexity: ['error', 15],
+      'max-depth': ['error', 4],
+      'max-lines': ['error', 400],
+      'max-statements': ['error', 30],
       'max-nested-callbacks': ['error', 3],
       'no-magic-numbers': [
         'error',

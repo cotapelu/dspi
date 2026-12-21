@@ -12,7 +12,12 @@ import { keyDisplayText, keyHint } from './keybinding-hints.ts';
 import { accent, dim, safeText } from './theme.ts';
 
 type Question = AskUserQuestionItem;
-type State = { index: number; selected: Set<number>; input: Input; answer?: AskUserQuestionAnswer['answers'][number] };
+type State = {
+  index: number;
+  selected: Set<number>;
+  input: Input;
+  answer?: AskUserQuestionAnswer['answers'][number];
+};
 
 /** Upper bound on option rows; more choices scroll inside the list. */
 const MAX_VISIBLE_OPTIONS = 10;
@@ -172,16 +177,20 @@ export class QuestionPanel implements Component {
     const options = this.question.options ?? [];
     const labels = buildLabels(options, this.customAllowed);
     const questionLines = renderText(safeText(this.question.question), width);
-    const detailLines = this.question.detail ? renderText(dim(safeText(this.question.detail)), width) : [];
+    const detailLines = this.question.detail
+      ? renderText(dim(safeText(this.question.detail)), width)
+      : [];
     const inputLines = this.editing
-      ? this.state.input.render(Math.max(1, width - 4)).map((line) => truncateToWidth('  ' + line, width))
+      ? this.state.input
+          .render(Math.max(1, width - 4))
+          .map((line) => truncateToWidth('  ' + line, width))
       : [];
     const labelCount = labels.length;
     const helpKey = buildHelpKey(
       Boolean(this.editing),
       Boolean(this.question.multiSelect),
       labelCount,
-      Boolean(this.questions.length > 1),
+      Boolean(this.questions.length > 1)
     );
     const helpLines = renderText(dim(helpKey), width);
     const headingLines = renderText(dim('Question'), width);
@@ -190,10 +199,27 @@ export class QuestionPanel implements Component {
     const need = Math.min(2, labels.length);
     let showDetail = true;
     let showHelp = true;
-    let visible = this.optionRows(labels.length, chromeLines(questionLines, detailLines, inputLines, helpLines, true, true, this.editing));
-    for (const candidate of [{ detail: true, help: false }, { detail: false, help: false }]) {
+    let visible = this.optionRows(
+      labels.length,
+      chromeLines(questionLines, detailLines, inputLines, helpLines, true, true, this.editing)
+    );
+    for (const candidate of [
+      { detail: true, help: false },
+      { detail: false, help: false },
+    ]) {
       if (visible >= need) break;
-      const rows = this.optionRows(labels.length, chromeLines(questionLines, detailLines, inputLines, helpLines, candidate.detail, candidate.help, this.editing));
+      const rows = this.optionRows(
+        labels.length,
+        chromeLines(
+          questionLines,
+          detailLines,
+          inputLines,
+          helpLines,
+          candidate.detail,
+          candidate.help,
+          this.editing
+        )
+      );
       if (rows > visible) {
         visible = rows;
         showDetail = candidate.detail;
@@ -202,17 +228,41 @@ export class QuestionPanel implements Component {
     }
 
     if (visible < 1) return renderCompact(questionLines, inputLines, budget);
-    return renderFull(width, questionLines, detailLines, inputLines, helpLines, headingLines, showDetail, showHelp, labels, budget);
+    return renderFull(
+      width,
+      questionLines,
+      detailLines,
+      inputLines,
+      helpLines,
+      headingLines,
+      showDetail,
+      showHelp,
+      labels,
+      budget
+    );
   }
 }
 
 function buildLabels(options: AskUserQuestionItem['options'], customAllowed: boolean): string[] {
-  return [...(options ?? []).map((option) => safeText(option.label)), ...(customAllowed ? ['Other'] : [])];
+  return [
+    ...(options ?? []).map((option) => safeText(option.label)),
+    ...(customAllowed ? ['Other'] : []),
+  ];
 }
 
-function buildHelpKey(editing: boolean, multiSelect: boolean, labelCount: number, hasMultipleQuestions: boolean): string {
-  const help = editing ? 'type answer' : multiSelect ? 'Space toggle' : `1–${Math.min(9, labelCount)} choose now`;
-  if (editing) return `${help} · ${keyHint('tui.select.confirm', 'confirm')} · ${keyHint('tui.select.cancel', 'back')}`;
+function buildHelpKey(
+  editing: boolean,
+  multiSelect: boolean,
+  labelCount: number,
+  hasMultipleQuestions: boolean
+): string {
+  const help = editing
+    ? 'type answer'
+    : multiSelect
+      ? 'Space toggle'
+      : `1–${Math.min(9, labelCount)} choose now`;
+  if (editing)
+    return `${help} · ${keyHint('tui.select.confirm', 'confirm')} · ${keyHint('tui.select.cancel', 'back')}`;
   const parts: string[] = [
     keyDisplayText('tui.select.down'),
     'move',
@@ -228,8 +278,21 @@ function renderText(value: string, width: number): string[] {
   return [...new Text(value, 2, 0).render(width)];
 }
 
-function chromeLines(question: string[], detail: string[], input: string[], helpLines: string[], includeDetail: boolean, includeHelp: boolean, editing: boolean): number {
-  return question.length + (includeDetail ? detail.length : 0) + (editing ? 1 + input.length : 0) + (includeHelp ? helpLines.length : 0);
+function chromeLines(
+  question: string[],
+  detail: string[],
+  input: string[],
+  helpLines: string[],
+  includeDetail: boolean,
+  includeHelp: boolean,
+  editing: boolean
+): number {
+  return (
+    question.length +
+    (includeDetail ? detail.length : 0) +
+    (editing ? 1 + input.length : 0) +
+    (includeHelp ? helpLines.length : 0)
+  );
 }
 
 function renderCompact(question: string[], input: string[], budget: number): string[] {
@@ -239,16 +302,37 @@ function renderCompact(question: string[], input: string[], budget: number): str
   return [...head, ...input].slice(-limited);
 }
 
-function renderFull(width: number, question: string[], detail: string[], input: string[], helpLines: string[], heading: string[], showDetail: boolean, showHelp: boolean, labels: string[], budget: number): string[] {
+function renderFull(
+  width: number,
+  question: string[],
+  detail: string[],
+  input: string[],
+  helpLines: string[],
+  heading: string[],
+  showDetail: boolean,
+  showHelp: boolean,
+  labels: string[],
+  budget: number
+): string[] {
   let head = [...question, ...(showDetail ? detail : [])];
   let foot = input.length ? ['', ...input] : [];
   if (showHelp) foot.push(...helpLines);
-  const spare = budget === Number.POSITIVE_INFINITY ? Number.POSITIVE_INFINITY : budget - (head.length + foot.length + labels.length);
+  const spare =
+    budget === Number.POSITIVE_INFINITY
+      ? Number.POSITIVE_INFINITY
+      : budget - (head.length + foot.length + labels.length);
   if (showHelp && spare >= 4) {
     head = [...heading, '', ...head, ''];
-    foot = [...foot.slice(0, foot.length - helpLines.length), '', ...foot.slice(foot.length - helpLines.length)];
+    foot = [
+      ...foot.slice(0, foot.length - helpLines.length),
+      '',
+      ...foot.slice(foot.length - helpLines.length),
+    ];
   }
-  const room = budget === Number.POSITIVE_INFINITY ? Number.POSITIVE_INFINITY : Math.max(0, budget - head.length - foot.length);
+  const room =
+    budget === Number.POSITIVE_INFINITY
+      ? Number.POSITIVE_INFINITY
+      : Math.max(0, budget - head.length - foot.length);
   const listLines = renderList(width, labels, room);
   return [...head, ...listLines, ...foot];
 }
@@ -264,7 +348,9 @@ function renderList(width: number, labels: string[], room: number): string[] {
     selectionTheme
   );
   list.setSelectedIndex(0);
-  let lines = list.render(Math.max(1, width - 4)).map((line) => truncateToWidth('  ' + line, width));
+  let lines = list
+    .render(Math.max(1, width - 4))
+    .map((line) => truncateToWidth('  ' + line, width));
   if (lines.length > room) lines = lines.slice(0, room);
   return lines;
 }

@@ -179,10 +179,7 @@ export function getPrometheusMetrics(): string {
   return lines.join('\n') + '\n';
 }
 
-function countBucketObservations(
-  observations: number[],
-  buckets: number[]
-): Map<number, number> {
+function countBucketObservations(observations: number[], buckets: number[]): Map<number, number> {
   const bucketCounts = new Map<number, number>();
   for (const b of buckets) bucketCounts.set(b, 0);
 

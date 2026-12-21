@@ -24,7 +24,11 @@ export function mergeRosters(base: RosterEntry[], live: RosterEntry[]): RosterEn
   return merged;
 }
 
-function applyLiveRosters(merged: RosterEntry[], byId: Map<string, RosterEntry>, live: RosterEntry[]): void {
+function applyLiveRosters(
+  merged: RosterEntry[],
+  byId: Map<string, RosterEntry>,
+  live: RosterEntry[]
+): void {
   for (const lm of live) {
     const existing = byId.get(lm.id);
     if (existing) {

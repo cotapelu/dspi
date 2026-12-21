@@ -207,6 +207,8 @@ function renderStatus(component: BashExecutionComponent, availableLines: string[
     );
   }
   if (statusParts.length > 0) {
-    component.contentContainer.addChild(new Text(`\n${statusParts.join('\n')}`, component.outputPad, 0));
+    component.contentContainer.addChild(
+      new Text(`\n${statusParts.join('\n')}`, component.outputPad, 0)
+    );
   }
 }

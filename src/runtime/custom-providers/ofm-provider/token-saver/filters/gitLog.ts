@@ -64,8 +64,7 @@ function processLine(state: GitLogState, line: string, trimmed: string): void {
 
 function isCommitHeader(trimmed: string): boolean {
   return (
-    /^commit [0-9a-f]{7,40}$/i.test(trimmed) ||
-    /^[*|/\\ ]+commit [0-9a-f]{7,40}/i.test(trimmed)
+    /^commit [0-9a-f]{7,40}$/i.test(trimmed) || /^[*|/\\ ]+commit [0-9a-f]{7,40}/i.test(trimmed)
   );
 }
 

@@ -88,7 +88,8 @@ export function isAuthFailure(failure: unknown) {
 export function eventText(
   notification: RuntimeEvent
 ): ToolOutput | { kind: 'assistant'; text: string } | undefined {
-  if (notification.method === 'tool_execution_start') return toolExecutionStart(notification.params);
+  if (notification.method === 'tool_execution_start')
+    return toolExecutionStart(notification.params);
   if (notification.method === 'tool_execution_end') return toolExecutionEnd(notification.params);
   if (notification.method !== 'session.event') return;
   return sessionEvent(notification.params);
@@ -112,14 +113,17 @@ function toolExecutionEnd(params: ToolExecutionEndParams): ToolOutput {
     sessionId: undefined,
     callId: toolCallId,
     text: typeof result === 'string' ? result : JSON.stringify(result),
-    reason: isError ? ((result?.error?.message ?? result?.message) as string | undefined) : undefined,
+    reason: isError
+      ? ((result?.error?.message ?? result?.message) as string | undefined)
+      : undefined,
     meta: result?.meta,
   };
 }
 
-function sessionEvent(
-  params: { sessionId: string; event: SessionEvent }
-): ToolOutput | { kind: 'assistant'; text: string } | undefined {
+function sessionEvent(params: {
+  sessionId: string;
+  event: SessionEvent;
+}): ToolOutput | { kind: 'assistant'; text: string } | undefined {
   const { event, sessionId } = params;
   if (event.type === 'assistant/message') {
     return { kind: 'assistant', text: contentText(event.data.message.content) } as const;

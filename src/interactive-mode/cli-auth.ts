@@ -146,7 +146,10 @@ function handleAuthNotice(params: Record<string, unknown>, message: string): str
   return null;
 }
 
-function handleAuthSelect(params: Record<string, unknown>, message: string): Promise<string | null> {
+function handleAuthSelect(
+  params: Record<string, unknown>,
+  message: string
+): Promise<string | null> {
   const options = Array.isArray(params.options)
     ? (params.options as { id: string; label: string; description?: string }[]).map((item) => ({
         value: item.id,
@@ -166,12 +169,18 @@ function handleAuthSelect(params: Record<string, unknown>, message: string): Pro
   });
 }
 
-async function handleAuthSecret(params: Record<string, unknown>, message: string): Promise<string | null> {
+async function handleAuthSecret(
+  params: Record<string, unknown>,
+  message: string
+): Promise<string | null> {
   const answer = await askSecret(`${safeText(message)}: `);
   return answer === null ? null : answer;
 }
 
-async function handleAuthLine(params: Record<string, unknown>, message: string): Promise<string | null> {
+async function handleAuthLine(
+  params: Record<string, unknown>,
+  message: string
+): Promise<string | null> {
   const answer = await askLine(`${safeText(message)}: `);
   return answer === null ? null : answer.trim() || null;
 }

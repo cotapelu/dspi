@@ -48,11 +48,12 @@ export const KILO_MODEL_PROFILES: PiAiModelProfile[] = KILO_MODELS.map((model) =
   contextWindow: model.contextWindow,
   maxTokens: model.maxTokens,
   input: [...model.input] as ('text' | 'image')[],
-  reasoningEfforts: (model.reasoning && model.reasoningLevels.length
-    ? Object.fromEntries(
-        model.reasoningLevels.map((level) => [level === 'none' ? 'off' : level, level])
-      )
-    : false as const),
+  reasoningEfforts:
+    model.reasoning && model.reasoningLevels.length
+      ? Object.fromEntries(
+          model.reasoningLevels.map((level) => [level === 'none' ? 'off' : level, level])
+        )
+      : (false as const),
 }));
 
 /** The `llm-pi-ai` provider profile for this route. */

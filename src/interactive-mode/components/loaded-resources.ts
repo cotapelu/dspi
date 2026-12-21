@@ -102,7 +102,7 @@ export class LoadedResourcesComponent extends Container {
       this.themes,
       this.extensions,
       this.contextFiles,
-      this.diagnostics,
+      this.diagnostics
     );
     this.addChild(new Text(dim(counts || 'No resources loaded'), 0, 0));
     this.addChild(new Spacer(1));
@@ -128,9 +128,7 @@ export class LoadedResourcesComponent extends Container {
     for (const skill of this.skills) {
       this.addChild(new Text(`  ${skill.name}: ${skill.description}`, 0, 0));
       if (skill.invocations.length > 0) {
-        this.addChild(
-          new Text(`    ${dim('Invocations:')} ${skill.invocations.join(', ')}`, 0, 0)
-        );
+        this.addChild(new Text(`    ${dim('Invocations:')} ${skill.invocations.join(', ')}`, 0, 0));
       }
     }
     this.addChild(new Spacer(1));
@@ -191,8 +189,7 @@ export class LoadedResourcesComponent extends Container {
   }
 
   private renderDiagnosticRow(diag: Diagnostic): Text {
-    const color =
-      diag.level === 'error' ? 'error' : diag.level === 'warning' ? 'warning' : 'muted';
+    const color = diag.level === 'error' ? 'error' : diag.level === 'warning' ? 'warning' : 'muted';
     return new Text(
       `  [${theme.fg(color, diag.level.toUpperCase())}] ${diag.message} ${dim(`(${diag.source})`)}`,
       0,
@@ -207,7 +204,7 @@ function buildResourceCounts(
   themes: ThemeSummary[],
   extensions: ExtensionSummary[],
   contextFiles: string[],
-  diagnostics: Diagnostic[],
+  diagnostics: Diagnostic[]
 ): string {
   return [
     skills.length > 0 ? `${skills.length} skills` : null,

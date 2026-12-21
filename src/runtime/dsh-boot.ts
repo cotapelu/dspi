@@ -266,7 +266,12 @@ export async function runProfile(options: RunProfileOptions) {
       });
     });
     app = ctx;
-    if (!interrupted && Number(ctx.fiber.state) === FIBER_STATE_ACTIVE && ctx.get('loader') !== undefined) appReady.commit();
+    if (
+      !interrupted &&
+      Number(ctx.fiber.state) === FIBER_STATE_ACTIVE &&
+      ctx.get('loader') !== undefined
+    )
+      appReady.commit();
     return { ctx, shutdown };
   } catch (error) {
     try {

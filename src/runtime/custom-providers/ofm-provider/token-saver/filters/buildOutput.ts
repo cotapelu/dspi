@@ -54,7 +54,11 @@ function processBuildLine(state: BuildOutputState, line: string): void {
   classifyAndStore(state, line, trimmed);
 }
 
-function handleCargoErrorContinuation(state: BuildOutputState, line: string, trimmed: string): void {
+function handleCargoErrorContinuation(
+  state: BuildOutputState,
+  line: string,
+  trimmed: string
+): void {
   if (!state.inCargoError) return;
   if (!trimmed) {
     state.inCargoError = false;

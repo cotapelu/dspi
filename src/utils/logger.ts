@@ -102,7 +102,12 @@ function log(level: LogLevel, message: string, context: LogContext = {}, error?:
   getOutputStream().write(JSON.stringify(entry) + '\n');
 }
 
-function buildLogEntry(level: LogLevel, message: string, context: LogContext, error?: Error): LogEntry {
+function buildLogEntry(
+  level: LogLevel,
+  message: string,
+  context: LogContext,
+  error?: Error
+): LogEntry {
   const entry: LogEntry = {
     timestamp: new Date().toISOString(),
     level,
@@ -116,7 +121,11 @@ function buildLogEntry(level: LogLevel, message: string, context: LogContext, er
 }
 
 function getOutputStream(): NodeJS.WritableStream {
-  return logOutput === 'stdout' ? process.stdout : logOutput === 'stderr' ? process.stderr : logOutput;
+  return logOutput === 'stdout'
+    ? process.stdout
+    : logOutput === 'stderr'
+      ? process.stderr
+      : logOutput;
 }
 
 /** Default logger instance */
