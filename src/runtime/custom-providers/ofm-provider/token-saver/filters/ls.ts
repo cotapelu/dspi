@@ -78,30 +78,37 @@ export function ls(input: string): string {
     if (!parsed) continue;
     if (parsed.name === '.' || parsed.name === '..') continue;
 
-    // Rust ls.rs: show_all flag respected — for LLM context always skip noise
     if (LS_NOISE_DIRS.includes(parsed.name)) continue;
 
     if (parsed.fileType === 'd') {
       dirs.push(parsed.name);
     } else if (parsed.fileType === '-' || parsed.fileType === 'l') {
-      const dot = parsed.name.lastIndexOf('.');
-      // dot > 0, not >= 0: a leading dot is a dotfile, not an extension.
-      const ext = dot > 0 ? parsed.name.slice(dot) : 'no ext';
+      const ext = fileExtension(parsed.name);
       byExt.set(ext, (byExt.get(ext) || 0) + 1);
       files.push([parsed.name, humanSize(parsed.size)]);
     }
   }
 
-  // Nothing recognisable: not an `ls -l` listing, so pass it through rather
-  // than answer with an empty or misleading compaction.
   if (dirs.length === 0 && files.length === 0) return input;
 
   let out = '';
   for (const d of dirs) out += `${d}/\n`;
   for (const [name, size] of files) out += `${name}  ${size}\n`;
 
-  // Summary line (Rust port)
-  let summary = `\nSummary: ${files.length} files, ${dirs.length} dirs`;
+  return out + formatLsSummary(files.length, dirs.length, byExt);
+}
+
+function fileExtension(name: string): string {
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? name.slice(dot) : 'no ext';
+}
+
+function formatLsSummary(
+  fileCount: number,
+  dirCount: number,
+  byExt: Map<string, number>
+): string {
+  let summary = `\nSummary: ${fileCount} files, ${dirCount} dirs`;
   if (byExt.size > 0) {
     const ext = Array.from(byExt.entries()).sort((a, b) => b[1] - a[1]);
     const parts = ext.slice(0, LS_EXT_SUMMARY_TOP).map(([e, c]) => `${c} ${e}`);
@@ -111,8 +118,7 @@ export function ls(input: string): string {
     }
     summary += ')';
   }
-
-  return out + summary;
+  return summary;
 }
 
 (ls as RtkFilter).filterName = 'ls';

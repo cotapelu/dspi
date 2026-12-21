@@ -26,13 +26,8 @@ export function kiloRowToModel(row: Record<string, unknown>): null | KiloModel {
 function buildKiloModel(row: Record<string, unknown>): KiloModel {
   const id = row.id as string;
   const arch = (row.architecture as Record<string, unknown> | undefined) ?? {};
-  const inputMods: string[] = Array.isArray(arch.input_modalities)
-    ? (arch.input_modalities as string[])
-    : [];
-  const vision = inputMods.includes('image');
-  const supported = row.supported_parameters;
-  const params: string[] = Array.isArray(supported) ? (supported as string[]) : [];
-  const reasoning = params.includes('reasoning') || params.includes('reasoning_effort');
+  const vision = archInputMods(arch).includes('image');
+  const reasoning = supportsReasoning(row);
 
   const top = (row.top_provider as Record<string, unknown> | undefined) ?? {};
   const pricing = (row.pricing as Record<string, unknown> | undefined) ?? {};
@@ -51,13 +46,33 @@ function buildKiloModel(row: Record<string, unknown>): KiloModel {
       cacheRead: perMillion(pricing.input_cache_read),
       cacheWrite: perMillion(pricing.input_cache_write),
     },
-    contextWindow:
-      (row as { context_length?: number }).context_length ??
-      (top as { context_length?: number }).context_length ??
-      4096,
-    maxTokens:
-      (top as { max_completion_tokens?: number }).max_completion_tokens ??
-      (top as { max_tokens?: number }).max_tokens ??
-      4096,
+    contextWindow: getContextWindow(row, top),
+    maxTokens: getMaxTokens(top),
   };
+}
+
+function archInputMods(arch: Record<string, unknown>): string[] {
+  return Array.isArray(arch.input_modalities) ? (arch.input_modalities as string[]) : [];
+}
+
+function supportsReasoning(row: Record<string, unknown>): boolean {
+  const supported = row.supported_parameters;
+  const params: string[] = Array.isArray(supported) ? (supported as string[]) : [];
+  return params.includes('reasoning') || params.includes('reasoning_effort');
+}
+
+function getContextWindow(row: Record<string, unknown>, top: Record<string, unknown>): number {
+  return (
+    (row as { context_length?: number }).context_length ??
+    (top as { context_length?: number }).context_length ??
+    4096
+  );
+}
+
+function getMaxTokens(top: Record<string, unknown>): number {
+  return (
+    (top as { max_completion_tokens?: number }).max_completion_tokens ??
+    (top as { max_tokens?: number }).max_tokens ??
+    4096
+  );
 }

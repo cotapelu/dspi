@@ -60,22 +60,30 @@ export async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions =
         throw lastError;
       }
 
-      const delay = Math.min(baseDelayMs * Math.pow(2, attempt - 1), maxDelayMs);
-      const actualDelay = jitter ? delay * (0.5 + Math.random() * 0.5) : delay;
-
+      const delay = computeRetryDelay(baseDelayMs, maxDelayMs, jitter, attempt - 1);
       logger.warn('Operation failed, retrying', {
         attempt,
         maxAttempts,
-        delayMs: Math.round(actualDelay),
+        delayMs: Math.round(delay),
         error: lastError.message,
       });
 
       onRetry?.(lastError, attempt);
-      await sleep(actualDelay);
+      await sleep(delay);
     }
   }
 
   throw lastError!;
+}
+
+function computeRetryDelay(
+  baseDelayMs: number,
+  maxDelayMs: number,
+  jitter: boolean,
+  attempt: number
+): number {
+  const delay = Math.min(baseDelayMs * Math.pow(2, attempt), maxDelayMs);
+  return jitter ? delay * (0.5 + Math.random() * 0.5) : delay;
 }
 
 /**

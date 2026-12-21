@@ -138,41 +138,7 @@ export async function activateCustomPlugins(
 
   const results = await Promise.allSettled(
     plugins.map(async (plugin) => {
-      const namespace = await import(plugin.name);
-      // Two plugin shapes are supported:
-      // 1. Named exports (`export const inject`, `export function apply`) — the
-      //    whole namespace is the plugin object (the DSH pattern).
-      // 2. A default export whose function carries its own `inject` property.
-      const base = (namespace as { default?: Plugin }).default ?? (namespace as Plugin);
-      const staticInject = (namespace as { inject?: readonly string[] }).inject;
-      const merged = [
-        ...((base as { inject?: readonly string[] }).inject ?? []),
-        ...(staticInject ?? []),
-        ...(Array.isArray(plugin.inject) ? plugin.inject : []),
-      ];
-      const pluginModule =
-        merged.length > 0 ? ({ ...(base as object), inject: merged } as Plugin) : base;
-
-      // Plugins opting in with `"ui": true` receive the extension UI context
-      // in their config so they can show dialogs, widgets, notifications, etc.
-      const baseConfig = plugin.config ?? {};
-      const pluginConfig =
-        plugin.ui && extensionUi !== undefined
-          ? { ...(baseConfig as Record<string, unknown>), extensionUi }
-          : baseConfig;
-
-      // Plugins opting in with `"hooks": true` receive the hook host, so a
-      // plugin can declare the whole DSH extension surface from one manifest
-      // instead of hand-wiring `ctx.on` for every event it wants.
-      const pluginConfigWithHooks =
-        plugin.hooks === true && hookHost !== undefined
-          ? { ...(pluginConfig as Record<string, unknown>), hookHost }
-          : pluginConfig;
-
-      await withinTimeout(
-        root.plugin(pluginModule, interpolate(root, pluginConfigWithHooks)),
-        plugin.id
-      );
+      await activateCustomPlugin(ctx, root, plugin, extensionUi, hookHost);
       loaded += 1;
       onProgress?.(loaded, total, plugin.id);
     })
@@ -183,4 +149,39 @@ export async function activateCustomPlugins(
       ctx.logger.warn(`dspi: custom plugin ${plugins[index].id} failed`, result.reason);
     }
   });
+}
+
+async function activateCustomPlugin(
+  ctx: Context,
+  root: any,
+  plugin: CustomPluginEntry,
+  extensionUi?: unknown,
+  hookHost?: { grant: (id: string, manifest: never) => HookGrantLike }
+): Promise<void> {
+  const namespace = await import(plugin.name);
+  const base = (namespace as { default?: Plugin }).default ?? (namespace as Plugin);
+  const staticInject = (namespace as { inject?: readonly string[] }).inject;
+  const merged = [
+    ...((base as { inject?: readonly string[] }).inject ?? []),
+    ...(staticInject ?? []),
+    ...(Array.isArray(plugin.inject) ? plugin.inject : []),
+  ];
+  const pluginModule =
+    merged.length > 0 ? ({ ...(base as object), inject: merged } as Plugin) : base;
+
+  const baseConfig = plugin.config ?? {};
+  const pluginConfig =
+    plugin.ui && extensionUi !== undefined
+      ? { ...(baseConfig as Record<string, unknown>), extensionUi }
+      : baseConfig;
+
+  const pluginConfigWithHooks =
+    plugin.hooks === true && hookHost !== undefined
+      ? { ...(pluginConfig as Record<string, unknown>), hookHost }
+      : pluginConfig;
+
+  await withinTimeout(
+    root.plugin(pluginModule, interpolate(root, pluginConfigWithHooks)),
+    plugin.id
+  );
 }

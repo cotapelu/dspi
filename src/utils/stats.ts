@@ -90,21 +90,9 @@ export function formatStats(stats: SessionStats): string {
   const measured = stats.latestSource !== 'connection check';
   const row = (label: string, value?: string) =>
     value === undefined ? [] : [`${(label + ':').padEnd(17)}${value}`];
-  const context =
-    capacity === undefined
-      ? used === undefined
-        ? undefined
-        : `${count(used)} used`
-      : used === undefined
-        ? `${count(capacity)} capacity`
-        : `${Math.round(left!)}% left (${count(used)} used / ${count(capacity)})`;
+  const context = formatContext(used, capacity, left, count);
   const cache = cacheHitRate(latest);
-  const cacheTokens = [
-    ...(latest?.cacheReadTokens === undefined ? [] : [`${count(latest.cacheReadTokens)} read`]),
-    ...(latest?.cacheWriteTokens === undefined
-      ? []
-      : [`${count(latest.cacheWriteTokens)} written`]),
-  ].join(' / ');
+  const cacheTokens = formatCacheTokens(latest, count);
   const groups = [
     [
       ...row('Provider', stats.model?.provider),
@@ -166,4 +154,28 @@ export function formatStats(stats: SessionStats): string {
     .filter((group) => group.length)
     .map((group) => group.join('\n'))
     .join('\n\n');
+}
+
+function formatContext(
+  used: number | undefined,
+  capacity: number | undefined,
+  left: number | undefined,
+  count: (value?: number) => string
+): string | undefined {
+  if (capacity === undefined) {
+    return used === undefined ? undefined : `${count(used)} used`;
+  }
+  if (used === undefined) return `${count(capacity)} capacity`;
+  return `${Math.round(left!)}% left (${count(used)} used / ${count(capacity)})`;
+}
+
+function formatCacheTokens(
+  latest: TokenUsage | undefined,
+  count: (value?: number) => string
+): string | undefined {
+  const parts: string[] = [];
+  if (latest?.cacheReadTokens !== undefined) parts.push(`${count(latest.cacheReadTokens)} read`);
+  if (latest?.cacheWriteTokens !== undefined)
+    parts.push(`${count(latest.cacheWriteTokens)} written`);
+  return parts.length > 0 ? parts.join(' / ') : undefined;
 }

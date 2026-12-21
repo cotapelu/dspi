@@ -78,107 +78,136 @@ function resetTime(value: unknown): number | undefined {
 
 export function parseProviderUsage(provider: string, value: unknown): AccountLimits {
   if (provider === 'openai-codex') return parseLimits(value);
+  if (provider === 'opencode-go') return parseOpencodeGo(value);
+  if (provider === 'anthropic') return parseAnthropic(value);
+  if (provider === 'deepseek' || provider === 'deepseek-official') return parseDeepseek(value);
+  if (provider === 'openrouter') return parseOpenrouter(value);
+  if (provider === 'kimi-coding') return parseKimiCoding(value);
+  return { windows: [], usage: [] };
+}
+
+function parseOpencodeGo(value: unknown): AccountLimits {
   const data = object(value);
   const windows: AccountLimits['windows'] = [];
   const usage: { name: string; value: string }[] = [];
-  const result = { windows, usage };
-  if (provider === 'opencode-go') {
-    const usage = object(data.usage);
-    for (const [key, name] of [
-      ['rolling', '5h limit'],
-      ['weekly', 'Weekly limit'],
-      ['monthly', 'Monthly limit'],
-    ] as const) {
-      const window = object(usage[key]);
-      if (finite(window.percent))
-        result.windows.push({
-          name,
-          left: Math.max(0, PERCENT_MAX - window.percent),
-          resetsAt: resetTime(window.resetsAt),
-        });
-    }
-  } else if (provider === 'anthropic') {
-    for (const [key, name] of [
-      ['five_hour', '5h limit'],
-      ['seven_day', 'Weekly limit'],
-      ['seven_day_opus', 'Opus limit'],
-      ['seven_day_sonnet', 'Sonnet limit'],
-    ] as const) {
-      const window = object(data[key]);
-      if (finite(window.utilization))
-        result.windows.push({
-          name,
-          left: Math.max(0, PERCENT_MAX - window.utilization),
-          resetsAt: resetTime(window.resets_at),
-        });
-    }
-  } else if (provider === 'deepseek' || provider === 'deepseek-official') {
-    for (const item of Array.isArray(data.balance_infos) ? data.balance_infos : []) {
-      const balance = object(item);
-      if (
-        (balance.currency === 'USD' || balance.currency === 'CNY') &&
-        typeof balance.total_balance === 'string' &&
-        /^\d+(?:\.\d+)?$/.test(balance.total_balance)
-      )
-        result.usage.push({
-          name: 'Balance',
-          value: `${balance.total_balance} ${balance.currency}`,
-        });
-    }
-  } else if (provider === 'openrouter') {
-    const usage = object(data.data);
-    for (const [key, name] of [
-      ['usage', 'Provider usage'],
-      ['usage_daily', 'Daily usage'],
-      ['usage_weekly', 'Weekly usage'],
-      ['usage_monthly', 'Monthly usage'],
-      ['limit', 'Budget'],
-      ['limit_remaining', 'Budget left'],
-    ] as const) {
-      const amount = usage[key];
-      if (finite(amount) && amount >= 0)
-        result.usage.push({ name, value: `$${amount.toFixed(2)}` });
-    }
-  } else if (provider === 'kimi-coding') {
-    // Prefer the account API's explicit used/limit totals over optional ratio summaries.
-    const usage = object(data.usage);
-    const limit = Number(usage.limit);
-    const used = Number(usage.used);
+  const usageObj = object(data.usage);
+  for (const [key, name] of [
+    ['rolling', '5h limit'],
+    ['weekly', 'Weekly limit'],
+    ['monthly', 'Monthly limit'],
+  ] as const) {
+    const window = object(usageObj[key]);
+    if (finite(window.percent))
+      windows.push({
+        name,
+        left: Math.max(0, PERCENT_MAX - window.percent),
+        resetsAt: resetTime(window.resetsAt),
+      });
+  }
+  return { windows, usage };
+}
+
+function parseAnthropic(value: unknown): AccountLimits {
+  const data = object(value);
+  const windows: AccountLimits['windows'] = [];
+  const usage: { name: string; value: string }[] = [];
+  for (const [key, name] of [
+    ['five_hour', '5h limit'],
+    ['seven_day', 'Weekly limit'],
+    ['seven_day_opus', 'Opus limit'],
+    ['seven_day_sonnet', 'Sonnet limit'],
+  ] as const) {
+    const window = object(data[key]);
+    if (finite(window.utilization))
+      windows.push({
+        name,
+        left: Math.max(0, PERCENT_MAX - window.utilization),
+        resetsAt: resetTime(window.resets_at),
+      });
+  }
+  return { windows, usage };
+}
+
+function parseDeepseek(value: unknown): AccountLimits {
+  const data = object(value);
+  const windows: AccountLimits['windows'] = [];
+  const usage: { name: string; value: string }[] = [];
+  for (const item of Array.isArray(data.balance_infos) ? data.balance_infos : []) {
+    const balance = object(item);
     if (
-      typeof usage.limit === 'string' &&
-      typeof usage.used === 'string' &&
+      (balance.currency === 'USD' || balance.currency === 'CNY') &&
+      typeof balance.total_balance === 'string' &&
+      /^\d+(?:\.\d+)?$/.test(balance.total_balance)
+    )
+      usage.push({
+        name: 'Balance',
+        value: `${balance.total_balance} ${balance.currency}`,
+      });
+  }
+  return { windows, usage };
+}
+
+function parseOpenrouter(value: unknown): AccountLimits {
+  const data = object(value);
+  const windows: AccountLimits['windows'] = [];
+  const usage: { name: string; value: string }[] = [];
+  const usageObj = object(data.data);
+  for (const [key, name] of [
+    ['usage', 'Provider usage'],
+    ['usage_daily', 'Daily usage'],
+    ['usage_weekly', 'Weekly usage'],
+    ['usage_monthly', 'Monthly usage'],
+    ['limit', 'Budget'],
+    ['limit_remaining', 'Budget left'],
+  ] as const) {
+    const amount = usageObj[key];
+    if (finite(amount) && amount >= 0)
+      usage.push({ name, value: `$${amount.toFixed(2)}` });
+  }
+  return { windows, usage };
+}
+
+function parseKimiCoding(value: unknown): AccountLimits {
+  const data = object(value);
+  const windows: AccountLimits['windows'] = [];
+  const usage: { name: string; value: string }[] = [];
+  const usageObj = object(data.usage);
+  const limit = Number(usageObj.limit);
+  const used = Number(usageObj.used);
+  if (
+    typeof usageObj.limit === 'string' &&
+    typeof usageObj.used === 'string' &&
+    Number.isFinite(limit) &&
+    limit > 0 &&
+    Number.isFinite(used)
+  )
+    windows.push({
+      name: 'Weekly limit',
+      left: Math.max(0, PERCENT_MAX - (used / limit) * PERCENT_MAX),
+      resetsAt: resetTime(usageObj.resetTime),
+    });
+  for (const item of Array.isArray(data.limits) ? data.limits : []) {
+    const entry = object(item);
+    const window = object(entry.window);
+    const detail = object(entry.detail);
+    const limit = Number(detail.limit);
+    const remaining = Number(detail.remaining);
+    if (
+      window.timeUnit === 'TIME_UNIT_MINUTE' &&
+      finite(window.duration) &&
+      typeof detail.limit === 'string' &&
+      typeof detail.remaining === 'string' &&
       Number.isFinite(limit) &&
       limit > 0 &&
-      Number.isFinite(used)
+      Number.isFinite(remaining)
     )
-      result.windows.push({
-        name: 'Weekly limit',
-        left: Math.max(0, PERCENT_MAX - (used / limit) * PERCENT_MAX),
-        resetsAt: resetTime(usage.resetTime),
+      windows.push({
+        name: `${formatDuration(window.duration * 60).replace(/ 0s$/, '')} limit`,
+        left: Math.max(0, (remaining / limit) * PERCENT_MAX),
+        resetsAt: resetTime(detail.resetTime),
       });
-    for (const item of Array.isArray(data.limits) ? data.limits : []) {
-      const entry = object(item);
-      const window = object(entry.window);
-      const detail = object(entry.detail);
-      const limit = Number(detail.limit);
-      const remaining = Number(detail.remaining);
-      if (
-        window.timeUnit === 'TIME_UNIT_MINUTE' &&
-        finite(window.duration) &&
-        typeof detail.limit === 'string' &&
-        typeof detail.remaining === 'string' &&
-        Number.isFinite(limit) &&
-        limit > 0 &&
-        Number.isFinite(remaining)
-      )
-        result.windows.push({
-          name: `${formatDuration(window.duration * 60).replace(/ 0s$/, '')} limit`,
-          left: Math.max(0, (remaining / limit) * PERCENT_MAX),
-          resetsAt: resetTime(detail.resetTime),
-        });
-    }
   }
-  return result;
+  return { windows, usage };
 }
 
 export async function readLimits(

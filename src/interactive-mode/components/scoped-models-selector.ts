@@ -263,20 +263,8 @@ export class ScopedModelsSelectorComponent extends Container {
     const endIndex = Math.min(startIndex + this.maxVisible, this.filteredItems.length);
     for (let i = startIndex; i < endIndex; i++) {
       const item = this.filteredItems[i];
-      const isSelected = i === this.selectedIndex;
-      const prefix = isSelected ? theme.fg('accent', '→ ') : '  ';
-      const id = item.model?.id ?? item.fullId;
-      const styledId = item.model ? id : theme.strikethrough(id);
-      const modelText = isSelected ? theme.fg('accent', styledId) : styledId;
-      const name = item.model ? getDistinctModelName(item.model) : undefined;
-      const nameText = name ? theme.fg('muted', ` (${name})`) : '';
-      const providerBadge = theme.fg(
-        'muted',
-        item.model ? ` [${item.model.provider}]` : ' [unavailable]'
-      );
-      const status = item.model && item.enabled ? theme.fg('accent', '✓ ') : '  ';
       this.listContainer.addChild(
-        new Text(`${prefix}${status}${modelText}${nameText}${providerBadge}`, 0, 0)
+        renderModelItem(item, i, this.selectedIndex)
       );
     }
     // Add scroll indicator if needed
@@ -449,4 +437,24 @@ export class ScopedModelsSelectorComponent extends Container {
     this._focused = value;
     this.searchInput.focused = value;
   }
+}
+
+function renderModelItem(
+  item: { fullId: string; model: CatalogModel | undefined; enabled: boolean },
+  index: number,
+  selectedIndex: number
+): Text {
+  const isSelected = index === selectedIndex;
+  const prefix = isSelected ? theme.fg('accent', '→ ') : '  ';
+  const id = item.model?.id ?? item.fullId;
+  const styledId = item.model ? id : theme.strikethrough(id);
+  const modelText = isSelected ? theme.fg('accent', styledId) : styledId;
+  const name = item.model ? getDistinctModelName(item.model) : undefined;
+  const nameText = name ? theme.fg('muted', ` (${name})`) : '';
+  const providerBadge = theme.fg(
+    'muted',
+    item.model ? ` [${item.model.provider}]` : ' [unavailable]'
+  );
+  const status = item.model && item.enabled ? theme.fg('accent', '✓ ') : '  ';
+  return new Text(`${prefix}${status}${modelText}${nameText}${providerBadge}`, 0, 0);
 }

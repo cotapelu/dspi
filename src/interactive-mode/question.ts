@@ -1,10 +1,13 @@
 import {
+  Component,
+  Container,
   Input,
-  Text,
-  SelectList,
   matchesKey,
+  Spacer,
+  SelectList,
+  Text,
   truncateToWidth,
-  type Component,
+  getSelectPageIndex,
 } from '@earendil-works/pi-tui';
 import type { AskUserQuestionItem, AskUserQuestionAnswer } from '../runtime/contract.ts';
 import { selectionTheme } from './picker.ts';
@@ -117,32 +120,48 @@ export class QuestionPanel implements Component {
       this.switchQuestion(matchesKey(data, 'shift+tab') ? -1 : 1);
       return;
     }
-    if (matchesKey(data, 'up') || matchesKey(data, 'down')) {
-      const direction = matchesKey(data, 'up') ? -1 : 1;
-      this.state.index = (this.state.index + direction + this.optionCount) % this.optionCount;
-      this.state.answer = undefined;
-      return;
-    }
+    if (this.handleNavigation(data)) return;
     if (matchesKey(data, 'enter')) {
       this.confirm();
       return;
     }
+    if (this.handleEditing(data)) return;
+    if (this.handleSelection(data)) return;
+  }
+
+  private handleNavigation(data: string): boolean {
+    if (matchesKey(data, 'up') || matchesKey(data, 'down')) {
+      const direction = matchesKey(data, 'up') ? -1 : 1;
+      this.state.index = (this.state.index + direction + this.optionCount) % this.optionCount;
+      this.state.answer = undefined;
+      return true;
+    }
+    return false;
+  }
+
+  private handleEditing(data: string): boolean {
     if (this.editing) {
       this.state.answer = undefined;
       this.state.input.handleInput(data);
-      return;
+      return true;
     }
+    return false;
+  }
+
+  private handleSelection(data: string): boolean {
     if (this.question.multiSelect && data === ' ') {
       this.toggle(this.state.index);
-      return;
+      return true;
     }
     if (/^[1-9]$/.test(data) && Number(data) <= this.optionCount) {
       this.state.index = Number(data) - 1;
       this.state.answer = undefined;
-      if (this.editing) return;
+      if (this.editing) return true;
       if (this.question.multiSelect) this.toggle(this.state.index);
       else this.confirm();
+      return true;
     }
+    return false;
   }
 
   private toggle(index: number) {
@@ -158,18 +177,13 @@ export class QuestionPanel implements Component {
     return Math.max(1, Math.floor(value));
   }
 
-  /**
-   * Option rows that fit within the panel's height budget. Long question or
-   * detail text shrinks the list instead of pushing choices off screen, and a
-   * clipped list always leaves one row for SelectList's scroll indicator.
-   */
   private optionRows(total: number, fixed: number) {
     const cap = Math.min(MAX_VISIBLE_OPTIONS, total);
     const height = this.budget();
     if (height === Number.POSITIVE_INFINITY) return cap;
     const room = height - fixed;
     if (room < 1) return 0;
-    if (room >= total) return Math.min(cap, total);
+    if (room >= total) return total;
     return Math.max(1, Math.min(cap, room - 1));
   }
 
@@ -199,26 +213,32 @@ export class QuestionPanel implements Component {
     const need = Math.min(2, labels.length);
     let showDetail = true;
     let showHelp = true;
-    let visible = this.optionRows(
+    let visible = computeVisible(
       labels.length,
-      chromeLines(questionLines, detailLines, inputLines, helpLines, true, true, this.editing)
+      budget,
+      questionLines,
+      detailLines,
+      inputLines,
+      helpLines,
+      true,
+      true,
+      this.editing
     );
     for (const candidate of [
       { detail: true, help: false },
       { detail: false, help: false },
     ]) {
       if (visible >= need) break;
-      const rows = this.optionRows(
+      const rows = computeVisible(
         labels.length,
-        chromeLines(
-          questionLines,
-          detailLines,
-          inputLines,
-          helpLines,
-          candidate.detail,
-          candidate.help,
-          this.editing
-        )
+        budget,
+        questionLines,
+        detailLines,
+        inputLines,
+        helpLines,
+        candidate.detail,
+        candidate.help,
+        this.editing
       );
       if (rows > visible) {
         visible = rows;
@@ -227,7 +247,7 @@ export class QuestionPanel implements Component {
       }
     }
 
-    if (visible < 1) return renderCompact(questionLines, inputLines, budget);
+    if (visible < 1) return this.renderCompact(questionLines, inputLines, budget);
     return renderFull(
       width,
       questionLines,
@@ -238,8 +258,16 @@ export class QuestionPanel implements Component {
       showDetail,
       showHelp,
       labels,
-      budget
+      budget,
+      visible
     );
+  }
+
+  private renderCompact(question: string[], input: string[], budget: number): string[] {
+    const limited = Math.max(1, Math.floor(budget));
+    if (!input.length) return question.slice(0, limited);
+    const head = question.slice(0, Math.max(0, limited - input.length));
+    return [...head, ...input].slice(-limited);
   }
 }
 
@@ -278,7 +306,9 @@ function renderText(value: string, width: number): string[] {
   return [...new Text(value, 2, 0).render(width)];
 }
 
-function chromeLines(
+function computeVisible(
+  total: number,
+  budget: number,
   question: string[],
   detail: string[],
   input: string[],
@@ -287,19 +317,18 @@ function chromeLines(
   includeHelp: boolean,
   editing: boolean
 ): number {
-  return (
+  const fixed =
     question.length +
     (includeDetail ? detail.length : 0) +
     (editing ? 1 + input.length : 0) +
-    (includeHelp ? helpLines.length : 0)
-  );
-}
-
-function renderCompact(question: string[], input: string[], budget: number): string[] {
-  const limited = Math.max(1, Math.floor(budget));
-  if (!input.length) return question.slice(0, limited);
-  const head = question.slice(0, Math.max(0, limited - input.length));
-  return [...head, ...input].slice(-limited);
+    (includeHelp ? helpLines.length : 0);
+  const cap = Math.min(MAX_VISIBLE_OPTIONS, total);
+  const height = budget;
+  if (height === Number.POSITIVE_INFINITY) return cap;
+  const room = height - fixed;
+  if (room < 1) return 0;
+  if (room >= total) return Math.min(cap, total);
+  return Math.max(1, Math.min(cap, room - 1));
 }
 
 function renderFull(
@@ -312,45 +341,32 @@ function renderFull(
   showDetail: boolean,
   showHelp: boolean,
   labels: string[],
-  budget: number
+  budget: number,
+  visible: number
 ): string[] {
   let head = [...question, ...(showDetail ? detail : [])];
   let foot = input.length ? ['', ...input] : [];
   if (showHelp) foot.push(...helpLines);
-  const spare =
-    budget === Number.POSITIVE_INFINITY
-      ? Number.POSITIVE_INFINITY
-      : budget - (head.length + foot.length + labels.length);
-  if (showHelp && spare >= 4) {
-    head = [...heading, '', ...head, ''];
-    foot = [
-      ...foot.slice(0, foot.length - helpLines.length),
-      '',
-      ...foot.slice(foot.length - helpLines.length),
-    ];
-  }
-  const room =
-    budget === Number.POSITIVE_INFINITY
-      ? Number.POSITIVE_INFINITY
-      : Math.max(0, budget - head.length - foot.length);
+  const room = Math.min(visible, Math.max(1, budget - head.length - foot.length));
   const listLines = renderList(width, labels, room);
   return [...head, ...listLines, ...foot];
 }
 
-function renderList(width: number, labels: string[], room: number): string[] {
+function renderList(width: number, labels: string[], visible: number): string[] {
+  const maxRows = Math.min(labels.length, Math.max(1, visible));
   const list = new SelectList(
     labels.map((label, index) => ({
       value: String(index),
       label: `${index + 1}) ${label}`,
       description: undefined,
     })),
-    Math.min(labels.length, Math.max(1, room)),
+    maxRows,
     selectionTheme
   );
   list.setSelectedIndex(0);
   let lines = list
     .render(Math.max(1, width - 4))
     .map((line) => truncateToWidth('  ' + line, width));
-  if (lines.length > room) lines = lines.slice(0, room);
+  if (lines.length > visible) lines = lines.slice(0, visible);
   return lines;
 }

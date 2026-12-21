@@ -103,7 +103,7 @@ function insertedRows(appService: string) {
 // Mount the SDK app services without its Office dependencies.
 export function profilePatch(appService: string) {
   return [
-    ...basePluginRows,
+    ...basePluginRows.map((row) => ({ ...row })),
     {
       insert: insertedRows(appService),
     },

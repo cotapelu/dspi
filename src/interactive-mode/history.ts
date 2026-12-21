@@ -35,6 +35,14 @@ export function historyRows(events: readonly SessionEvent[], sessionId: string):
       turnStartRow = rows.length;
     }
     if (event.type === 'step/start') started ??= event.time;
+    if (event.type === 'assistant/message' || event.type === 'assistant/attempt') {
+      const usage = latestRequestStats([event]).latest;
+      if (usage) {
+        known = true;
+        input += usage.inputTokens + (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0);
+        output += usage.outputTokens;
+      }
+    }
     if (event.type === 'user/message' && event.data.source?.kind === 'user') {
       const text = event.data.content
         .map((block) =>
@@ -58,34 +66,21 @@ export function historyRows(events: readonly SessionEvent[], sessionId: string):
         label: event.data.kind === 'error' ? 'Error' : 'dsh',
         text: event.data.text,
       });
-    if (event.type === 'assistant/message' || event.type === 'assistant/attempt') {
-      const usage = latestRequestStats([event]).latest;
-      if (usage) {
-        known = true;
-        input += usage.inputTokens + (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0);
-        output += usage.outputTokens;
-      }
-    }
     if (event.type === 'assistant/message') {
-      // Reasoning rides along with the answer as one assistant row, the way
-      // pi's transcript folds thinking blocks into the message.
       const reasoning = reasoningText(event.data.message.content);
-      if (reasoning.trim()) pendingReasoning = reasoning;
-    }
-    const item = eventText({ method: 'session.event', params: { sessionId, event } });
-    if (item?.kind === 'assistant') {
-      if (item.text)
-        rows.push({
-          kind: 'assistant',
-          text: item.text,
-          ...(pendingReasoning === undefined ? {} : { reasoning: pendingReasoning }),
-        });
-      pendingReasoning = undefined;
-    } else if (item) {
-      // One mutable ToolRow per call: the same instance the live transcript
-      // would have shown, so history keeps the final status and details.
-      const row = tools.record(item);
-      if (row instanceof ToolRow) rows.push(row);
+      const item = eventText({ method: 'session.event', params: { sessionId, event } });
+      if (item?.kind === 'assistant') {
+        if (item.text)
+          rows.push({
+            kind: 'assistant',
+            text: item.text,
+            ...(pendingReasoning === undefined ? {} : { reasoning: pendingReasoning }),
+          });
+        pendingReasoning = reasoning.trim() ? reasoning : undefined;
+      } else if (item) {
+        const row = tools.record(item);
+        if (row instanceof ToolRow) rows.push(row);
+      }
     }
     if (event.type === 'turn/end' && started !== undefined && rows.length > turnStartRow)
       rows.push({

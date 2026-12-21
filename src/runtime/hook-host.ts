@@ -113,13 +113,7 @@ export class HookHost {
       throw new Error(`hook grant for "${id}" already exists; revoke it before granting again`);
     }
 
-    const grant: GrantState = {
-      id,
-      manifest,
-      rows: [],
-      at: Date.now(),
-      disposed: false,
-    };
+    const grant: GrantState = this.createGrantState(id, manifest);
 
     try {
       this.wireListeners(grant);
@@ -133,33 +127,42 @@ export class HookHost {
       this.wireCards(grant);
       this.wireServices(grant);
     } catch (error: unknown) {
-      // Undo the partial grant before surfacing the reason: a caller that
-      // cannot dispose a failed grant would otherwise be stranded.
       this.unwind(grant);
       throw error instanceof Error ? error : new Error(describe(error));
     }
 
-    this.grants.set(id, grant);
-    this.audit.push({
-      id,
-      events: manifestEventNames(manifest),
-      registrations: grant.rows.filter((row) => row.kind === 'registry').map((row) => row.name),
-      rawContext: manifest.ctx !== undefined,
-      at: grant.at,
-    });
-
-    if (isEmptyManifest(manifest)) {
-      loggerOf(this.ctx)?.warn?.(`hook grant for "${id}" declared nothing; nothing was wired`);
-    }
-
+    this.recordGrant(grant);
     return {
       id,
       listeners: grant.rows.filter((row) => row.kind === 'listener').map((row) => row.name),
       registrations: grant.rows.filter((row) => row.kind === 'registry').map((row) => row.name),
-      dispose: () => {
-        this.unwind(grant);
-      },
+      dispose: () => this.unwind(grant),
     };
+  }
+
+  private createGrantState(id: string, manifest: HookManifest): GrantState {
+    return {
+      id,
+      manifest,
+      rows: [],
+      at: Date.now(),
+      disposed: false,
+    };
+  }
+
+  private recordGrant(grant: GrantState): void {
+    this.grants.set(grant.id, grant);
+    this.audit.push({
+      id: grant.id,
+      events: manifestEventNames(grant.manifest),
+      registrations: grant.rows.filter((row) => row.kind === 'registry').map((row) => row.name),
+      rawContext: grant.manifest.ctx !== undefined,
+      at: grant.at,
+    });
+
+    if (isEmptyManifest(grant.manifest)) {
+      loggerOf(this.ctx)?.warn?.(`hook grant for "${grant.id}" declared nothing; nothing was wired`);
+    }
   }
 
   /** Revoke one plugin's grant, undoing every registration it made. */

@@ -154,29 +154,33 @@ export function getPrometheusMetrics(): string {
 
     const labelStr = formatLabels(metric.labels);
     if (metric.type === 'histogram') {
-      const entries = histograms.get(metricKey(metric.name, metric.labels)) ?? [];
-      if (entries.length > 0) {
-        const observations = entries.map((e) => e.value).sort((a, b) => a - b);
-        const count = observations.length;
-        const sum = observations.reduce((a, b) => a + b, 0);
-
-        // Default buckets if not specified
-        const buckets = metric.buckets ?? DEFAULT_BUCKETS;
-        const bucketCounts = countBucketObservations(observations, buckets);
-
-        for (const [bucket, count] of bucketCounts) {
-          lines.push(`${metric.name}_bucket{${labelStr},le="${bucket}"} ${count}`);
-        }
-        lines.push(`${metric.name}_bucket{${labelStr},le="+Inf"} ${count}`);
-        lines.push(`${metric.name}_sum{${labelStr}} ${sum.toFixed(6)}`);
-        lines.push(`${metric.name}_count{${labelStr}} ${count}`);
-      }
+      lines.push(...formatHistogram(metric, labelStr));
     } else {
       lines.push(`${metric.name}{${labelStr}} ${metric.value}`);
     }
   }
 
   return lines.join('\n') + '\n';
+}
+
+function formatHistogram(metric: Metric, labelStr: string): string[] {
+  const entries = histograms.get(metricKey(metric.name, metric.labels)) ?? [];
+  if (entries.length === 0) return [];
+  const observations = entries.map((e) => e.value).sort((a, b) => a - b);
+  const count = observations.length;
+  const sum = observations.reduce((a, b) => a + b, 0);
+
+  const buckets = metric.buckets ?? DEFAULT_BUCKETS;
+  const bucketCounts = countBucketObservations(observations, buckets);
+
+  const lines: string[] = [];
+  for (const [bucket, count] of bucketCounts) {
+    lines.push(`${metric.name}_bucket{${labelStr},le="${bucket}"} ${count}`);
+  }
+  lines.push(`${metric.name}_bucket{${labelStr},le="+Inf"} ${count}`);
+  lines.push(`${metric.name}_sum{${labelStr}} ${sum.toFixed(6)}`);
+  lines.push(`${metric.name}_count{${labelStr}} ${count}`);
+  return lines;
 }
 
 function countBucketObservations(observations: number[], buckets: number[]): Map<number, number> {

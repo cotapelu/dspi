@@ -127,19 +127,27 @@ export function parseSearchQuery(query: string): ParsedSearchQuery {
 
   // Regex mode: re:<pattern>
   if (trimmed.startsWith('re:')) {
-    const pattern = trimmed.slice(3).trim();
-    if (!pattern) {
-      return { mode: 'regex', tokens: [], regex: null, error: 'Empty regex' };
-    }
-    try {
-      return { mode: 'regex', tokens: [], regex: new RegExp(pattern, 'i') };
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      return { mode: 'regex', tokens: [], regex: null, error: msg };
-    }
+    return parseRegexMode(trimmed);
   }
 
   // Token mode with quote support
+  return parseTokenMode(trimmed);
+}
+
+function parseRegexMode(trimmed: string): ParsedSearchQuery {
+  const pattern = trimmed.slice(3).trim();
+  if (!pattern) {
+    return { mode: 'regex', tokens: [], regex: null, error: 'Empty regex' };
+  }
+  try {
+    return { mode: 'regex', tokens: [], regex: new RegExp(pattern, 'i') };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { mode: 'regex', tokens: [], regex: null, error: msg };
+  }
+}
+
+function parseTokenMode(trimmed: string): ParsedSearchQuery {
   const tokens: Array<{ kind: 'fuzzy' | 'phrase'; value: string }> = [];
   let buf = '';
   let inQuote = false;
