@@ -163,7 +163,9 @@ export class HookHost {
     });
 
     if (isEmptyManifest(grant.manifest)) {
-      loggerOf(this.ctx)?.warn?.(`hook grant for "${grant.id}" declared nothing; nothing was wired`);
+      loggerOf(this.ctx)?.warn?.(
+        `hook grant for "${grant.id}" declared nothing; nothing was wired`
+      );
     }
   }
 

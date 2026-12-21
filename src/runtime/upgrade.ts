@@ -78,6 +78,7 @@ function managerArgs(manager: Manager, manifest: PackageManifest): string[] {
 async function detectVpGlobalInstall(
   query: (command: string, args: string[]) => Promise<string>,
   vpPackage: string,
+  installation: string,
   installed: string
 ): Promise<UpgradePlan | undefined> {
   if (!isVpLayout(installed, vpPackage)) return undefined;
@@ -85,7 +86,10 @@ async function detectVpGlobalInstall(
     const packages: unknown = JSON.parse(await query('vp', ['list', '--global', 'dspi', '--json']));
     if (
       Array.isArray(packages) &&
-      packages.some((item) => item?.name === 'dspi' && item?.installId === basename(vpPackage))
+      // The vp layout is packages/<name>/<install-id>/node_modules/<name>, so
+      // the registered installId is the basename of the installation
+      // directory — the parent of the packages/<name> entry.
+      packages.some((item) => item?.name === 'dspi' && item?.installId === basename(installation))
     )
       return {
         manager: 'vp',
@@ -168,7 +172,7 @@ export async function upgradePlan(packageRoot: string, query = output): Promise<
   const prefix = dirname(nodeModules);
   const installation = basename(prefix) === 'lib' ? dirname(prefix) : prefix;
   const vpPackage = dirname(installation);
-  const vp = await detectVpGlobalInstall(query, vpPackage, installed);
+  const vp = await detectVpGlobalInstall(query, vpPackage, installation, installed);
   if (vp !== undefined) return vp;
   const matches = async (root: string) => {
     try {

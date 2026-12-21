@@ -89,6 +89,16 @@ function phaseAgeMs(phase, now = Date.now()) {
   return (((currentTimePhaseMs(now) - phase) % period) + period) % period;
 }
 function encodePhaseField(now = Date.now(), hash) {
+  const MS_PER_DAY = 864e5;
+  const SESSION_TIMESTAMP_WINDOW_MS = 30 * 24 * 60 * 60 * 1e3;
+  const FIELD_BITS = 48n;
+  const BIGINT_ONE = 1n;
+  const TIMESTAMP_SHIFT_BITS = 12n;
+  const FIELD_MASK = (BIGINT_ONE << FIELD_BITS) - BIGINT_ONE;
+  const BYTE_1_MULTIPLIER = 16777216;
+  const BYTE_2_MULTIPLIER = 65536;
+  const BYTE_3_MULTIPLIER = 256;
+
   const offset =
     hash[0] * BYTE_1_MULTIPLIER +
     hash[1] * BYTE_2_MULTIPLIER +

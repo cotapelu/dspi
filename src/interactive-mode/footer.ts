@@ -216,7 +216,14 @@ function renderPwdLine(
 }
 
 function renderStatsLine(
-  usageTotals: { input: number; output: number; cacheRead: number; cacheWrite: number; cost: number; reasoning: number },
+  usageTotals: {
+    input: number;
+    output: number;
+    cacheRead: number;
+    cacheWrite: number;
+    cost: number;
+    reasoning: number;
+  },
   latestCacheHitRate: number | undefined,
   contextPercent: string,
   contextPercentValue: number,

@@ -162,16 +162,10 @@ async function activateCustomPlugin(
   const pluginModule = buildPluginModule(namespace, plugin.inject);
   const pluginConfig = buildPluginConfig(plugin.config, plugin, extensionUi, hookHost);
 
-  await withinTimeout(
-    root.plugin(pluginModule, interpolate(root, pluginConfig)),
-    plugin.id
-  );
+  await withinTimeout(root.plugin(pluginModule, interpolate(root, pluginConfig)), plugin.id);
 }
 
-function buildPluginModule(
-  namespace: unknown,
-  pluginInject: CustomPluginEntry['inject']
-): Plugin {
+function buildPluginModule(namespace: unknown, pluginInject: CustomPluginEntry['inject']): Plugin {
   const base = (namespace as { default?: Plugin }).default ?? (namespace as Plugin);
   const staticInject = (namespace as { inject?: readonly string[] }).inject;
   const merged = [
@@ -179,9 +173,7 @@ function buildPluginModule(
     ...(staticInject ?? []),
     ...(Array.isArray(pluginInject) ? pluginInject : []),
   ];
-  return merged.length > 0
-    ? ({ ...(base as object), inject: merged } as Plugin)
-    : base;
+  return merged.length > 0 ? ({ ...(base as object), inject: merged } as Plugin) : base;
 }
 
 function buildPluginConfig(

@@ -39,10 +39,7 @@ export class SettingsSelectorComponent extends Container {
   /** Called after a select item cycled, with the new value. */
   onSelect?: (key: string, value: string) => void;
 
-  constructor(
-    tui: { requestRender: () => void },
-    options: SettingsSelectorOptions = {}
-  ) {
+  constructor(tui: { requestRender: () => void }, options: SettingsSelectorOptions = {}) {
     super();
     this.tui = tui;
     this.onToggle = options.onToggle;

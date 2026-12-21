@@ -6,13 +6,7 @@
  * Ported from pi-coding-agent's ModelSelectorComponent.
  */
 
-import {
-  Container,
-  Input,
-  Spacer,
-  Text,
-  getSelectPageIndex,
-} from '@earendil-works/pi-tui';
+import { Container, Input, Spacer, Text, getSelectPageIndex } from '@earendil-works/pi-tui';
 import type { CatalogModel, ModelRuntime, TuiHost } from '../runtime/contract.ts';
 import { theme } from './theme.ts';
 import { getAppKeybindings } from './keybindings.ts';

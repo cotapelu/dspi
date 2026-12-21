@@ -1,9 +1,4 @@
-import {
-  CHAIN_PREFIX,
-  CHAIN_PROVIDER,
-  decideLink,
-  intersectCapabilities,
-} from './chains.js';
+import { CHAIN_PREFIX, CHAIN_PROVIDER, decideLink, intersectCapabilities } from './chains.js';
 
 /** Resolve one `provider/model` address against the live registry. */
 export function resolveLink(ctx: any, address: string) {

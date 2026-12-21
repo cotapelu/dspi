@@ -177,6 +177,19 @@ function respondError(res: ServerResponse, error: unknown): void {
   res.end(JSON.stringify({ error: 'Internal server error' }));
 }
 
+async function handleLive(res: ServerResponse): Promise<void> {
+  await respondLive(res);
+}
+
+async function handleReady(res: ServerResponse): Promise<void> {
+  await respondReady(res);
+}
+
+async function handleComponent(res: ServerResponse, path: string, url: URL): Promise<void> {
+  const component = url.pathname.slice(path.length + 1);
+  await respondComponent(res, component);
+}
+
 async function handleRequest(
   req: IncomingMessage,
   res: ServerResponse,
@@ -188,18 +201,17 @@ async function handleRequest(
 
   try {
     if (url.pathname === `${path}/live` && req.method === 'GET') {
-      await respondLive(res);
+      await handleLive(res);
       return;
     }
 
     if (url.pathname === `${path}/ready` && req.method === 'GET') {
-      await respondReady(res);
+      await handleReady(res);
       return;
     }
 
     if (url.pathname.startsWith(`${path}/`) && req.method === 'GET') {
-      const component = url.pathname.slice(path.length + 1);
-      await respondComponent(res, component);
+      await handleComponent(res, path, url);
       return;
     }
 

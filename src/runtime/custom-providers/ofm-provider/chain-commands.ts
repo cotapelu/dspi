@@ -28,10 +28,7 @@ export async function handleChainAdd(
     );
     return;
   }
-  const check = evaluateAdd(
-    parsed,
-    (address: string) => resolveLink(ctx, address) !== undefined
-  );
+  const check = evaluateAdd(parsed, (address: string) => resolveLink(ctx, address) !== undefined);
   if (!check.ok) {
     notify(check.error ?? '');
     return;
@@ -49,8 +46,7 @@ export async function handleChainAdd(
   chains.length = 0;
   chains.push(...stored);
   registerChains(pi, stored, ctx);
-  const dead =
-    check.dead.length > 0 ? ` — not resolving right now: ${check.dead.join(', ')}` : '';
+  const dead = check.dead.length > 0 ? ` — not resolving right now: ${check.dead.join(', ')}` : '';
   notify(
     `chain ${chainId(parsed.name)} added with ${check.live.length}/${parsed.models.length} links live (${parsed.strategy}${parsed.stickyLimit > 1 ? `:${parsed.stickyLimit}` : ''})${dead}`
   );
@@ -125,7 +121,10 @@ async function promptChainLinks(
   return parsedLinks;
 }
 
-async function promptChainStrategy(ctx: any, _notify: (message: string) => void): Promise<string | undefined> {
+async function promptChainStrategy(
+  ctx: any,
+  _notify: (message: string) => void
+): Promise<string | undefined> {
   return ctx.ui.select('Strategy for this chain', ['fallback', 'round-robin']);
 }
 
@@ -174,15 +173,12 @@ async function applyChainEdit(
     notify(check.error ?? '');
     return;
   }
-  const stored = writeChains(
-    chains.map((chain) => (chain.id === target.id ? built.chain : chain))
-  );
+  const stored = writeChains(chains.map((chain) => (chain.id === target.id ? built.chain : chain)));
   chains.length = 0;
   chains.push(...stored);
   const updated = stored.find((chain) => chain.id === target.id);
   if (updated?.enabled !== false) registerChain(pi, updated, ctx);
-  const dead =
-    check.dead.length > 0 ? ` — not resolving right now: ${check.dead.join(', ')}` : '';
+  const dead = check.dead.length > 0 ? ` — not resolving right now: ${check.dead.join(', ')}` : '';
   notify(
     `chain ${target.id} updated: ${check.live.length}/${built.chain.models.length} links live (${built.chain.strategy}${built.chain.stickyLimit > 1 ? `:${built.chain.stickyLimit}` : ''})${dead}`
   );
@@ -222,30 +218,20 @@ async function handleChainSetLinks(
     notify(`no chain named "${parsed.target}"`);
     return;
   }
-  const check = evaluateAdd(
-    parsed,
-    (address: string) => resolveLink(ctx, address) !== undefined
-  );
+  const check = evaluateAdd(parsed, (address: string) => resolveLink(ctx, address) !== undefined);
   if (!check.ok) {
     notify(check.error ?? '');
     return;
   }
   const stored = writeChains(
-    chains.map((chain) =>
-      chain.id === named.id ? { ...chain, models: parsed.models } : chain
-    )
+    chains.map((chain) => (chain.id === named.id ? { ...chain, models: parsed.models } : chain))
   );
   chains.length = 0;
   chains.push(...stored);
   const updated = stored.find((chain) => chain.id === named.id);
   if (updated?.enabled !== false) registerChain(pi, updated, ctx);
-  const dead =
-    check.dead.length > 0
-      ? ` — not resolving right now: ${check.dead.join(', ')}`
-      : '';
-  notify(
-    `chain ${named.id} now links ${check.live.length}/${parsed.models.length} live${dead}`
-  );
+  const dead = check.dead.length > 0 ? ` — not resolving right now: ${check.dead.join(', ')}` : '';
+  notify(`chain ${named.id} now links ${check.live.length}/${parsed.models.length} live${dead}`);
 }
 
 async function handleChainSetStrategySticky(
@@ -291,9 +277,7 @@ function parseChainPatch(
     return {
       strategy: parsed[1].toLowerCase(),
       stickyLimit:
-        parsed[2] === undefined
-          ? named.stickyLimit
-          : Math.min(MAX_STICKY_LIMIT, Number(parsed[2])),
+        parsed[2] === undefined ? named.stickyLimit : Math.min(MAX_STICKY_LIMIT, Number(parsed[2])),
     };
   }
   const sticky = Number(match[3].trim());

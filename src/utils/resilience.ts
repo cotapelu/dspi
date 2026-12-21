@@ -40,6 +40,10 @@ export interface TimeoutOptions {
  * Retry with exponential backoff and jitter
  */
 export async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions = {}): Promise<T> {
+  return runWithRetry(fn, options);
+}
+
+async function runWithRetry<T>(fn: () => Promise<T>, options: RetryOptions): Promise<T> {
   const {
     maxAttempts = 3,
     baseDelayMs = 1000,
@@ -48,32 +52,23 @@ export async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions =
     retryableErrors = () => true,
     onRetry,
   } = options;
-
-  let lastError: Error;
+  let lastError: Error | undefined;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       return await fn();
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));
-
-      if (attempt === maxAttempts || !retryableErrors(lastError)) {
-        throw lastError;
-      }
-
-      const delay = computeRetryDelay(baseDelayMs, maxDelayMs, jitter, attempt - 1);
-      logger.warn('Operation failed, retrying', {
-        attempt,
-        maxAttempts,
-        delayMs: Math.round(delay),
-        error: lastError.message,
-      });
-
+      if (attempt === maxAttempts || !retryableErrors(lastError)) throw lastError;
+      await sleep(computeRetryDelay(baseDelayMs, maxDelayMs, jitter, attempt - 1));
+      logRetry(attempt, maxAttempts, lastError);
       onRetry?.(lastError, attempt);
-      await sleep(delay);
     }
   }
-
   throw lastError!;
+}
+
+function logRetry(attempt: number, maxAttempts: number, error: Error): void {
+  logger.warn('Operation failed, retrying', { attempt, maxAttempts, error: error.message });
 }
 
 function computeRetryDelay(

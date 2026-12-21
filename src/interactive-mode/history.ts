@@ -68,6 +68,10 @@ export function historyRows(events: readonly SessionEvent[], sessionId: string):
       });
     if (event.type === 'assistant/message') {
       const reasoning = reasoningText(event.data.message.content);
+      // Reasoning rides along with the answer as one assistant row, the way
+      // pi's transcript folds thinking blocks into the message: capture it
+      // before the row is pushed so it lands on its own message, not the next.
+      if (reasoning.trim()) pendingReasoning = reasoning;
       const item = eventText({ method: 'session.event', params: { sessionId, event } });
       if (item?.kind === 'assistant') {
         if (item.text)
@@ -76,8 +80,25 @@ export function historyRows(events: readonly SessionEvent[], sessionId: string):
             text: item.text,
             ...(pendingReasoning === undefined ? {} : { reasoning: pendingReasoning }),
           });
-        pendingReasoning = reasoning.trim() ? reasoning : undefined;
+        pendingReasoning = undefined;
       } else if (item) {
+        const row = tools.record(item);
+        if (row instanceof ToolRow) rows.push(row);
+      }
+    }
+    // Tool call/result events can arrive as standalone session events
+    // (not wrapped in assistant/message). Handle them directly so history
+    // rows include ToolRow entries for standalone tool events too.
+    if (event.type === 'tool/call') {
+      const item = eventText({ method: 'session.event', params: { sessionId, event } });
+      if (item?.kind === 'tool') {
+        const row = tools.record(item);
+        if (row instanceof ToolRow) rows.push(row);
+      }
+    }
+    if (event.type === 'tool/result') {
+      const item = eventText({ method: 'session.event', params: { sessionId, event } });
+      if (item && item.kind !== 'assistant') {
         const row = tools.record(item);
         if (row instanceof ToolRow) rows.push(row);
       }

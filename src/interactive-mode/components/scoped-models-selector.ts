@@ -263,9 +263,7 @@ export class ScopedModelsSelectorComponent extends Container {
     const endIndex = Math.min(startIndex + this.maxVisible, this.filteredItems.length);
     for (let i = startIndex; i < endIndex; i++) {
       const item = this.filteredItems[i];
-      this.listContainer.addChild(
-        renderModelItem(item, i, this.selectedIndex)
-      );
+      this.listContainer.addChild(renderModelItem(item, i, this.selectedIndex));
     }
     // Add scroll indicator if needed
     if (startIndex > 0 || endIndex < this.filteredItems.length) {

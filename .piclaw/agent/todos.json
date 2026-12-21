@@ -3,42 +3,54 @@
   "phases": [
     {
       "id": "phase-1",
-      "name": "Fix npm run check lint/type errors",
+      "name": "Fix 9 failing tests",
       "tasks": [
         {
           "id": "task-1",
-          "content": "Quick wins: any, unused imports, magic numbers, redundant types",
-          "status": "completed",
-          "notes": "Fixed no-explicit-any, unused imports, magic number, redundant type constituents"
+          "content": "Fix history.test.ts - tool/call and tool/result events not processed in historyRows",
+          "status": "in_progress",
+          "notes": "rows[1] should be ToolRow but tool/call & tool/result events are only handled inside assistant/message block"
         },
         {
           "id": "task-2",
-          "content": "Small runtime files (native-commands, hook-host, custom-deferred, upgrade)",
-          "status": "completed",
-          "notes": "Extracted helper functions to meet max-lines-per-function, complexity, max-statements"
+          "content": "Fix limits.test.ts - ChatGPT-Account-Id header not sent for openai-codex",
+          "status": "pending",
+          "notes": "accountId from credential grant not passed to fetchUsage"
         },
         {
           "id": "task-3",
-          "content": "dsh-boot.ts signal handlers + deferred plan extraction",
-          "status": "completed",
-          "notes": "Extracted installSignalHandlers, createDeferredPlan, createProfileBoot, createLauncherResolution"
+          "content": "Fix limits.test.ts - anthropic OAuth error message",
+          "status": "pending",
+          "notes": "anthropic without grant key should return OAuth-related unavailable message, not 'Account credential unavailable'"
         },
         {
           "id": "task-4",
-          "content": "Refactor remaining files (plugin, cli, runtime, loop-mode, interactive-mode, utils)",
-          "status": "in_progress",
-          "notes": "~150 errors remain across ~100 files"
+          "content": "Fix opencode-o2a.test.ts - NaN in encodePhaseField",
+          "status": "pending",
+          "notes": "BigInt(stamp) fails when stamp is NaN, likely constant export issue"
         },
         {
           "id": "task-5",
-          "content": "Verify npm run check passes cleanly",
+          "content": "Fix question.test.ts - short panel line count and tall panel (1/13) indicator",
           "status": "pending",
-          "notes": "Target: 0 errors"
+          "notes": "Line count off by one, missing page indicator in SelectList output"
+        },
+        {
+          "id": "task-6",
+          "content": "Fix upgrade.test.ts - Vite+ global installId comparison wrong",
+          "status": "pending",
+          "notes": "isVpLayout/installId comparison uses basename(vpPackage)='dspi' instead of install directory name"
+        },
+        {
+          "id": "task-7",
+          "content": "Run each test file individually to verify fixes",
+          "status": "pending",
+          "notes": "Run test files one by one per project instructions"
         }
       ]
     }
   ],
-  "nextTaskId": 6,
+  "nextTaskId": 8,
   "nextPhaseId": 2,
-  "updatedAt": "2026-12-21T04:24:37.222Z"
+  "updatedAt": "2026-12-21T05:56:25.709Z"
 }

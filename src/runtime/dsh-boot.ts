@@ -285,10 +285,15 @@ async function createProfileBoot(
   if (fullDefer && appEntry !== undefined)
     return {
       resolution: createLauncherResolution(installAnchor, home, profile),
-      bootPatches: [{ insert: [{ id: appEntry.id, name: appEntry.name, config: appEntry.config }] }],
+      bootPatches: [
+        { insert: [{ id: appEntry.id, name: appEntry.name, config: appEntry.config }] },
+      ],
     };
   const resolution = await createRuntimeResolution({ installAnchor, profile });
-  const bootPatches = [...patches, ...deferred.map((plugin) => ({ id: plugin.id, disabled: true }))];
+  const bootPatches = [
+    ...patches,
+    ...deferred.map((plugin) => ({ id: plugin.id, disabled: true })),
+  ];
   return { resolution, bootPatches };
 }
 

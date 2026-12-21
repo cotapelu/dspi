@@ -32,28 +32,8 @@ export function parseLimits(value: unknown): AccountLimits {
   const rate = object(data.rate_limit);
   const windows: AccountLimits['windows'] = [];
   for (const key of ['primary_window', 'secondary_window']) {
-    const window = object(rate[key]);
-    if (
-      typeof window.used_percent !== 'number' ||
-      !Number.isFinite(window.used_percent) ||
-      typeof window.limit_window_seconds !== 'number' ||
-      !Number.isFinite(window.limit_window_seconds) ||
-      window.limit_window_seconds <= 0
-    )
-      continue;
-    windows.push({
-      name:
-        window.limit_window_seconds === SECONDS_IN_WEEK
-          ? 'Weekly limit'
-          : `${formatDuration(window.limit_window_seconds).replace(/ 0s$/, '')} limit`,
-      left: Math.max(0, Math.min(PERCENT_MAX, PERCENT_MAX - window.used_percent)),
-      resetsAt:
-        typeof window.reset_at === 'number' &&
-        Number.isFinite(window.reset_at) &&
-        window.reset_at > 0
-          ? window.reset_at
-          : undefined,
-    });
+    const parsed = parseRateWindow(object(rate[key]));
+    if (parsed) windows.push(parsed);
   }
   const credits = object(data.credits);
   return {
@@ -65,6 +45,32 @@ export function parseLimits(value: unknown): AccountLimits {
           ? String(credits.balance)
           : undefined,
     windows,
+  };
+}
+
+function parseRateWindow(
+  window: Record<string, unknown>
+): { name: string; left: number; resetsAt?: number } | undefined {
+  const usedPercent = window.used_percent;
+  const limitSeconds = window.limit_window_seconds;
+  if (
+    typeof usedPercent !== 'number' ||
+    !Number.isFinite(usedPercent) ||
+    typeof limitSeconds !== 'number' ||
+    !Number.isFinite(limitSeconds) ||
+    limitSeconds <= 0
+  )
+    return undefined;
+  return {
+    name:
+      limitSeconds === SECONDS_IN_WEEK
+        ? 'Weekly limit'
+        : `${formatDuration(limitSeconds).replace(/ 0s$/, '')} limit`,
+    left: Math.max(0, Math.min(PERCENT_MAX, PERCENT_MAX - usedPercent)),
+    resetsAt:
+      typeof window.reset_at === 'number' && Number.isFinite(window.reset_at) && window.reset_at > 0
+        ? window.reset_at
+        : undefined,
   };
 }
 
@@ -161,8 +167,7 @@ function parseOpenrouter(value: unknown): AccountLimits {
     ['limit_remaining', 'Budget left'],
   ] as const) {
     const amount = usageObj[key];
-    if (finite(amount) && amount >= 0)
-      usage.push({ name, value: `$${amount.toFixed(2)}` });
+    if (finite(amount) && amount >= 0) usage.push({ name, value: `$${amount.toFixed(2)}` });
   }
   return { windows, usage };
 }
@@ -172,6 +177,18 @@ function parseKimiCoding(value: unknown): AccountLimits {
   const windows: AccountLimits['windows'] = [];
   const usage: { name: string; value: string }[] = [];
   const usageObj = object(data.usage);
+  const weekly = parseKimiWeekly(usageObj);
+  if (weekly) windows.push(weekly);
+  for (const item of Array.isArray(data.limits) ? data.limits : []) {
+    const parsed = parseKimiLimit(object(item));
+    if (parsed) windows.push(parsed);
+  }
+  return { windows, usage };
+}
+
+function parseKimiWeekly(
+  usageObj: Record<string, unknown>
+): { name: string; left: number; resetsAt?: number } | undefined {
   const limit = Number(usageObj.limit);
   const used = Number(usageObj.used);
   if (
@@ -181,33 +198,36 @@ function parseKimiCoding(value: unknown): AccountLimits {
     limit > 0 &&
     Number.isFinite(used)
   )
-    windows.push({
+    return {
       name: 'Weekly limit',
       left: Math.max(0, PERCENT_MAX - (used / limit) * PERCENT_MAX),
       resetsAt: resetTime(usageObj.resetTime),
-    });
-  for (const item of Array.isArray(data.limits) ? data.limits : []) {
-    const entry = object(item);
-    const window = object(entry.window);
-    const detail = object(entry.detail);
-    const limit = Number(detail.limit);
-    const remaining = Number(detail.remaining);
-    if (
-      window.timeUnit === 'TIME_UNIT_MINUTE' &&
-      finite(window.duration) &&
-      typeof detail.limit === 'string' &&
-      typeof detail.remaining === 'string' &&
-      Number.isFinite(limit) &&
-      limit > 0 &&
-      Number.isFinite(remaining)
-    )
-      windows.push({
-        name: `${formatDuration(window.duration * 60).replace(/ 0s$/, '')} limit`,
-        left: Math.max(0, (remaining / limit) * PERCENT_MAX),
-        resetsAt: resetTime(detail.resetTime),
-      });
-  }
-  return { windows, usage };
+    };
+  return undefined;
+}
+
+function parseKimiLimit(
+  entry: Record<string, unknown>
+): { name: string; left: number; resetsAt?: number } | undefined {
+  const window = object(entry.window);
+  const detail = object(entry.detail);
+  const limit = Number(detail.limit);
+  const remaining = Number(detail.remaining);
+  if (
+    window.timeUnit === 'TIME_UNIT_MINUTE' &&
+    finite(window.duration) &&
+    typeof detail.limit === 'string' &&
+    typeof detail.remaining === 'string' &&
+    Number.isFinite(limit) &&
+    limit > 0 &&
+    Number.isFinite(remaining)
+  )
+    return {
+      name: `${formatDuration(window.duration * 60).replace(/ 0s$/, '')} limit`,
+      left: Math.max(0, (remaining / limit) * PERCENT_MAX),
+      resetsAt: resetTime(detail.resetTime),
+    };
+  return undefined;
 }
 
 export async function readLimits(
@@ -219,6 +239,20 @@ export async function readLimits(
     record: CredentialRecord | undefined
   ) => Promise<string | undefined>
 ): Promise<AccountLimits> {
+  const endpoint = limitEndpoint(provider);
+  if (!endpoint) return { windows: [], unavailable: 'Not reported by provider' };
+  const resolved = await resolveApiKey(credentials, provider, resolveBuiltinApiKey);
+  const key = resolved?.key;
+  const accountId = resolved?.accountId;
+  if (!key) {
+    if (provider === 'anthropic' || provider === 'openai-codex')
+      return { windows: [], unavailable: 'OAuth credentials required' };
+    return { windows: [], unavailable: 'Account credential unavailable' };
+  }
+  return fetchUsage(endpoint, provider, key, signal, accountId);
+}
+
+function limitEndpoint(provider: string): string | undefined {
   const endpoints: Record<string, string> = {
     'openai-codex': 'https://chatgpt.com/backend-api/wham/usage',
     'opencode-go': 'https://opencode.ai/zen/go/v1/usage',
@@ -228,30 +262,45 @@ export async function readLimits(
     anthropic: 'https://api.anthropic.com/api/oauth/usage',
     'kimi-coding': 'https://api.kimi.com/coding/v1/usages',
   };
-  const endpoint = endpoints[provider];
-  if (!endpoint) return { windows: [], unavailable: 'Not reported by provider' };
+  return endpoints[provider];
+}
+
+async function resolveApiKey(
+  credentials: CredentialProvider,
+  provider: string,
+  resolveBuiltinApiKey?: (
+    provider: string,
+    record: CredentialRecord | undefined
+  ) => Promise<string | undefined>
+): Promise<{ key?: string; accountId?: string } | undefined> {
   const record = await credentials.readRecord(credentialKey('llm-pi-ai', provider));
   const grant = record?.kind === 'grant' ? object(record.payload) : {};
   let key = typeof grant.access === 'string' ? grant.access : undefined;
-  if ((provider === 'openai-codex' || provider === 'anthropic') && !key)
-    return { windows: [], unavailable: 'Requires subscription OAuth' };
+  const accountId = typeof grant.accountId === 'string' ? grant.accountId : undefined;
+  if ((provider === 'openai-codex' || provider === 'anthropic') && !key) return undefined;
   if (!key) {
     if (provider === 'deepseek-official')
-      key = (await credentials.resolve(credentialRef('DEEPSEEK_API_KEY')))?.value;
-    else {
-      key = await resolveBuiltinApiKey?.(provider, record);
-    }
+      return { key: (await credentials.resolve(credentialRef('DEEPSEEK_API_KEY')))?.value };
+    const builtin = await resolveBuiltinApiKey?.(provider, record);
+    return builtin ? { key: builtin } : undefined;
   }
-  if (!key) return { windows: [], unavailable: 'Account credential unavailable' };
+  return { key, accountId };
+}
+
+async function fetchUsage(
+  endpoint: string,
+  provider: string,
+  key: string,
+  signal?: AbortSignal,
+  accountId?: string
+): Promise<AccountLimits> {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${key}`,
     Accept: 'application/json',
     'User-Agent': 'dspi/0.1.0',
   };
-  if (provider === 'openai-codex' && typeof grant.accountId === 'string')
-    headers['ChatGPT-Account-Id'] = grant.accountId;
+  if (provider === 'openai-codex' && accountId) headers['ChatGPT-Account-Id'] = accountId;
   if (provider === 'anthropic') headers['anthropic-beta'] = 'oauth-2025-04-20';
-  // shortcut: subscription usage APIs can change; keep their response parsers covered with fixtures.
   const request = {
     headers,
     redirect: 'error',

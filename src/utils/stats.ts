@@ -78,82 +78,120 @@ export function formatStats(stats: SessionStats): string {
     value === undefined
       ? '—'
       : value.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+  const row = (label: string, value?: string) =>
+    value === undefined ? [] : [`${(label + ':').padEnd(17)}${value}`];
   const used = stats.context?.projectedTokens;
   const capacity = stats.context?.contextWindow;
   const left = used !== undefined && capacity ? Math.max(0, 1 - used / capacity) * 100 : undefined;
-  const input = stats.totals
-    ? stats.totals.uncachedInputTokens +
-      stats.totals.cacheReadTokens +
-      stats.totals.cacheWriteTokens
-    : undefined;
   const latest = stats.latestSource === 'connection check' ? undefined : stats.latest;
   const measured = stats.latestSource !== 'connection check';
-  const row = (label: string, value?: string) =>
-    value === undefined ? [] : [`${(label + ':').padEnd(17)}${value}`];
   const context = formatContext(used, capacity, left, count);
   const cache = cacheHitRate(latest);
   const cacheTokens = formatCacheTokens(latest, count);
   const groups = [
-    [
-      ...row('Provider', stats.model?.provider),
-      ...row('Model', stats.model?.name),
-      ...row('Session', stats.session?.id),
-      ...row('Directory', stats.session?.directory),
-    ],
-    [
-      ...row('Context window', context),
-      ...row('Cache hit', cache === undefined ? undefined : `${cache.toFixed(1)}%`),
-      ...row(
-        'Speed',
-        measured && stats.outputTokensPerSecond !== undefined
-          ? `${stats.outputTokensPerSecond.toFixed(1)} tok/s`
-          : undefined
-      ),
-      ...row(
-        'Generation time',
-        measured && stats.generationMs !== undefined
-          ? formatDuration(stats.generationMs / MS_PER_SECOND)
-          : undefined
-      ),
-      ...row(
-        'Tokens',
-        stats.totals ? `${count(input)} in / ${count(stats.totals.outputTokens)} out` : undefined
-      ),
-      ...row('Cache tokens', cacheTokens ? cacheTokens : undefined),
-    ],
-    [
-      ...row('Plan', stats.limits?.plan),
-      ...(stats.limits?.windows ?? []).flatMap((window) => {
-        const reset =
-          window.resetsAt === undefined
-            ? ''
-            : ` (resets ${new Date(window.resetsAt * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })})`;
-        return row(
-          window.name,
-          `${barCells(window.left)} ${Math.round(window.left)}% left${reset}`
-        );
-      }),
-      ...row('Credits', stats.limits?.credits),
-      ...(stats.limits?.usage ?? []).flatMap((item) => row(item.name, item.value)),
-    ],
-    [
-      ...row('Mode', stats.settings?.mode),
-      ...row('Effort', stats.model?.effort),
-      ...row(
-        'Output limit',
-        stats.model?.maxOutput === undefined
-          ? undefined
-          : `${count(stats.model.maxOutput)} tokens / request`
-      ),
-      ...row('Permissions', stats.settings?.permission),
-      ...row('Sandbox', stats.settings?.sandbox),
-      ...row('Approval', stats.settings?.approval),
-    ],
+    buildHeaderRows(row, stats),
+    buildContextRows(row, context, cache, cacheTokens, measured, stats),
+    buildLimitRows(row, stats),
+    buildSettingsRows(row, count, stats),
   ];
   return groups
     .filter((group) => group.length)
     .map((group) => group.join('\n'))
     .join('\n\n');
+}
+
+function buildHeaderRows(
+  row: (label: string, value?: string) => string[] | [],
+  stats: SessionStats
+): string[] {
+  return [
+    ...row('Provider', stats.model?.provider),
+    ...row('Model', stats.model?.name),
+    ...row('Session', stats.session?.id),
+    ...row('Directory', stats.session?.directory),
+  ];
+}
+
+function buildContextRows(
+  row: (label: string, value?: string) => string[] | [],
+  context: string | undefined,
+  cache: number | undefined,
+  cacheTokens: string | undefined,
+  measured: boolean,
+  stats: SessionStats
+): string[] {
+  return [
+    ...row('Context window', context),
+    ...row('Cache hit', cache === undefined ? undefined : `${cache.toFixed(1)}%`),
+    ...row(
+      'Speed',
+      measured && stats.outputTokensPerSecond !== undefined
+        ? `${stats.outputTokensPerSecond.toFixed(1)} tok/s`
+        : undefined
+    ),
+    ...row(
+      'Generation time',
+      measured && stats.generationMs !== undefined
+        ? formatDuration(stats.generationMs / MS_PER_SECOND)
+        : undefined
+    ),
+    ...row('Tokens', formatTokensRow(stats.totals)),
+    ...row('Cache tokens', cacheTokens ? cacheTokens : undefined),
+  ];
+}
+
+function formatTokensRow(totals: TokenUsageProjection | undefined): string | undefined {
+  if (!totals) return undefined;
+  return `${countStats(inputStats(totals))} in / ${countStats(totals.outputTokens)} out`;
+}
+
+function countStats(value?: number): string {
+  return value === undefined
+    ? '—'
+    : value.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+}
+
+function inputStats(totals: TokenUsageProjection | undefined): number | undefined {
+  if (!totals) return undefined;
+  return totals.uncachedInputTokens + totals.cacheReadTokens + totals.cacheWriteTokens;
+}
+
+function buildLimitRows(
+  row: (label: string, value?: string) => string[] | [],
+  stats: SessionStats
+): string[] {
+  return [
+    ...row('Plan', stats.limits?.plan),
+    ...(stats.limits?.windows ?? []).flatMap((window) => {
+      const reset =
+        window.resetsAt === undefined
+          ? ''
+          : ` (resets ${new Date(window.resetsAt * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })})`;
+      return row(window.name, `${barCells(window.left)} ${Math.round(window.left)}% left${reset}`);
+    }),
+    ...row('Credits', stats.limits?.credits),
+    ...(stats.limits?.usage ?? []).flatMap((item) => row(item.name, item.value)),
+  ];
+}
+
+function buildSettingsRows(
+  row: (label: string, value?: string) => string[] | [],
+  count: (value?: number) => string,
+  stats: SessionStats
+): string[] {
+  return [
+    ...row('Mode', stats.settings?.mode),
+    ...row('Effort', stats.model?.effort),
+    ...row(
+      'Output limit',
+      stats.model?.maxOutput === undefined
+        ? undefined
+        : `${count(stats.model.maxOutput)} tokens / request`
+    ),
+    ...row('Permissions', stats.settings?.permission),
+    ...row('Sandbox', stats.settings?.sandbox),
+    ...row('Approval', stats.settings?.approval),
+  ];
 }
 
 function formatContext(

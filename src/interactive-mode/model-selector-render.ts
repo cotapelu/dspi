@@ -2,11 +2,7 @@
  * Rendering and model-list helpers for ModelSelectorComponent.
  */
 
-import {
-  fuzzyFilter,
-  Spacer,
-  Text,
-} from '@earendil-works/pi-tui';
+import { fuzzyFilter, Spacer, Text } from '@earendil-works/pi-tui';
 import type { CatalogModel } from '../runtime/contract.ts';
 import { theme } from './theme.ts';
 import { getDistinctModelName, getModelSelectorSearchText } from './model-search.ts';
@@ -43,7 +39,10 @@ export function sortModels(
   }));
 }
 
-export function isDefaultModel(defaultModel: CatalogModel | undefined, model: CatalogModel): boolean {
+export function isDefaultModel(
+  defaultModel: CatalogModel | undefined,
+  model: CatalogModel
+): boolean {
   return defaultModel?.provider === model.provider && defaultModel.id === model.id;
 }
 
@@ -98,9 +97,7 @@ export function filterModels(
   if (preferredIndex >= 0) {
     nextSelectedIndex = preferredIndex;
   } else {
-    nextSelectedIndex = query
-      ? 0
-      : Math.min(selectedIndex, Math.max(0, filteredModels.length - 1));
+    nextSelectedIndex = query ? 0 : Math.min(selectedIndex, Math.max(0, filteredModels.length - 1));
   }
 
   return { filteredModels, selectedIndex: nextSelectedIndex };
@@ -119,24 +116,16 @@ export function updateList(
   listContainer.clear();
   const startIndex = Math.max(
     0,
-    Math.min(
-      selectedIndex - Math.floor(MAX_VISIBLE / 2),
-      filteredModels.length - MAX_VISIBLE
-    )
+    Math.min(selectedIndex - Math.floor(MAX_VISIBLE / 2), filteredModels.length - MAX_VISIBLE)
   );
   const endIndex = Math.min(startIndex + MAX_VISIBLE, filteredModels.length);
   for (let i = startIndex; i < endIndex; i++) {
     const item = filteredModels[i];
     if (!item) continue;
-    listContainer.addChild(
-      renderModelRow(item, i, selectedIndex, currentModel, defaultModel)
-    );
+    listContainer.addChild(renderModelRow(item, i, selectedIndex, currentModel, defaultModel));
   }
   if (startIndex > 0 || endIndex < filteredModels.length) {
-    const scrollInfo = theme.fg(
-      'muted',
-      `  (${selectedIndex + 1}/${filteredModels.length})`
-    );
+    const scrollInfo = theme.fg('muted', `  (${selectedIndex + 1}/${filteredModels.length})`);
     listContainer.addChild(new Text(scrollInfo, 0, 0));
   }
   if (errorMessage) {
@@ -149,18 +138,13 @@ export function updateList(
   } else {
     const selected = filteredModels[selectedIndex];
     listContainer.addChild(new Spacer(1));
-    listContainer.addChild(
-      new Text(theme.fg('muted', `  Model Name: ${selected.name}`), 0, 0)
-    );
+    listContainer.addChild(new Text(theme.fg('muted', `  Model Name: ${selected.name}`), 0, 0));
   }
   if (refreshStatusMessage) {
     listContainer.addChild(new Spacer(1));
     listContainer.addChild(
       new Text(
-        theme.fg(
-          refreshStatusSuccess ? 'success' : 'muted',
-          `  ${refreshStatusMessage}`
-        ),
+        theme.fg(refreshStatusSuccess ? 'success' : 'muted', `  ${refreshStatusMessage}`),
         0,
         0
       )
@@ -185,5 +169,9 @@ function renderModelRow(
   const name = getDistinctModelName({ id: item.id, provider: item.provider, name: item.name });
   const nameText = name ? theme.fg('muted', ` (${name})`) : '';
   const providerBadge = theme.fg('muted', `[${item.provider}]`);
-  return new Text(`${cursor}${currentMarker}${modelText}${nameText} ${providerBadge}${defaultBadge}`, 0, 0);
+  return new Text(
+    `${cursor}${currentMarker}${modelText}${nameText} ${providerBadge}${defaultBadge}`,
+    0,
+    0
+  );
 }

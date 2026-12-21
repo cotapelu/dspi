@@ -106,11 +106,7 @@ export default async function (pi: any) {
 }
 
 /** /ofm refresh — re-fetch rosters from both lanes. */
-async function handleRefresh(
-  ctx: any,
-  pi: any,
-  notify: (message: string) => void
-): Promise<void> {
+async function handleRefresh(ctx: any, pi: any, notify: (message: string) => void): Promise<void> {
   const [nextKilo, nextOpencode] = await Promise.all([
     kiloModels(),
     Promise.resolve(opencodeSdkModels()),

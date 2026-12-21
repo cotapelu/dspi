@@ -103,11 +103,7 @@ function fileExtension(name: string): string {
   return dot > 0 ? name.slice(dot) : 'no ext';
 }
 
-function formatLsSummary(
-  fileCount: number,
-  dirCount: number,
-  byExt: Map<string, number>
-): string {
+function formatLsSummary(fileCount: number, dirCount: number, byExt: Map<string, number>): string {
   let summary = `\nSummary: ${fileCount} files, ${dirCount} dirs`;
   if (byExt.size > 0) {
     const ext = Array.from(byExt.entries()).sort((a, b) => b[1] - a[1]);

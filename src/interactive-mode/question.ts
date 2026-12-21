@@ -1,13 +1,10 @@
 import {
   Component,
-  Container,
   Input,
   matchesKey,
-  Spacer,
   SelectList,
   Text,
   truncateToWidth,
-  getSelectPageIndex,
 } from '@earendil-works/pi-tui';
 import type { AskUserQuestionItem, AskUserQuestionAnswer } from '../runtime/contract.ts';
 import { selectionTheme } from './picker.ts';
@@ -347,12 +344,19 @@ function renderFull(
   let head = [...question, ...(showDetail ? detail : [])];
   let foot = input.length ? ['', ...input] : [];
   if (showHelp) foot.push(...helpLines);
-  const room = Math.min(visible, Math.max(1, budget - head.length - foot.length));
-  const listLines = renderList(width, labels, room);
+  // Remaining budget for the list block. A clipped list renders one extra
+  // row for SelectList's scroll indicator ("(1/13)"), so the slice must use
+  // the room left in the budget — not the option-row count — or the
+  // indicator gets cut and short panels lose a row.
+  const room =
+    budget === Number.POSITIVE_INFINITY
+      ? Number.POSITIVE_INFINITY
+      : Math.max(0, budget - head.length - foot.length);
+  const listLines = renderList(width, labels, visible, room);
   return [...head, ...listLines, ...foot];
 }
 
-function renderList(width: number, labels: string[], visible: number): string[] {
+function renderList(width: number, labels: string[], visible: number, room: number): string[] {
   const maxRows = Math.min(labels.length, Math.max(1, visible));
   const list = new SelectList(
     labels.map((label, index) => ({
@@ -367,6 +371,6 @@ function renderList(width: number, labels: string[], visible: number): string[] 
   let lines = list
     .render(Math.max(1, width - 4))
     .map((line) => truncateToWidth('  ' + line, width));
-  if (lines.length > visible) lines = lines.slice(0, visible);
+  if (lines.length > room) lines = lines.slice(0, room);
   return lines;
 }

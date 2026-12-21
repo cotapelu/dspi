@@ -2,11 +2,7 @@
  * Rendering helpers for SessionSelectorComponent.
  */
 
-import {
-  Text,
-  truncateToWidth,
-  visibleWidth,
-} from '@earendil-works/pi-tui';
+import { Text, truncateToWidth, visibleWidth } from '@earendil-works/pi-tui';
 import { theme } from './theme.ts';
 import { keyText } from './keybinding-hints.ts';
 import { shortenHome } from './ui-helpers.ts';
@@ -88,11 +84,7 @@ function renderSessionRow(
   const pinned = session.pinned;
 
   const cursor = isSelected ? theme.fg('accent', '› ') : '  ';
-  const marker = isCurrent
-    ? theme.fg('accent', '✓ ')
-    : pinned
-      ? theme.fg('warning', '★ ')
-      : '  ';
+  const marker = isCurrent ? theme.fg('accent', '✓ ') : pinned ? theme.fg('warning', '★ ') : '  ';
   const label = session.title.trim() === '' ? session.id : session.title;
 
   const rightParts: string[] = [];
@@ -105,9 +97,7 @@ function renderSessionRow(
 
   const availableForLabel = Math.max(
     10,
-    widthForLabel(
-      visibleWidth(cursor) + visibleWidth(marker) + visibleWidth(rightPart) + 2
-    )
+    widthForLabel(visibleWidth(cursor) + visibleWidth(marker) + visibleWidth(rightPart) + 2)
   );
   const truncatedLabel = truncateToWidth(label, availableForLabel, '…');
   const styledLabel = isSelected ? theme.bold(truncatedLabel) : truncatedLabel;

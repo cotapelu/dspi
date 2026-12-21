@@ -261,6 +261,31 @@ function rulesFor(language: string | undefined): LanguageRules | undefined {
 /* Line scanner                                                        */
 /* ------------------------------------------------------------------ */
 
+function scanClose(
+  line: string,
+  cursor: number,
+  rule: QuoteRule
+): { cursor: number; closed: boolean } | null {
+  while (cursor < line.length) {
+    if (rule.escape !== undefined && line[cursor] === rule.escape) {
+      cursor += 2;
+      continue;
+    }
+    if (line.startsWith(rule.close, cursor)) {
+      const isDoubledClose =
+        rule.doubled && line.startsWith(rule.close, cursor + rule.close.length);
+      if (isDoubledClose) {
+        cursor += rule.close.length * 2;
+        continue;
+      }
+      cursor += rule.close.length;
+      return { cursor, closed: true };
+    }
+    cursor += 1;
+  }
+  return null;
+}
+
 function scanLine(line: string, state: ScanState, rules: LanguageRules): ScanState {
   let block = state.block;
   let quote = state.quote;
@@ -277,31 +302,10 @@ function scanLine(line: string, state: ScanState, rules: LanguageRules): ScanSta
 
     if (quote !== undefined) {
       const rule = quote;
-      let cursor = index;
-      let closed = false;
-      while (cursor < line.length) {
-        if (rule.escape !== undefined && line[cursor] === rule.escape) {
-          cursor += 2;
-          continue;
-        }
-        if (line.startsWith(rule.close, cursor)) {
-          const isDoubledClose =
-            rule.doubled && line.startsWith(rule.close, cursor + rule.close.length);
-          if (isDoubledClose) {
-            cursor += rule.close.length * 2;
-            continue;
-          }
-          cursor += rule.close.length;
-          closed = true;
-          break;
-        }
-        cursor += 1;
-      }
-      // An unterminated single-line string ends at EOL, matching highlight.js
-      // with `ignoreIllegals`.
-      if (!closed) return rule.multiline ? { quote: rule } : {};
+      const found = scanClose(line, index, rule);
+      if (found === null) return rule.multiline ? { quote: rule } : {};
       quote = undefined;
-      index = cursor;
+      index = found.cursor;
       continue;
     }
 

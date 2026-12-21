@@ -53,11 +53,7 @@ function handleSaverToggle(verb: string, notify: (message: string) => void): voi
   );
 }
 
-function handleSaverLevel(
-  verb: string,
-  words: string[],
-  notify: (message: string) => void
-): void {
+function handleSaverLevel(verb: string, words: string[], notify: (message: string) => void): void {
   const levels = verb === 'caveman' ? CAVEMAN_LEVELS : PONYTAIL_LEVELS;
   const level = (words[2] ?? '').toLowerCase();
   if (!levels.includes(level as any)) {
