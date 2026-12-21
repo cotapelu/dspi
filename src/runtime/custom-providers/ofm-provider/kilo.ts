@@ -84,31 +84,33 @@ export function streamKilo(
   context: TranscriptContext,
   options?: SimpleStreamOptions
 ) {
-  // The registered id stays the identity pi records (usage, transcript, chains);
-  // the upstream's `vendor/name:free` spelling rides only the request payload.
   const wireId = roster.wireId(model.id);
   const inner = openAICompletionsApi().streamSimple(
     { ...model, baseUrl: KILO_BASE, api: 'openai-completions' },
     context,
     {
       ...options,
-      // Satisfies pi's key check; the fetch wrapper below removes it from the wire,
-      // because Kilo's free pool answers only a genuinely credential-less request.
       headers: { authorization: 'Bearer public' },
       fetch: composeFetches(options?.fetch ?? fetch, fetchWithoutHeader('authorization'), sseGuard),
-      onPayload: async (params, current) => {
-        const replaced = await options?.onPayload?.(params, current);
-        // `onPayload` returns whatever the caller replaced the body with; treat it
-        // as the dynamic request payload this normaliser expects.
-        const payload: any = replaced ?? params;
-        payload.model = wireId;
-        if (readSaver().rtk)
-          recordSavings(PROVIDER_ID, compressRequest(payload, 'chat', { enabled: true }).stats);
-        return normalizeKiloPayload(payload, model);
-      },
+      onPayload: (params, current) => handleKiloPayload(options, params, current, wireId, model),
     }
   );
   return restoreAliases(inner, null);
+}
+
+async function handleKiloPayload(
+  options: SimpleStreamOptions | undefined,
+  params: any,
+  current: any,
+  wireId: string,
+  model: Model<Api>
+): Promise<any> {
+  const replaced = await options?.onPayload?.(params, current);
+  const payload: any = replaced ?? params;
+  payload.model = wireId;
+  if (readSaver().rtk)
+    recordSavings(PROVIDER_ID, compressRequest(payload, 'chat', { enabled: true }).stats);
+  return normalizeKiloPayload(payload, model);
 }
 
 /**

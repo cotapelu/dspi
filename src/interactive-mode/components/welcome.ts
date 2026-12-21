@@ -34,6 +34,10 @@ export class WelcomeComponent extends Container {
   private recentSessions: RecentSession[];
   private lspServers: LspServerInfo[];
   private onIntroPlay: () => void;
+  onCancel?: () => void;
+  onNewSession?: () => void;
+  onModelSelect?: () => void;
+  onHelp?: () => void;
 
   constructor(options: WelcomeOptions) {
     super();
@@ -60,72 +64,84 @@ export class WelcomeComponent extends Container {
     this.addChild(new DynamicBorder((s) => theme.fg('accent', s)));
     this.addChild(new Spacer(1));
 
-    // Title
+    this.renderTitle();
+    this.renderVersion();
+    this.renderModel();
+    this.renderRecentSessions();
+    this.renderLspServers();
+    this.renderQuickStart();
+    this.renderFooter();
+    this.addChild(new Spacer(1));
+  }
+
+  private renderTitle(): void {
     this.addChild(new Text(accent('Welcome to dspi!'), 0, 0));
     this.addChild(new Spacer(1));
+  }
 
-    // Version info
+  private renderVersion(): void {
     this.addChild(new Text(dim(`v${this.version}`), 0, 0));
     this.addChild(new Spacer(1));
+  }
 
-    // Current model
+  private renderModel(): void {
     this.addChild(new Text(`${accent('Model:')} ${this.modelName} (${this.providerName})`, 0, 0));
     this.addChild(new Spacer(1));
+  }
 
-    // Recent sessions
-    if (this.recentSessions.length > 0) {
-      this.addChild(new Text(accent('Recent Sessions'), 0, 0));
-      this.addChild(new Spacer(1));
-      for (const session of this.recentSessions.slice(0, 5)) {
-        const date = new Date(session.modified).toLocaleDateString();
-        this.addChild(
-          new Text(`  ${session.title} ${dim(`(${session.id.slice(0, 8)} • ${date})`)}`, 0, 0)
-        );
-        if (session.directory) {
-          this.addChild(new Text(`    ${dim(session.directory)}`, 0, 0));
-        }
+  private renderRecentSessions(): void {
+    if (this.recentSessions.length === 0) return;
+    this.addChild(new Text(accent('Recent Sessions'), 0, 0));
+    this.addChild(new Spacer(1));
+    for (const session of this.recentSessions.slice(0, 5)) {
+      this.addChild(this.renderSessionRow(session));
+      if (session.directory) {
+        this.addChild(new Text(`    ${dim(session.directory)}`, 0, 0));
       }
-      this.addChild(new Spacer(1));
     }
+    this.addChild(new Spacer(1));
+  }
 
-    // LSP servers
-    if (this.lspServers.length > 0) {
-      this.addChild(new Text(accent('LSP Servers'), 0, 0));
-      this.addChild(new Spacer(1));
-      for (const server of this.lspServers) {
-        const statusColor =
-          server.status === 'running'
-            ? 'success'
-            : server.status === 'starting'
-              ? 'warning'
-              : 'muted';
-        this.addChild(
-          new Text(
-            `  ${server.name} [${theme.fg(statusColor, server.status)}] ${dim(server.command)}`,
-            0,
-            0
-          )
-        );
-      }
-      this.addChild(new Spacer(1));
+  private renderSessionRow(session: RecentSession): Text {
+    const date = new Date(session.modified).toLocaleDateString();
+    return new Text(`  ${session.title} ${dim(`(${session.id.slice(0, 8)} • ${date})`)}`, 0, 0);
+  }
+
+  private renderLspServers(): void {
+    if (this.lspServers.length === 0) return;
+    this.addChild(new Text(accent('LSP Servers'), 0, 0));
+    this.addChild(new Spacer(1));
+    for (const server of this.lspServers) {
+      this.addChild(this.renderLspRow(server));
     }
+    this.addChild(new Spacer(1));
+  }
 
-    // Quick start hints
+  private renderLspRow(server: LspServerInfo): Text {
+    const statusColor =
+      server.status === 'running'
+        ? 'success'
+        : server.status === 'starting'
+          ? 'warning'
+          : 'muted';
+    return new Text(
+      `  ${server.name} [${theme.fg(statusColor, server.status)}] ${dim(server.command)}`,
+      0,
+      0
+    );
+  }
+
+  private renderQuickStart(): void {
     this.addChild(new Text(accent('Quick Start'), 0, 0));
     this.addChild(new Spacer(1));
-    this.addChild(
-      new Text(`  ${keyHint('tui.select.confirm', 'play')}  Play intro tutorial`, 0, 0)
-    );
-    this.addChild(
-      new Text(`  ${keyHint('tui.select.confirm', 'new')}  Start new conversation`, 0, 0)
-    );
+    this.addChild(new Text(`  ${keyHint('tui.select.confirm', 'play')}  Play intro tutorial`, 0, 0));
+    this.addChild(new Text(`  ${keyHint('tui.select.confirm', 'new')}  Start new conversation`, 0, 0));
     this.addChild(new Text(`  ${keyHint('tui.select.confirm', 'model')}  Select model`, 0, 0));
-    this.addChild(
-      new Text(`  ${keyHint('tui.select.confirm', 'help')}  Show all keybindings`, 0, 0)
-    );
+    this.addChild(new Text(`  ${keyHint('tui.select.confirm', 'help')}  Show all keybindings`, 0, 0));
     this.addChild(new Spacer(1));
+  }
 
-    // Footer hints
+  private renderFooter(): void {
     this.addChild(
       new Text(
         dim(
@@ -133,12 +149,10 @@ export class WelcomeComponent extends Container {
         )
       )
     );
-
-    this.addChild(new Spacer(1));
   }
 
   handleInput(data: string): void {
-    if (matchesKey(data, 'enter') || matchesKey(data, 'space') || data === 'p' || data === 'P') {
+    if (isIntroKey(data)) {
       this.onIntroPlay();
       return;
     }
@@ -146,22 +160,33 @@ export class WelcomeComponent extends Container {
       this.onCancel?.();
       return;
     }
-    if (data === 'n' || data === 'N') {
+    if (isNewSessionKey(data)) {
       this.onNewSession?.();
       return;
     }
-    if (data === 'm' || data === 'M') {
+    if (isModelKey(data)) {
       this.onModelSelect?.();
       return;
     }
-    if (data === 'h' || data === 'H' || data === '?') {
+    if (isHelpKey(data)) {
       this.onHelp?.();
       return;
     }
   }
+}
 
-  onCancel?: () => void;
-  onNewSession?: () => void;
-  onModelSelect?: () => void;
-  onHelp?: () => void;
+function isIntroKey(data: string): boolean {
+  return matchesKey(data, 'enter') || matchesKey(data, 'space') || data === 'p' || data === 'P';
+}
+
+function isNewSessionKey(data: string): boolean {
+  return data === 'n' || data === 'N';
+}
+
+function isModelKey(data: string): boolean {
+  return data === 'm' || data === 'M';
+}
+
+function isHelpKey(data: string): boolean {
+  return data === 'h' || data === 'H' || data === '?';
 }

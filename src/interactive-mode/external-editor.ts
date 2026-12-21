@@ -82,37 +82,36 @@ export async function editInExternalEditor(options: {
 function parseEditorCommand(command: string): { cmd: string; args: string[] } | null {
   const trimmed = command.trim();
   if (!trimmed) return null;
+  const args = parseCommandArgs(trimmed);
+  if (args.length === 0) return null;
+  return { cmd: args[0], args: args.slice(1) };
+}
 
+function parseCommandArgs(trimmed: string): string[] {
   const args: string[] = [];
   let current = '';
   let inSingleQuote = false;
   let inDoubleQuote = false;
   let escaped = false;
-
   for (let i = 0; i < trimmed.length; i++) {
     const char = trimmed[i];
-
     if (escaped) {
       current += char;
       escaped = false;
       continue;
     }
-
     if (char === '\\') {
       escaped = true;
       continue;
     }
-
     if (char === "'" && !inDoubleQuote) {
       inSingleQuote = !inSingleQuote;
       continue;
     }
-
     if (char === '"' && !inSingleQuote) {
       inDoubleQuote = !inDoubleQuote;
       continue;
     }
-
     if (char === ' ' && !inSingleQuote && !inDoubleQuote) {
       if (current) {
         args.push(current);
@@ -120,12 +119,8 @@ function parseEditorCommand(command: string): { cmd: string; args: string[] } | 
       }
       continue;
     }
-
     current += char;
   }
-
   if (current) args.push(current);
-  if (args.length === 0) return null;
-
-  return { cmd: args[0], args: args.slice(1) };
+  return args;
 }

@@ -20,10 +20,10 @@ export interface PendingRuntime {
  * registers early would otherwise take the whole shell down over a timing
  * detail it cannot see.
  */
-export function createPendingRuntime(): PendingRuntime {
-  let target: Runtime | undefined;
-  const runtime = new Proxy({} as Runtime, {
+function makePlaceholder(targetRef: { target: Runtime | undefined }): Runtime {
+  return new Proxy({} as Runtime, {
     get(_placeholder, property) {
+      const { target } = targetRef;
       if (target !== undefined) {
         const value: unknown = Reflect.get(target, property);
         return typeof value === 'function'
@@ -32,7 +32,6 @@ export function createPendingRuntime(): PendingRuntime {
       }
       if (property === 'session') return undefined;
       if (property === 'close') return async () => {};
-      // The owning cordis context only exists once the real Runtime attaches.
       if (property === 'context') return undefined;
       if (property === 'then') return undefined;
       return () => {
@@ -40,10 +39,15 @@ export function createPendingRuntime(): PendingRuntime {
       };
     },
   });
+}
+
+export function createPendingRuntime(): PendingRuntime {
+  const targetRef: { target: Runtime | undefined } = { target: undefined };
+  const runtime = makePlaceholder(targetRef);
   return {
     runtime,
     attach(next) {
-      target = next;
+      targetRef.target = next;
     },
   };
 }

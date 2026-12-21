@@ -13,25 +13,12 @@ import { writeFile, mkdtemp } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { withTimeout, withRetry } from '../utils/resilience.js';
-
-function run(command: string, args: string[], input?: string): Promise<boolean> {
-  return withTimeout(
-    withRetry(
-      () =>
-        new Promise<boolean>((resolve) => {
-          const child = spawn(command, args, { stdio: ['pipe', 'ignore', 'ignore'] });
-          if (input !== undefined && child.stdin !== null) {
-            child.stdin.on('error', () => resolve(false));
-            child.stdin.end(input);
-          }
-          child.on('error', () => resolve(false));
-          child.on('close', (code) => resolve(code === 0));
-        }),
-      { maxAttempts: 2, baseDelayMs: 100 }
-    ),
-    { timeoutMs: 5000, message: `Clipboard command '${command}' timed out` }
-  );
-}
+import {
+  readClipboardDarwin,
+  readClipboardLinux,
+  readClipboardWin32,
+  run,
+} from './clipboard-platform.ts';
 
 /** Copy text. Resolves false when no clipboard mechanism is available. */
 export async function copyToClipboard(text: string): Promise<boolean> {
@@ -68,59 +55,6 @@ export async function readClipboardText(): Promise<string | null> {
   // Wayland, then X11.
   if (await run('wl-paste', [])) return readClipboardLinux('wl-paste', []);
   return readClipboardLinux('xclip', ['-selection', 'clipboard', '-o']);
-}
-
-async function readClipboardDarwin(command: string): Promise<string | null> {
-  return withTimeout(
-    withRetry(
-      () =>
-        new Promise<string | null>((resolve) => {
-          const child = spawn(command, [], { stdio: ['ignore', 'pipe', 'ignore'] });
-          const chunks: Buffer[] = [];
-          child.stdout.on('data', (chunk) => chunks.push(chunk));
-          child.on('close', () => resolve(Buffer.concat(chunks).toString('utf8') || null));
-          child.on('error', () => resolve(null));
-        }),
-      { maxAttempts: 2, baseDelayMs: 100 }
-    ),
-    { timeoutMs: 5000, message: `Clipboard read '${command}' timed out` }
-  );
-}
-
-async function readClipboardWin32(): Promise<string | null> {
-  return withTimeout(
-    withRetry(
-      () =>
-        new Promise<string | null>((resolve) => {
-          const child = spawn('powershell', ['-command', 'Get-Clipboard'], {
-            stdio: ['ignore', 'pipe', 'ignore'],
-          });
-          const chunks: Buffer[] = [];
-          child.stdout.on('data', (chunk) => chunks.push(chunk));
-          child.on('close', () => resolve(Buffer.concat(chunks).toString('utf8') || null));
-          child.on('error', () => resolve(null));
-        }),
-      { maxAttempts: 2, baseDelayMs: 100 }
-    ),
-    { timeoutMs: 5000, message: 'Clipboard read (powershell) timed out' }
-  );
-}
-
-async function readClipboardLinux(command: string, args: string[]): Promise<string | null> {
-  return withTimeout(
-    withRetry(
-      () =>
-        new Promise<string | null>((resolve) => {
-          const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'ignore'] });
-          const chunks: Buffer[] = [];
-          child.stdout.on('data', (chunk) => chunks.push(chunk));
-          child.on('close', () => resolve(Buffer.concat(chunks).toString('utf8') || null));
-          child.on('error', () => resolve(null));
-        }),
-      { maxAttempts: 2, baseDelayMs: 100 }
-    ),
-    { timeoutMs: 5000, message: `Clipboard read '${command}' timed out` }
-  );
 }
 
 /** Read image from clipboard. Returns { data: base64, mimeType } or null. */
@@ -277,23 +211,8 @@ export async function handleClipboardPaste(
   }
 
   // 2. Image
-  const image = await readClipboardImage();
-  if (image) {
-    const dir = await mkdtemp(join(tmpdir(), 'dspi-paste-'));
-    const ext = IMAGE_EXTENSIONS[image.mimeType] ?? 'png';
-    const filePath = join(dir, `pasted-image-${Date.now()}.${ext}`);
-    await writeFile(filePath, Buffer.from(image.data, 'base64'));
-    if (hooks.attachImage) {
-      try {
-        await hooks.attachImage(filePath);
-        return 'image';
-      } catch {
-        hooks.notify?.('Could not attach the image; inserting the temp file path instead');
-      }
-    }
-    insertText(target, `"${filePath}"`);
-    return 'image';
-  }
+  const imageResult = await pasteImage(target, hooks);
+  if (imageResult !== null) return imageResult;
 
   // 3. Text
   const text = await readClipboardText();
@@ -302,6 +221,28 @@ export async function handleClipboardPaste(
     return 'text';
   }
   return 'empty';
+}
+
+async function pasteImage(
+  target: ClipboardPasteTarget,
+  hooks: ClipboardPasteHooks
+): Promise<ClipboardPasteResult | null> {
+  const image = await readClipboardImage();
+  if (!image) return null;
+  const dir = await mkdtemp(join(tmpdir(), 'dspi-paste-'));
+  const ext = IMAGE_EXTENSIONS[image.mimeType] ?? 'png';
+  const filePath = join(dir, `pasted-image-${Date.now()}.${ext}`);
+  await writeFile(filePath, Buffer.from(image.data, 'base64'));
+  if (hooks.attachImage) {
+    try {
+      await hooks.attachImage(filePath);
+      return 'image';
+    } catch {
+      hooks.notify?.('Could not attach the image; inserting the temp file path instead');
+    }
+  }
+  insertText(target, `"${filePath}"`);
+  return 'image';
 }
 
 /**

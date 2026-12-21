@@ -200,32 +200,31 @@ export class VibeMode {
    * registration to add and remove on each toggle.
    */
   manifest(): HookManifest {
-    const resolve = (context: AssembleContext): string => {
-      const agent = context.agent;
-      if (agent === undefined) return '';
-      const state = this.states.get(agent);
-      if (state === undefined || !state.enabled) return '';
-      return renderVibePrompt(state.level);
-    };
     return {
       on: {
-        'agent/created': (payload: { agent: Agent }) => {
-          // A fresh lifecycle starts disarmed; the durable record is adopted so
-          // a resumed session reports the mode it was left in.
+        'agent/created': (payload) => {
           const state = this.stateFor(payload.agent);
           const durable = this.durableConfig(state);
           state.level = durable?.level ?? state.level;
           state.enabled = durable?.enabled ?? false;
         },
-        'agent/disposed': (payload: { agent: Agent }) => {
+        'agent/disposed': (payload) => {
           this.states.delete(payload.agent);
         },
       },
-      contexts: [{ name: 'dspi-vibe', order: 40, text: resolve }],
+      contexts: [{ name: 'dspi-vibe', order: 40, text: (c) => this.resolveVibeContext(c) }],
       records: {
         [VIBE_RECORD_TYPE]: { enabled: false, level: 'build' },
       },
     };
+  }
+
+  private resolveVibeContext(context: AssembleContext): string {
+    const agent = context.agent;
+    if (agent === undefined) return '';
+    const state = this.states.get(agent);
+    if (state === undefined || !state.enabled) return '';
+    return renderVibePrompt(state.level);
   }
 
   private stateFor(agent: Agent): VibeState {

@@ -18,27 +18,40 @@ export function tree(input: string): string {
   const lines = input.split('\n');
   if (lines.length === 0) return input;
 
+  const filtered = filterTreeLines(lines);
+  const capped = capTreeLines(filtered);
+  return capped.join('\n');
+}
+
+function filterTreeLines(lines: string[]): string[] {
   const filtered: string[] = [];
   for (const line of lines) {
-    // Drop "X directories, Y files" summary
-    if (line.includes('director') && line.includes('file')) continue;
-    // Drop leading blanks
-    if (line.trim() === '' && filtered.length === 0) continue;
+    if (isSummaryLine(line)) continue;
+    if (isLeadingBlank(line, filtered)) continue;
     filtered.push(line);
   }
-
-  // Drop trailing blanks
-  while (filtered.length > 0 && filtered[filtered.length - 1].trim() === '') {
+  while (filtered.length > 0 && isBlank(filtered[filtered.length - 1])) {
     filtered.pop();
   }
+  return filtered;
+}
 
-  // Cap overly long trees (JS-only safeguard; Rust has no cap)
-  if (filtered.length > TREE_MAX_LINES) {
-    const cut = filtered.length - TREE_MAX_LINES;
-    return filtered.slice(0, TREE_MAX_LINES).join('\n') + `\n... +${cut} more lines`;
-  }
+function isSummaryLine(line: string): boolean {
+  return line.includes('director') && line.includes('file');
+}
 
-  return filtered.join('\n');
+function isLeadingBlank(line: string, filtered: string[]): boolean {
+  return line.trim() === '' && filtered.length === 0;
+}
+
+function isBlank(line: string): boolean {
+  return line.trim() === '';
+}
+
+function capTreeLines(filtered: string[]): string[] {
+  if (filtered.length <= TREE_MAX_LINES) return filtered;
+  const cut = filtered.length - TREE_MAX_LINES;
+  return [...filtered.slice(0, TREE_MAX_LINES), `... +${cut} more lines`];
 }
 
 (tree as RtkFilter).filterName = 'tree';

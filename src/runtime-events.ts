@@ -88,33 +88,39 @@ export function isAuthFailure(failure: unknown) {
 export function eventText(
   notification: RuntimeEvent
 ): ToolOutput | { kind: 'assistant'; text: string } | undefined {
-  // Handle direct tool execution events from Runtime
-  if (notification.method === 'tool_execution_start') {
-    const { toolName, toolCallId, args } = notification.params;
-    return {
-      kind: 'tool',
-      sessionId: undefined,
-      callId: toolCallId,
-      name: toolName,
-      text: JSON.stringify(args),
-    };
-  }
-  if (notification.method === 'tool_execution_end') {
-    const { toolCallId, result, isError } = notification.params;
-    return {
-      kind: isError ? 'error' : 'result',
-      sessionId: undefined,
-      callId: toolCallId,
-      text: typeof result === 'string' ? result : JSON.stringify(result),
-      reason: isError
-        ? ((result?.error?.message ?? result?.message) as string | undefined)
-        : undefined,
-      meta: result?.meta,
-    };
-  }
-  // Handle session events (DSH native)
+  if (notification.method === 'tool_execution_start') return toolExecutionStart(notification.params);
+  if (notification.method === 'tool_execution_end') return toolExecutionEnd(notification.params);
   if (notification.method !== 'session.event') return;
-  const { event, sessionId } = notification.params;
+  return sessionEvent(notification.params);
+}
+
+function toolExecutionStart(params: ToolExecutionStartParams): ToolOutput {
+  const { toolName, toolCallId, args } = params;
+  return {
+    kind: 'tool',
+    sessionId: undefined,
+    callId: toolCallId,
+    name: toolName,
+    text: JSON.stringify(args),
+  };
+}
+
+function toolExecutionEnd(params: ToolExecutionEndParams): ToolOutput {
+  const { toolCallId, result, isError } = params;
+  return {
+    kind: isError ? 'error' : 'result',
+    sessionId: undefined,
+    callId: toolCallId,
+    text: typeof result === 'string' ? result : JSON.stringify(result),
+    reason: isError ? ((result?.error?.message ?? result?.message) as string | undefined) : undefined,
+    meta: result?.meta,
+  };
+}
+
+function sessionEvent(
+  params: { sessionId: string; event: SessionEvent }
+): ToolOutput | { kind: 'assistant'; text: string } | undefined {
+  const { event, sessionId } = params;
   if (event.type === 'assistant/message') {
     return { kind: 'assistant', text: contentText(event.data.message.content) } as const;
   }
@@ -133,7 +139,6 @@ export function eventText(
       callId: event.data.message.toolCallId,
       text: contentText(event.data.message.content),
       reason: event.data.error?.reason,
-      // Tool metadata carries contextual diffs the detail renderer can show.
       meta: event.data.meta,
     } as const;
   }

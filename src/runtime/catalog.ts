@@ -35,33 +35,9 @@ export const providers = [
 });
 
 export function models(provider: string) {
-  if (provider === KILO_PROVIDER_ID) {
-    return KILO_MODELS.map((model) => ({
-      id: model.id,
-      name: model.name,
-      contextWindow: model.contextWindow,
-      maxTokens: model.maxTokens,
-      inputModalities: [...model.input],
-    }));
-  }
-  if (provider === OFM_KILO_PROVIDER_ID) {
-    return OFM_KILO_MODELS.map((model) => ({
-      id: model.id,
-      name: model.name,
-      contextWindow: model.contextWindow,
-      maxTokens: model.maxTokens,
-      inputModalities: model.vision ? ['text', 'image'] : ['text'],
-    }));
-  }
-  if (provider === OFM_OPENCODE_PROVIDER_ID) {
-    return OFM_OPENCODE_MODELS.map((model) => ({
-      id: model.id,
-      name: model.name,
-      contextWindow: model.contextWindow,
-      maxTokens: model.maxTokens,
-      inputModalities: model.vision ? ['text', 'image'] : ['text'],
-    }));
-  }
+  if (provider === KILO_PROVIDER_ID) return mapKiloModels(KILO_MODELS);
+  if (provider === OFM_KILO_PROVIDER_ID) return mapOfmKiloModels(OFM_KILO_MODELS);
+  if (provider === OFM_OPENCODE_PROVIDER_ID) return mapOfmOpenencodeModels(OFM_OPENCODE_MODELS);
   return getBuiltinModels(
     (provider === 'deepseek-official' ? 'deepseek' : provider) as Parameters<
       typeof getBuiltinModels
@@ -69,20 +45,51 @@ export function models(provider: string) {
   );
 }
 
+function mapKiloModels(models: typeof KILO_MODELS) {
+  return models.map((model) => ({
+    id: model.id,
+    name: model.name,
+    contextWindow: model.contextWindow,
+    maxTokens: model.maxTokens,
+    inputModalities: [...model.input],
+  }));
+}
+
+function mapOfmKiloModels(models: typeof OFM_KILO_MODELS) {
+  return models.map((model) => ({
+    id: model.id,
+    name: model.name,
+    contextWindow: model.contextWindow,
+    maxTokens: model.maxTokens,
+    inputModalities: model.vision ? ['text', 'image'] : ['text'],
+  }));
+}
+
+function mapOfmOpenencodeModels(models: typeof OFM_OPENCODE_MODELS) {
+  return models.map((model) => ({
+    id: model.id,
+    name: model.name,
+    contextWindow: model.contextWindow,
+    maxTokens: model.maxTokens,
+    inputModalities: model.vision ? ['text', 'image'] : ['text'],
+  }));
+}
+
 export function providerPatch() {
   // Custom-provider routes are declared in `custom-providers/` and handed to
   // `llm-pi-ai` as configuration, exactly like the built-in pi-ai catalog
   // routes. A shallow merge would drop one set, so the two tables union by key.
+  const builtin = Object.fromEntries(
+    providers
+      .filter((id) => id !== 'deepseek-official' && !CUSTOM_PROVIDERS.includes(id))
+      .map((id) => [id, {}])
+  );
   return [
     {
       id: 'llm-pi-ai',
       config: {
         providers: {
-          ...Object.fromEntries(
-            providers
-              .filter((id) => id !== 'deepseek-official' && !CUSTOM_PROVIDERS.includes(id))
-              .map((id) => [id, {}])
-          ),
+          ...builtin,
           ...kiloRoutes(),
           ...ofmKiloRoutes(),
           ...ofmOpenencodeRoutes(),

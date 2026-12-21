@@ -70,7 +70,7 @@ export function validateFsTarget(
   if (target.kind !== undefined && typeof target.kind !== 'string') {
     throw new ValidationError(`${paramName}.kind must be a string if provided`);
   }
-  return { path: target.path, kind: target.kind as string | undefined };
+  return { path: target.path, kind: target.kind };
 }
 
 /** Validate positive number. */

@@ -13,7 +13,7 @@
  * `GET {baseURL}/models`.
  */
 
-import type { PiAiProviderProfile } from './types.ts';
+import type { PiAiModelProfile, PiAiProviderProfile } from './types.ts';
 import { KILO_MODELS } from './kilo-models.js';
 
 /** Route key in every `providers` dict, the `Models` collection, and the UI. */
@@ -42,17 +42,17 @@ export const KILO_API_KEY_ENV = 'KILO_API_KEY';
  * reason declares `false`, which keeps the surface from offering a control
  * the endpoint cannot honour.
  */
-export const KILO_MODEL_PROFILES = KILO_MODELS.map((model) => ({
+export const KILO_MODEL_PROFILES: PiAiModelProfile[] = KILO_MODELS.map((model) => ({
   id: model.id,
   name: model.name,
   contextWindow: model.contextWindow,
   maxTokens: model.maxTokens,
   input: [...model.input] as ('text' | 'image')[],
   reasoningEfforts: (model.reasoning && model.reasoningLevels.length
-    ? (Object.fromEntries(
+    ? Object.fromEntries(
         model.reasoningLevels.map((level) => [level === 'none' ? 'off' : level, level])
-      ) as unknown as { [key: string]: string | null })
-    : false) as unknown as false | { [key: string]: string | null },
+      )
+    : false as const),
 }));
 
 /** The `llm-pi-ai` provider profile for this route. */

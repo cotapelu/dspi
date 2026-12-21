@@ -178,9 +178,7 @@ function colorize(html: string): string {
     }
     const tag = html.slice(open + 1, close);
     if (tag === '/span' && stack.length > 1) {
-      const frame = stack.pop()!;
-      const style = frame.token === undefined ? undefined : theme[frame.token];
-      stack[stack.length - 1].text += style === undefined ? frame.text : style(frame.text);
+      popAndApply(stack);
     } else if (tag.startsWith('span')) {
       const classes = /class="([^"]*)"/.exec(tag)?.[1] ?? '';
       stack.push({ token: /hljs-([\w-]+)/.exec(classes)?.[1], text: '' });
@@ -188,11 +186,15 @@ function colorize(html: string): string {
     index = close + 1;
   }
   while (stack.length > 1) {
-    const frame = stack.pop()!;
-    const style = frame.token === undefined ? undefined : theme[frame.token];
-    stack[stack.length - 1].text += style === undefined ? frame.text : style(frame.text);
+    popAndApply(stack);
   }
   return stack[0].text;
+}
+
+function popAndApply(stack: { token?: string; text: string }[]): void {
+  const frame = stack.pop()!;
+  const style = frame.token === undefined ? undefined : theme[frame.token];
+  stack[stack.length - 1].text += style === undefined ? frame.text : style(frame.text);
 }
 
 export function highlightCode(code: string, language?: string): string[] {

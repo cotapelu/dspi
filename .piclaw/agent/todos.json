@@ -3,37 +3,42 @@
   "phases": [
     {
       "id": "phase-1",
-      "name": "Q-1: Fix remaining excluded files",
+      "name": "Tiếp tục sửa 419 errors còn lại",
       "tasks": [
         {
           "id": "task-1",
-          "content": "Check violations in interactive-mode components",
+          "content": "Sửa các file 1-2 lỗi còn lại (ui-panels, ui-types, contract, catalog, bun-fetch, chains, opencode-bridge, opencode-sdk, kilo)",
           "status": "in_progress"
         },
         {
           "id": "task-2",
-          "content": "Check violations in runtime files",
-          "status": "pending"
+          "content": "Sửa find.ts (xong), kilo-row-to-model.ts (xong)",
+          "status": "completed"
         },
         {
           "id": "task-3",
-          "content": "Check violations in custom providers",
-          "status": "pending"
+          "content": "Sửa eventText trong runtime-events.ts (xong)",
+          "status": "completed"
         },
         {
           "id": "task-4",
-          "content": "Refactor and remove exclusions file by file",
-          "status": "pending"
+          "content": "Sửa external-editor.ts (xong)",
+          "status": "completed"
         },
         {
           "id": "task-5",
-          "content": "Run lint + test to verify",
+          "content": "Sửa các file lớn: ui.ts, runtime.ts, runtime-auth.ts, runtime-run.ts, model-selector.ts, settings-selector.ts, session-selector.ts, loop-mode.ts, ui-streaming.ts, stream-highlight.ts, scoped-models-selector.ts, approval.ts, limits.ts, tools.ts, footer.ts, config-selector.ts",
+          "status": "pending"
+        },
+        {
+          "id": "task-6",
+          "content": "Chạy lại npm run check",
           "status": "pending"
         }
       ]
     }
   ],
-  "nextTaskId": 6,
+  "nextTaskId": 7,
   "nextPhaseId": 2,
-  "updatedAt": "2026-12-19T09:03:29.581Z"
+  "updatedAt": "2026-12-21T00:04:27.220Z"
 }

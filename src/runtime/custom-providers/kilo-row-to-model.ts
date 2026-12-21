@@ -1,11 +1,6 @@
 import { perMillion } from './merge-rosters.js';
 
-/**
- * Map one Kilo gateway listing row onto pi's model config.
- * Ported from src/providers/kilo-provider.ts (kiloRowToModel).
- * Paid rows only (free rows belong to ofm-kilo).
- */
-export function kiloRowToModel(row: Record<string, unknown>): null | {
+interface KiloModel {
   id: string;
   name: string;
   baseUrl: string;
@@ -15,33 +10,37 @@ export function kiloRowToModel(row: Record<string, unknown>): null | {
   cost: { input: number; output: number; cacheRead: number; cacheWrite: number };
   contextWindow: number;
   maxTokens: number;
-} {
+}
+
+/**
+ * Map one Kilo gateway listing row onto pi's model config.
+ * Ported from src/providers/kilo-provider.ts (kiloRowToModel).
+ * Paid rows only (free rows belong to ofm-kilo).
+ */
+export function kiloRowToModel(row: Record<string, unknown>): null | KiloModel {
   if (!row || typeof row.id !== 'string' || row.id.trim() === '') return null;
   if (row.isFree === true) return null;
+  return buildKiloModel(row);
+}
 
-  const arch = row?.architecture as Record<string, unknown> | undefined;
-  const inputMods: string[] = Array.isArray(arch?.input_modalities)
+function buildKiloModel(row: Record<string, unknown>): KiloModel {
+  const id = row.id as string;
+  const arch = (row.architecture as Record<string, unknown> | undefined) ?? {};
+  const inputMods: string[] = Array.isArray(arch.input_modalities)
     ? (arch.input_modalities as string[])
     : [];
   const vision = inputMods.includes('image');
-  const supported = row?.supported_parameters;
+  const supported = row.supported_parameters;
   const params: string[] = Array.isArray(supported) ? (supported as string[]) : [];
   const reasoning = params.includes('reasoning') || params.includes('reasoning_effort');
 
-  const top = row?.top_provider as Record<string, unknown> | undefined;
-  const pricing = (row?.pricing as Record<string, unknown> | undefined) ?? {};
-  const contextWindow =
-    (typeof row?.context_length === 'number' && row.context_length) ||
-    (typeof top?.context_length === 'number' && top.context_length) ||
-    4096;
-  const maxTokens =
-    (typeof top?.max_completion_tokens === 'number' && top.max_completion_tokens) ||
-    (typeof top?.max_tokens === 'number' && top.max_tokens) ||
-    4096;
+  const top = (row.top_provider as Record<string, unknown> | undefined) ?? {};
+  const pricing = (row.pricing as Record<string, unknown> | undefined) ?? {};
+  const name = typeof row.name === 'string' && row.name ? row.name : id;
 
   return {
-    id: row.id,
-    name: typeof row.name === 'string' && row.name ? row.name : row.id,
+    id,
+    name,
     baseUrl: 'https://api.kilo.ai/api/gateway',
     api: 'openai-completions',
     reasoning,
@@ -52,7 +51,7 @@ export function kiloRowToModel(row: Record<string, unknown>): null | {
       cacheRead: perMillion(pricing.input_cache_read),
       cacheWrite: perMillion(pricing.input_cache_write),
     },
-    contextWindow,
-    maxTokens,
+    contextWindow: (row as { context_length?: number }).context_length ?? (top as { context_length?: number }).context_length ?? 4096,
+    maxTokens: (top as { max_completion_tokens?: number }).max_completion_tokens ?? (top as { max_tokens?: number }).max_tokens ?? 4096,
   };
 }

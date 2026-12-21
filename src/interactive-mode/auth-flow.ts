@@ -61,12 +61,9 @@ export async function buildLoginProviderOptions(host: AuthHost): Promise<Provide
   for (const provider of host.runtime.authProviders()) {
     const providerId = provider.value;
     const authStatus: CredentialSource = await host.runtime.credentialSource(providerId);
-    const status =
+    const status: { type: 'oauth' | 'api_key'; source: string } | undefined =
       authStatus.kind !== 'none'
-        ? {
-            type: (authStatus.kind === 'keyless' ? 'oauth' : 'api_key') as 'oauth' | 'api_key',
-            source: authStatus.label,
-          }
+        ? { type: authStatus.kind === 'keyless' ? 'oauth' : 'api_key', source: authStatus.label }
         : undefined;
     // A route that resolves its own credential — an ambient source (an AWS
     // profile, an ADC file), a provider env var, or no credential at all —

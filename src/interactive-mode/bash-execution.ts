@@ -100,98 +100,11 @@ export class BashExecutionComponent extends Container {
   }
 
   updateDisplay(): void {
-    // Apply truncation for LLM context limits (same limits as bash tool)
-    const fullOutput = this.outputLines.join('\n');
-    const contextTruncation = truncateTail(fullOutput, {
-      maxLines: DEFAULT_MAX_LINES,
-      maxBytes: DEFAULT_MAX_BYTES,
-    });
-    // Get the lines to potentially display (after context truncation)
-    const availableLines = contextTruncation.content ? contextTruncation.content.split('\n') : [];
-    // Apply preview truncation based on expanded state
-    const previewLogicalLines = availableLines.slice(-PREVIEW_LINES);
-    const hiddenLineCount = availableLines.length - previewLogicalLines.length;
-    // Rebuild content container
+    const availableLines = getAvailableLines(this);
     this.contentContainer.clear();
-    // Command header - color changes based on state
-    const headerColor =
-      this.status === 'running'
-        ? this.colorKey
-        : this.status === 'error'
-          ? 'error'
-          : this.status === 'cancelled'
-            ? 'warning'
-            : 'bashSuccess';
-    const header = new Text(
-      theme.fg(headerColor, theme.bold(`$ ${this.command}`)),
-      this.outputPad,
-      0
-    );
-    this.contentContainer.addChild(header);
-    // Output
-    if (availableLines.length > 0) {
-      if (this.expanded) {
-        // Show all lines
-        const displayText = availableLines.map((line) => theme.fg('muted', line)).join('\n');
-        this.contentContainer.addChild(new Text(`\n${displayText}`, this.outputPad, 0));
-      } else {
-        // Use shared visual truncation utility with width-aware caching
-        const styledOutput = previewLogicalLines.map((line) => theme.fg('muted', line)).join('\n');
-        const styledInput = `\n${styledOutput}`;
-        let cachedWidth: number | undefined;
-        let cachedLines: readonly string[] | undefined;
-        this.contentContainer.addChild({
-          render: (width: number) => {
-            if (cachedLines === undefined || cachedWidth !== width) {
-              const result = truncateToVisualLines(
-                styledInput,
-                PREVIEW_LINES,
-                width,
-                this.outputPad
-              );
-              cachedLines = result.visualLines;
-              cachedWidth = width;
-            }
-            return cachedLines ?? [];
-          },
-          invalidate: () => {
-            cachedWidth = undefined;
-            cachedLines = undefined;
-          },
-        });
-      }
-    }
-    // Status (only when not running)
-    if (this.status !== 'running') {
-      const statusParts: string[] = [];
-      // Show how many lines are hidden (collapsed preview)
-      if (hiddenLineCount > 0) {
-        if (this.expanded) {
-          statusParts.push(
-            `${theme.fg('muted', '(')}${keyHint('app.tools.expand', 'to collapse')}${theme.fg('muted', ')')}`
-          );
-        } else {
-          statusParts.push(
-            `${theme.fg('muted', `... ${hiddenLineCount} more lines (`)}${keyHint('app.tools.expand', 'to expand')}${theme.fg('muted', ')')}`
-          );
-        }
-      }
-      if (this.status === 'cancelled') {
-        statusParts.push(theme.fg('warning', '(cancelled)'));
-      } else if (this.status === 'error') {
-        statusParts.push(theme.fg('error', `(exit ${this.exitCode})`));
-      }
-      // Add truncation warning (context truncation, not preview truncation)
-      const wasTruncated = this.truncationResult?.truncated || contextTruncation.truncated;
-      if (wasTruncated && this.fullOutputPath) {
-        statusParts.push(
-          theme.fg('warning', `Output truncated. Full output: ${this.fullOutputPath}`)
-        );
-      }
-      if (statusParts.length > 0) {
-        this.contentContainer.addChild(new Text(`\n${statusParts.join('\n')}`, this.outputPad, 0));
-      }
-    }
+    this.contentContainer.addChild(renderHeader(this));
+    renderOutput(this, availableLines);
+    renderStatus(this, availableLines);
   }
 
   /**
@@ -206,5 +119,94 @@ export class BashExecutionComponent extends Container {
    */
   getCommand(): string {
     return this.command;
+  }
+}
+
+function getAvailableLines(component: BashExecutionComponent): string[] {
+  const fullOutput = component.outputLines.join('\n');
+  const contextTruncation = truncateTail(fullOutput, {
+    maxLines: DEFAULT_MAX_LINES,
+    maxBytes: DEFAULT_MAX_BYTES,
+  });
+  return contextTruncation.content ? contextTruncation.content.split('\n') : [];
+}
+
+function renderHeader(component: BashExecutionComponent): Text {
+  const headerColor =
+    component.status === 'running'
+      ? component.colorKey
+      : component.status === 'error'
+        ? 'error'
+        : component.status === 'cancelled'
+          ? 'warning'
+          : 'bashSuccess';
+  return new Text(
+    theme.fg(headerColor, theme.bold(`$ ${component.command}`)),
+    component.outputPad,
+    0
+  );
+}
+
+function renderOutput(component: BashExecutionComponent, availableLines: string[]): void {
+  if (availableLines.length === 0) return;
+  const previewLogicalLines = availableLines.slice(-PREVIEW_LINES);
+  if (component.expanded) {
+    const displayText = availableLines.map((line) => theme.fg('muted', line)).join('\n');
+    component.contentContainer.addChild(new Text(`\n${displayText}`, component.outputPad, 0));
+  } else {
+    const styledOutput = previewLogicalLines.map((line) => theme.fg('muted', line)).join('\n');
+    const styledInput = `\n${styledOutput}`;
+    let cachedWidth: number | undefined;
+    let cachedLines: readonly string[] | undefined;
+    component.contentContainer.addChild({
+      render: (width: number) => {
+        if (cachedLines === undefined || cachedWidth !== width) {
+          const result = truncateToVisualLines(
+            styledInput,
+            PREVIEW_LINES,
+            width,
+            component.outputPad
+          );
+          cachedLines = result.visualLines;
+          cachedWidth = width;
+        }
+        return cachedLines ?? [];
+      },
+      invalidate: () => {
+        cachedWidth = undefined;
+        cachedLines = undefined;
+      },
+    });
+  }
+}
+
+function renderStatus(component: BashExecutionComponent, availableLines: string[]): void {
+  if (component.status === 'running') return;
+  const hiddenLineCount = Math.max(0, availableLines.length - PREVIEW_LINES);
+  const statusParts: string[] = [];
+  if (hiddenLineCount > 0) {
+    if (component.expanded) {
+      statusParts.push(
+        `${theme.fg('muted', '(')}${keyHint('app.tools.expand', 'to collapse')}${theme.fg('muted', ')')}`
+      );
+    } else {
+      statusParts.push(
+        `${theme.fg('muted', `... ${hiddenLineCount} more lines (`)}${keyHint('app.tools.expand', 'to expand')}${theme.fg('muted', ')')}`
+      );
+    }
+  }
+  if (component.status === 'cancelled') {
+    statusParts.push(theme.fg('warning', '(cancelled)'));
+  } else if (component.status === 'error') {
+    statusParts.push(theme.fg('error', `(exit ${component.exitCode})`));
+  }
+  const wasTruncated = component.truncationResult?.truncated ?? false;
+  if (wasTruncated && component.fullOutputPath) {
+    statusParts.push(
+      theme.fg('warning', `Output truncated. Full output: ${component.fullOutputPath}`)
+    );
+  }
+  if (statusParts.length > 0) {
+    component.contentContainer.addChild(new Text(`\n${statusParts.join('\n')}`, component.outputPad, 0));
   }
 }

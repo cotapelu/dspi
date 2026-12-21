@@ -16,35 +16,47 @@ import { parseGrepOutput } from '../hitLine.js';
 import type { RtkFilter } from '../applyFilter.js';
 
 export function grep(input: string): string {
-  // Direct callers need the same whole-output safety as autodetection.
   const hits = parseGrepOutput(input);
   if (hits === null) return input;
+  const byFile = groupHitsByFile(hits);
+  const files = Array.from(byFile.keys()).sort();
+  return buildGrepOutput(hits.length, files, byFile);
+}
+
+function groupHitsByFile(
+  hits: Array<{ file: string; line: string; content: string }>
+): Map<string, Array<[string, string]>> {
   const byFile = new Map<string, Array<[string, string]>>();
-  const total = hits.length;
   for (const { file, line: lineNumStr, content } of hits) {
     if (!byFile.has(file)) byFile.set(file, []);
     byFile.get(file)!.push([lineNumStr, content]);
   }
+  return byFile;
+}
 
-  // Rust: files.sort_by_key(|(f, _)| *f) — stable ordering matters so the same
-  // search produces the same prompt bytes twice.
-  const files = Array.from(byFile.keys()).sort();
+function buildGrepOutput(
+  total: number,
+  files: string[],
+  byFile: Map<string, Array<[string, string]>>
+): string {
   let out = `${total} matches in ${files.length}F:\n\n`;
-
   for (const file of files) {
     const matches = byFile.get(file)!;
-    out += `[file] ${file} (${matches.length}):\n`;
-    const show = matches.slice(0, GREP_PER_FILE_MAX);
-    for (const [lineNum, content] of show) {
-      // Rust: format!("  {:>4}: {}", line_num, content.trim())
-      out += `  ${lineNum.padStart(4)}: ${content.trim()}\n`;
-    }
-    if (matches.length > GREP_PER_FILE_MAX) {
-      out += `  +${matches.length - GREP_PER_FILE_MAX}\n`;
-    }
-    out += '\n';
+    out += formatFileBlock(file, matches);
   }
+  return out;
+}
 
+function formatFileBlock(file: string, matches: Array<[string, string]>): string {
+  let out = `[file] ${file} (${matches.length}):\n`;
+  const show = matches.slice(0, GREP_PER_FILE_MAX);
+  for (const [lineNum, content] of show) {
+    out += `  ${lineNum.padStart(4)}: ${content.trim()}\n`;
+  }
+  if (matches.length > GREP_PER_FILE_MAX) {
+    out += `  +${matches.length - GREP_PER_FILE_MAX}\n`;
+  }
+  out += '\n';
   return out;
 }
 

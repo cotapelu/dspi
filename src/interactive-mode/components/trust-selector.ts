@@ -67,6 +67,27 @@ export class TrustSelectorComponent extends Container {
     this.onSelectCallback = options.onSelect;
     this.onCancelCallback = options.onCancel;
 
+    this.renderHeader(options);
+    this.listContainer = new Container();
+    this.addChild(this.listContainer);
+    this.addChild(new Spacer(1));
+    this.addChild(
+      new Text(
+        rawKeyHint('↑↓', 'navigate') +
+          '  ' +
+          keyHint('tui.select.confirm', 'save') +
+          '  ' +
+          keyHint('tui.select.cancel', 'cancel'),
+        1,
+        0
+      )
+    );
+    this.addChild(new Spacer(1));
+    this.addChild(new DynamicBorder());
+    this.updateList();
+  }
+
+  private renderHeader(options: TrustSelectorOptions): void {
     this.addChild(new DynamicBorder());
     this.addChild(new Spacer(1));
     this.addChild(new Text(theme.fg('accent', theme.bold('Project trust')), 1, 0));
@@ -90,23 +111,6 @@ export class TrustSelectorComponent extends Container {
       )
     );
     this.addChild(new Spacer(1));
-    this.listContainer = new Container();
-    this.addChild(this.listContainer);
-    this.addChild(new Spacer(1));
-    this.addChild(
-      new Text(
-        rawKeyHint('↑↓', 'navigate') +
-          '  ' +
-          keyHint('tui.select.confirm', 'save') +
-          '  ' +
-          keyHint('tui.select.cancel', 'cancel'),
-        1,
-        0
-      )
-    );
-    this.addChild(new Spacer(1));
-    this.addChild(new DynamicBorder());
-    this.updateList();
   }
 
   private isSavedOption(option: TrustOption): boolean {

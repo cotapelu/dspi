@@ -84,74 +84,41 @@ export class LoadedResourcesComponent extends Container {
     this.addChild(new Spacer(1));
 
     if (!this.expansionState) {
-      this.addChild(new Text(accent('Loaded Resources (collapsed)'), 0, 0));
-      this.addChild(new Spacer(1));
-      const counts = [
-        this.skills.length > 0 ? `${this.skills.length} skills` : null,
-        this.prompts.length > 0 ? `${this.prompts.length} prompts` : null,
-        this.themes.length > 0 ? `${this.themes.length} themes` : null,
-        this.extensions.length > 0 ? `${this.extensions.length} extensions` : null,
-        this.contextFiles.length > 0 ? `${this.contextFiles.length} context files` : null,
-        this.diagnostics.length > 0 ? `${this.diagnostics.length} diagnostics` : null,
-      ]
-        .filter(Boolean)
-        .join(', ');
-      this.addChild(new Text(dim(counts || 'No resources loaded'), 0, 0));
-      this.addChild(new Spacer(1));
-      this.addChild(new Text(dim('Press Enter/Space to expand'), 0, 0));
+      this.renderCollapsed();
     } else {
-      this.addChild(new Text(accent('Loaded Resources'), 0, 0));
-      this.addChild(new Spacer(1));
-
-      this.renderSkills();
-      this.renderPrompts();
-
-      this.renderThemes();
-
-      // Extensions
-      if (this.extensions.length > 0) {
-        this.addChild(new Text(accent(`Extensions (${this.extensions.length})`), 0, 0));
-        this.addChild(new Spacer(1));
-        for (const ext of this.extensions) {
-          this.addChild(new Text(`  ${ext.name} v${ext.version}: ${ext.description}`, 0, 0));
-        }
-        this.addChild(new Spacer(1));
-      }
-
-      // Context files
-      if (this.contextFiles.length > 0) {
-        this.addChild(new Text(accent(`Context Files (${this.contextFiles.length})`), 0, 0));
-        this.addChild(new Spacer(1));
-        for (const file of this.contextFiles.slice(0, 10)) {
-          this.addChild(new Text(`  ${file}`, 0, 0));
-        }
-        if (this.contextFiles.length > 10) {
-          this.addChild(new Text(`  ... and ${this.contextFiles.length - 10} more`, 0, 0));
-        }
-        this.addChild(new Spacer(1));
-      }
-
-      // Diagnostics
-      if (this.diagnostics.length > 0) {
-        this.addChild(new Text(accent(`Diagnostics (${this.diagnostics.length})`), 0, 0));
-        this.addChild(new Spacer(1));
-        for (const diag of this.diagnostics) {
-          const color =
-            diag.level === 'error' ? 'error' : diag.level === 'warning' ? 'warning' : 'muted';
-          this.addChild(
-            new Text(
-              `  [${theme.fg(color, diag.level.toUpperCase())}] ${diag.message} ${dim(`(${diag.source})`)}`,
-              0,
-              0
-            )
-          );
-        }
-        this.addChild(new Spacer(1));
-      }
+      this.renderExpanded();
     }
 
     this.addChild(new Spacer(1));
     this.addChild(new DynamicBorder((s) => theme.fg('accent', s)));
+  }
+
+  private renderCollapsed(): void {
+    this.addChild(new Text(accent('Loaded Resources (collapsed)'), 0, 0));
+    this.addChild(new Spacer(1));
+    const counts = buildResourceCounts(
+      this.skills,
+      this.prompts,
+      this.themes,
+      this.extensions,
+      this.contextFiles,
+      this.diagnostics,
+    );
+    this.addChild(new Text(dim(counts || 'No resources loaded'), 0, 0));
+    this.addChild(new Spacer(1));
+    this.addChild(new Text(dim('Press Enter/Space to expand'), 0, 0));
+  }
+
+  private renderExpanded(): void {
+    this.addChild(new Text(accent('Loaded Resources'), 0, 0));
+    this.addChild(new Spacer(1));
+
+    this.renderSkills();
+    this.renderPrompts();
+    this.renderThemes();
+    this.renderExtensions();
+    this.renderContextFiles();
+    this.renderDiagnostics();
   }
 
   private renderSkills(): void {
@@ -189,4 +156,67 @@ export class LoadedResourcesComponent extends Container {
     }
     this.addChild(new Spacer(1));
   }
+
+  private renderExtensions(): void {
+    if (this.extensions.length === 0) return;
+    this.addChild(new Text(accent(`Extensions (${this.extensions.length})`), 0, 0));
+    this.addChild(new Spacer(1));
+    for (const ext of this.extensions) {
+      this.addChild(new Text(`  ${ext.name} v${ext.version}: ${ext.description}`, 0, 0));
+    }
+    this.addChild(new Spacer(1));
+  }
+
+  private renderContextFiles(): void {
+    if (this.contextFiles.length === 0) return;
+    this.addChild(new Text(accent(`Context Files (${this.contextFiles.length})`), 0, 0));
+    this.addChild(new Spacer(1));
+    for (const file of this.contextFiles.slice(0, 10)) {
+      this.addChild(new Text(`  ${file}`, 0, 0));
+    }
+    if (this.contextFiles.length > 10) {
+      this.addChild(new Text(`  ... and ${this.contextFiles.length - 10} more`, 0, 0));
+    }
+    this.addChild(new Spacer(1));
+  }
+
+  private renderDiagnostics(): void {
+    if (this.diagnostics.length === 0) return;
+    this.addChild(new Text(accent(`Diagnostics (${this.diagnostics.length})`), 0, 0));
+    this.addChild(new Spacer(1));
+    for (const diag of this.diagnostics) {
+      this.addChild(this.renderDiagnosticRow(diag));
+    }
+    this.addChild(new Spacer(1));
+  }
+
+  private renderDiagnosticRow(diag: Diagnostic): Text {
+    const color =
+      diag.level === 'error' ? 'error' : diag.level === 'warning' ? 'warning' : 'muted';
+    return new Text(
+      `  [${theme.fg(color, diag.level.toUpperCase())}] ${diag.message} ${dim(`(${diag.source})`)}`,
+      0,
+      0
+    );
+  }
+}
+
+function buildResourceCounts(
+  skills: SkillSummary[],
+  prompts: PromptSummary[],
+  themes: ThemeSummary[],
+  extensions: ExtensionSummary[],
+  contextFiles: string[],
+  diagnostics: Diagnostic[],
+): string {
+  return [
+    skills.length > 0 ? `${skills.length} skills` : null,
+    prompts.length > 0 ? `${prompts.length} prompts` : null,
+    themes.length > 0 ? `${themes.length} themes` : null,
+    extensions.length > 0 ? `${extensions.length} extensions` : null,
+    contextFiles.length > 0 ? `${contextFiles.length} context files` : null,
+    diagnostics.length > 0 ? `${diagnostics.length} diagnostics` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
 }

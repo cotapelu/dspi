@@ -16,104 +16,102 @@
 import { GIT_LOG_MAX_LINES } from '../constants.js';
 import type { RtkFilter } from '../applyFilter.js';
 
+interface GitLogState {
+  out: string[];
+  skipped: number;
+  inCommit: boolean;
+  subjectSeen: boolean;
+  maxLines: number;
+}
+
 export function gitLog(text: string, maxLines = GIT_LOG_MAX_LINES): string {
   if (!text) return '';
-
   const input = String(text);
-  const lines = input.split('\n');
-  const out: string[] = [];
-  let skipped = 0;
-  let inCommit = false;
-  let subjectSeen = false;
-
-  // Every mode pushes through here so the cap applies uniformly, and the
-  // dropped count is reported at the end instead of being silently lost.
-  function pushLine(l: string) {
-    if (out.length < maxLines) {
-      out.push(l);
-      return true;
-    }
-    skipped++;
-    return false;
+  const state = newGitLogState(maxLines);
+  for (const raw of input.split('\n')) {
+    processLine(state, raw.trimEnd(), raw.trimEnd().trim());
   }
+  return finalizeGitLog(state, input);
+}
 
-  for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i];
-    const line = raw.trimEnd();
-    const trimmed = line.trim();
+function newGitLogState(maxLines: number): GitLogState {
+  return { out: [], skipped: 0, inCommit: false, subjectSeen: false, maxLines };
+}
 
-    // commit <sha> header — starts new commit entry
-    // Also matched with leading graph decoration (`*   commit abc1234...` — --graph without --oneline)
-    if (
-      /^commit [0-9a-f]{7,40}$/i.test(trimmed) ||
-      /^[*|/\\ ]+commit [0-9a-f]{7,40}/i.test(trimmed)
-    ) {
-      inCommit = true;
-      subjectSeen = false;
-      pushLine(line);
-      continue;
-    }
-
-    if (inCommit) {
-      // Author / Date — keep as-is (already column 0 in raw, or graph-prefix stripped by commit-header match)
-      if (/^[*|/\\ ]*(Author|Date):/i.test(trimmed)) {
-        pushLine(trimmed);
-        continue;
-      }
-      // blank — skip
-      if (trimmed === '') continue;
-      // indented subject (4 spaces, optionally preceded by graph decoration) — first one is subject
-      if (!subjectSeen && /^[*|/\\ ]*    \S/.test(line)) {
-        pushLine('  Subject: ' + trimmed);
-        subjectSeen = true;
-        continue;
-      }
-      // stat summary: "N file(s) changed, N insertions(+), N deletions(-)"
-      if (/^\d+ file\w* changed/.test(trimmed)) {
-        pushLine('  ' + trimmed);
-        continue;
-      }
-      // embedded diff header — one-line marker
-      if (trimmed.startsWith('diff --git ')) {
-        pushLine('  ... diff body omitted');
-        continue;
-      }
-      // everything else in commit body — drop
-      continue;
-    }
-
-    // Not in a commit block (--oneline / --graph modes):
-
-    // Graph decoration + sha + subject: "*|/\ <sha7> <subject>"
-    const graphMatch = trimmed.match(/^[*|/\\ ]+([0-9a-f]{7,40}\s+.+)/i);
-    if (graphMatch) {
-      pushLine(graphMatch[1]);
-      continue;
-    }
-
-    // Plain oneline: "<sha7> <subject>"
-    if (/^[0-9a-f]{7,40}\s+/.test(trimmed)) {
-      pushLine(trimmed);
-      continue;
-    }
-
-    // Pure graph decoration (no sha) — drop
-    if (/^[*|/\\ ]+$/.test(trimmed) && /[*|/\\]/.test(trimmed)) {
-      continue;
-    }
-
-    // catch-all pass-through
-    pushLine(trimmed);
-  }
-
-  if (skipped > 0) out.push(`... (${skipped} more lines)`);
-
-  const result = out.join('\n');
-  // A filter must never make the request bigger or blank it out; both are
-  // worse than the original, so the original wins.
+function finalizeGitLog(state: GitLogState, input: string): string {
+  if (state.skipped > 0) state.out.push(`... (${state.skipped} more lines)`);
+  const result = state.out.join('\n');
   if (!result && input) return input;
   if (result.length > input.length) return input;
   return result;
+}
+
+function processLine(state: GitLogState, line: string, trimmed: string): void {
+  if (isCommitHeader(trimmed)) {
+    state.inCommit = true;
+    state.subjectSeen = false;
+    pushLine(state, line);
+    return;
+  }
+
+  if (state.inCommit) {
+    processCommitLine(state, trimmed);
+    return;
+  }
+
+  processNonCommitLine(state, trimmed);
+}
+
+function isCommitHeader(trimmed: string): boolean {
+  return (
+    /^commit [0-9a-f]{7,40}$/i.test(trimmed) ||
+    /^[*|/\\ ]+commit [0-9a-f]{7,40}/i.test(trimmed)
+  );
+}
+
+function processCommitLine(state: GitLogState, trimmed: string): void {
+  if (/^[*|/\\ ]*(Author|Date):/i.test(trimmed)) {
+    pushLine(state, trimmed);
+    return;
+  }
+  if (trimmed === '') return;
+  if (!state.subjectSeen && /^[*|/\\ ]*    \S/.test(trimmed)) {
+    pushLine(state, '  Subject: ' + trimmed);
+    state.subjectSeen = true;
+    return;
+  }
+  if (/^\d+ file\w* changed/.test(trimmed)) {
+    pushLine(state, '  ' + trimmed);
+    return;
+  }
+  if (trimmed.startsWith('diff --git ')) {
+    pushLine(state, '  ... diff body omitted');
+    return;
+  }
+}
+
+function processNonCommitLine(state: GitLogState, trimmed: string): void {
+  const graphMatch = trimmed.match(/^[*|/\\ ]+([0-9a-f]{7,40}\s+.+)/i);
+  if (graphMatch) {
+    pushLine(state, graphMatch[1]);
+    return;
+  }
+  if (/^[0-9a-f]{7,40}\s+/.test(trimmed)) {
+    pushLine(state, trimmed);
+    return;
+  }
+  if (/^[*|/\\ ]+$/.test(trimmed) && /[*|/\\]/.test(trimmed)) {
+    return;
+  }
+  pushLine(state, trimmed);
+}
+
+function pushLine(state: GitLogState, l: string): void {
+  if (state.out.length < state.maxLines) {
+    state.out.push(l);
+    return;
+  }
+  state.skipped++;
 }
 
 (gitLog as RtkFilter).filterName = 'git-log';

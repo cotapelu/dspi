@@ -62,18 +62,16 @@ export function askSecret(prompt: string): Promise<string | null> {
     };
     const onData = (chunk: Buffer) => {
       for (const char of chunk.toString('utf8')) {
-        if (char === '\r' || char === '\n') return finish(value.trim() || null);
-        // Ctrl+C and Ctrl+D abandon the prompt without submitting.
-        if (char === '\u0003' || char === '\u0004') return finish(null);
-        if (char === '\u007f' || char === '\b') {
-          value = value.slice(0, -1);
-          continue;
+        const result = processSecretChar(char, value);
+        if (result === 'finish') {
+          finish(value.trim() || null);
+          return;
         }
-        // C0 controls, DEL, and C1 (CSI and friends, e.g. bracketed paste)
-        // carry no key material.
-        const code = char.codePointAt(0)!;
-        if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) continue;
-        value += char;
+        if (result === 'abort') {
+          finish(null);
+          return;
+        }
+        value = result;
       }
     };
     input.on('data', onData);
@@ -82,6 +80,17 @@ export function askSecret(prompt: string): Promise<string | null> {
 
 function output(text: string) {
   process.stdout.write(text);
+}
+
+type SecretCharResult = string | 'finish' | 'abort';
+
+function processSecretChar(char: string, value: string): SecretCharResult {
+  if (char === '\r' || char === '\n') return 'finish';
+  if (char === '\u0003' || char === '\u0004') return 'abort';
+  if (char === '\u007f' || char === '\b') return value.slice(0, -1);
+  const code = char.codePointAt(0)!;
+  if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) return value;
+  return value + char;
 }
 
 /** Resolve a typed answer (1-based number or exact value) against options. */
@@ -123,37 +132,46 @@ async function cliOnAuth(
 ): Promise<string | null> {
   if (signal?.aborted) return null;
   const message = typeof params.message === 'string' ? params.message : 'Login';
-  // OAuth notices carry a URL and an optional device code: show them, open the
-  // browser, and let the flow continue (the answer is not read here).
-  if (method === 'dspi/auth-notice') {
-    const url = typeof params.url === 'string' ? params.url : undefined;
-    const code = typeof params.code === 'string' ? params.code : undefined;
-    output(`${safeText([message, url, code].filter(Boolean).join('\n'))}\n`);
-    void openAuthUrl(url);
-    return null;
+  if (method === 'dspi/auth-notice') return handleAuthNotice(params, message);
+  if (params.kind === 'select') return handleAuthSelect(params, message);
+  if (params.kind === 'secret') return handleAuthSecret(params, message);
+  return handleAuthLine(params, message);
+}
+
+function handleAuthNotice(params: Record<string, unknown>, message: string): string | null {
+  const url = typeof params.url === 'string' ? params.url : undefined;
+  const code = typeof params.code === 'string' ? params.code : undefined;
+  output(`${safeText([message, url, code].filter(Boolean).join('\n'))}\n`);
+  void openAuthUrl(url);
+  return null;
+}
+
+function handleAuthSelect(params: Record<string, unknown>, message: string): Promise<string | null> {
+  const options = Array.isArray(params.options)
+    ? (params.options as { id: string; label: string; description?: string }[]).map((item) => ({
+        value: item.id,
+        label: item.label,
+        ...(item.description === undefined ? {} : { description: item.description }),
+      }))
+    : [];
+  if (options.length === 0) return Promise.resolve(null);
+  output(`${safeText(message)}\n`);
+  for (const [index, option] of options.entries()) {
+    const description = option.description?.trim() ? ` — ${safeText(option.description)}` : '';
+    output(`  ${index + 1}) ${safeText(option.label)}${description}\n`);
   }
-  if (params.kind === 'select') {
-    const options = Array.isArray(params.options)
-      ? (params.options as { id: string; label: string; description?: string }[]).map((item) => ({
-          value: item.id,
-          label: item.label,
-          ...(item.description === undefined ? {} : { description: item.description }),
-        }))
-      : [];
-    if (options.length === 0) return null;
-    output(`${safeText(message)}\n`);
-    for (const [index, option] of options.entries()) {
-      const description = option.description?.trim() ? ` — ${safeText(option.description)}` : '';
-      output(`  ${index + 1}) ${safeText(option.label)}${description}\n`);
-    }
-    const answer = await askLine(`Choose (1-${options.length}): `);
+  return askLine(`Choose (1-${options.length}): `).then((answer) => {
     if (answer === null) return null;
     return resolveChoice(answer, options)?.value ?? null;
-  }
-  if (params.kind === 'secret') {
-    const answer = await askSecret(`${safeText(message)}: `);
-    return answer === null ? null : answer;
-  }
+  });
+}
+
+async function handleAuthSecret(params: Record<string, unknown>, message: string): Promise<string | null> {
+  const answer = await askSecret(`${safeText(message)}: `);
+  return answer === null ? null : answer;
+}
+
+async function handleAuthLine(params: Record<string, unknown>, message: string): Promise<string | null> {
   const answer = await askLine(`${safeText(message)}: `);
   return answer === null ? null : answer.trim() || null;
 }

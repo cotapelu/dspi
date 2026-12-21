@@ -95,6 +95,10 @@ export function writeSaver(patch: Partial<SaverSettings>): SaverSettings {
     ...(patch?.caveman === undefined ? {} : { caveman: patch.caveman }),
     ...(patch?.ponytail === undefined ? {} : { ponytail: patch.ponytail }),
   });
+  return persistSaver(next);
+}
+
+function persistSaver(next: SaverSettings): SaverSettings {
   const file = saverPath();
   const directory = path.dirname(file);
   const temp = `${file}.tmp`;

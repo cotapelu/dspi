@@ -98,26 +98,25 @@ function shouldLog(level: LogLevel): boolean {
 
 function log(level: LogLevel, message: string, context: LogContext = {}, error?: Error): void {
   if (!shouldLog(level)) return;
+  const entry = buildLogEntry(level, message, context, error);
+  getOutputStream().write(JSON.stringify(entry) + '\n');
+}
 
+function buildLogEntry(level: LogLevel, message: string, context: LogContext, error?: Error): LogEntry {
   const entry: LogEntry = {
     timestamp: new Date().toISOString(),
     level,
     message,
     context: { ...globalContext, ...context },
   };
-
   if (error) {
-    entry.error = {
-      name: error.name,
-      message: error.message,
-      stack: error.stack,
-    };
+    entry.error = { name: error.name, message: error.message, stack: error.stack };
   }
+  return entry;
+}
 
-  // Output as JSON to configured destination
-  const out =
-    logOutput === 'stdout' ? process.stdout : logOutput === 'stderr' ? process.stderr : logOutput;
-  out.write(JSON.stringify(entry) + '\n');
+function getOutputStream(): NodeJS.WritableStream {
+  return logOutput === 'stdout' ? process.stdout : logOutput === 'stderr' ? process.stderr : logOutput;
 }
 
 /** Default logger instance */

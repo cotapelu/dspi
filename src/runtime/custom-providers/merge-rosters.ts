@@ -20,6 +20,11 @@ interface RosterEntry {
 export function mergeRosters(base: RosterEntry[], live: RosterEntry[]): RosterEntry[] {
   const merged = base.map((m) => ({ ...m }));
   const byId = new Map(merged.map((m) => [m.id, m]));
+  applyLiveRosters(merged, byId, live);
+  return merged;
+}
+
+function applyLiveRosters(merged: RosterEntry[], byId: Map<string, RosterEntry>, live: RosterEntry[]): void {
   for (const lm of live) {
     const existing = byId.get(lm.id);
     if (existing) {
@@ -37,7 +42,6 @@ export function mergeRosters(base: RosterEntry[], live: RosterEntry[]): RosterEn
       byId.set(lm.id, merged[merged.length - 1]);
     }
   }
-  return merged;
 }
 
 /**

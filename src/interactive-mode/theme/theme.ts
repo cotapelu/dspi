@@ -237,13 +237,13 @@ export const theme = new Proxy({} as Theme, {
 // Helpers — fg/bg/accent/dim/bold/italic...
 // ──────────────────────────────────────────────────────────────────────
 
-export const fg = new Proxy({} as Record<ThemeTokenName, (t: string) => string>, {
+export const fg = new Proxy<Record<ThemeTokenName, (t: string) => string>>({}, {
   get(_, k) {
     return (t: string) => _theme.fg(k as ThemeTokenName, t);
   },
 });
 
-export const bg = new Proxy({} as Record<ThemeTokenName, (t: string) => string>, {
+export const bg = new Proxy<Record<ThemeTokenName, (t: string) => string>>({}, {
   get(_, k) {
     return (t: string) => _theme.bg(k as ThemeTokenName, t);
   },

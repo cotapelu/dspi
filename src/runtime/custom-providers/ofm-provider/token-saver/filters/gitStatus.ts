@@ -17,124 +17,135 @@
 import { STATUS_MAX_FILES, STATUS_MAX_UNTRACKED } from '../constants.js';
 import type { RtkFilter } from '../applyFilter.js';
 
+interface GitStatus {
+  branch: string;
+  staged: string[];
+  modified: string[];
+  untracked: string[];
+  conflicts: number;
+}
+
+type ParsedLine =
+  | { kind: 'branch'; value: string }
+  | { kind: 'untracked'; file: string }
+  | { kind: 'staged'; file: string }
+  | { kind: 'conflict' }
+  | { kind: 'modified'; file: string }
+  | { kind: 'ignore' };
+
 export function gitStatus(input: string): string {
   const lines = input.split('\n');
   if (lines.length === 0 || (lines.length === 1 && !lines[0].trim())) {
     return 'Clean working tree';
   }
 
-  let branch = '';
-  const stagedFiles: string[] = [];
-  const modifiedFiles: string[] = [];
-  const untrackedFiles: string[] = [];
-  let staged = 0;
-  let modified = 0;
-  let untracked = 0;
-  let conflicts = 0;
+  const status = parseGitStatus(lines);
+  return formatGitStatus(status);
+}
 
-  for (const raw of lines) {
-    if (!raw.trim()) continue;
+function parseGitStatus(lines: string[]): GitStatus {
+  const status: GitStatus = {
+    branch: '',
+    staged: [],
+    modified: [],
+    untracked: [],
+    conflicts: 0,
+  };
 
-    // Long-form branch detection (LLM usually sends this, not porcelain)
-    const longBranch = raw.match(/^On branch (\S+)/);
-    if (longBranch) {
-      branch = longBranch[1];
-      continue;
-    }
+  for (const raw of lines) applyLine(status, raw);
+  return status;
+}
 
-    // Porcelain branch header: "## main...origin/main"
-    if (raw.startsWith('##')) {
-      branch = raw.replace(/^##\s*/, '');
-      continue;
-    }
-
-    // Porcelain status (2 chars + space + path)
-    if (raw.length >= 3 && /^[ MADRCU?!][ MADRCU?!] /.test(raw)) {
-      const x = raw[0];
-      const y = raw[1];
-      const file = raw.slice(3);
-
-      if (raw.slice(0, 2) === '??') {
-        untracked++;
-        untrackedFiles.push(file);
-        continue;
-      }
-
-      // Column 1 is the index: any letter that can be staged counts as staged.
-      if ('MADRC'.includes(x)) {
-        staged++;
-        stagedFiles.push(file);
-      } else if (x === 'U') {
-        conflicts++;
-      }
-
-      // Column 2 is the worktree: modified or deleted but not staged.
-      if (y === 'M' || y === 'D') {
-        modified++;
-        modifiedFiles.push(file);
-      }
-      continue;
-    }
-
-    // Long form fallback ("modified:   path", "new file:   path", ...)
-    const longMatch = raw.match(/^\s*(modified|new file|deleted|renamed|both modified):\s+(.+)$/);
-    if (longMatch) {
-      const kind = longMatch[1];
-      const path = longMatch[2].trim();
-      if (kind === 'both modified') {
-        conflicts++;
-      } else if (kind === 'modified' || kind === 'deleted') {
-        modified++;
-        modifiedFiles.push(path);
-      } else if (kind === 'new file' || kind === 'renamed') {
-        staged++;
-        stagedFiles.push(path);
-      }
-      continue;
-    }
-
-    // "Untracked files:" section — gather bare paths after this marker
-    // Handled implicitly: plain paths without markers are skipped (safer).
+function applyLine(status: GitStatus, raw: string): void {
+  if (!raw.trim()) return;
+  const parsed = parseLine(raw);
+  if (parsed.kind === 'branch') {
+    status.branch = parsed.value;
+  } else if (parsed.kind === 'untracked') {
+    status.untracked.push(parsed.file);
+  } else if (parsed.kind === 'staged') {
+    status.staged.push(parsed.file);
+  } else if (parsed.kind === 'conflict') {
+    status.conflicts += 1;
+  } else if (parsed.kind === 'modified') {
+    status.modified.push(parsed.file);
   }
+}
 
+function parseLine(line: string): ParsedLine {
+  const branch = extractBranch(line);
+  if (branch !== undefined) return { kind: 'branch', value: branch };
+
+  const porcelain = parsePorcelainLine(line);
+  if (porcelain.kind !== 'ignore') return porcelain;
+
+  const longForm = parseLongFormLine(line);
+  if (longForm.kind !== 'ignore') return longForm;
+
+  return { kind: 'ignore' };
+}
+
+function extractBranch(line: string): string | undefined {
+  const longBranch = line.match(/^On branch (\S+)/);
+  if (longBranch) return longBranch[1];
+  if (line.startsWith('##')) return line.replace(/^##\s*/, '');
+  return undefined;
+}
+
+function parsePorcelainLine(line: string): ParsedLine {
+  if (line.length < 3 || !/^[ MADRCU?!][ MADRCU?!] /.test(line)) {
+    return { kind: 'ignore' };
+  }
+  const x = line[0];
+  const y = line[1];
+  const file = line.slice(3);
+
+  if (line.slice(0, 2) === '??') return { kind: 'untracked', file };
+  if ('MADRC'.includes(x)) return { kind: 'staged', file };
+  if (x === 'U') return { kind: 'conflict' };
+  if (y === 'M' || y === 'D') return { kind: 'modified', file };
+  return { kind: 'ignore' };
+}
+
+function parseLongFormLine(line: string): ParsedLine {
+  const m = line.match(/^\s*(modified|new file|deleted|renamed|both modified):\s+(.+)$/);
+  if (!m) return { kind: 'ignore' };
+  const kind = m[1];
+  const path = m[2].trim();
+  if (kind === 'both modified') return { kind: 'conflict' };
+  if (kind === 'modified' || kind === 'deleted') return { kind: 'modified', file: path };
+  if (kind === 'new file' || kind === 'renamed') return { kind: 'staged', file: path };
+  return { kind: 'ignore' };
+}
+
+function formatGitStatus(status: GitStatus): string {
   let out = '';
-  if (branch) out += `* ${branch}\n`;
-
-  if (staged > 0) {
-    out += `+ Staged: ${staged} files\n`;
-    for (const f of stagedFiles.slice(0, STATUS_MAX_FILES)) out += `   ${f}\n`;
-    if (stagedFiles.length > STATUS_MAX_FILES) {
-      out += `   ... +${stagedFiles.length - STATUS_MAX_FILES} more\n`;
-    }
+  if (status.branch) out += `* ${status.branch}\n`;
+  out += formatCategory('+ Staged', status.staged, STATUS_MAX_FILES);
+  out += formatCategory('~ Modified', status.modified, STATUS_MAX_FILES);
+  out += formatCategory('? Untracked', status.untracked, STATUS_MAX_UNTRACKED);
+  if (status.conflicts > 0) {
+    out += `conflicts: ${status.conflicts} files\n`;
   }
-
-  if (modified > 0) {
-    out += `~ Modified: ${modified} files\n`;
-    for (const f of modifiedFiles.slice(0, STATUS_MAX_FILES)) out += `   ${f}\n`;
-    if (modifiedFiles.length > STATUS_MAX_FILES) {
-      out += `   ... +${modifiedFiles.length - STATUS_MAX_FILES} more\n`;
-    }
-  }
-
-  if (untracked > 0) {
-    out += `? Untracked: ${untracked} files\n`;
-    for (const f of untrackedFiles.slice(0, STATUS_MAX_UNTRACKED)) out += `   ${f}\n`;
-    if (untrackedFiles.length > STATUS_MAX_UNTRACKED) {
-      out += `   ... +${untrackedFiles.length - STATUS_MAX_UNTRACKED} more\n`;
-    }
-  }
-
-  if (conflicts > 0) {
-    out += `conflicts: ${conflicts} files\n`;
-  }
-
-  // An empty status is a fact the model must be told explicitly: silence reads
-  // as "the command failed", and the model then runs status again.
-  if (staged === 0 && modified === 0 && untracked === 0 && conflicts === 0) {
+  if (
+    status.staged.length === 0 &&
+    status.modified.length === 0 &&
+    status.untracked.length === 0 &&
+    status.conflicts === 0
+  ) {
     out += 'clean — nothing to commit\n';
   }
-
   return out.replace(/\n+$/, '');
+}
+
+function formatCategory(label: string, files: string[], max: number): string {
+  if (files.length === 0) return '';
+  let out = `${label}: ${files.length} files\n`;
+  for (const f of files.slice(0, max)) out += `   ${f}\n`;
+  if (files.length > max) {
+    out += `   ... +${files.length - max} more\n`;
+  }
+  return out;
 }
 
 (gitStatus as RtkFilter).filterName = 'git-status';

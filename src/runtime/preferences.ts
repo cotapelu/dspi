@@ -12,30 +12,30 @@ export async function loadModel(path: string): Promise<SavedRoute | undefined> {
   try {
     const raw = JSON.parse(await readFile(path, 'utf8'));
     if (!isValidSavedRoute(raw)) return undefined;
-    const value = raw as SavedRoute;
-
-    // Ignore stale preferences that reference a provider no longer present
-    // in the catalog (e.g. after a provider is removed), so startup falls
-    // back to the default route instead of crashing on "Unknown provider".
-    try {
-      const catalog = await import('./catalog.ts');
-      const normalized = catalog.normalizeProvider(value.provider);
-      if (!catalog.providers.includes(value.provider) && !catalog.providers.includes(normalized))
-        return undefined;
-    } catch {
-      // If the catalog cannot be loaded, keep the previous behavior.
-    }
-    return {
-      provider: value.provider,
-      model: value.model,
-      ...(typeof value.effort === 'string' && value.effort.trim()
-        ? { effort: value.effort }
-        : {}),
-    };
+    if (!(await providerIsKnown(raw.provider))) return undefined;
+    return buildSavedRoute(raw);
   } catch (error) {
     if (!(error instanceof SyntaxError) && (error as NodeJS.ErrnoException).code !== 'ENOENT')
       throw error;
   }
+}
+
+async function providerIsKnown(provider: string): Promise<boolean> {
+  try {
+    const catalog = await import('./catalog.ts');
+    const normalized = catalog.normalizeProvider(provider);
+    return catalog.providers.includes(provider) || catalog.providers.includes(normalized);
+  } catch {
+    return true;
+  }
+}
+
+function buildSavedRoute(raw: SavedRoute): SavedRoute {
+  return {
+    provider: raw.provider,
+    model: raw.model,
+    ...(typeof raw.effort === 'string' && raw.effort.trim() ? { effort: raw.effort } : {}),
+  };
 }
 function isValidSavedRoute(value: unknown): value is SavedRoute {
   const route = value as SavedRoute;

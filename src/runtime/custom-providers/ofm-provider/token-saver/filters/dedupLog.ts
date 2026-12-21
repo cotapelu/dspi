@@ -13,47 +13,54 @@
 import { DEDUP_LINE_MAX } from '../constants.js';
 import type { RtkFilter } from '../applyFilter.js';
 
+interface DedupState {
+  prev: string | null;
+  runCount: number;
+  blankStreak: number;
+}
+
+function flushRun(out: string[], state: DedupState): void {
+  if (state.prev !== null && state.runCount > 1) {
+    out.push(`  ... (${state.runCount - 1} duplicate lines)`);
+  }
+}
+
+function handleBlankLine(out: string[], state: DedupState): DedupState {
+  if (state.blankStreak < 1) out.push('');
+  flushRun(out, state);
+  return { prev: null, runCount: 0, blankStreak: state.blankStreak + 1 };
+}
+
+function handleNonBlankLine(out: string[], line: string, state: DedupState, maxLines: number): { state: DedupState; stop?: string } {
+  state.blankStreak = 0;
+  if (line === state.prev) {
+    return { state: { ...state, runCount: state.runCount + 1 } };
+  }
+  flushRun(out, state);
+  out.push(line);
+  state = { prev: line, runCount: 1, blankStreak: 0 };
+  if (out.length >= maxLines) {
+    out.push(`... (truncated at ${maxLines} lines)`);
+    return { state, stop: out.join('\n') };
+  }
+  return { state };
+}
+
 export function dedupLog(input: string): string {
   const lines = input.split('\n');
   const out: string[] = [];
-  let prev: string | null = null;
-  let runCount = 0;
-  let blankStreak = 0;
-
-  // Emitted lazily: the duplicate run is only reported once a different line
-  // (or the end) proves it is over, so the marker sits where the run was.
-  const flushRun = () => {
-    if (prev !== null && runCount > 1) {
-      out.push(`  ... (${runCount - 1} duplicate lines)`);
-    }
-  };
+  let state: DedupState = { prev: null, runCount: 0, blankStreak: 0 };
 
   for (const line of lines) {
     if (line.trim() === '') {
-      // Collapse a blank streak to one blank: paragraph structure survives,
-      // but a page of padding does not.
-      if (blankStreak < 1) out.push(line);
-      blankStreak += 1;
-      flushRun();
-      prev = null;
-      runCount = 0;
+      state = handleBlankLine(out, state);
       continue;
     }
-    blankStreak = 0;
-    if (line === prev) {
-      runCount += 1;
-      continue;
-    }
-    flushRun();
-    out.push(line);
-    prev = line;
-    runCount = 1;
-    if (out.length >= DEDUP_LINE_MAX) {
-      out.push(`... (truncated at ${DEDUP_LINE_MAX} lines)`);
-      return out.join('\n');
-    }
+    const result = handleNonBlankLine(out, line, state, DEDUP_LINE_MAX);
+    if (result.stop !== undefined) return result.stop;
+    state = result.state;
   }
-  flushRun();
+  flushRun(out, state);
   return out.join('\n');
 }
 

@@ -21,18 +21,24 @@ function findDspiVersion(): string | undefined {
   try {
     let dir = dirname(fileURLToPath(import.meta.url));
     for (let depth = 0; depth < 6; depth++) {
-      try {
-        const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
-          name?: string;
-          version?: unknown;
-        };
-        if (manifest.name === 'dspi' && typeof manifest.version === 'string') {
-          return manifest.version;
-        }
-      } catch {}
+      const version = readVersionAt(dir);
+      if (version !== undefined) return version;
       const parent = dirname(dir);
       if (parent === dir) break;
       dir = parent;
+    }
+  } catch {}
+  return undefined;
+}
+
+function readVersionAt(dir: string): string | undefined {
+  try {
+    const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
+      name?: string;
+      version?: unknown;
+    };
+    if (manifest.name === 'dspi' && typeof manifest.version === 'string') {
+      return manifest.version;
     }
   } catch {}
   return undefined;

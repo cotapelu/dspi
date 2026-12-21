@@ -760,7 +760,7 @@ export class ToolLog {
       typeof meta?.exitCode === 'number' ? meta.exitCode : output.kind === 'error' ? 1 : 0;
     entry.row.setComplete(exitCode, false, undefined, undefined);
     this.entries.delete(key);
-    this.forget(entry as Parameters<ToolLog['forget']>[0]);
+    this.forget(entry);
   }
 
   /** The read_image row's result text, shaped by the image display settings. */
