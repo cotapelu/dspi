@@ -44,7 +44,7 @@
   },
   "scripts": {
     "start": "node dist/cli.mjs",
-    "build": "npm run typecheck && npm run build:plugins && vp pack",
+    "build": "npm run gen:nvidia-extra && npm run gen-custom-kilo-models && npm run typecheck && npm run build:plugins && vp pack",
     "build:plugins": "for f in packages/*/tsconfig.json; do tsrs -p \"$f\"; done",
     "dev": "vp dev",
     "preview": "vp preview",
@@ -62,6 +62,7 @@
     "ci": "vp check && vp test --run && npm run build",
     "pretest": "vp pack",
     "gen-custom-kilo-models": "node scripts/generate-kilo-models.mjs",
+    "gen:nvidia-extra": "node scripts/gen-nvidia-extra.mjs",
     "bench": "node scripts/benchmark.mjs",
     "bench:ci": "npm run bench",
     "security:scan": "node scripts/security-scan.mjs",

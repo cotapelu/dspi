@@ -9,6 +9,8 @@ import {
   OFM_OPENCODE_PROVIDER_ID,
   ofmOpenencodeRoutes,
 } from './custom-providers/ofm-opencode-config.js';
+import { NVIDIA_EXTRA_MODELS } from './custom-providers/nvidia-extra.js';
+import type { PiAiModelProfile, PiAiProviderProfile } from './custom-providers/types.js';
 
 export { normalizeProvider } from './provider.ts';
 
@@ -24,7 +26,7 @@ export { normalizeProvider } from './provider.ts';
  */
 export const CUSTOM_PROVIDERS = [KILO_PROVIDER_ID, OFM_KILO_PROVIDER_ID, OFM_OPENCODE_PROVIDER_ID];
 
-const preferred = ['deepseek-official', 'opencode-go', 'opencode', 'openai-codex', 'kilo'];
+const preferred = ['deepseek-official', 'opencode-go', 'opencode', 'openai-codex', 'kilo', 'nvidia'];
 export const providers = [
   'deepseek-official',
   ...CUSTOM_PROVIDERS,
@@ -38,6 +40,27 @@ export function models(provider: string) {
   if (provider === KILO_PROVIDER_ID) return mapKiloModels(KILO_MODELS);
   if (provider === OFM_KILO_PROVIDER_ID) return mapOfmKiloModels(OFM_KILO_MODELS);
   if (provider === OFM_OPENCODE_PROVIDER_ID) return mapOfmOpenencodeModels(OFM_OPENCODE_MODELS);
+  if (provider === 'nvidia') {
+    const builtin = getBuiltinModels('nvidia') as Array<{
+      id: string; name: string; contextWindow: number; maxTokens: number; input: readonly string[];
+    }>;
+    return [
+      ...builtin.map((m) => ({
+        id: m.id,
+        name: m.name,
+        contextWindow: m.contextWindow,
+        maxTokens: m.maxTokens,
+        inputModalities: [...m.input],
+      })),
+      ...NVIDIA_EXTRA_MODELS.map(([id, name, cw, mt, input]) => ({
+        id,
+        name,
+        contextWindow: cw,
+        maxTokens: mt,
+        inputModalities: [...input],
+      })),
+    ];
+  }
   return getBuiltinModels(
     (provider === 'deepseek-official' ? 'deepseek' : provider) as Parameters<
       typeof getBuiltinModels
@@ -81,15 +104,51 @@ export function providerPatch() {
   // routes. A shallow merge would drop one set, so the two tables union by key.
   const builtin = Object.fromEntries(
     providers
-      .filter((id) => id !== 'deepseek-official' && !CUSTOM_PROVIDERS.includes(id))
+      .filter((id) => id !== 'deepseek-official' && id !== 'nvidia' && !CUSTOM_PROVIDERS.includes(id))
       .map((id) => [id, {}])
   );
+
+  // Overwrite the built-in nvidia route only to EXTEND its model list
+  // (built-in 13 + fetched extras). `apiKeyEnv` is deliberately omitted: a
+  // declared credential reference is resolved only through ctx.credentials and
+  // asks for a key, while omission keeps the installed pi-ai provider's own
+  // ambient auth (the NVIDIA_API_KEY env var) — the key already in use keeps
+  // working untouched.
+  const nvidiaBuiltin = getBuiltinModels('nvidia') as Array<{
+    id: string; name: string; contextWindow: number; maxTokens: number; input: readonly string[];
+  }>;
+
+  const nvidiaModels: PiAiModelProfile[] = [
+    ...nvidiaBuiltin.map((m) => ({
+      id: m.id,
+      name: m.name,
+      contextWindow: m.contextWindow,
+      maxTokens: m.maxTokens,
+      input: [...m.input] as unknown as ('text' | 'image')[],
+      reasoningEfforts: false as const,
+    })),
+    ...NVIDIA_EXTRA_MODELS.map(([id, name, cw, mt, input, reasoning]) => ({
+      id,
+      name,
+      contextWindow: cw,
+      maxTokens: mt,
+      input: input as unknown as ('text' | 'image')[],
+      reasoningEfforts: reasoning ? ({ low: 'low', medium: 'medium', high: 'high' } as const) : (false as const),
+    })),
+  ];
+
+  const nvidiaRoute: PiAiProviderProfile = {
+    displayName: 'NVIDIA',
+    models: nvidiaModels,
+  };
+
   return [
     {
       id: 'llm-pi-ai',
       config: {
         providers: {
           ...builtin,
+          nvidia: nvidiaRoute,
           ...kiloRoutes(),
           ...ofmKiloRoutes(),
           ...ofmOpenencodeRoutes(),
