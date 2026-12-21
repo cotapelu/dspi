@@ -114,23 +114,7 @@ export class HookHost {
     }
 
     const grant: GrantState = this.createGrantState(id, manifest);
-
-    try {
-      this.wireListeners(grant);
-      this.wireTools(grant);
-      this.wirePromptSections(grant);
-      this.wirePromptContexts(grant);
-      this.wireVariables(grant);
-      this.wireProjections(grant);
-      this.wireProviders(grant);
-      this.wireCommands(grant);
-      this.wireCards(grant);
-      this.wireServices(grant);
-    } catch (error: unknown) {
-      this.unwind(grant);
-      throw error instanceof Error ? error : new Error(describe(error));
-    }
-
+    this.wireGrantFields(grant);
     this.recordGrant(grant);
     return {
       id,
@@ -148,6 +132,24 @@ export class HookHost {
       at: Date.now(),
       disposed: false,
     };
+  }
+
+  private wireGrantFields(grant: GrantState): void {
+    try {
+      this.wireListeners(grant);
+      this.wireTools(grant);
+      this.wirePromptSections(grant);
+      this.wirePromptContexts(grant);
+      this.wireVariables(grant);
+      this.wireProjections(grant);
+      this.wireProviders(grant);
+      this.wireCommands(grant);
+      this.wireCards(grant);
+      this.wireServices(grant);
+    } catch (error: unknown) {
+      this.unwind(grant);
+      throw error instanceof Error ? error : new Error(describe(error));
+    }
   }
 
   private recordGrant(grant: GrantState): void {

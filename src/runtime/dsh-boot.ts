@@ -22,6 +22,7 @@ import {
   readProfilePatches,
   reportSkippedBundles,
   resolveProfileDir,
+  type Profile,
   type ProfileContext,
 } from '@deepseek-ai/dsh-app-boot';
 import { resolveDshHome } from '@deepseek-ai/dsh-home-paths';
@@ -141,6 +142,16 @@ function userAgentProfile(name: string): string {
   );
 }
 
+function installSignalHandlers(interactive: boolean, interrupt: (code: number) => void): void {
+  if (interactive) return;
+  process.on('SIGTERM', () => {
+    interrupt(0);
+  });
+  process.on('SIGINT', () => {
+    interrupt(SIGINT_EXIT_CODE);
+  });
+}
+
 export async function runProfile(options: RunProfileOptions) {
   process.env.DSH_USER_AGENT_SUFFIX = `dsh-profile/${userAgentProfile(options.profile)}`;
   const disposeProxy = await installProxyFromEnvironment(options.environment, (message) => {
@@ -194,65 +205,21 @@ export async function runProfile(options: RunProfileOptions) {
     const appEntry = entries.find((entry) => entry.id === 'dspi');
     const appConfig = appEntry?.config ?? {};
     const interactive = appEntry !== undefined && appConfig.command === undefined;
-    // Signal ownership — ONE owner per signal. The interactive TUI installs
-    // its own SIGINT/SIGTERM handlers (ui.ts) and exits through
-    // ctx.appExit → shutdown.shutdown, which disposes the profile and lets
-    // the event loop drain. A boot-level handler used to fire concurrently
-    // with the TUI's on every Ctrl+C: its 5-second watchdog could
-    // process.exit() while the TUI was still restoring the terminal. In
-    // interactive mode the boot therefore installs nothing; non-interactive
-    // runs (ask/login/logout, no TUI) keep the handlers.
-    if (!interactive) {
-      process.on('SIGTERM', () => {
-        interrupt(0);
-      });
-      process.on('SIGINT', () => {
-        interrupt(SIGINT_EXIT_CODE);
-      });
-    }
+    installSignalHandlers(interactive, interrupt);
     // The resume picker needs the Runtime before the TUI exists, so that path
     // keeps the selective list and boots the core services eagerly.
-    const fullDefer =
-      interactive &&
-      appConfig.pickSession !== true &&
-      appConfig.resume === undefined &&
-      canDeferEveryRow(entries);
-    const deferred = interactive
-      ? fullDefer
-        ? selectAllDeferredPlugins(entries, composed.profile.dir)
-        : selectDeferredPlugins(entries)
-      : [];
-    const plan: DeferredPlan = { rows: deferred, full: fullDefer };
+    const plan = createDeferredPlan(interactive, appConfig, entries, composed.profile.dir);
     const home = resolveDshHome();
-    let resolution: ProfileRuntimeResolution;
-    let bootPatches: PatchOptions[];
-    if (fullDefer && appEntry !== undefined) {
-      // Mount only the launcher plugin. Everything else is applied directly
-      // after the first frame, so the Loader never imports or validates the
-      // other 100-odd rows during boot. The package table is refreshed from
-      // the real profile once the shell is visible.
-      resolution = new ProfileRuntimeResolution(
-        { installAnchor: INSTALL_ANCHOR, home, profileDir: composed.profile.dir },
-        {
-          profilesDir: join(home, PROFILES_DIR),
-          profileDir: composed.profile.dir,
-          localPackageNames: [],
-          entries: [],
-          linkedRoots: [],
-        }
-      );
-      bootPatches = [
-        { insert: [{ id: appEntry.id, name: appEntry.name, config: appEntry.config }] },
-      ];
-    } else {
-      resolution = await createRuntimeResolution({
-        installAnchor: INSTALL_ANCHOR,
-        profile: composed.profile,
-      });
-      if (interactive)
-        patches.push(...deferred.map((plugin) => ({ id: plugin.id, disabled: true })));
-      bootPatches = patches;
-    }
+    const { resolution, bootPatches } = await createProfileBoot(
+      plan.full,
+      appEntry,
+      appConfig,
+      INSTALL_ANCHOR,
+      home,
+      composed.profile,
+      patches,
+      plan.rows
+    );
     const ctx = await boot(NAME, rootConfig, bootPatches, async (hostCtx) => {
       app = hostCtx;
       hostCtx.provide('profileContext', profileContext);
@@ -284,4 +251,60 @@ export async function runProfile(options: RunProfileOptions) {
     }
     throw error;
   }
+}
+
+function createDeferredPlan(
+  interactive: boolean,
+  appConfig: Record<string, unknown>,
+  entries: readonly { id: string; name: string; config?: unknown }[],
+  profileDir: string
+): DeferredPlan {
+  const fullDefer =
+    interactive &&
+    appConfig.pickSession !== true &&
+    appConfig.resume === undefined &&
+    canDeferEveryRow(entries);
+  const deferred = interactive
+    ? fullDefer
+      ? selectAllDeferredPlugins(entries, profileDir)
+      : selectDeferredPlugins(entries)
+    : [];
+  return { rows: deferred, full: fullDefer };
+}
+
+async function createProfileBoot(
+  fullDefer: boolean,
+  appEntry: { id: string; name: string; config?: unknown } | undefined,
+  appConfig: Record<string, unknown>,
+  installAnchor: string,
+  home: string,
+  profile: Profile,
+  patches: PatchOptions[],
+  deferred: readonly { id: string; name: string; config?: unknown }[]
+): Promise<{ resolution: ProfileRuntimeResolution; bootPatches: PatchOptions[] }> {
+  if (fullDefer && appEntry !== undefined)
+    return {
+      resolution: createLauncherResolution(installAnchor, home, profile),
+      bootPatches: [{ insert: [{ id: appEntry.id, name: appEntry.name, config: appEntry.config }] }],
+    };
+  const resolution = await createRuntimeResolution({ installAnchor, profile });
+  const bootPatches = [...patches, ...deferred.map((plugin) => ({ id: plugin.id, disabled: true }))];
+  return { resolution, bootPatches };
+}
+
+function createLauncherResolution(
+  installAnchor: string,
+  home: string,
+  profile: Profile
+): ProfileRuntimeResolution {
+  return new ProfileRuntimeResolution(
+    { installAnchor, home, profileDir: profile.dir },
+    {
+      profilesDir: join(home, PROFILES_DIR),
+      profileDir: profile.dir,
+      localPackageNames: [],
+      entries: [],
+      linkedRoots: [],
+    }
+  );
 }

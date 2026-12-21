@@ -82,7 +82,7 @@ function output(text: string) {
   process.stdout.write(text);
 }
 
-type SecretCharResult = string | 'finish' | 'abort';
+type SecretCharResult = string;
 
 function processSecretChar(char: string, value: string): SecretCharResult {
   if (char === '\r' || char === '\n') return 'finish';

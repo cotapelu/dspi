@@ -3,42 +3,42 @@
   "phases": [
     {
       "id": "phase-1",
-      "name": "Tiếp tục sửa 419 errors còn lại",
+      "name": "Fix npm run check lint/type errors",
       "tasks": [
         {
           "id": "task-1",
-          "content": "Sửa các file 1-2 lỗi còn lại (ui-panels, ui-types, contract, catalog, bun-fetch, chains, opencode-bridge, opencode-sdk, kilo)",
-          "status": "in_progress"
+          "content": "Quick wins: any, unused imports, magic numbers, redundant types",
+          "status": "completed",
+          "notes": "Fixed no-explicit-any, unused imports, magic number, redundant type constituents"
         },
         {
           "id": "task-2",
-          "content": "Sửa find.ts (xong), kilo-row-to-model.ts (xong)",
-          "status": "completed"
+          "content": "Small runtime files (native-commands, hook-host, custom-deferred, upgrade)",
+          "status": "completed",
+          "notes": "Extracted helper functions to meet max-lines-per-function, complexity, max-statements"
         },
         {
           "id": "task-3",
-          "content": "Sửa eventText trong runtime-events.ts (xong)",
-          "status": "completed"
+          "content": "dsh-boot.ts signal handlers + deferred plan extraction",
+          "status": "completed",
+          "notes": "Extracted installSignalHandlers, createDeferredPlan, createProfileBoot, createLauncherResolution"
         },
         {
           "id": "task-4",
-          "content": "Sửa external-editor.ts (xong)",
-          "status": "completed"
+          "content": "Refactor remaining files (plugin, cli, runtime, loop-mode, interactive-mode, utils)",
+          "status": "in_progress",
+          "notes": "~150 errors remain across ~100 files"
         },
         {
           "id": "task-5",
-          "content": "Sửa các file lớn: ui.ts, runtime.ts, runtime-auth.ts, runtime-run.ts, model-selector.ts, settings-selector.ts, session-selector.ts, loop-mode.ts, ui-streaming.ts, stream-highlight.ts, scoped-models-selector.ts, approval.ts, limits.ts, tools.ts, footer.ts, config-selector.ts",
-          "status": "pending"
-        },
-        {
-          "id": "task-6",
-          "content": "Chạy lại npm run check",
-          "status": "pending"
+          "content": "Verify npm run check passes cleanly",
+          "status": "pending",
+          "notes": "Target: 0 errors"
         }
       ]
     }
   ],
-  "nextTaskId": 7,
+  "nextTaskId": 6,
   "nextPhaseId": 2,
-  "updatedAt": "2026-12-21T00:04:27.220Z"
+  "updatedAt": "2026-12-21T04:24:37.222Z"
 }

@@ -222,7 +222,7 @@ function renderStatsLine(
   contextPercentValue: number,
   contextWindow: number,
   autoCompactEnabled: boolean,
-  state: any,
+  state: FooterSessionData,
   footerData: FooterDataProvider,
   width: number
 ): string {

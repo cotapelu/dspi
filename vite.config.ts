@@ -1,5 +1,7 @@
 import { defineConfig } from 'vite-plus';
 
+const MAX_FILE_LINES = 400;
+
 export default defineConfig({
   pack: {
     entry: ['src/cli.ts', 'src/plugin.ts', 'src/runtime/dsh-boot.ts'],
@@ -60,7 +62,7 @@ export default defineConfig({
       'max-lines-per-function': ['error', { max: 30 }],
       complexity: ['error', 15],
       'max-depth': ['error', 4],
-      'max-lines': ['error', 400],
+      'max-lines': ['error', MAX_FILE_LINES],
       'max-statements': ['error', 30],
       'max-nested-callbacks': ['error', 3],
       'no-magic-numbers': [

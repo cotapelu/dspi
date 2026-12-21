@@ -153,35 +153,50 @@ export async function activateCustomPlugins(
 
 async function activateCustomPlugin(
   ctx: Context,
-  root: any,
+  root: Context,
   plugin: CustomPluginEntry,
   extensionUi?: unknown,
   hookHost?: { grant: (id: string, manifest: never) => HookGrantLike }
 ): Promise<void> {
   const namespace = await import(plugin.name);
+  const pluginModule = buildPluginModule(namespace, plugin.inject);
+  const pluginConfig = buildPluginConfig(plugin.config, plugin, extensionUi, hookHost);
+
+  await withinTimeout(
+    root.plugin(pluginModule, interpolate(root, pluginConfig)),
+    plugin.id
+  );
+}
+
+function buildPluginModule(
+  namespace: unknown,
+  pluginInject: CustomPluginEntry['inject']
+): Plugin {
   const base = (namespace as { default?: Plugin }).default ?? (namespace as Plugin);
   const staticInject = (namespace as { inject?: readonly string[] }).inject;
   const merged = [
     ...((base as { inject?: readonly string[] }).inject ?? []),
     ...(staticInject ?? []),
-    ...(Array.isArray(plugin.inject) ? plugin.inject : []),
+    ...(Array.isArray(pluginInject) ? pluginInject : []),
   ];
-  const pluginModule =
-    merged.length > 0 ? ({ ...(base as object), inject: merged } as Plugin) : base;
+  return merged.length > 0
+    ? ({ ...(base as object), inject: merged } as Plugin)
+    : base;
+}
 
-  const baseConfig = plugin.config ?? {};
-  const pluginConfig =
+function buildPluginConfig(
+  baseConfig: CustomPluginEntry['config'],
+  plugin: CustomPluginEntry,
+  extensionUi?: unknown,
+  hookHost?: { grant: (id: string, manifest: never) => HookGrantLike }
+): Record<string, unknown> {
+  const config = baseConfig ?? {};
+  let merged =
     plugin.ui && extensionUi !== undefined
-      ? { ...(baseConfig as Record<string, unknown>), extensionUi }
-      : baseConfig;
-
-  const pluginConfigWithHooks =
-    plugin.hooks === true && hookHost !== undefined
-      ? { ...(pluginConfig as Record<string, unknown>), hookHost }
-      : pluginConfig;
-
-  await withinTimeout(
-    root.plugin(pluginModule, interpolate(root, pluginConfigWithHooks)),
-    plugin.id
-  );
+      ? { ...(config as Record<string, unknown>), extensionUi }
+      : config;
+  if (plugin.hooks === true && hookHost !== undefined) {
+    merged = { ...merged, hookHost };
+  }
+  return merged as Record<string, unknown>;
 }
