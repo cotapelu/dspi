@@ -91,6 +91,15 @@ export const OFM_KILO_MODELS = [
     maxTokens: 65536,
   },
   {
+    id: "reflection/beam-contributor",
+    name: "Reflection: Beam 1.0 Contributor",
+    reasoning: true,
+    canDisable: true,
+    vision: false,
+    contextWindow: 1048576,
+    maxTokens: 131072,
+  },
+  {
     id: "stealth/glyph-cluster",
     name: "Glyph Cluster",
     reasoning: true,

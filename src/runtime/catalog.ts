@@ -118,20 +118,32 @@ export function providerPatch() {
     id: string; name: string; contextWindow: number; maxTokens: number; input: readonly string[];
   }>;
 
+  // Declaring maxTokens in a profile entry makes it BOTH the model's output
+  // capability and the per-request default (PiAiModelProfile docs), and
+  // compaction-basic reserves that default (reservedCompletionTokens =
+  // header.config.maxTokens ?? defaultMaxTokens ?? 0). Catalog entries whose
+  // maxTokens fills the whole window (nemotron-lightning, minimax, step-5: 262144/262144)
+  // would then reserve everything and leave no message budget. So only declare
+  // maxTokens when it strictly undersubscribes the window; otherwise omit it and
+  // let the materialized model keep the installed catalog's capability.
+  function outputCap(contextWindow: number, maxTokens: number): { maxTokens: number } | Record<string, never> {
+    return maxTokens > 0 && maxTokens < contextWindow ? { maxTokens } : {};
+  }
+
   const nvidiaModels: PiAiModelProfile[] = [
     ...nvidiaBuiltin.map((m) => ({
       id: m.id,
       name: m.name,
       contextWindow: m.contextWindow,
-      maxTokens: m.maxTokens,
+      ...outputCap(m.contextWindow, m.maxTokens),
       input: [...m.input] as unknown as ('text' | 'image')[],
-      reasoningEfforts: false as const,
+      reasoningEfforts: ({ low: 'low', medium: 'medium', high: 'high' } as const),
     })),
     ...NVIDIA_EXTRA_MODELS.map(([id, name, cw, mt, input, reasoning]) => ({
       id,
       name,
       contextWindow: cw,
-      maxTokens: mt,
+      ...outputCap(cw, mt),
       input: input as unknown as ('text' | 'image')[],
       reasoningEfforts: reasoning ? ({ low: 'low', medium: 'medium', high: 'high' } as const) : (false as const),
     })),
@@ -139,6 +151,9 @@ export function providerPatch() {
 
   const nvidiaRoute: PiAiProviderProfile = {
     displayName: 'NVIDIA',
+    // Route-wide default reasoning level: every NVIDIA model starts at `high`
+    // instead of the provider's own (often absent) default.
+    reasoning: 'high',
     models: nvidiaModels,
   };
 

@@ -35,7 +35,7 @@ import { RuntimePluginRecommendations } from './runtime-plugin-recommendations.t
 import { RuntimeDeepSeekAccount } from './runtime-deepseek-account.ts';
 import { RuntimeOfficeKit } from './runtime-office-kit.ts';
 import { RuntimeCompaction } from './runtime-compaction.ts';
-import { RuntimeSession } from './runtime-session.ts';
+import { RuntimeSession, defaultReasoningEffort } from './runtime-session.ts';
 import { RuntimeSessions } from './runtime-sessions.ts';
 import { RuntimeStats } from './runtime-stats.ts';
 import { RuntimeRun } from './runtime-run.ts';
@@ -1461,7 +1461,7 @@ export class Runtime {
       (previous?.provider === route.provider && previous.model === route.model
         ? previous.reasoningEffort
         : undefined) ??
-      (route.provider === OFM_KILO_PROVIDER_ID ? 'high' : undefined);
+      defaultReasoningEffort(route.provider);
     agent.model.select({
       ...route,
       ...(reasoningEffort

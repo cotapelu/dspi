@@ -11,6 +11,20 @@ import { randomUUID } from 'node:crypto';
 import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm';
 import type { AccountLimits } from '../utils/limits.ts';
 
+/**
+ * Providers whose models start at `high` reasoning unless the user (or the
+ * route options) chose another level. Mirrors the route-wide `reasoning`
+ * default in the llm-pi-ai provider profile, but selects the level explicitly
+ * so the footer (`agent.model.current().reasoningEffort`) shows it.
+ */
+const DEFAULT_REASONING_EFFORTS: Readonly<Record<string, string>> = {
+  'ofm-kilo': 'high',
+  nvidia: 'high',
+};
+export function defaultReasoningEffort(provider: string): string | undefined {
+  return DEFAULT_REASONING_EFFORTS[provider];
+}
+
 export class RuntimeSession {
   private readonly ctx: Context;
   private readonly options: import('./contract.ts').RuntimeOptions;
@@ -27,7 +41,7 @@ export class RuntimeSession {
       (previous?.provider === route.provider && previous.model === route.model
         ? previous.reasoningEffort
         : undefined) ??
-      (route.provider === 'ofm-kilo' ? 'high' : undefined);
+      defaultReasoningEffort(route.provider);
     agent.model.select({
       ...route,
       ...(effort ? { reasoningEffort: effort as unknown as ReasoningEffortId } : {}),
@@ -35,9 +49,14 @@ export class RuntimeSession {
   }
 
   private async buildAgentOptions(route: Route, options?: import('./contract.ts').RuntimeOptions) {
+    // A fresh session never runs selectModel, so the per-provider default has
+    // to land here or the footer's current.reasoningEffort stays empty.
+    const reasoningEffort = options?.reasoningEffort ?? defaultReasoningEffort(route.provider);
     const agentOptions = {
       ...route,
-      ...(options?.reasoningEffort ? { reasoningEffort: options.reasoningEffort } : {}),
+      ...(reasoningEffort
+        ? { reasoningEffort: reasoningEffort as unknown as ReasoningEffortId }
+        : {}),
     };
     await this.ctx.llm.resolveCallConfig(agentOptions);
     return agentOptions;
