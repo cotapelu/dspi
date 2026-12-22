@@ -339,7 +339,8 @@ function diffRowLines(row: DiffRow, digits: number, width: number): string[] {
   const segments =
     row.kind === 'del' ? row.words?.removed : row.kind === 'add' ? row.words?.added : undefined;
   const content = segments ? emphasize(segments) : row.text;
-  const color = row.kind === 'add' ? fg.toolDiffAdded : row.kind === 'del' ? fg.toolDiffRemoved : dim;
+  const color =
+    row.kind === 'add' ? fg.toolDiffAdded : row.kind === 'del' ? fg.toolDiffRemoved : dim;
   return wrappedPrefix(gutter, ' '.repeat(gutter.length), content, width, color);
 }
 

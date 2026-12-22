@@ -208,7 +208,6 @@ function applyTransportSettings(doc: Record<string, unknown>, result: UiSettings
     result.sessionShareDestination = doc.sessionShareDestination;
   if (typeof doc.httpIdleTimeoutMs === 'number') result.httpIdleTimeoutMs = doc.httpIdleTimeoutMs;
   if (typeof doc.cacheWarmingMode === 'string') result.cacheWarmingMode = doc.cacheWarmingMode;
-
 }
 
 function applyMiscSettings(doc: Record<string, unknown>, result: UiSettings): void {

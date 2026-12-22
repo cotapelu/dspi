@@ -129,7 +129,9 @@ function pushNoticeRow(scan: HistoryScan, event: SessionEvent): void {
 }
 
 function pushAssistantRow(scan: HistoryScan, event: SessionEvent, sessionId: string): void {
-  const content = (eventData(event).message as { content?: Parameters<typeof reasoningText>[0] } | undefined)?.content;
+  const content = (
+    eventData(event).message as { content?: Parameters<typeof reasoningText>[0] } | undefined
+  )?.content;
   const reasoning = reasoningText(content ?? []);
   // Reasoning rides along with the answer as one assistant row, the way
   // pi's transcript folds thinking blocks into the message: capture it
@@ -207,10 +209,7 @@ interface TreeRow {
   tokensBefore?: number;
 }
 
-export function treeEntries(
-  events: readonly SessionEvent[],
-  prefix = 'evt'
-): TreeRow[] {
+export function treeEntries(events: readonly SessionEvent[], prefix = 'evt'): TreeRow[] {
   const rows: TreeRow[] = [];
   for (const [index, event] of events.entries()) {
     const id = `${prefix}-${index}`;
@@ -227,11 +226,7 @@ export function treeEntries(
 }
 
 /** Map one event to its tree row, or undefined when it is not transcript content. */
-function treeRowFor(
-  type: string,
-  id: string,
-  data: Record<string, unknown>
-): TreeRow | undefined {
+function treeRowFor(type: string, id: string, data: Record<string, unknown>): TreeRow | undefined {
   // Internal user-role messages (tool plumbing) are skipped entirely, not
   // folded into the session_info fallback.
   if (type === 'user/message') {
@@ -266,7 +261,11 @@ function messageTreeRow(
     return {
       id,
       type: 'message',
-      message: { role: 'assistant', content: message?.content, errorMessage: message?.errorMessage },
+      message: {
+        role: 'assistant',
+        content: message?.content,
+        errorMessage: message?.errorMessage,
+      },
     };
   }
   if (type === 'tool/call')
@@ -293,7 +292,11 @@ function messageTreeRow(
 
 function infoTreeRow(type: string, id: string, data: Record<string, unknown>): TreeRow {
   if (type === 'goal/change')
-    return { id, type: 'session_info', name: 'goal: ' + fieldText(data.objective ?? data.goal) || 'changed' };
+    return {
+      id,
+      type: 'session_info',
+      name: 'goal: ' + fieldText(data.objective ?? data.goal) || 'changed',
+    };
   if (type === 'session/title')
     return { id, type: 'session_info', name: 'title: ' + fieldText(data.title) };
   if (type === 'todo/write') return { id, type: 'session_info', name: 'todos updated' };

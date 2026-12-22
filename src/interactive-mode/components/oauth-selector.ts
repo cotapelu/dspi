@@ -164,7 +164,10 @@ export class OAuthSelectorComponent extends Container {
 
     this.filterProviders(initialSearchInput ?? '');
     if (tui)
-      this.stopAnimation = startBrandAnimation(tui, () => this.getSelectedBrandStyle() !== undefined);
+      this.stopAnimation = startBrandAnimation(
+        tui,
+        () => this.getSelectedBrandStyle() !== undefined
+      );
   }
 
   private buildSearchInput(initialSearchInput: string): void {
@@ -221,13 +224,24 @@ export class OAuthSelectorComponent extends Container {
     const { startIndex, endIndex } = this.visibleRange();
     for (let i = startIndex; i < endIndex; i++) {
       const provider = this.filteredProviders[i];
-      if (provider) this.listContainer.addChild(new TruncatedText(this.renderRow(provider, i === this.selectedIndex), 1, 0));
+      if (provider)
+        this.listContainer.addChild(
+          new TruncatedText(this.renderRow(provider, i === this.selectedIndex), 1, 0)
+        );
     }
     if (startIndex > 0 || endIndex < this.filteredProviders.length) {
-      this.listContainer.addChild(new TruncatedText(theme.fg('muted', `  (${this.selectedIndex + 1}/${this.filteredProviders.length})`), 1, 0));
+      this.listContainer.addChild(
+        new TruncatedText(
+          theme.fg('muted', `  (${this.selectedIndex + 1}/${this.filteredProviders.length})`),
+          1,
+          0
+        )
+      );
     }
     if (this.filteredProviders.length === 0) {
-      this.listContainer.addChild(new TruncatedText(theme.fg('muted', `  ${this.emptyMessage()}`), 1, 0));
+      this.listContainer.addChild(
+        new TruncatedText(theme.fg('muted', `  ${this.emptyMessage()}`), 1, 0)
+      );
     }
     this.updateAmbientDetail();
   }
@@ -240,7 +254,10 @@ export class OAuthSelectorComponent extends Container {
         this.filteredProviders.length - MAX_VISIBLE
       )
     );
-    return { startIndex, endIndex: Math.min(startIndex + MAX_VISIBLE, this.filteredProviders.length) };
+    return {
+      startIndex,
+      endIndex: Math.min(startIndex + MAX_VISIBLE, this.filteredProviders.length),
+    };
   }
 
   private emptyMessage(): string {
@@ -253,7 +270,10 @@ export class OAuthSelectorComponent extends Container {
     const statusIndicator = formatAuthSelectorProviderStatus({ ...provider });
     const partnerMarker = isSelected ? theme.fg('muted', ' ✦') : '';
     const authTypeLabel = this.showAuthTypeLabels
-      ? theme.fg('muted', ` [${formatAuthSelectorProviderType(provider.authType, provider.subscription)}]`)
+      ? theme.fg(
+          'muted',
+          ` [${formatAuthSelectorProviderType(provider.authType, provider.subscription)}]`
+        )
       : '';
     if (isSelected) {
       const brandStyle = this.stopAnimation && this.getSelectedBrandStyle();

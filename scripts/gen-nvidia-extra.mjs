@@ -61,7 +61,8 @@ async function main() {
       contextWindow = dev.limit.context ?? DEFAULT_CONTEXT;
       maxTokens = dev.limit.output ?? DEFAULT_OUTPUT;
       const modalities = dev.modalities?.input ?? [];
-      input = modalities.includes('image') || modalities.includes('video') ? ['text', 'image'] : ['text'];
+      input =
+        modalities.includes('image') || modalities.includes('video') ? ['text', 'image'] : ['text'];
       fromDev++;
     } else {
       contextWindow = DEFAULT_CONTEXT;

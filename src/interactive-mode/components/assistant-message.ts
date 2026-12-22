@@ -19,14 +19,7 @@
  * run inside it.
  */
 
-import {
-  Box,
-  Container,
-  MouseRegion,
-  type Component,
-  Spacer,
-  Text,
-} from '@earendil-works/pi-tui';
+import { Box, Container, MouseRegion, type Component, Spacer, Text } from '@earendil-works/pi-tui';
 import { getMarkdownTheme, theme } from '../theme/theme.ts';
 import { BlockLedger } from './block-ledger.ts';
 import { createMarkdownTransform, type MarkdownTransformers } from './markdown-transform.ts';
@@ -208,9 +201,21 @@ export class AssistantMessageComponent extends Box {
     for (let index = 0; index < message.content.length; index++) {
       const content = message.content[index];
       if (content.type === 'text' && content.text?.trim()) {
-        this.appendTextBlock(content.text.trim(), previousLedgers, incrementalTheme, addVisibleChild);
+        this.appendTextBlock(
+          content.text.trim(),
+          previousLedgers,
+          incrementalTheme,
+          addVisibleChild
+        );
       } else if (content.type === 'thinking') {
-        index = this.appendThinkingBlocks(message, index, previousLedgers, incrementalTheme, thinkingRunIndex, addVisibleChild);
+        index = this.appendThinkingBlocks(
+          message,
+          index,
+          previousLedgers,
+          incrementalTheme,
+          thinkingRunIndex,
+          addVisibleChild
+        );
         thinkingRunIndex++;
       }
     }

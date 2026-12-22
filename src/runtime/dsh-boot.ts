@@ -204,7 +204,12 @@ interface BootPlan {
   rootConfig: string;
 }
 
-async function prepareBoot(options: RunProfileOptions, composed: Awaited<ReturnType<typeof composeProfile>>, interrupted: { value: boolean }, shutdown: ReturnType<typeof createProcessShutdown>): Promise<BootPlan> {
+async function prepareBoot(
+  options: RunProfileOptions,
+  composed: Awaited<ReturnType<typeof composeProfile>>,
+  interrupted: { value: boolean },
+  shutdown: ReturnType<typeof createProcessShutdown>
+): Promise<BootPlan> {
   const profileContext = buildProfileContext(options, composed.profile);
   const patches = withTelemetryExporterDisabled(
     readProfilePatches(NAME, profileContext, composed.profile),
@@ -231,7 +236,13 @@ async function prepareBoot(options: RunProfileOptions, composed: Awaited<ReturnT
     patches,
     plan.rows
   );
-  return { profileContext, plan, resolution, bootPatches, rootConfig: join(composed.profile.dir, PROFILE_ROOT_FILENAME) };
+  return {
+    profileContext,
+    plan,
+    resolution,
+    bootPatches,
+    rootConfig: join(composed.profile.dir, PROFILE_ROOT_FILENAME),
+  };
 }
 
 async function bootProfile(
@@ -280,10 +291,7 @@ async function wireHostContext(
   });
 }
 
-function buildProfileContext(
-  options: RunProfileOptions,
-  profile: Profile
-): ProfileContext {
+function buildProfileContext(options: RunProfileOptions, profile: Profile): ProfileContext {
   return {
     name: options.profile,
     dir: profile.dir,

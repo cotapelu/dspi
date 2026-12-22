@@ -90,7 +90,10 @@ export function createRuntimeServices(deps: RuntimeServiceDeps): Services {
     announceCredentialSource: makeAnnounceCredentialSource(deps.ctx, add),
     probeCredentialSource: async (provider: string): Promise<void> => {
       try {
-        makeAnnounceCredentialSource(deps.ctx, add)(provider, await deps.ctx.runtime.credentialSource(provider));
+        makeAnnounceCredentialSource(deps.ctx, add)(
+          provider,
+          await deps.ctx.runtime.credentialSource(provider)
+        );
       } catch {
         // An auth-source probe must never interrupt the UI.
       }
@@ -126,7 +129,13 @@ function createQueueServices(deps: RuntimeServiceDeps): {
       update();
     },
     drainQueue(): void {
-      if (ctx.st.closing || ctx.st.running || ctx.st.stopping || ctx.st.decision || !ctx.queue.length)
+      if (
+        ctx.st.closing ||
+        ctx.st.running ||
+        ctx.st.stopping ||
+        ctx.st.decision ||
+        !ctx.queue.length
+      )
         return;
       const next = ctx.queue.shift()!;
       ctx.queueView.removeChild(next.view);

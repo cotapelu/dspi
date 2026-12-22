@@ -335,11 +335,7 @@ type DelimiterHit =
   | { kind: 'block'; open: string; close: string }
   | { kind: 'quote'; rule: QuoteRule };
 
-function scanDelimiters(
-  line: string,
-  index: number,
-  rules: LanguageRules
-): DelimiterHit {
+function scanDelimiters(line: string, index: number, rules: LanguageRules): DelimiterHit {
   const blockOpen = rules.blockComments.find(([open]) => line.startsWith(open, index));
   if (blockOpen !== undefined) return { kind: 'block', open: blockOpen[0], close: blockOpen[1] };
   const quoteOpen = rules.quotes.find((rule) => line.startsWith(rule.open, index));

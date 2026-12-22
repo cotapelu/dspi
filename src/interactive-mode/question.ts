@@ -186,7 +186,8 @@ export class QuestionPanel implements Component {
 
   render(width: number): string[] {
     const parts = this.renderParts(width);
-    if (parts.visible < 1) return this.renderCompact(parts.questionLines, parts.inputLines, parts.budget);
+    if (parts.visible < 1)
+      return this.renderCompact(parts.questionLines, parts.inputLines, parts.budget);
     return renderFull(
       width,
       parts.questionLines,
@@ -232,7 +233,16 @@ export class QuestionPanel implements Component {
       helpLines,
       this.editing
     );
-    return { labels, questionLines, detailLines, inputLines, helpLines, headingLines, budget, ...layout };
+    return {
+      labels,
+      questionLines,
+      detailLines,
+      inputLines,
+      helpLines,
+      headingLines,
+      budget,
+      ...layout,
+    };
   }
 
   private renderCompact(question: string[], input: string[], budget: number): string[] {
@@ -298,7 +308,17 @@ function fitQuestionList(
   editing: boolean
 ): QuestionLayout {
   const need = Math.min(2, labelCount);
-  let visible = computeVisible(labelCount, budget, questionLines, detailLines, inputLines, helpLines, true, true, editing);
+  let visible = computeVisible(
+    labelCount,
+    budget,
+    questionLines,
+    detailLines,
+    inputLines,
+    helpLines,
+    true,
+    true,
+    editing
+  );
   let showDetail = true;
   let showHelp = true;
   for (const candidate of [
@@ -306,7 +326,17 @@ function fitQuestionList(
     { detail: false, help: false },
   ]) {
     if (visible >= need) break;
-    const rows = computeVisible(labelCount, budget, questionLines, detailLines, inputLines, helpLines, candidate.detail, candidate.help, editing);
+    const rows = computeVisible(
+      labelCount,
+      budget,
+      questionLines,
+      detailLines,
+      inputLines,
+      helpLines,
+      candidate.detail,
+      candidate.help,
+      editing
+    );
     if (rows > visible) {
       visible = rows;
       showDetail = candidate.detail;

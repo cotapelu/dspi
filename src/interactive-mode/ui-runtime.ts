@@ -8,16 +8,16 @@
  */
 
 import type { CredentialSource, Route, RuntimeOptions } from '../runtime/contract.ts';
-import type {
-  EditorTheme,
-  Keybinding,
-  SelectItem,
-  TuiAltScreen,
-} from '@earendil-works/pi-tui';
+import type { EditorTheme, Keybinding, SelectItem, TuiAltScreen } from '@earendil-works/pi-tui';
 import type { PromptEditor } from './presentation.ts';
 import type { ThemeController, Theme } from './theme/theme.ts';
 import { theme as themeProxy, currentThemeName_, setThemeByName } from './theme.ts';
-import { builtinThemeNames, markdownTheme, mermaidMode, mermaidTransformer } from './ui-markdown.ts';
+import {
+  builtinThemeNames,
+  markdownTheme,
+  mermaidMode,
+  mermaidTransformer,
+} from './ui-markdown.ts';
 import type { CoreComponents, FooterHost, UiLayout } from './ui-factories.ts';
 import { createRuntimeServices } from './ui-runtime-services.ts';
 import { createCallbacks } from './ui-callbacks.ts';
@@ -156,13 +156,12 @@ export function wireServices(shell: UiShell): void {
 export function wireFlowFunctions(shell: UiShell): void {
   const { ctx, hooks } = shell;
   Object.assign(ctx, {
-    connect: (route: Route, connection: ConnectOptions = {}) =>
-      connectFlow(ctx, route, connection),
+    connect: (route: Route, connection: ConnectOptions = {}) => connectFlow(ctx, route, connection),
     switchModel: (route: Route, connection: ConnectOptions = {}) =>
       switchModelFlow(ctx, route, connection),
     handleSlashCommand: (text: string) => handleSlashCommandFlow(ctx, text),
     executeTurn: (...args: Parameters<typeof executeTurnFlow>) =>
-      executeTurnFlow(ctx, ...args.slice(1) as [string, boolean, string | undefined]),
+      executeTurnFlow(ctx, ...(args.slice(1) as [string, boolean, string | undefined])),
     dismissPanel: (clearAll = false) => dismissPanelFlow(ctx, clearAll),
     delegateToTopPanel: (data: string) => delegateToTopPanelFlow(ctx, data),
     showPanel: (panel: Panel) => showPanelFlow(ctx, panel),
@@ -292,8 +291,7 @@ export function wireExtensionUi(shell: UiShell): void {
     // pi-tui types `matches` on the manager as (string, Keybinding); the
     // extension host only needs (string, string). Adapt at the boundary.
     keybindings: {
-      matches: (data: string, key: string) =>
-        keybindings.matches(data, key as Keybinding),
+      matches: (data: string, key: string) => keybindings.matches(data, key as Keybinding),
     },
     showPanel: (panel) => ctx.showPanel(panel),
     showPanelTracked: (panel) => {

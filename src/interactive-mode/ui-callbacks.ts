@@ -43,7 +43,11 @@ async function showLoginDialog(
 type AuthParams = Record<string, unknown>;
 
 /** OAuth notices carry a URL and an optional device code. */
-function authNoticeSpec(method: string, params: AuthParams, message: string): LoginPrompt | undefined {
+function authNoticeSpec(
+  method: string,
+  params: AuthParams,
+  message: string
+): LoginPrompt | undefined {
   if (method !== 'dspi/auth-notice') return undefined;
   void openAuthUrl(params.url);
   return {
@@ -55,10 +59,7 @@ function authNoticeSpec(method: string, params: AuthParams, message: string): Lo
 }
 
 /** The seam names the route it is asking about, so the API-key step is titled per provider. */
-function credentialSpec(
-  params: AuthParams,
-  message: string
-): LoginPrompt | null | undefined {
+function credentialSpec(params: AuthParams, message: string): LoginPrompt | null | undefined {
   if (params.kind !== 'secret' && params.kind !== 'select') return undefined;
   const options =
     params.kind === 'select' && Array.isArray(params.options)
@@ -67,8 +68,7 @@ function credentialSpec(
   if (params.kind === 'select' && (options?.length ?? 0) === 0) return null;
   // An API-key prompt is titled per provider with an instruction line rather
   // than showing the flow's generic question as the whole prompt.
-  const providerLabel =
-    typeof params.providerLabel === 'string' ? params.providerLabel : undefined;
+  const providerLabel = typeof params.providerLabel === 'string' ? params.providerLabel : undefined;
   const titled =
     params.kind === 'secret' && providerLabel !== undefined
       ? {

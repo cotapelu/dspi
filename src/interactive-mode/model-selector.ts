@@ -232,7 +232,10 @@ export class ModelSelectorComponent extends Container {
     }
   }
 
-  private applyRefreshResult(result: { aborted: boolean; errors: Map<string, unknown> }, timedOut: boolean): void {
+  private applyRefreshResult(
+    result: { aborted: boolean; errors: Map<string, unknown> },
+    timedOut: boolean
+  ): void {
     if (result.aborted && timedOut) {
       this.errorMessage = 'Model refresh timed out; showing cached models.';
       return;
@@ -315,11 +318,19 @@ export class ModelSelectorComponent extends Container {
 
   private handleNavigation(keyData: string, kb: ReturnType<typeof getAppKeybindings>): boolean {
     if (this.filteredModels.length === 0) return false;
-    const pageIndex = getSelectPageIndex(kb, keyData, this.selectedIndex, this.filteredModels.length, 10);
+    const pageIndex = getSelectPageIndex(
+      kb,
+      keyData,
+      this.selectedIndex,
+      this.filteredModels.length,
+      10
+    );
     if (kb.matches(keyData, 'tui.select.up')) {
-      this.selectedIndex = this.selectedIndex === 0 ? this.filteredModels.length - 1 : this.selectedIndex - 1;
+      this.selectedIndex =
+        this.selectedIndex === 0 ? this.filteredModels.length - 1 : this.selectedIndex - 1;
     } else if (kb.matches(keyData, 'tui.select.down')) {
-      this.selectedIndex = this.selectedIndex === this.filteredModels.length - 1 ? 0 : this.selectedIndex + 1;
+      this.selectedIndex =
+        this.selectedIndex === this.filteredModels.length - 1 ? 0 : this.selectedIndex + 1;
     } else if (pageIndex !== undefined) {
       this.selectedIndex = pageIndex;
     } else {

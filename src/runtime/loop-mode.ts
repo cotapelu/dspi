@@ -789,7 +789,12 @@ export class LoopMode {
     const onAgentStatus: NonNullable<HookListeners['agent/status']> = (payload) => {
       this.onAgentStatus(payload.agent, payload.status);
     };
-    return { 'agent/created': onAgentCreated, 'agent/disposed': onAgentDisposed, 'agent/error': onAgentError, 'agent/status': onAgentStatus };
+    return {
+      'agent/created': onAgentCreated,
+      'agent/disposed': onAgentDisposed,
+      'agent/error': onAgentError,
+      'agent/status': onAgentStatus,
+    };
   }
 
   private buildInboxListeners() {
@@ -802,7 +807,11 @@ export class LoopMode {
     const onInboxDiscarded: NonNullable<HookListeners['agent/inbox/discarded']> = (payload) => {
       this.onInboxDiscarded(payload.agent, payload.message);
     };
-    return { 'agent/inbox/inserted': onInboxInserted, 'agent/inbox/claimed': onInboxClaimed, 'agent/inbox/discarded': onInboxDiscarded };
+    return {
+      'agent/inbox/inserted': onInboxInserted,
+      'agent/inbox/claimed': onInboxClaimed,
+      'agent/inbox/discarded': onInboxDiscarded,
+    };
   }
 }
 

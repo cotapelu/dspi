@@ -410,7 +410,10 @@ export class SessionSelector extends Container {
     const styledLabel = isSelected ? theme.bold(truncatedLabel) : truncatedLabel;
 
     const left = `${cursor}${marker}${styledLabel}`;
-    const spacing = Math.max(1, this.widthForLabel(0) - visibleWidth(left) - visibleWidth(rightPart));
+    const spacing = Math.max(
+      1,
+      this.widthForLabel(0) - visibleWidth(left) - visibleWidth(rightPart)
+    );
     return `${left}${' '.repeat(spacing)}${theme.fg('dim', rightPart)}`;
   }
 
@@ -462,7 +465,11 @@ export class SessionSelector extends Container {
     }
     if (kb.matches(data, 'app.session.toggleSort')) {
       const next =
-        this.sortMode === 'threaded' ? 'recent' : this.sortMode === 'recent' ? 'relevance' : 'threaded';
+        this.sortMode === 'threaded'
+          ? 'recent'
+          : this.sortMode === 'recent'
+            ? 'relevance'
+            : 'threaded';
       this.sortMode = next;
       this.header.setSortMode(next);
       this.callbacks.onToggleSort?.(next);
@@ -524,9 +531,12 @@ export class SessionSelector extends Container {
     const kb = getAppKeybindings();
     let next = this.selectedIndex;
     if (kb.matches(data, 'tui.select.up')) next = Math.max(0, this.selectedIndex - 1);
-    else if (kb.matches(data, 'tui.select.down')) next = Math.min(this.filtered.length - 1, this.selectedIndex + 1);
-    else if (kb.matches(data, 'tui.select.pageUp')) next = Math.max(0, this.selectedIndex - MAX_VISIBLE);
-    else if (kb.matches(data, 'tui.select.pageDown')) next = Math.min(this.filtered.length - 1, this.selectedIndex + MAX_VISIBLE);
+    else if (kb.matches(data, 'tui.select.down'))
+      next = Math.min(this.filtered.length - 1, this.selectedIndex + 1);
+    else if (kb.matches(data, 'tui.select.pageUp'))
+      next = Math.max(0, this.selectedIndex - MAX_VISIBLE);
+    else if (kb.matches(data, 'tui.select.pageDown'))
+      next = Math.min(this.filtered.length - 1, this.selectedIndex + MAX_VISIBLE);
     else return false;
     this.selectedIndex = next;
     this.renderList();

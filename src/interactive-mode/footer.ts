@@ -190,14 +190,15 @@ function accumulateTotals(totals: UsageCounters, usage: Record<string, number | 
 }
 
 function cacheHitRateOf(usage: Record<string, number | undefined>): number | undefined {
-  const promptTokens =
-    (usage.input ?? 0) + (usage.cacheRead ?? 0) + (usage.cacheWrite ?? 0);
+  const promptTokens = (usage.input ?? 0) + (usage.cacheRead ?? 0) + (usage.cacheWrite ?? 0);
   if (promptTokens <= 0) return undefined;
   return ((usage.cacheRead ?? 0) / promptTokens) * 100;
 }
 
 function tracksCacheHitRate(entry: { type?: string; message?: { role?: string } }): boolean {
-  return entry.type === 'usage' || (entry.type === 'message' && entry.message?.role === 'assistant');
+  return (
+    entry.type === 'usage' || (entry.type === 'message' && entry.message?.role === 'assistant')
+  );
 }
 
 function renderPwdLine(
@@ -250,7 +251,14 @@ function renderStatsLine(
 }
 
 function buildStatsLeft(
-  usageTotals: { input: number; output: number; cacheRead: number; cacheWrite: number; cost: number; reasoning: number },
+  usageTotals: {
+    input: number;
+    output: number;
+    cacheRead: number;
+    cacheWrite: number;
+    cost: number;
+    reasoning: number;
+  },
   latestCacheHitRate: number | undefined,
   contextPercent: string,
   contextPercentValue: number,
@@ -275,7 +283,9 @@ function buildStatsLeft(
   if (usageTotals.cost > 0 || usingSubscription) {
     statsParts.push(`$${usageTotals.cost.toFixed(3)}${usingSubscription ? ' (sub)' : ''}`);
   }
-  statsParts.push(renderContextUsage(contextPercent, contextPercentValue, contextWindow, autoCompactEnabled));
+  statsParts.push(
+    renderContextUsage(contextPercent, contextPercentValue, contextWindow, autoCompactEnabled)
+  );
   const joined = statsParts.join(' ');
   return visibleWidth(joined) > width ? truncateToWidth(joined, width, '...') : joined;
 }

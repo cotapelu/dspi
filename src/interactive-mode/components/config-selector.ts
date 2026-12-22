@@ -678,7 +678,13 @@ export class ConfigSelectorComponent extends Container {
       this.updateList();
       return true;
     }
-    const pageIndex = getSelectPageIndex(kb, data, this.selectedIndex, this.entries.length, this.maxVisible);
+    const pageIndex = getSelectPageIndex(
+      kb,
+      data,
+      this.selectedIndex,
+      this.entries.length,
+      this.maxVisible
+    );
     if (pageIndex !== undefined) {
       const target = nearestItemIndex(this.entries, pageIndex);
       if (target >= 0) this.selectedIndex = target;

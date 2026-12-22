@@ -241,9 +241,7 @@ async function sniffAndReshape(response: Response, init: any): Promise<Response>
   const text = head.done ? head.text : await readRemainder(head);
   if (shape === 'json') return sseResponse(foldToSse(text), response.status, response.headers);
   if (shape === 'empty')
-    throw new Error(
-      'the gateway answered 200 with an empty body; the request produced no stream'
-    );
+    throw new Error('the gateway answered 200 with an empty body; the request produced no stream');
   throw new Error(
     friendlyMessage(text) ??
       `the gateway answered 200 with a non-stream body: ${text.slice(0, 200)}`

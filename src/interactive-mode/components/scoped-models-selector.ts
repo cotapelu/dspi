@@ -328,7 +328,13 @@ export class ScopedModelsSelectorComponent extends Container {
       this.updateList();
       return true;
     }
-    const pageIndex = getSelectPageIndex(kb, data, this.selectedIndex, this.filteredItems.length, this.maxVisible);
+    const pageIndex = getSelectPageIndex(
+      kb,
+      data,
+      this.selectedIndex,
+      this.filteredItems.length,
+      this.maxVisible
+    );
     if (pageIndex !== undefined) {
       if (this.filteredItems.length === 0) return true;
       this.selectedIndex = pageIndex;
@@ -401,9 +407,7 @@ export class ScopedModelsSelectorComponent extends Container {
     const item = this.filteredItems[this.selectedIndex];
     if (!item?.model) return;
     const provider = item.model.provider;
-    const providerIds = this.allIds.filter(
-      (id) => this.modelsById.get(id)?.provider === provider
-    );
+    const providerIds = this.allIds.filter((id) => this.modelsById.get(id)?.provider === provider);
     const allEnabled = providerIds.every((id) => isEnabled(this.enabledIds, id));
     this.commitEnabled(
       allEnabled

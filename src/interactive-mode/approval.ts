@@ -170,13 +170,17 @@ export class ApprovalPanel implements Component {
     const before = this.field('old_string');
     const after = this.field('new_string');
     const patch = this.field('input');
-    const { name, body } = this.knownDetails(raw, { command, content, path, before, after, patch }, width);
+    const { name, body } = this.knownDetails(
+      raw,
+      { command, content, path, before, after, patch },
+      width
+    );
     const details = { name, body };
     this.cachedDetails = details;
     this.cachedWidth = width;
     return details;
   }
-/** The readable body for tools whose arguments have a known shape. */
+  /** The readable body for tools whose arguments have a known shape. */
   private knownDetails(
     raw: () => string[],
     fields: {
@@ -191,14 +195,18 @@ export class ApprovalPanel implements Component {
   ): { name: string; body: string[] } {
     const { command, content, path, before, after, patch } = fields;
     const isBash = this.toolName === 'bash' || this.toolName === 'bash_persistent';
-    if (isBash && command?.trim()) return { name: 'Full command', body: detailText(command, width) };
+    if (isBash && command?.trim())
+      return { name: 'Full command', body: detailText(command, width) };
     if (this.toolName === 'write' && content !== undefined)
       return {
         name: 'Content',
         body: content === '' ? detailText('(empty file)', width, gray) : detailText(content, width),
       };
     if (this.toolName === 'edit' && hasEditFields(fields))
-      return { name: 'Changes', body: detailDiff([{ path: path!, oldText: before!, newText: after! }], width, false) };
+      return {
+        name: 'Changes',
+        body: detailDiff([{ path: path!, oldText: before!, newText: after! }], width, false),
+      };
     if (this.toolName === 'apply_patch' && patch?.trim())
       return { name: 'Full patch', body: detailText(patch, width) };
     return { name: this.operation === undefined ? 'Arguments' : 'Full arguments', body: raw() };

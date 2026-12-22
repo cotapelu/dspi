@@ -78,7 +78,10 @@ function registerOfmCommand(pi: any, chains: any[]): void {
     description:
       'Our Free Model: status | refresh | saver [on|off|stats] | chain [add|set|remove|enable|disable]',
     handler: async (arg: string, ctx: any) => {
-      const words = String(arg ?? '').trim().split(/\s+/).filter(Boolean);
+      const words = String(arg ?? '')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
       const head = (words[0] ?? 'status').toLowerCase();
       const rest = words.slice(1).join(' ');
       const notify = (message: string) => {

@@ -26,7 +26,14 @@ export { normalizeProvider } from './provider.ts';
  */
 export const CUSTOM_PROVIDERS = [KILO_PROVIDER_ID, OFM_KILO_PROVIDER_ID, OFM_OPENCODE_PROVIDER_ID];
 
-const preferred = ['deepseek-official', 'opencode-go', 'opencode', 'openai-codex', 'kilo', 'nvidia'];
+const preferred = [
+  'deepseek-official',
+  'opencode-go',
+  'opencode',
+  'openai-codex',
+  'kilo',
+  'nvidia',
+];
 export const providers = [
   'deepseek-official',
   ...CUSTOM_PROVIDERS,
@@ -38,7 +45,11 @@ export const providers = [
 
 function nvidiaModels() {
   const builtin = getBuiltinModels('nvidia') as Array<{
-    id: string; name: string; contextWindow: number; maxTokens: number; input: readonly string[];
+    id: string;
+    name: string;
+    contextWindow: number;
+    maxTokens: number;
+    input: readonly string[];
   }>;
   return [
     ...builtin.map((m) => ({
@@ -108,7 +119,10 @@ function mapOfmOpenencodeModels(models: typeof OFM_OPENCODE_MODELS) {
 // would then reserve everything and leave no message budget. So only declare
 // maxTokens when it strictly undersubscribes the window; otherwise omit it and
 // let the materialized model keep the installed catalog's capability.
-function outputCap(contextWindow: number, maxTokens: number): { maxTokens: number } | Record<string, never> {
+function outputCap(
+  contextWindow: number,
+  maxTokens: number
+): { maxTokens: number } | Record<string, never> {
   return maxTokens > 0 && maxTokens < contextWindow ? { maxTokens } : {};
 }
 
@@ -119,7 +133,11 @@ function outputCap(contextWindow: number, maxTokens: number): { maxTokens: numbe
 // pi-ai provider's own ambient auth (NVIDIA_API_KEY).
 function nvidiaProfiles(): PiAiModelProfile[] {
   const builtin = getBuiltinModels('nvidia') as Array<{
-    id: string; name: string; contextWindow: number; maxTokens: number; input: readonly string[];
+    id: string;
+    name: string;
+    contextWindow: number;
+    maxTokens: number;
+    input: readonly string[];
   }>;
 
   return [
@@ -129,7 +147,7 @@ function nvidiaProfiles(): PiAiModelProfile[] {
       contextWindow: m.contextWindow,
       ...outputCap(m.contextWindow, m.maxTokens),
       input: [...m.input] as unknown as ('text' | 'image')[],
-      reasoningEfforts: ({ low: 'low', medium: 'medium', high: 'high' } as const),
+      reasoningEfforts: { low: 'low', medium: 'medium', high: 'high' } as const,
     })),
     ...NVIDIA_EXTRA_MODELS.map(([id, name, cw, mt, input, reasoning]) => ({
       id,
@@ -137,7 +155,9 @@ function nvidiaProfiles(): PiAiModelProfile[] {
       contextWindow: cw,
       ...outputCap(cw, mt),
       input: input as unknown as ('text' | 'image')[],
-      reasoningEfforts: reasoning ? ({ low: 'low', medium: 'medium', high: 'high' } as const) : (false as const),
+      reasoningEfforts: reasoning
+        ? ({ low: 'low', medium: 'medium', high: 'high' } as const)
+        : (false as const),
     })),
   ];
 }
@@ -164,7 +184,9 @@ export function providerPatch() {
   // routes. A shallow merge would drop one set, so the two tables union by key.
   const builtin = Object.fromEntries(
     providers
-      .filter((id) => id !== 'deepseek-official' && id !== 'nvidia' && !CUSTOM_PROVIDERS.includes(id))
+      .filter(
+        (id) => id !== 'deepseek-official' && id !== 'nvidia' && !CUSTOM_PROVIDERS.includes(id)
+      )
       .map((id) => [id, {}])
   );
 

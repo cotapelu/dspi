@@ -23,7 +23,6 @@ import { setExtensionWidget } from './extension-widgets.ts';
  * `createExtensionUIContext`.
  */
 
-
 /** Host services a `createExtensionUIContext` caller must supply. */
 export interface ExtensionUIHost {
   tui: TuiAltScreen;
@@ -283,8 +282,13 @@ function confirmDialog(
   return (async () => {
     const { ExtensionConfirmComponent } = await import('./components/extension-confirm.ts');
     return new Promise<boolean>((resolve) => {
-      const confirm = new ExtensionConfirmComponent(title, message, () => resolve(true), () =>
-        resolve(false), { tui: context.host.tui, timeout: opts?.timeout });
+      const confirm = new ExtensionConfirmComponent(
+        title,
+        message,
+        () => resolve(true),
+        () => resolve(false),
+        { tui: context.host.tui, timeout: opts?.timeout }
+      );
       context.host.showPanel(confirm);
     });
   })();
@@ -372,7 +376,9 @@ function customOverlay(
         context.host.keybindings,
         close,
         {
-          ...(options?.overlayOptions === undefined ? {} : { overlayOptions: options.overlayOptions }),
+          ...(options?.overlayOptions === undefined
+            ? {}
+            : { overlayOptions: options.overlayOptions }),
           ...(options?.blocked === undefined ? {} : { blocked: options.blocked }),
         }
       );

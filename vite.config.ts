@@ -183,7 +183,7 @@ export default defineConfig({
     ],
   },
   check: {
-    fmt: false,
+    fmt: true,
   },
   staged: {
     '*.{ts,tsx}': 'vp check --fix',

@@ -1,21 +1,21 @@
-import type { Context } from "@deepseek-ai/cordis";
-import type {} from "@deepseek-ai/dsh-cmdline";
-import type { Runtime as RuntimeInstance } from "./runtime/runtime.ts";
-import type { RuntimeOptions } from "./runtime/contract.ts";
+import type { Context } from '@deepseek-ai/cordis';
+import type {} from '@deepseek-ai/dsh-cmdline';
+import type { Runtime as RuntimeInstance } from './runtime/runtime.ts';
+import type { RuntimeOptions } from './runtime/contract.ts';
 import {
   activateDeferredPlugins,
   applyDeferredPatches,
   RUNTIME_SERVICE_NAMES,
   waitForRuntimeServices,
   type DeferredPlugin,
-} from "./runtime/deferred.ts";
-import { activateCustomPlugins } from "./runtime/custom-deferred.ts";
-import { createPendingRuntime } from "./runtime/pending-runtime.ts";
-import { loadModel, preferencesPath } from "./runtime/preferences.ts";
-import { resolve } from "node:path";
+} from './runtime/deferred.ts';
+import { activateCustomPlugins } from './runtime/custom-deferred.ts';
+import { createPendingRuntime } from './runtime/pending-runtime.ts';
+import { loadModel, preferencesPath } from './runtime/preferences.ts';
+import { resolve } from 'node:path';
 
-export const name = "dspi";
-export const inject = ["appReady", "appExit"];
+export const name = 'dspi';
+export const inject = ['appReady', 'appExit'];
 
 export interface PluginOptions {
   cwd?: string;
@@ -26,13 +26,13 @@ export interface PluginOptions {
   pickSession?: boolean;
   effort?: string;
   resumeArgs?: string[];
-  command?: "ask" | "login" | "logout";
+  command?: 'ask' | 'login' | 'logout';
   prompt?: string;
   permission?: string;
   catalogDeferred?: boolean;
   customPatches?: boolean;
 }
-declare module "@deepseek-ai/cordis" {
+declare module '@deepseek-ai/cordis' {
   interface Context {
     dspiApp: { done: Promise<void> };
   }
@@ -41,11 +41,11 @@ declare module "@deepseek-ai/cordis" {
 async function createRuntime(
   ctx: Context,
   options: RuntimeOptions,
-  effort?: string,
+  effort?: string
 ): Promise<RuntimeInstance> {
   const [{ Runtime }, { ReasoningEffortId }] = await Promise.all([
-    import("./runtime/runtime.ts"),
-    import("@deepseek-ai/dsh-llm"),
+    import('./runtime/runtime.ts'),
+    import('@deepseek-ai/dsh-llm'),
   ]);
   let runtime: RuntimeInstance | undefined;
   const fiber = ctx.inject([...RUNTIME_SERVICE_NAMES], (runtimeCtx) => {
@@ -60,7 +60,7 @@ async function createRuntime(
     await fiber.dispose();
     throw error;
   }
-  if (runtime === undefined) throw new Error("dspi: Runtime did not start");
+  if (runtime === undefined) throw new Error('dspi: Runtime did not start');
   return runtime;
 }
 
@@ -72,35 +72,35 @@ interface Route {
 
 function resolveRoute(
   config: PluginOptions,
-  saved: { provider?: string; model?: string; effort?: string } | undefined,
+  saved: { provider?: string; model?: string; effort?: string } | undefined
 ): Route {
-  const provider = config.provider ?? saved?.provider ?? "deepseek-official";
+  const provider = config.provider ?? saved?.provider ?? 'deepseek-official';
   const effort = config.effort ?? (config.provider && config.model ? undefined : saved?.effort);
   const model =
     config.model ??
     (config.provider === undefined || config.provider === saved?.provider
       ? saved?.model
       : undefined) ??
-    (provider === "deepseek-official" ? "deepseek-flash" : undefined);
+    (provider === 'deepseek-official' ? 'deepseek-flash' : undefined);
   return { provider, model, effort };
 }
 
 function buildOptions(
   config: PluginOptions,
-  lifetime: AbortController,
+  lifetime: AbortController
 ): RuntimeOptions & { cwd: string } {
-  return { cwd: resolve(config.cwd ?? "."), dshHome: config.home, signal: lifetime.signal };
+  return { cwd: resolve(config.cwd ?? '.'), dshHome: config.home, signal: lifetime.signal };
 }
 
 function mountCustomPlugins(ctx: Context, runtime: RuntimeInstance): Promise<void> {
   return activateCustomPlugins(
     ctx,
     (loaded, total, id) => {
-      process.emit("dspi:boot-progress", loaded, total, id);
+      process.emit('dspi:boot-progress', loaded, total, id);
     },
     undefined,
     undefined,
-    runtime.hooks,
+    runtime.hooks
   );
 }
 
@@ -110,22 +110,22 @@ async function handleCommandMode(
   config: PluginOptions,
   provider: string,
   model: string | undefined,
-  signal: AbortSignal,
+  signal: AbortSignal
 ): Promise<void> {
-  if (config.command !== "ask") {
+  if (config.command !== 'ask') {
     await mountCustomPlugins(ctx, runtime);
   }
-  const { runCommand } = await import("./interactive-mode/command-runner.ts");
+  const { runCommand } = await import('./interactive-mode/command-runner.ts');
   await runCommand(
     runtime,
     {
       ...config,
-      command: config.command as "ask" | "login" | "logout",
+      command: config.command as 'ask' | 'login' | 'logout',
       provider:
-        config.command === "login" || config.command === "logout" ? config.provider : provider,
+        config.command === 'login' || config.command === 'logout' ? config.provider : provider,
       model,
     },
-    signal,
+    signal
   );
 }
 
@@ -133,18 +133,18 @@ async function handleResume(
   runtime: RuntimeInstance,
   config: PluginOptions,
   options: RuntimeOptions & { cwd: string },
-  signal: AbortSignal,
+  signal: AbortSignal
 ): Promise<{ resume: string | undefined; resumeDirectory: string | undefined }> {
   let resume = config.resume;
   let resumeDirectory: string | undefined;
   if (config.pickSession) {
-    const { selectSession } = await import("./interactive-mode/session-select.ts");
+    const { selectSession } = await import('./interactive-mode/session-select.ts');
     const selection = await selectSession(runtime, signal, options.cwd);
     resume = selection?.id;
     resumeDirectory = selection?.directory;
     if (!resume) return { resume: undefined, resumeDirectory: undefined };
   } else if (resume) {
-    const { selectResumeDirectory } = await import("./interactive-mode/session-select.ts");
+    const { selectResumeDirectory } = await import('./interactive-mode/session-select.ts');
     const selection = await selectResumeDirectory(runtime, resume, options.cwd, signal);
     if (!selection) return { resume: undefined, resumeDirectory: undefined };
     resumeDirectory = selection.directory;
@@ -155,9 +155,9 @@ async function handleResume(
 type PendingRuntime = { runtime: RuntimeInstance; attach: (runtime: RuntimeInstance) => void };
 
 async function resolvePending(
-  ctx: Context,
+  ctx: Context
 ): Promise<{ pending: PendingRuntime | undefined; plan: { rows?: DeferredPlugin[] } | undefined }> {
-  const plan = ctx.get("dspiDeferred");
+  const plan = ctx.get('dspiDeferred');
   const fullDefer = plan?.full === true;
   const pending = fullDefer ? createPendingRuntime() : undefined;
   if (pending === undefined) await waitForRuntimeServices(ctx);
@@ -172,19 +172,19 @@ async function afterFirstPaintPending(
   provider: string,
   model: string | undefined,
   effort: string | undefined,
-  pending: PendingRuntime,
+  pending: PendingRuntime
 ): Promise<void> {
   let rows = deferred;
   if (config.catalogDeferred && model !== undefined) {
-    const catalog = await import("./runtime/catalog.ts");
-    catalog.validateRoute(provider, model, config.customPatches === true ? ["custom"] : []);
+    const catalog = await import('./runtime/catalog.ts');
+    catalog.validateRoute(provider, model, config.customPatches === true ? ['custom'] : []);
     rows = applyDeferredPatches(rows, catalog.providerPatch());
   }
-  const packages = ctx.get("pluginPackages") as { refresh(): Promise<void> } | undefined;
-  if (packages === undefined) throw new Error("dspi: package resolution is unavailable");
+  const packages = ctx.get('pluginPackages') as { refresh(): Promise<void> } | undefined;
+  if (packages === undefined) throw new Error('dspi: package resolution is unavailable');
   await packages.refresh();
   await activateDeferredPlugins(ctx, rows, (loaded, total, id) => {
-    process.emit("dspi:boot-progress", loaded, total, id);
+    process.emit('dspi:boot-progress', loaded, total, id);
   });
   await waitForRuntimeServices(ctx);
   const runtime = await createRuntime(ctx, options, effort);
@@ -194,7 +194,7 @@ async function afterFirstPaintPending(
 
 async function afterFirstPaintDeferred(ctx: Context, deferred: DeferredPlugin[]): Promise<void> {
   await activateDeferredPlugins(ctx, deferred, (loaded, total, id) => {
-    process.emit("dspi:boot-progress", loaded, total, id);
+    process.emit('dspi:boot-progress', loaded, total, id);
   });
   await waitForRuntimeServices(ctx);
 }
@@ -202,7 +202,7 @@ async function afterFirstPaintDeferred(ctx: Context, deferred: DeferredPlugin[])
 async function afterFirstPaintDefault(
   ctx: Context,
   options: RuntimeOptions & { cwd: string },
-  effort: string | undefined,
+  effort: string | undefined
 ): Promise<void> {
   await waitForRuntimeServices(ctx);
   const runtime = await createRuntime(ctx, options, effort);
@@ -217,7 +217,7 @@ function buildAfterFirstPaintFn(
   provider: string,
   model: string | undefined,
   effort: string | undefined,
-  pending: PendingRuntime | undefined,
+  pending: PendingRuntime | undefined
 ): (() => Promise<void>) | undefined {
   if (pending !== undefined) {
     return () =>
@@ -230,8 +230,8 @@ function buildAfterFirstPaintFn(
 }
 
 async function loadSavedRoute(config: PluginOptions) {
-  return config.command === "login" ||
-    config.command === "logout" ||
+  return config.command === 'login' ||
+    config.command === 'logout' ||
     (config.provider && config.model)
     ? undefined
     : await loadModel(preferencesPath(config.home));
@@ -244,15 +244,26 @@ async function runInteractive(
   runtime: RuntimeInstance,
   route: Route,
   plan: { rows?: DeferredPlugin[] } | undefined,
-  pending: PendingRuntime | undefined,
+  pending: PendingRuntime | undefined
 ): Promise<void> {
-  const { resume, resumeDirectory } = await handleResume(runtime, config, options, new AbortController().signal);
-  const { runUI } = await import("./interactive-mode/ui.ts");
-  const afterFirstPaint = buildAfterFirstPaintFn(
-    ctx, config, options, plan?.rows ?? [],
-    route.provider, route.model, route.effort, pending,
+  const { resume, resumeDirectory } = await handleResume(
+    runtime,
+    config,
+    options,
+    new AbortController().signal
   );
-  const resumeArgs = config.resumeArgs ?? (config.home ? ["--home", resolve(config.home)] : []);
+  const { runUI } = await import('./interactive-mode/ui.ts');
+  const afterFirstPaint = buildAfterFirstPaintFn(
+    ctx,
+    config,
+    options,
+    plan?.rows ?? [],
+    route.provider,
+    route.model,
+    route.effort,
+    pending
+  );
+  const resumeArgs = config.resumeArgs ?? (config.home ? ['--home', resolve(config.home)] : []);
   await runUI(options, { ...route, resume, resumeDirectory, resumeArgs }, runtime, {
     afterFirstPaint,
   });
@@ -261,7 +272,7 @@ async function runInteractive(
 async function start(
   ctx: Context,
   config: PluginOptions,
-  options: RuntimeOptions & { cwd: string },
+  options: RuntimeOptions & { cwd: string }
 ): Promise<void> {
   const { provider, model, effort } = resolveRoute(config, await loadSavedRoute(config));
   const { pending, plan } = await resolvePending(ctx);
@@ -276,7 +287,7 @@ async function start(
 export function apply(ctx: Context, config: PluginOptions = {}) {
   const lifetime = new AbortController();
   const completion = Promise.withResolvers<void>();
-  ctx.provide("dspiApp", { done: completion.promise });
+  ctx.provide('dspiApp', { done: completion.promise });
   const options = buildOptions(config, lifetime);
   let task: Promise<void> | undefined;
   const removeReady = ctx.appReady!.onReady(() => {
@@ -289,14 +300,14 @@ export function apply(ctx: Context, config: PluginOptions = {}) {
       (error) => {
         completion.reject(error);
         ctx.appExit!(1);
-      },
+      }
     );
   });
   ctx.effect(() => async () => {
     removeReady();
     lifetime.abort();
     await task?.catch((err: unknown) => {
-      console.error("Task failed during shutdown:", err);
+      console.error('Task failed during shutdown:', err);
     });
     completion.resolve();
   });

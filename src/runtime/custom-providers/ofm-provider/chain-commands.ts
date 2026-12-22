@@ -1,13 +1,22 @@
 import {
-  CHAIN_PREFIX, CHAIN_PROVIDER, MAX_STICKY_LIMIT, buildChainEdit, chainByName, chainId,
-  evaluateAdd, parseChainAdd, parseChainSetLinks, parseLinkList,
+  CHAIN_PREFIX,
+  CHAIN_PROVIDER,
+  MAX_STICKY_LIMIT,
+  buildChainEdit,
+  chainByName,
+  chainId,
+  evaluateAdd,
+  parseChainAdd,
+  parseChainSetLinks,
+  parseLinkList,
 } from './chains.js';
 import { writeChains } from './chain-store.js';
 import { describeChains, registerChain, registerChains, resolveLink } from './chain-registry.ts';
 
 /** Replace the caller's chains array in place with the freshly stored set. */
 function replaceChains(chains: any[], stored: any[]): void {
-  chains.length = 0; chains.push(...stored);
+  chains.length = 0;
+  chains.push(...stored);
 }
 
 function deadSuffix(check: { dead: string[] }): string {
@@ -85,18 +94,27 @@ async function promptChainWizard(
   const strategy = await promptChainStrategy(ctx, notify);
   if (strategy === undefined) return undefined;
   const sticky = await promptChainSticky(target, strategy, ctx, notify);
-  return sticky === undefined ? undefined : { name, links: { links: links.links }, strategy, sticky };
+  return sticky === undefined
+    ? undefined
+    : { name, links: { links: links.links }, strategy, sticky };
 }
 
 /** Resolve the chain to edit, or notify why the edit cannot start. */
-function resolveEditTarget(chains: any[], query: string, ctx: any, notify: (message: string) => void): any {
+function resolveEditTarget(
+  chains: any[],
+  query: string,
+  ctx: any,
+  notify: (message: string) => void
+): any {
   const target = chainByName(chains, query);
   if (target === undefined) {
     notify(`no chain named "${query}"`);
     return undefined;
   }
   if (!ctx.hasUI) {
-    notify('the chain editor needs an interactive session; use /ofm chain set <id> links|strategy|sticky, or edit ~/.our-free-model/chains.json');
+    notify(
+      'the chain editor needs an interactive session; use /ofm chain set <id> links|strategy|sticky, or edit ~/.our-free-model/chains.json'
+    );
     return undefined;
   }
   return target;
@@ -144,7 +162,10 @@ async function promptChainLinks(
   ctx: any,
   _notify: (message: string) => void
 ): Promise<{ bad?: string; links: string[] } | undefined> {
-  const linksText = await ctx.ui.editor('One link per line (provider/model)', target.models.join('\n'));
+  const linksText = await ctx.ui.editor(
+    'One link per line (provider/model)',
+    target.models.join('\n')
+  );
   if (linksText === undefined) return undefined;
   const parsedLinks = parseLinkList(linksText);
   if (parsedLinks.bad !== undefined) {
@@ -154,7 +175,10 @@ async function promptChainLinks(
   return parsedLinks;
 }
 
-async function promptChainStrategy(ctx: any, _notify: (message: string) => void): Promise<string | undefined> {
+async function promptChainStrategy(
+  ctx: any,
+  _notify: (message: string) => void
+): Promise<string | undefined> {
   return ctx.ui.select('Strategy for this chain', ['fallback', 'round-robin']);
 }
 
@@ -184,12 +208,21 @@ async function applyChainEdit(
   sticky: number,
   notify: (message: string) => void
 ): Promise<void> {
-  const built = buildChainEdit({ current: target, name, links: parsedLinks.links, strategy, stickyLimit: sticky });
+  const built = buildChainEdit({
+    current: target,
+    name,
+    links: parsedLinks.links,
+    strategy,
+    stickyLimit: sticky,
+  });
   if (built.error !== undefined) {
     notify(built.error);
     return;
   }
-  const check = evaluateAdd({ models: built.chain.models }, (address: string) => resolveLink(ctx, address) !== undefined);
+  const check = evaluateAdd(
+    { models: built.chain.models },
+    (address: string) => resolveLink(ctx, address) !== undefined
+  );
   if (!check.ok) {
     notify(check.error ?? '');
     return;
@@ -201,13 +234,7 @@ async function applyChainEdit(
 }
 
 /** Persist the edited chain, replacing it in place and re-registering it. */
-function storeEditedChain(
-  pi: any,
-  chains: any[],
-  ctx: any,
-  target: any,
-  edited: any
-): void {
+function storeEditedChain(pi: any, chains: any[], ctx: any, target: any, edited: any): void {
   const stored = writeChains(chains.map((chain) => (chain.id === target.id ? edited : chain)));
   replaceChains(chains, stored);
   const updated = stored.find((chain) => chain.id === target.id);
@@ -259,7 +286,9 @@ async function handleChainSetLinks(
   replaceChains(chains, stored);
   const updated = stored.find((chain) => chain.id === named.id);
   if (updated?.enabled !== false) registerChain(pi, updated, ctx);
-  notify(`chain ${named.id} now links ${check.live.length}/${parsed.models.length} live${deadSuffix(check)}`);
+  notify(
+    `chain ${named.id} now links ${check.live.length}/${parsed.models.length} live${deadSuffix(check)}`
+  );
 }
 
 async function handleChainSetStrategySticky(
