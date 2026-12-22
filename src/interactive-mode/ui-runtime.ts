@@ -9,16 +9,14 @@
 
 import type { CredentialSource, Route, RuntimeOptions } from '../runtime/contract.ts';
 import type {
-  Component,
   EditorTheme,
   Keybinding,
   SelectItem,
   TuiAltScreen,
 } from '@earendil-works/pi-tui';
 import type { PromptEditor } from './presentation.ts';
-import type { ThemeController } from './theme/theme.ts';
+import type { ThemeController, Theme } from './theme/theme.ts';
 import { theme as themeProxy, currentThemeName_, setThemeByName } from './theme.ts';
-import type { Theme } from './theme/theme.ts';
 import { builtinThemeNames, markdownTheme, mermaidMode, mermaidTransformer } from './ui-markdown.ts';
 import type { CoreComponents, FooterHost, UiLayout } from './ui-factories.ts';
 import { createRuntimeServices } from './ui-runtime-services.ts';
@@ -31,7 +29,6 @@ import { CompactionSummaryMessageComponent } from './components/compaction-summa
 import { BranchSummaryMessageComponent } from './components/branch-summary-message.ts';
 import { editInExternalEditor, editorCommand } from './external-editor.ts';
 import { getAppKeybindings } from './keybindings.ts';
-import { handleSubmit } from './ui-streaming.ts';
 import { handleSlashCommand as handleSlashCommandFlow } from './ui-commands.ts';
 import {
   pickModel as pickModelFlow,
@@ -43,9 +40,9 @@ import type { Runtime } from '../runtime/runtime.ts';
 import type { BashIntent } from './bash-mode.ts';
 import type { UIState, UIContext, ConnectOptions, FooterSessionData } from './ui-types.ts';
 import type { RunUIInitial } from './ui-initial-state.ts';
-import type { Panel } from './ui-panels.ts';
 import type { SearchPicker } from './picker.ts';
 import {
+  type Panel,
   openThemePicker as openThemePickerPanel,
   openThinkingSelector as openThinkingSelectorPanel,
   dismissPanel as dismissPanelFlow,
@@ -75,7 +72,7 @@ import {
   copyWithSelection as copyWithSelectionFlow,
 } from './ui-lifecycle.ts';
 import { connect as connectFlow, switchModel as switchModelFlow } from './ui-connect.ts';
-import { executeTurn as executeTurnFlow } from './ui-streaming.ts';
+import { handleSubmit, executeTurn as executeTurnFlow } from './ui-streaming.ts';
 
 export interface UiHooks {
   afterFirstPaint?: () => Promise<void>;
@@ -201,8 +198,14 @@ export function wireFlowFunctions(shell: UiShell): void {
   });
 }
 
-/** Attach the model/session/auth host objects and the wrappers that use them. */
-export function wireHosts(shell: UiShell): void {
+interface WiredHosts {
+  callbacks: ReturnType<typeof createCallbacks>;
+  modelPickerHost: ModelPickerHost;
+  authHost: AuthHost;
+}
+
+/** Build the callbacks and the model-picker/auth host objects for the shell. */
+function buildHosts(shell: UiShell): WiredHosts {
   const { ctx, runtime, options, tui } = shell;
   const callbacks = createCallbacks(ctx);
   const modelPickerHost: ModelPickerHost = {
@@ -238,6 +241,13 @@ export function wireHosts(shell: UiShell): void {
     requestRender: () => ctx.update(),
     refreshStats: () => ctx.refreshStats(),
   };
+  return { callbacks, modelPickerHost, authHost };
+}
+
+/** Attach the model/session/auth host objects and the wrappers that use them. */
+export function wireHosts(shell: UiShell): void {
+  const { ctx, runtime } = shell;
+  const { callbacks, modelPickerHost, authHost } = buildHosts(shell);
   Object.assign(ctx, { callbacks, modelPickerHost, authHost });
   ctx.pickModel = (sessionId = runtime.session?.id ?? ctx.st.resume) =>
     pickModelFlow(modelPickerHost, sessionId);

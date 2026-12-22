@@ -36,31 +36,33 @@ export const providers = [
   return rank(a) - rank(b) || a.localeCompare(b);
 });
 
+function nvidiaModels() {
+  const builtin = getBuiltinModels('nvidia') as Array<{
+    id: string; name: string; contextWindow: number; maxTokens: number; input: readonly string[];
+  }>;
+  return [
+    ...builtin.map((m) => ({
+      id: m.id,
+      name: m.name,
+      contextWindow: m.contextWindow,
+      maxTokens: m.maxTokens,
+      inputModalities: [...m.input],
+    })),
+    ...NVIDIA_EXTRA_MODELS.map(([id, name, cw, mt, input]) => ({
+      id,
+      name,
+      contextWindow: cw,
+      maxTokens: mt,
+      inputModalities: [...input],
+    })),
+  ];
+}
+
 export function models(provider: string) {
   if (provider === KILO_PROVIDER_ID) return mapKiloModels(KILO_MODELS);
   if (provider === OFM_KILO_PROVIDER_ID) return mapOfmKiloModels(OFM_KILO_MODELS);
   if (provider === OFM_OPENCODE_PROVIDER_ID) return mapOfmOpenencodeModels(OFM_OPENCODE_MODELS);
-  if (provider === 'nvidia') {
-    const builtin = getBuiltinModels('nvidia') as Array<{
-      id: string; name: string; contextWindow: number; maxTokens: number; input: readonly string[];
-    }>;
-    return [
-      ...builtin.map((m) => ({
-        id: m.id,
-        name: m.name,
-        contextWindow: m.contextWindow,
-        maxTokens: m.maxTokens,
-        inputModalities: [...m.input],
-      })),
-      ...NVIDIA_EXTRA_MODELS.map(([id, name, cw, mt, input]) => ({
-        id,
-        name,
-        contextWindow: cw,
-        maxTokens: mt,
-        inputModalities: [...input],
-      })),
-    ];
-  }
+  if (provider === 'nvidia') return nvidiaModels();
   return getBuiltinModels(
     (provider === 'deepseek-official' ? 'deepseek' : provider) as Parameters<
       typeof getBuiltinModels
@@ -98,40 +100,30 @@ function mapOfmOpenencodeModels(models: typeof OFM_OPENCODE_MODELS) {
   }));
 }
 
-export function providerPatch() {
-  // Custom-provider routes are declared in `custom-providers/` and handed to
-  // `llm-pi-ai` as configuration, exactly like the built-in pi-ai catalog
-  // routes. A shallow merge would drop one set, so the two tables union by key.
-  const builtin = Object.fromEntries(
-    providers
-      .filter((id) => id !== 'deepseek-official' && id !== 'nvidia' && !CUSTOM_PROVIDERS.includes(id))
-      .map((id) => [id, {}])
-  );
+// Declaring maxTokens in a profile entry makes it BOTH the model's output
+// capability and the per-request default (PiAiModelProfile docs), and
+// compaction-basic reserves that default (reservedCompletionTokens =
+// header.config.maxTokens ?? defaultMaxTokens ?? 0). Catalog entries whose
+// maxTokens fills the whole window (nemotron-lightning, minimax, step-5: 262144/262144)
+// would then reserve everything and leave no message budget. So only declare
+// maxTokens when it strictly undersubscribes the window; otherwise omit it and
+// let the materialized model keep the installed catalog's capability.
+function outputCap(contextWindow: number, maxTokens: number): { maxTokens: number } | Record<string, never> {
+  return maxTokens > 0 && maxTokens < contextWindow ? { maxTokens } : {};
+}
 
-  // Overwrite the built-in nvidia route only to EXTEND its model list
-  // (built-in 13 + fetched extras). `apiKeyEnv` is deliberately omitted: a
-  // declared credential reference is resolved only through ctx.credentials and
-  // asks for a key, while omission keeps the installed pi-ai provider's own
-  // ambient auth (the NVIDIA_API_KEY env var) — the key already in use keeps
-  // working untouched.
-  const nvidiaBuiltin = getBuiltinModels('nvidia') as Array<{
+// Build the combined nvidia model list (built-in 13 + fetched extras) as
+// declared profiles. `apiKeyEnv` is deliberately omitted from the route (see
+// nvidiaRoute): a declared credential reference is resolved only through
+// ctx.credentials and asks for a key, while omission keeps the installed
+// pi-ai provider's own ambient auth (NVIDIA_API_KEY).
+function nvidiaProfiles(): PiAiModelProfile[] {
+  const builtin = getBuiltinModels('nvidia') as Array<{
     id: string; name: string; contextWindow: number; maxTokens: number; input: readonly string[];
   }>;
 
-  // Declaring maxTokens in a profile entry makes it BOTH the model's output
-  // capability and the per-request default (PiAiModelProfile docs), and
-  // compaction-basic reserves that default (reservedCompletionTokens =
-  // header.config.maxTokens ?? defaultMaxTokens ?? 0). Catalog entries whose
-  // maxTokens fills the whole window (nemotron-lightning, minimax, step-5: 262144/262144)
-  // would then reserve everything and leave no message budget. So only declare
-  // maxTokens when it strictly undersubscribes the window; otherwise omit it and
-  // let the materialized model keep the installed catalog's capability.
-  function outputCap(contextWindow: number, maxTokens: number): { maxTokens: number } | Record<string, never> {
-    return maxTokens > 0 && maxTokens < contextWindow ? { maxTokens } : {};
-  }
-
-  const nvidiaModels: PiAiModelProfile[] = [
-    ...nvidiaBuiltin.map((m) => ({
+  return [
+    ...builtin.map((m) => ({
       id: m.id,
       name: m.name,
       contextWindow: m.contextWindow,
@@ -148,14 +140,33 @@ export function providerPatch() {
       reasoningEfforts: reasoning ? ({ low: 'low', medium: 'medium', high: 'high' } as const) : (false as const),
     })),
   ];
+}
 
-  const nvidiaRoute: PiAiProviderProfile = {
+// Overwrite the built-in nvidia route only to EXTEND its model list
+// (built-in 13 + fetched extras). `apiKeyEnv` is deliberately omitted: a
+// declared credential reference is resolved only through ctx.credentials and
+// asks for a key, while omission keeps the installed pi-ai provider's own
+// ambient auth (the NVIDIA_API_KEY env var) — the key already in use keeps
+// working untouched.
+function nvidiaRoute(): PiAiProviderProfile {
+  return {
     displayName: 'NVIDIA',
     // Route-wide default reasoning level: every NVIDIA model starts at `high`
     // instead of the provider's own (often absent) default.
     reasoning: 'high',
-    models: nvidiaModels,
+    models: nvidiaProfiles(),
   };
+}
+
+export function providerPatch() {
+  // Custom-provider routes are declared in `custom-providers/` and handed to
+  // `llm-pi-ai` as configuration, exactly like the built-in pi-ai catalog
+  // routes. A shallow merge would drop one set, so the two tables union by key.
+  const builtin = Object.fromEntries(
+    providers
+      .filter((id) => id !== 'deepseek-official' && id !== 'nvidia' && !CUSTOM_PROVIDERS.includes(id))
+      .map((id) => [id, {}])
+  );
 
   return [
     {
@@ -163,7 +174,7 @@ export function providerPatch() {
       config: {
         providers: {
           ...builtin,
-          nvidia: nvidiaRoute,
+          nvidia: nvidiaRoute(),
           ...kiloRoutes(),
           ...ofmKiloRoutes(),
           ...ofmOpenencodeRoutes(),
