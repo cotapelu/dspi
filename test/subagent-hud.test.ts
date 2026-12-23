@@ -20,7 +20,7 @@ function child(overrides: Partial<SubagentInfo> = {}): SubagentInfo {
 describe('subagentSummary', () => {
   it('renders the running/total footer line', () => {
     const rows = [child(), child({ id: 'a', activity: 'inactive' })];
-    expect(subagentSummary(rows)).toBe('🤖 Subagents: 1/2 active');
+    expect(subagentSummary(rows)).toBe('🤖 Subagents: 1/2 (1 inactive)');
   });
 
   it('is undefined when there are no children', () => {
