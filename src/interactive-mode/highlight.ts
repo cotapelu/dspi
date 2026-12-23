@@ -203,15 +203,19 @@ export function highlightCode(code: string, language?: string): string[] {
   try {
     if (requested) {
       const resolved = ensureLanguage(requested);
-      if (resolved === undefined) return source.split('\n');
+      if (resolved === undefined) return source.replace(/\n+$/, '').split('\n');
       return colorize(
         load().highlight(source, { language: resolved, ignoreIllegals: true }).value
-      ).split('\n');
+      )
+        .replace(/\n+$/, '')
+        .split('\n');
     }
     const subset = AUTO_LANGUAGES.filter((name) => ensureLanguage(name) !== undefined);
-    if (subset.length === 0) return source.split('\n');
-    return colorize(load().highlightAuto(source, subset).value).split('\n');
+    if (subset.length === 0) return source.replace(/\n+$/, '').split('\n');
+    return colorize(load().highlightAuto(source, subset).value)
+      .replace(/\n+$/, '')
+      .split('\n');
   } catch {
-    return source.split('\n');
+    return source.replace(/\n+$/, '').split('\n');
   }
 }

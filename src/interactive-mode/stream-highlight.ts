@@ -487,7 +487,10 @@ export class IncrementalHighlighter {
 
     const pending = this.sliceLines(this.safeLine, this.offsets.length);
     const tail = this.refresh(pending, language, this.pending, this.maxPendingLines);
-    const output = this.frozenLines.concat(tail);
+    let output = this.frozenLines.concat(tail);
+    // Strip trailing empty string produced by a final newline
+    // ("a\n".split('\n') → ['a', '']; the last '' is not a real line).
+    while (output.length > 1 && output[output.length - 1] === '') output.pop();
 
     this.memoCode = code;
     this.memoOutput = output;
@@ -539,7 +542,7 @@ export class IncrementalHighlighter {
   ): string[] {
     if (text === cache.text && cache.lines !== undefined) return cache.lines;
 
-    const lines = text.split('\n');
+    const lines = text.replace(/\n+$/, '').split('\n');
     if (lines.length > throttleFrom && Date.now() < cache.nextAt && cache.lines !== undefined) {
       return cache.lines.concat(lines.slice(cache.lines.length));
     }

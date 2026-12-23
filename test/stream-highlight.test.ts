@@ -122,7 +122,7 @@ test('an untagged long block still forwards every line while refreshing lazily',
   for (let index = 0; index < 200; index += 1) {
     text += `const value${index} = ${index};\n`;
     const output = incremental.highlight(text);
-    assert.equal(output.length, text.split('\n').length);
+    assert.equal(output.length, text.replace(/\n+$/, '').split('\n').length);
   }
 });
 

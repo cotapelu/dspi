@@ -109,7 +109,7 @@ function capText(value: string): string {
     text =
       text.slice(0, MAX_DETAIL_CHARS) + `\n… ${omitted.toLocaleString('en-US')} characters omitted`;
   }
-  const lines = text.split('\n');
+  const lines = text.replace(/\n+$/, '').split('\n');
   if (lines.length <= MAX_DETAIL_LINES) return text;
   const omitted = lines.length - MAX_DETAIL_LINES;
   return (
@@ -132,7 +132,7 @@ function capLines(lines: string[], width: number): string[] {
 
 function linesOf(value: string | null): string[] {
   if (value === null) return [];
-  return value.length ? value.split('\n') : [''];
+  return value.length ? value.replace(/\n+$/, '').split('\n') : [''];
 }
 
 /** Tabs → spaces, so wrapping and the gutter agree on where a column starts. */

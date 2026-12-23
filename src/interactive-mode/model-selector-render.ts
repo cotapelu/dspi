@@ -129,7 +129,7 @@ export function updateList(
     listContainer.addChild(new Text(scrollInfo, 0, 0));
   }
   if (errorMessage) {
-    const errorLines = errorMessage.split('\n');
+    const errorLines = errorMessage.replace(/\n+$/, '').split('\n');
     for (const line of errorLines) {
       listContainer.addChild(new Text(theme.fg('error', line), 0, 0));
     }

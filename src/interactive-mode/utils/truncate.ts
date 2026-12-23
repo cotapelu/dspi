@@ -14,7 +14,7 @@ export function truncateTail(
   text: string,
   options: { maxLines: number; maxBytes: number }
 ): { content: string; truncated: boolean } {
-  const lines = text.split('\n');
+  const lines = text.replace(/\n+$/, '').split('\n');
   if (lines.length <= options.maxLines) {
     // Check byte limit
     const bytes = Buffer.byteLength(text, 'utf-8');
