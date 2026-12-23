@@ -27,7 +27,7 @@ export class BashExecutionComponent extends Container {
   public colorKey: string;
   public outputPad: number;
 
-  constructor(command: string, ui: TuiHost, excludeFromContext = false, outputPad = 1) {
+  constructor(command: string, ui: TuiHost, excludeFromContext = false, outputPad = 2) {
     super();
     this.command = command;
     this.colorKey = excludeFromContext ? 'dim' : 'bashMode';

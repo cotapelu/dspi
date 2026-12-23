@@ -128,7 +128,7 @@ export class QueueView extends Container {
 
 export class Notification extends Text {
   constructor(label: string, text: unknown = '') {
-    super(formatNotification(label, safeText(text)), 2, 1);
+    super(formatNotification(label, safeText(text)), 1, 1);
   }
 }
 

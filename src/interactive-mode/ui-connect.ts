@@ -228,7 +228,7 @@ async function replayHistory(ctx: UIContext, runtime: Runtime, id: string): Prom
   if (omitted > 0) ctx.add('History', `${omitted} older rows omitted (history virtualized).`);
   for (const row of rows.slice(-MAX_HISTORY_ROWS)) {
     if (row instanceof ToolRow) ctx.transcript.addChild(row);
-    else if (row.kind === 'metrics') ctx.transcript.addChild(new Text(dim(row.text), 2, 1));
+    else if (row.kind === 'metrics') ctx.transcript.addChild(new Text(dim(row.text), 1, 1));
     else if (row.kind === 'assistant') ctx.add('assistant', row.text, undefined, row.reasoning);
     else ctx.add(row.kind === 'user' ? 'You' : (row.label ?? 'dsh'), row.text);
   }

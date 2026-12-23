@@ -296,7 +296,7 @@ export class ApprovalPanel implements Component {
   render(width: number): string[] {
     const budget = this.budget();
     const innerWidth = Math.max(1, width);
-    const text = (value: string) => new Text(value, 2, 0).render(innerWidth);
+    const text = (value: string) => new Text(value, 1, 0).render(innerWidth);
 
     const operation = this.operationLines(innerWidth);
     const reason = this.reason

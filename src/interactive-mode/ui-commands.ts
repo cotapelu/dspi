@@ -698,7 +698,7 @@ async function cmdSessionAction(
 async function showJobOutput(ctx: UIContext, text: string): Promise<void> {
   const { Text } = await import('@earendil-works/pi-tui');
   const { safeText } = await import('./theme.ts');
-  ctx.transcript.addChild(new Text(safeText(text), 2, 1));
+  ctx.transcript.addChild(new Text(safeText(text), 1, 1));
   ctx.tui.requestRender();
 }
 

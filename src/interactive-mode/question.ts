@@ -285,7 +285,7 @@ function buildHelpKey(
 }
 
 function renderText(value: string, width: number): string[] {
-  return [...new Text(value, 2, 0).render(width)];
+  return [...new Text(value, 1, 0).render(width)];
 }
 
 interface QuestionLayout {

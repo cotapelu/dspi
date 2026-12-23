@@ -92,7 +92,7 @@ export const CONFIG_DIR_PERM = 0o700;
 // ── UI geometry ──────────────────────────────────────────────────────────────
 
 /** Horizontal inset of the message cards. */
-export const MESSAGE_PADDING_X = 2;
+export const MESSAGE_PADDING_X = 1;
 
 /** Vertical inset of the message cards. */
 export const MESSAGE_PADDING_Y = 1;
