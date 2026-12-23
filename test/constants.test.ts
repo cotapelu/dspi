@@ -87,7 +87,7 @@ describe('constants drift guards', () => {
   });
 
   it('keeps the card geometry the two message components share', () => {
-    expect(MESSAGE_PADDING_X).toBe(2);
+    expect(MESSAGE_PADDING_X).toBe(1);
     expect(MESSAGE_PADDING_Y).toBe(1);
   });
 

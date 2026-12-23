@@ -20,7 +20,7 @@ test('approval renders the tool, reason, and clear choices', () => {
   assert.match(text, /3\) Always allow this session/);
   assert.doesNotMatch(text, /Type your answer|Other/);
   assert.doesNotMatch(text, /[╭╮╰╯]/);
-  assert.match(stripVTControlCharacters(panel.render(80)[0]), /^  Approval required\s*$/);
+  assert.match(stripVTControlCharacters(panel.render(80)[0]), /^ Approval required\s*$/);
   for (const width of [20, 48, 80])
     assert.ok(panel.render(width).every((line) => visibleWidth(line) <= width));
 });
