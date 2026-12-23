@@ -118,8 +118,8 @@ export class HeaderComponent implements Component {
 
   private content(): string {
     return this.expanded
-      ? `${withLogo(expandedInstructions())}\n\n${this.showOnboarding ? onboarding() : ''}`
-      : `${withLogo(compactInstructions())}\n${compactOnboarding()}\n\n${this.showOnboarding ? onboarding() : ''}`;
+      ? `${withLogo(expandedInstructions())}\n${this.showOnboarding ? onboarding() : ''}`
+      : `${withLogo(compactInstructions())}\n${compactOnboarding()}\n${this.showOnboarding ? onboarding() : ''}`;
   }
 
   render(width: number): string[] {

@@ -64,7 +64,7 @@ export class BranchSummaryMessageComponent extends Box {
     content.addChild(new Text(label, 0, 0));
     content.addChild(new Spacer(1));
     if (this.expanded) {
-      const header = '**Branch Summary**\n\n';
+      const header = '**Branch Summary**\n';
       const transform = createMarkdownTransform(
         'summary',
         () => false,

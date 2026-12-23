@@ -66,7 +66,7 @@ export class CompactionSummaryMessageComponent extends Box {
     content.addChild(new Text(label, 0, 0));
     content.addChild(new Spacer(1));
     if (this.expanded) {
-      const header = `**Compacted from ${tokenStr} tokens**\n\n`;
+      const header = `**Compacted from ${tokenStr} tokens**\n`;
       const transform = createMarkdownTransform(
         'summary',
         () => false,

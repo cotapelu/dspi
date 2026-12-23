@@ -54,7 +54,7 @@ export class SkillInvocationMessageComponent extends Box {
       // Expanded: label + skill name header + full content
       const label = theme.fg('customMessageLabel', bold('[skill]'));
       content.addChild(new Text(label, 0, 0));
-      const header = `**${this.skillBlock.name}**\n\n`;
+      const header = `**${this.skillBlock.name}**\n`;
       content.addChild(
         new Markdown(header + this.skillBlock.content, 0, 0, this.markdownTheme, {
           color: (text) => theme.fg('customMessageText', text),

@@ -278,7 +278,7 @@ export class AssistantMessageComponent extends Box {
     // A hidden run with an empty label renders nothing at all.
     if (hidden && this.hiddenThinkingLabel.trim() === '') return index;
 
-    const thinking = thinkingBlocks.join('\n\n');
+    const thinking = thinkingBlocks.join('\n');
     const ledger = this.thinkingLedger(thinking, previousLedgers, incrementalTheme);
     this.renderThinkingZone(ledger, hidden, runIndex, addVisibleChild);
     return index;

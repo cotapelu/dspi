@@ -152,10 +152,10 @@ function renderOutput(component: BashExecutionComponent, availableLines: string[
   const previewLogicalLines = availableLines.slice(-PREVIEW_LINES);
   if (component.expanded) {
     const displayText = availableLines.map((line) => theme.fg('muted', line)).join('\n');
-    component.contentContainer.addChild(new Text(`\n${displayText}`, component.outputPad, 0));
+    component.contentContainer.addChild(new Text(displayText, component.outputPad, 0));
   } else {
     const styledOutput = previewLogicalLines.map((line) => theme.fg('muted', line)).join('\n');
-    const styledInput = `\n${styledOutput}`;
+    const styledInput = styledOutput;
     let cachedWidth: number | undefined;
     let cachedLines: readonly string[] | undefined;
     component.contentContainer.addChild({
@@ -207,8 +207,6 @@ function renderStatus(component: BashExecutionComponent, availableLines: string[
     );
   }
   if (statusParts.length > 0) {
-    component.contentContainer.addChild(
-      new Text(`\n${statusParts.join('\n')}`, component.outputPad, 0)
-    );
+    component.contentContainer.addChild(new Text(statusParts.join('\n'), component.outputPad, 0));
   }
 }

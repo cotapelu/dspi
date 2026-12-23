@@ -674,14 +674,14 @@ Nếu `line === ''` sau `wrapTextWithAnsi`, xem xét bỏ qua hoặc thay bằng
 
 ### 6.1 Đã sửa (5 file nguồn + 1 file test, test pass, không regression)
 
-| File | Vị trí đã sửa | Hiệu ứng |
-|------|--------------|----------|
-| `src/interactive-mode/detail.ts` | 112, 135 | `text.replace(/\n+$/, '').split('\n')` — diff và chi tiết tool không còn dòng trống cuối do trailing `\n` |
-| `src/interactive-mode/utils/truncate.ts` | 17 | `text.replace(/\n+$/, '').split('\n')` — tính số dòng chính xác, không bị sai 1 do `\n` cuối |
-| `src/interactive-mode/model-selector-render.ts` | 132 | `errorMessage.replace(/\n+$/, '').split('\n')` — danh sách lỗi không render dòng trống cuối |
-| `src/interactive-mode/highlight.ts` | 206, 209, 212, 213, 215 | Tất cả `source.split('\n')` / `colorize(...).split('\n')` → thêm `.replace(/\n+$/, '')` trước split |
-| `src/interactive-mode/stream-highlight.ts` | 542, 490 | Dòng 542: `refresh()` strips trailing `\n` trước split. Dòng 490: `highlight()` lọc `''` cuối khỏi output để khớp với `highlightCode` |
-| `test/stream-highlight.test.ts` | 125 | Cập nhật assertion: `text.replace(/\n+$/, '').split('\n').length` |
+| File                                            | Vị trí đã sửa           | Hiệu ứng                                                                                                                              |
+| ----------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/interactive-mode/detail.ts`                | 112, 135                | `text.replace(/\n+$/, '').split('\n')` — diff và chi tiết tool không còn dòng trống cuối do trailing `\n`                             |
+| `src/interactive-mode/utils/truncate.ts`        | 17                      | `text.replace(/\n+$/, '').split('\n')` — tính số dòng chính xác, không bị sai 1 do `\n` cuối                                          |
+| `src/interactive-mode/model-selector-render.ts` | 132                     | `errorMessage.replace(/\n+$/, '').split('\n')` — danh sách lỗi không render dòng trống cuối                                           |
+| `src/interactive-mode/highlight.ts`             | 206, 209, 212, 213, 215 | Tất cả `source.split('\n')` / `colorize(...).split('\n')` → thêm `.replace(/\n+$/, '')` trước split                                   |
+| `src/interactive-mode/stream-highlight.ts`      | 542, 490                | Dòng 542: `refresh()` strips trailing `\n` trước split. Dòng 490: `highlight()` lọc `''` cuối khỏi output để khớp với `highlightCode` |
+| `test/stream-highlight.test.ts`                 | 125                     | Cập nhật assertion: `text.replace(/\n+$/, '').split('\n').length`                                                                     |
 
 **Kết quả test:** 798/800 test pass. 2 test fail là `ofm-auth` + `ofm-effort` — lỗi môi trường (`UNKNOWN_MODEL: reflection/beam-free`), **không liên quan** đến thay đổi này.
 
@@ -689,10 +689,10 @@ Nếu `line === ''` sau `wrapTextWithAnsi`, xem xét bỏ qua hoặc thay bằng
 
 ### 6.2 File KHÔNG sửa (ly do đã xem xét)
 
-| File | Vị trí | Lý do không sửa |
-|------|--------|-----------------|
+| File                                     | Vị trí  | Lý do không sửa                                                                                                                                                                                                                                                    |
+| ---------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `src/interactive-mode/bash-execution.ts` | 74, 131 | Dòng 74 (`appendOutput`): phần tử `''` cuối từ `split('\n')` là cần thiết để logic nối dòng streaming (dòng chưa hoàn chỉnh). Xóa nó phá vỡ test `bash-execution.test.ts` + `tools.test.ts`. Dòng 131 (`getAvailableLines`): đã sửa, không gây ảnh hưởng tiêu cực. |
-| `src/utils/metrics.ts` | 211 | Escape `\n` cho log metrics — không liên quan rendering TUI. |
+| `src/utils/metrics.ts`                   | 211     | Escape `\n` cho log metrics — không liên quan rendering TUI.                                                                                                                                                                                                       |
 
 ### 6.3 TÓM TẮT
 
@@ -700,4 +700,3 @@ Nếu `line === ''` sau `wrapTextWithAnsi`, xem xét bỏ qua hoặc thay bằng
 - **5 file nguồn** đã được sửa để loại bỏ phần tử rỗng `''` cuối do trailing `\n` sinh ra.
 - **Không tạo dòng trống không cần thiết** trên TUI sau khi fix (diff, bash output, stream highlight, model selector, truncate).
 - **798/800 test pass**; 2 fail do môi trường, không do code.
-

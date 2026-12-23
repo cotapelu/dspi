@@ -55,6 +55,15 @@ export const OFM_KILO_MODELS = [
     maxTokens: 8192,
   },
   {
+    id: "particle-ai/particle-1:free",
+    name: "Particle AI: Particle-1 (free)",
+    reasoning: true,
+    canDisable: true,
+    vision: true,
+    contextWindow: 1048576,
+    maxTokens: 943718,
+  },
+  {
     id: "nvidia/nemotron-3.5-super-vl:free",
     name: "NVIDIA: Nemotron 3.5 Super VL (free)",
     reasoning: true,
