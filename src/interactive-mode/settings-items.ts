@@ -229,7 +229,7 @@ function ModelRows(): SettingRow[] {
     // ── Model ──
     ['autoCompact', 'Auto-compact context', AUTO_COMPACT_DESC, 'model', 'info'],
     ['defaultModel', 'Default model', STORED_MODEL, 'model', 'info'],
-    ['thinkingLevel', 'Thinking level', STORED_THINKING, 'model', 'info'],
+    ['thinkingLevel', 'Reasoning level', STORED_THINKING, 'model', 'info'],
     [
       'modelThinkingLevels',
       'Per-model thinking levels',
@@ -343,7 +343,7 @@ function TransportRows(): SettingRow[] {
 function ThinkingChangelogRows(options: SettingsSelectorOptions): SettingRow[] {
   return [
     // ── Thinking / Changelog ──
-    ['thinkingLevel', 'Thinking level', STORED_THINKING, 'thinking', 'info'],
+    ['thinkingLevel', 'Reasoning level', STORED_THINKING, 'thinking', 'info'],
     [
       'hideThinkingBlock',
       'Hide thinking block',

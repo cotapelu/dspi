@@ -508,7 +508,7 @@ function streamAssistantText(
     resetForNewAttempt(state, notification.params.attemptId);
   if (reasoning) {
     state.liveReasoning += notification.params.text;
-    if (state.thinkingOnly) ctx.statusContainer.show('working', { message: 'Thinking' });
+    if (state.thinkingOnly) ctx.statusContainer.show('working', { message: 'Reasoning' });
   } else {
     state.liveText += notification.params.text;
     if (state.thinkingOnly) ctx.statusContainer.show('working', { message: 'Working' });

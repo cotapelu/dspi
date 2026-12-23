@@ -201,7 +201,7 @@ export async function openThinkingSelector(ctx: UIContext): Promise<void> {
       ctx.dismissPanel();
       void ctx.runBusy(async () => {
         await ctx.runtime.run('/effort ' + (level === 'default' ? 'default' : level));
-        ctx.add('Thinking', `Reasoning effort: ${level}`);
+        ctx.add('Reasoning', `Reasoning effort: ${level}`);
         await ctx.refreshStats();
       });
     },
@@ -210,7 +210,7 @@ export async function openThinkingSelector(ctx: UIContext): Promise<void> {
       ctx.dismissPanel();
       void ctx.runBusy(async () => {
         await ctx.runtime.run('/effort ' + (level === 'default' ? 'default' : level));
-        ctx.add('Thinking', `Reasoning effort set as default: ${level}`);
+        ctx.add('Reasoning', `Reasoning effort set as default: ${level}`);
         await ctx.refreshStats();
       });
     },

@@ -47,7 +47,7 @@ export function todoCounts(todos: readonly TodoItem[]): TodoCounts {
  */
 export function todoSummary(todos: readonly TodoItem[]): string | undefined {
   const { total, completed } = todoCounts(todos);
-  if (total === 0) return undefined;
+  if (total === 0 || completed === total) return undefined;
   return `📋 Todo: ${completed}/${total}`;
 }
 

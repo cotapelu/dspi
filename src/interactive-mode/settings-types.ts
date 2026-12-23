@@ -56,7 +56,7 @@ export const SETTINGS_CATEGORIES: { key: SettingsCategory; label: string }[] = [
   { key: 'skills', label: 'Skills' },
   { key: 'steering', label: 'Steering' },
   { key: 'transport', label: 'Transport' },
-  { key: 'thinking', label: 'Thinking' },
+  { key: 'thinking', label: 'Reasoning' },
   { key: 'changelog', label: 'Changelog' },
   { key: 'editor', label: 'Editor' },
   { key: 'terminal', label: 'Terminal' },

@@ -491,7 +491,7 @@ export async function cycleThinking(ctx: UIContext): Promise<void> {
     return;
   }
   if (order.length === 0) {
-    ctx.add('Thinking', 'This model has no reasoning effort levels.');
+    ctx.add('Reasoning', 'This model has no reasoning effort levels.');
     return;
   }
   const index = order.indexOf(current);
@@ -499,7 +499,7 @@ export async function cycleThinking(ctx: UIContext): Promise<void> {
   try {
     await ctx.runtime.run('/effort ' + next, undefined, [], { commands: false });
     ctx.add(
-      'Thinking',
+      'Reasoning',
       next === 'default' ? 'Reasoning effort: provider default' : 'Reasoning effort: ' + next
     );
     await ctx.refreshStats();
@@ -518,7 +518,7 @@ export async function toggleThinkingBlockVisibility(ctx: UIContext): Promise<voi
     if (child instanceof ctx.AssistantMessageComponent)
       child.setHideThinkingBlock(ctx.hideThinkingBlock);
   ctx.liveAssistant?.setHideThinkingBlock(ctx.hideThinkingBlock);
-  ctx.add('Preferences', `Thinking blocks: ${ctx.hideThinkingBlock ? 'hidden' : 'visible'}`);
+  ctx.add('Preferences', `Reasoning blocks: ${ctx.hideThinkingBlock ? 'hidden' : 'visible'}`);
   ctx.update();
 }
 

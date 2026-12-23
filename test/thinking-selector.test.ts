@@ -34,7 +34,7 @@ function build(
 test('the picker lists levels, marks the current one and badges the default', () => {
   const { component } = build();
   const shown = plain(component);
-  assert.match(shown, /Thinking Level/);
+  assert.match(shown, /Reasoning Level/);
   assert.match(shown, /✓ medium/);
   assert.match(shown, /low .*default/);
   assert.match(shown, /high/);

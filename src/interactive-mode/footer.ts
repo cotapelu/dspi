@@ -144,13 +144,10 @@ export class FooterComponent {
     const lines = [pwdLine, statsLine];
 
     const todoLine = todoSummary(this.footerData.getTodos());
-    if (todoLine !== undefined) {
-      lines.push(truncateToWidth(todoLine, width, theme.fg('dim', '...')));
-    }
-
     const subagentLine = subagentSummary(this.footerData.getSubagents());
-    if (subagentLine !== undefined) {
-      lines.push(truncateToWidth(subagentLine, width, theme.fg('dim', '...')));
+    const hudLines = [todoLine, subagentLine].filter((l): l is string => l !== undefined);
+    if (hudLines.length > 0) {
+      lines.push(truncateToWidth(hudLines.join('  •  '), width, theme.fg('dim', '...')));
     }
 
     const extensionLines = renderExtensionStatuses(this.footerData, width);

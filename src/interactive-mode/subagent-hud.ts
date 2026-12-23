@@ -24,6 +24,7 @@ import type { FooterDataProvider } from './footer-data-provider.ts';
 export function subagentSummary(subagents: readonly SubagentInfo[]): string | undefined {
   if (subagents.length === 0) return undefined;
   const running = subagents.filter((s) => s.activity === 'running').length;
+  if (running === 0) return undefined;
   return `🤖 Subagents: ${running}/${subagents.length} active`;
 }
 

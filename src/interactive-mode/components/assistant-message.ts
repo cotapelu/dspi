@@ -107,7 +107,7 @@ export class AssistantMessageComponent extends Box {
     message: AssistantMessage | undefined,
     hideThinkingBlock = false,
     markdownTheme = getMarkdownTheme(),
-    hiddenThinkingLabel = '✻ Thought',
+    hiddenThinkingLabel = '✻ Reasoning',
     outputPad = 1,
     markdownTransformers: MarkdownTransformers = [],
     messageId?: string,
