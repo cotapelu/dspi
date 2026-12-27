@@ -674,7 +674,11 @@ function finishTurn(
   ctx.statusContainer.show('idle', { message: 'Ready' });
   ctx.programStatus.done();
   ctx.tui.requestRender();
-  if (ctx.gndspOn && !ctx.closing && turnReason === 'completed') armGndsp(ctx);
+  // Re-arm auto-continue after any turn that ends on its own — completion,
+  // transient errors (e.g. 429 rate limit after internal retries exhausted),
+  // or an unexpected exception — so overnight runs keep going. Only a user
+  // abort ('aborted') leaves it off.
+  if (ctx.gndspOn && !ctx.closing && turnReason !== 'aborted') armGndsp(ctx);
   if (!ctx.closing) ctx.drainQueue();
   if (!ctx.closing) void ctx.refreshStats();
   // Delegated work changes the subagent catalog, so re-walk at the turn

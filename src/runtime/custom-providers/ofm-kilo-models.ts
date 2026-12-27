@@ -79,7 +79,7 @@ export const OFM_KILO_MODELS = [
     canDisable: true,
     vision: false,
     contextWindow: 1000000,
-    maxTokens: 65536,
+    maxTokens: 65000,
   },
   {
     id: "nvidia/nemotron-3-ultra-550b-a55b:free",
