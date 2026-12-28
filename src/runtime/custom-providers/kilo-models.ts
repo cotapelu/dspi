@@ -107,7 +107,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 1048576,
-    maxTokens: 131072,
+    maxTokens: 524288,
   },
   {
     id: "tencent/hy4.1-flash:tee",
@@ -361,7 +361,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheRead: 0.00000000145,
       cacheWrite: 0,
     },
-    contextWindow: 1048576,
+    contextWindow: 262144,
     maxTokens: 235929,
   },
   {
@@ -3013,7 +3013,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     cost: {
       input: 0.00000014,
       output: 0.0000004,
-      cacheRead: 0.000000045,
+      cacheRead: 0.000000042,
       cacheWrite: 0,
     },
     contextWindow: 262144,
