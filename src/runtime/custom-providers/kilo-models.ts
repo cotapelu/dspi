@@ -2443,7 +2443,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     cost: {
       input: 0.0000014,
       output: 0.0000044,
-      cacheRead: 0.00000026,
+      cacheRead: 0.00000014,
       cacheWrite: 0,
     },
     contextWindow: 1024000,
@@ -2897,7 +2897,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 1048576,
-    maxTokens: 393216,
+    maxTokens: 943718,
   },
   {
     id: "deepseek/deepseek-v4-flash",
@@ -3013,7 +3013,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     cost: {
       input: 0.00000014,
       output: 0.0000004,
-      cacheRead: 0.000000034,
+      cacheRead: 0.000000045,
       cacheWrite: 0,
     },
     contextWindow: 262144,
@@ -3516,7 +3516,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
   },
   {
     id: "deepseek/deepseek-v4.1-flash-1214-ultrafast",
-    name: "DeepSeek: DeepSeek V4.1 Flash 1214 Ultrafast (new)",
+    name: "DeepSeek: DeepSeek V4.1 Flash 1214 Ultrafast",
     reasoning: true,
     reasoningLevels: ["low", "medium", "high"],
     input: ["text", "image"],
