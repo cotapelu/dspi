@@ -33,12 +33,14 @@ import {
 } from '@deepseek-ai/dsh-launch-environment';
 import { provideCmdline } from '@deepseek-ai/dsh-cmdline';
 import type { PatchOptions } from '@deepseek-ai/cordis-plugin-include';
+import type { EntryOptions } from '@deepseek-ai/cordis-plugin-loader';
 import { withTelemetryExporterDisabled } from './telemetry-patch.ts';
 import {
   canDeferEveryRow,
   selectAllDeferredPlugins,
   selectDeferredPlugins,
   type DeferredPlan,
+  type DeferredPlugin,
 } from './deferred.ts';
 
 const NAME = 'dspi';
@@ -204,12 +206,19 @@ interface BootPlan {
   rootConfig: string;
 }
 
-async function prepareBoot(
+function resolveProfileContextAndPatches(
   options: RunProfileOptions,
   composed: Awaited<ReturnType<typeof composeProfile>>,
   interrupted: { value: boolean },
   shutdown: ReturnType<typeof createProcessShutdown>
-): Promise<BootPlan> {
+): {
+  profileContext: ReturnType<typeof buildProfileContext>;
+  patches: PatchOptions[];
+  entries: EntryOptions[];
+  appEntry: EntryOptions | undefined;
+  appConfig: Record<string, unknown>;
+  interactive: boolean;
+} {
   const profileContext = buildProfileContext(options, composed.profile);
   const patches = withTelemetryExporterDisabled(
     readProfilePatches(NAME, profileContext, composed.profile),
@@ -223,9 +232,28 @@ async function prepareBoot(
     interrupted.value = true;
     shutdown.interrupt(code);
   });
-  // The resume picker needs the Runtime before the TUI exists, so that path
-  // keeps the selective list and boots the core services eagerly.
-  const plan = createDeferredPlan(interactive, appConfig, entries, composed.profile.dir);
+  return { profileContext, patches, entries, appEntry, appConfig, interactive };
+}
+
+function createPlan(
+  interactive: boolean,
+  appConfig: Record<string, unknown>,
+  entries: readonly EntryOptions[],
+  profileDir: string
+): { plan: DeferredPlan } {
+  const plan = createDeferredPlan(interactive, appConfig, entries, profileDir);
+  return { plan };
+}
+
+async function prepareBoot(
+  options: RunProfileOptions,
+  composed: Awaited<ReturnType<typeof composeProfile>>,
+  interrupted: { value: boolean },
+  shutdown: ReturnType<typeof createProcessShutdown>
+): Promise<BootPlan> {
+  const { profileContext, patches, entries, appEntry, appConfig, interactive } =
+    resolveProfileContextAndPatches(options, composed, interrupted, shutdown);
+  const { plan } = createPlan(interactive, appConfig, entries, composed.profile.dir);
   const { resolution, bootPatches } = await createProfileBoot(
     plan.full,
     appEntry,
@@ -308,7 +336,7 @@ function buildProfileContext(options: RunProfileOptions, profile: Profile): Prof
 function createDeferredPlan(
   interactive: boolean,
   appConfig: Record<string, unknown>,
-  entries: readonly { id: string; name: string; config?: unknown }[],
+  entries: readonly EntryOptions[],
   profileDir: string
 ): DeferredPlan {
   const fullDefer =
@@ -326,13 +354,13 @@ function createDeferredPlan(
 
 async function createProfileBoot(
   fullDefer: boolean,
-  appEntry: { id: string; name: string; config?: unknown } | undefined,
+  appEntry: EntryOptions | undefined,
   appConfig: Record<string, unknown>,
   installAnchor: string,
   home: string,
   profile: Profile,
   patches: PatchOptions[],
-  deferred: readonly { id: string; name: string; config?: unknown }[]
+  deferred: readonly DeferredPlugin[]
 ): Promise<{ resolution: ProfileRuntimeResolution; bootPatches: PatchOptions[] }> {
   if (fullDefer && appEntry !== undefined)
     return {

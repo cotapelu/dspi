@@ -1,7 +1,7 @@
 import type { Keybinding } from '@earendil-works/pi-tui';
 import { getAppKeybindings } from './keybindings.ts';
 import { ctrlCAction } from './interrupt.ts';
-import { dequeueToEditor } from './ui-lifecycle.ts';
+import { dequeueToEditor, forceExit } from './ui-lifecycle.ts';
 import { extensionWidgets } from './extensions.ts';
 import { dispatchExtensionTerminalInput } from './extension-terminal-input.ts';
 import { toggleLoopMode, toggleVibeMode } from './ui-panels.ts';
@@ -120,6 +120,11 @@ function handleClearKey(ctx: UIContext): void {
     dequeueToEditor(ctx);
     return;
   }
+  // A second Ctrl+C while a turn is stopping: force-exit the app.
+  if (ctx.ctrlCPending) {
+    void forceExit(ctx);
+    return;
+  }
   const action = ctrlCAction({
     draft: ctx.editor.getText().length > 0 || ctx.pendingFiles.length > 0,
     active: ctx.running || ctx.busyDepth > 0,
@@ -128,8 +133,10 @@ function handleClearKey(ctx: UIContext): void {
     ctx.editor.setText('');
     ctx.pendingFiles = [];
     ctx.update();
-  } else if (action === 'interrupt') ctx.cancelTurn();
-  else void ctx.requestExit();
+  } else if (action === 'interrupt') {
+    ctx.ctrlCPending = true;
+    ctx.cancelTurn();
+  } else void ctx.requestExit();
 }
 
 function handleInterruptKey(ctx: UIContext): void {

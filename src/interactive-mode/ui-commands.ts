@@ -396,8 +396,8 @@ async function cmdSettings(ctx: UIContext, trimmed: string): Promise<CommandResu
     currentTheme: (await import('./theme.ts')).currentThemeName_(),
     confirmExit: ctx.uiSettings.confirmExit,
     mermaidMode: ctx.uiSettings.mermaidMode,
-    onToggle: (key, value) => applySettingsToggle(ctx, key, value),
-    onSelect: (key, value) => applySettingsSelect(ctx, key, value),
+    onToggle: (key: string, value: boolean) => applySettingsToggle(ctx, key, value),
+    onSelect: (key: string, value: string) => applySettingsSelect(ctx, key, value),
   });
   settings.onActivate = (key: string) => activateSettingsRow(ctx, key);
   settings.onCancel = ctx.dismissPanel;

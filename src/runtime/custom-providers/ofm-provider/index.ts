@@ -29,7 +29,14 @@ import {
   PROVIDER_ID as OPENCODE_ID,
   opencodeSdkModels,
 } from './opencode-sdk.js';
-import { handleChainSubcommand } from './chain-commands.ts';
+import { handleChainAdd } from './chain-commands-add.ts';
+import { handleChainEdit } from './chain-commands-edit.ts';
+import { handleChainSet } from './chain-commands-set.ts';
+import {
+  handleChainRemove,
+  handleChainEnableDisable,
+  handleChainList,
+} from './chain-commands-remove.ts';
 import { handleSaver } from './saver-commands.ts';
 
 /**
@@ -73,37 +80,78 @@ function appendActivePrompts(event: any) {
   };
 }
 
+function makeNotify(ctx: any): (message: string) => void {
+  return (message: string) => {
+    if (ctx.hasUI) ctx.ui.notify(message, 'info');
+  };
+}
+
+function statusText(ctx: any, KILO_ID: string, OPENCODE_ID: string, chains: any[]): string {
+  return `ofm-kilo: ${ctx.modelRegistry.getModelsOfType('chat', KILO_ID).length} free models · ofm-opencode: ${ctx.modelRegistry.getModelsOfType('chat', OPENCODE_ID).length} free models · chains: ${chains.length}`;
+}
+
+function makeOfmHandler(
+  pi: any,
+  chains: any[],
+  KILO_ID: string,
+  OPENCODE_ID: string
+): (arg: string, ctx: any) => Promise<void> {
+  return async (arg: string, ctx: any) => {
+    const words = String(arg ?? '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    const head = (words[0] ?? 'status').toLowerCase();
+    const rest = words.slice(1).join(' ');
+    const notify = makeNotify(ctx);
+    if (head === 'chain') {
+      await handleChainSubcommand(words, rest, ctx, chains, pi, notify);
+      return;
+    }
+    if (head === 'refresh') {
+      await handleRefresh(ctx, pi, notify);
+      return;
+    }
+    if (head === 'saver') {
+      handleSaver(words, notify);
+      return;
+    }
+    notify(statusText(ctx, KILO_ID, OPENCODE_ID, chains));
+  };
+}
+
 function registerOfmCommand(pi: any, chains: any[]): void {
   pi.registerCommand('ofm', {
     description:
       'Our Free Model: status | refresh | saver [on|off|stats] | chain [add|set|remove|enable|disable]',
-    handler: async (arg: string, ctx: any) => {
-      const words = String(arg ?? '')
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean);
-      const head = (words[0] ?? 'status').toLowerCase();
-      const rest = words.slice(1).join(' ');
-      const notify = (message: string) => {
-        if (ctx.hasUI) ctx.ui.notify(message, 'info');
-      };
-      if (head === 'chain') {
-        await handleChainSubcommand(words, rest, ctx, chains, pi, notify);
-        return;
-      }
-      if (head === 'refresh') {
-        await handleRefresh(ctx, pi, notify);
-        return;
-      }
-      if (head === 'saver') {
-        handleSaver(words, notify);
-        return;
-      }
-      notify(
-        `ofm-kilo: ${ctx.modelRegistry.getModelsOfType('chat', KILO_ID).length} free models · ofm-opencode: ${ctx.modelRegistry.getModelsOfType('chat', OPENCODE_ID).length} free models · chains: ${chains.length}`
-      );
-    },
+    handler: makeOfmHandler(pi, chains, KILO_ID, OPENCODE_ID),
   });
+}
+
+/** Dispatch /ofm chain <subcommand> … */
+async function handleChainSubcommand(
+  words: string[],
+  rest: string,
+  ctx: any,
+  chains: any[],
+  pi: any,
+  notify: (message: string) => void
+): Promise<void> {
+  const sub = (words[1] ?? '').toLowerCase();
+  const dispatch: Record<string, () => Promise<void> | void> = {
+    add: () => handleChainAdd(rest, ctx, chains, pi, notify),
+    edit: () => handleChainEdit(words, rest, ctx, chains, pi, notify),
+    set: () => handleChainSet(words, rest, ctx, chains, pi, notify),
+    remove: () => handleChainRemove(words, ctx, chains, pi, notify),
+    enable: () => handleChainEnableDisable(words, ctx, chains, pi, notify),
+    disable: () => handleChainEnableDisable(words, ctx, chains, pi, notify),
+  };
+  const run = dispatch[sub];
+  if (run !== undefined) {
+    await run();
+    return;
+  }
+  handleChainList(ctx, chains, notify);
 }
 
 /** /ofm refresh — re-fetch rosters from both lanes. */

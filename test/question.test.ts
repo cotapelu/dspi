@@ -22,7 +22,7 @@ test('questions render numbered choices and one key answers with the original la
   assert.match(plain(panel), /› 1\) 犬/);
   assert.doesNotMatch(plain(panel), /Question \d|answered/);
   assert.doesNotMatch(plain(panel), /─/);
-  assert.ok(panel.render(80).join('\n').includes('\x1b[38;2;77;107;254m'));
+  assert.ok(panel.render(80).join('\n').includes('\x1b[38;2;196;154;86m'));
   assert.match(plain(panel), /3\) Other/);
   panel.handleInput('2');
   assert.deepEqual(result, { answers: [{ id: 'pet', selected: ['猫'] }] });

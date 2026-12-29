@@ -14,7 +14,7 @@ test('code highlighting loads only the requested language and preserves source t
   ] as const) {
     const output = highlightCode(source, language).join('\n');
     assert.equal(stripVTControlCharacters(output), source);
-    if (colored) assert.ok(output.includes('\x1b[38;2;77;107;254m'));
+    if (colored) assert.ok(output.includes('\x1b[38;2;196;154;86m'));
   }
   assert.deepEqual(highlightCode('text\nnext', 'unknown-language'), ['text', 'next']);
   assert.equal(

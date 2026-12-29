@@ -376,6 +376,26 @@ export async function stop(ctx: UIContext): Promise<void> {
   }
 }
 
+/** Grace period for the graceful stop before a force-exit tears the TUI down. */
+const FORCE_EXIT_GRACE_MS = 2 * 1000;
+
+/**
+ * Second Ctrl+C while a turn is stopping: try the graceful `stop()`, but never
+ * let a hung runtime keep the terminal — after the grace period the TUI is
+ * torn down and the process exits, so the shell is never left in raw mode.
+ */
+export async function forceExit(ctx: UIContext): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const grace = new Promise<'grace'>((resolve) => {
+    timer = setTimeout(() => resolve('grace'), FORCE_EXIT_GRACE_MS);
+  });
+  const winner = await Promise.race([ctx.stop().then(() => 'stop' as const), grace]);
+  clearTimeout(timer);
+  if (winner !== 'grace') return; // graceful stop won; the app exits on its own
+  ctx.tui.stop({ preserveScreen: true });
+  process.exit(1);
+}
+
 /** Stop the live turn but keep the chat open (Esc / Ctrl+C). */
 export function cancelTurn(ctx: UIContext): void {
   if (ctx.stopping) return;
@@ -399,6 +419,7 @@ export function cancelTurn(ctx: UIContext): void {
     )
     .finally(() => {
       ctx.stopping = false;
+      ctx.ctrlCPending = false;
       ctx.statusContainer.show(ctx.running ? 'working' : 'idle', {
         message: ctx.running ? 'Working' : 'Ready',
       });

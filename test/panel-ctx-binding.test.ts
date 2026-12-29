@@ -90,9 +90,12 @@ test('a bare panel-opener reference crashes on the missing ctx argument', async 
   );
 });
 
-test('ui.ts forwards ctx to every panel opener in its wiring block', () => {
-  const source = readFileSync(new URL('../src/interactive-mode/ui.ts', import.meta.url), 'utf8');
-  // Anchor on the panel block specifically: ui.ts has several Object.assign
+test('ui-runtime.ts forwards ctx to every panel opener in its wiring block', () => {
+  const source = readFileSync(
+    new URL('../src/interactive-mode/ui-runtime.ts', import.meta.url),
+    'utf8'
+  );
+  // Anchor on the panel block specifically: ui-runtime.ts has several Object.assign
   // blocks, and an earlier one holds unrelated assignments.
   const anchor = source.indexOf('openScopedModelsPicker: () =>');
   assert.ok(anchor !== -1, 'the panel-opener wiring block disappeared from ui.ts');
@@ -103,30 +106,47 @@ test('ui.ts forwards ctx to every panel opener in its wiring block', () => {
 
   // Every opener the block hands out must be wrapped so ctx reaches the panel
   // function; a bare `<name>: <name>Panel` assignment is the bug itself.
+  const PANEL_OPENERS = [
+    'openThemePicker',
+    'openThinkingSelector',
+    'openScopedModelsPicker',
+    'openConfigSelector',
+    'openTrustSelector',
+    'openTreeSelector',
+    'openImportSession',
+    'reloadResources',
+    'openLoopPanel',
+    'openSessionPicker',
+    'openSessionActionPicker',
+    'openTodoPanel',
+    'openSubagentPanel',
+    'openShowImagesSelector',
+    'openSettingsSubmenu',
+  ];
   const handedOut = [...wiring.matchAll(/^\s+(\w+):/gm)]
     .map((m) => m[1])
-    .filter(
-      // The block only wires panel openers; other ctx members belong elsewhere.
-      (name) => name !== 'openScopedModelsPicker' || wiring.includes('openScopedModelsPickerPanel')
-    );
+    .filter((name) => PANEL_OPENERS.includes(name));
   assert.ok(
     handedOut.length >= 8,
     `expected the eight panel openers in the wiring block, found ${handedOut.length}`
   );
   for (const name of handedOut) {
     assert.ok(
-      new RegExp(`${name}:\\s*\\(\\)\\s*=>`).test(wiring),
+      new RegExp(`${name}:\\s*\\([^)]*\\)\\s*=>`).test(wiring),
       `${name} is still assigned a bare reference — wrap it so ctx is forwarded`
     );
     assert.ok(
-      new RegExp(`${name}Panel\\(ctx\\)`).test(wiring),
+      new RegExp(`${name}Panel\\(ctx`).test(wiring),
       `${name} must forward ctx when it calls its panel function`
     );
   }
 });
 
-test('no ctx-taking function is handed to ctx as a bare reference anywhere in ui.ts', () => {
-  const source = readFileSync(new URL('../src/interactive-mode/ui.ts', import.meta.url), 'utf8');
+test('no ctx-taking function is handed to ctx as a bare reference anywhere in ui-runtime.ts', () => {
+  const source = readFileSync(
+    new URL('../src/interactive-mode/ui-runtime.ts', import.meta.url),
+    'utf8'
+  );
   const lines = source.split('\n');
 
   // Every non-type imported binding name (post-alias). Anything from this set
@@ -154,6 +174,9 @@ test('no ctx-taking function is handed to ctx as a bare reference anywhere in ui
     'BranchSummaryMessageComponent',
     'editorCommand',
     'editInExternalEditor',
+    'mermaidMode',
+    'markdownTheme',
+    'mermaidTransformer',
   ]);
 
   const offenders: string[] = [];

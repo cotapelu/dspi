@@ -36,7 +36,7 @@ test('startup whale stays within narrow and wide terminal widths using DeepSeek 
       lines.every((line) => visibleWidth(line) <= width),
       `overflow at ${width}`
     );
-    assert.ok(lines.join('\n').includes('\x1b[38;2;77;107;254m'));
+    assert.ok(lines.join('\n').includes('\x1b[38;2;196;154;86m'));
   }
   assert.match(banner.render(80).join('\n'), /dspi/);
 });
@@ -68,9 +68,9 @@ test('status uses gray labels and numeric cache hits and fits narrow terminals',
   for (const width of [20, 48, 80])
     assert.ok(panel.render(width).every((line) => visibleWidth(line) <= width));
   const output = panel.render(80).join('\n');
-  assert.ok(output.includes('\x1b[38;2;160;166;172mContext window:'));
+  assert.ok(output.includes('\x1b[38;2;143;136;123mContext window:'));
   assert.doesNotMatch(output, /[█░]/);
-  assert.ok(!output.includes('\x1b[38;2;77;107;254m'));
+  assert.ok(!output.includes('\x1b[38;2;196;154;86m'));
   const lines = panel.render(80).map(stripVTControlCharacters);
   assert.match(lines.join('\n'), /50% left \(500 used \/ 1K\)/);
   const context = lines.find((line) => line.includes('Context window:'))!;
@@ -99,7 +99,7 @@ test('sent messages keep the prompt rail on wrapped and multiline text', () => {
 test('submitted commands use the accent color without a prompt rail', () => {
   const message = new SentMessage('/status');
   const output = message.render(80).join('\n');
-  assert.ok(output.includes('\x1b[38;2;77;107;254m/status'));
+  assert.ok(output.includes('\x1b[38;2;196;154;86m/status'));
   assert.deepEqual(
     message.render(80).map((line) => stripVTControlCharacters(line).trimEnd()),
     ['', '  /status', '']
@@ -117,9 +117,9 @@ test('queued messages use a gray prompt rail and gray text', () => {
   for (const width of [1, 6, 20, 80])
     assert.ok(message.render(width).every((line) => visibleWidth(line) <= width));
   const output = message.render(80).join('\n');
-  assert.ok(output.includes('\x1b[38;2;160;166;172m┃'));
-  assert.ok(output.includes('\x1b[38;2;160;166;172mfollow up on @src/main.ts'));
-  assert.ok(!output.includes('\x1b[38;2;77;107;254m'));
+  assert.ok(output.includes('\x1b[38;2;143;136;123m┃'));
+  assert.ok(output.includes('\x1b[38;2;143;136;123mfollow up on @src/main.ts'));
+  assert.ok(!output.includes('\x1b[38;2;196;154;86m'));
   const lines = message
     .render(80)
     .map(stripVTControlCharacters)
@@ -179,10 +179,10 @@ test('mentions and pasted paths are highlighted without changing text or cursor 
   const text = 'Read @src/main.ts @"folder with spaces/file.ts" and ./notes.md user@example.com';
   const sent = new SentMessage(text);
   const output = sent.render(120).join('\n');
-  assert.ok(output.includes('\x1b[38;2;77;107;254m@src/main.ts'));
-  assert.ok(output.includes('\x1b[38;2;77;107;254m@"folder with spaces/file.ts"'));
-  assert.ok(output.includes('\x1b[38;2;77;107;254m./notes.md'));
-  assert.ok(!output.includes('\x1b[38;2;77;107;254muser@example.com'));
+  assert.ok(output.includes('\x1b[38;2;196;154;86m@src/main.ts'));
+  assert.ok(output.includes('\x1b[38;2;196;154;86m@"folder with spaces/file.ts"'));
+  assert.ok(output.includes('\x1b[38;2;196;154;86m./notes.md'));
+  assert.ok(!output.includes('\x1b[38;2;196;154;86muser@example.com'));
   assert.ok(stripVTControlCharacters(output).includes(text));
 
   const editor = new PromptEditor(new TuiMainScreen(new ProcessTerminal()), theme);
@@ -192,9 +192,9 @@ test('mentions and pasted paths are highlighted without changing text or cursor 
   for (let i = 0; i < original.length - 5; i++) editor.handleInput('\x1b[D');
   const cursor = editor.getCursor();
   const rendered = editor.render(120).join('\n');
-  assert.ok(rendered.includes('\x1b[38;2;77;107;254m@src/'));
-  assert.ok(rendered.includes('\x1b[38;2;77;107;254m"/tmp/folder with spaces/file.ts"'));
-  assert.ok(rendered.includes('\x1b[38;2;77;107;254m[paste #1 +20 lines]'));
+  assert.ok(rendered.includes('\x1b[38;2;196;154;86m@src/'));
+  assert.ok(rendered.includes('\x1b[38;2;196;154;86m"/tmp/folder with spaces/file.ts"'));
+  assert.ok(rendered.includes('\x1b[38;2;196;154;86m[paste #1 +20 lines]'));
   assert.ok(rendered.includes('\x1b_pi:c\x07'));
   assert.equal(editor.getText(), original);
   assert.deepEqual(editor.getCursor(), cursor);

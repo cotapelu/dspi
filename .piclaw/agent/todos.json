@@ -1,39 +1,7 @@
 {
   "version": 1,
-  "phases": [
-    {
-      "id": "phase-1",
-      "name": "Fix lint errors by difficulty",
-      "tasks": [
-        {
-          "id": "task-1",
-          "content": "Batch 1: quick wins — functions 1-15 lines over limit (crash-handler, command-runner, cli main, stream-highlight, ls, detail, status-container, extension-editor, theme-selector)",
-          "status": "in_progress"
-        },
-        {
-          "id": "task-2",
-          "content": "Batch 2: medium — complexity 16-20 & functions 50-70 lines (model-picker, oauth-selector, login-dialog, config-selector, plugin.ts start, question.ts render, model-selector refreshModels, chain-commands, lane, token-saver)",
-          "status": "pending"
-        },
-        {
-          "id": "task-3",
-          "content": "Batch 3: hard — big functions (ui.ts runUI, history, footer, settings-store, gitDiff, ui-keybindings, ui-callbacks, scoped-models, session-selector, model-selector handleInput, assistant-message, approval, tools, dsh-boot, loop-mode)",
-          "status": "pending"
-        },
-        {
-          "id": "task-4",
-          "content": "Batch 4: max-lines file splits (kilo-models, runtime, tree-selector, ui-commands, ui-panels, ui-streaming, contract, catalog, chains, fingerprint, transport, opencode-sdk/bridge, theme, ui-lifecycle, settings-items, tools)",
-          "status": "pending"
-        },
-        {
-          "id": "task-5",
-          "content": "Final: npm run check passes warning-free + npm test",
-          "status": "pending"
-        }
-      ]
-    }
-  ],
-  "nextTaskId": 6,
-  "nextPhaseId": 2,
-  "updatedAt": "2026-12-21T06:29:33.409Z"
+  "phases": [],
+  "nextTaskId": 1,
+  "nextPhaseId": 1,
+  "updatedAt": "2026-12-29T00:35:56.572Z"
 }

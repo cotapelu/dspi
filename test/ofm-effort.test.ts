@@ -35,7 +35,7 @@ test('ofm effort', async () => {
       ensureProfile("dspi", ["@deepseek-ai/dsh-base"]);
       const {ctx, shutdown} = await runProfile({profile:"dspi",patchFiles:[${JSON.stringify(patch)}],args:[],environment:loadLayeredEnv("test")});
       const runtime = ctx.get("dspiTest");
-      await runtime.open({provider:"ofm-kilo",model:"reflection/beam-free"}, {});
+      await runtime.open({provider:"ofm-kilo",model:"reflection/beam-contributor"}, {});
       const e = await runtime.efforts();
       console.log("efforts=", JSON.stringify(e));
       await shutdown.shutdown(0);

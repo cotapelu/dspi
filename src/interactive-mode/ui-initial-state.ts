@@ -44,6 +44,7 @@ export function createInitialState(
     running: false,
     closing: false,
     stopping: false,
+    ctrlCPending: false,
     submittingQueued: false,
     continuationId: undefined as string | undefined,
     pendingStartupConnection: undefined as { route: Route; sessionId?: string } | undefined,

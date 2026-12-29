@@ -237,6 +237,24 @@ async function loadSavedRoute(config: PluginOptions) {
     : await loadModel(preferencesPath(config.home));
 }
 
+function buildAfterFirstPaintArgs(
+  ctx: Context,
+  config: PluginOptions,
+  options: RuntimeOptions & { cwd: string },
+  planRows: DeferredPlugin[],
+  route: Route,
+  pending: PendingRuntime | undefined
+): {
+  ctx: Context;
+  config: PluginOptions;
+  options: RuntimeOptions & { cwd: string };
+  planRows: DeferredPlugin[];
+  route: Route;
+  pending: PendingRuntime | undefined;
+} {
+  return { ctx, config, options, planRows, route, pending };
+}
+
 async function runInteractive(
   ctx: Context,
   config: PluginOptions,
@@ -252,16 +270,41 @@ async function runInteractive(
     options,
     new AbortController().signal
   );
-  const { runUI } = await import('./interactive-mode/ui.ts');
-  const afterFirstPaint = buildAfterFirstPaintFn(
+  await runInteractiveAfterResume(
     ctx,
     config,
     options,
+    runtime,
+    route,
     plan?.rows ?? [],
-    route.provider,
-    route.model,
-    route.effort,
-    pending
+    pending,
+    resume,
+    resumeDirectory
+  );
+}
+
+async function runInteractiveAfterResume(
+  ctx: Context,
+  config: PluginOptions,
+  options: RuntimeOptions & { cwd: string },
+  runtime: RuntimeInstance,
+  route: Route,
+  planRows: DeferredPlugin[],
+  pending: PendingRuntime | undefined,
+  resume: string | undefined,
+  resumeDirectory: string | undefined
+): Promise<void> {
+  const { runUI } = await import('./interactive-mode/ui.ts');
+  const args = buildAfterFirstPaintArgs(ctx, config, options, planRows, route, pending);
+  const afterFirstPaint = buildAfterFirstPaintFn(
+    args.ctx,
+    args.config,
+    args.options,
+    args.planRows,
+    args.route.provider,
+    args.route.model,
+    args.route.effort,
+    args.pending
   );
   const resumeArgs = config.resumeArgs ?? (config.home ? ['--home', resolve(config.home)] : []);
   await runUI(options, { ...route, resume, resumeDirectory, resumeArgs }, runtime, {

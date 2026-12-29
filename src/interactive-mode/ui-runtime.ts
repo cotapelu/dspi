@@ -29,6 +29,7 @@ import { CompactionSummaryMessageComponent } from './components/compaction-summa
 import { BranchSummaryMessageComponent } from './components/branch-summary-message.ts';
 import { editInExternalEditor, editorCommand } from './external-editor.ts';
 import { getAppKeybindings } from './keybindings.ts';
+import { setupKeybindings } from './ui-keybindings.ts';
 import { handleSlashCommand as handleSlashCommandFlow } from './ui-commands.ts';
 import {
   pickModel as pickModelFlow,
@@ -45,6 +46,19 @@ import {
   type Panel,
   openThemePicker as openThemePickerPanel,
   openThinkingSelector as openThinkingSelectorPanel,
+  openScopedModelsPicker as openScopedModelsPickerPanel,
+  openConfigSelector as openConfigSelectorPanel,
+  openTrustSelector as openTrustSelectorPanel,
+  openTreeSelector as openTreeSelectorPanel,
+  openImportSession as openImportSessionPanel,
+  reloadResources as reloadResourcesPanel,
+  openLoopPanel as openLoopPanelPanel,
+  openSessionPicker as openSessionPickerPanel,
+  openSessionActionPicker as openSessionActionPickerPanel,
+  openTodoPanel as openTodoPanelPanel,
+  openSubagentPanel as openSubagentPanelPanel,
+  openShowImagesSelector as openShowImagesSelectorPanel,
+  openSettingsSubmenu as openSettingsSubmenuPanel,
   dismissPanel as dismissPanelFlow,
   delegateToTopPanel as delegateToTopPanelFlow,
   showPanel as showPanelFlow,
@@ -167,8 +181,6 @@ export function wireFlowFunctions(shell: UiShell): void {
     showPanel: (panel: Panel) => showPanelFlow(ctx, panel),
     panelHeight: () => panelHeightFlow(ctx),
     persistThemeSetting: (setting: string) => persistThemeSettingFlow(ctx, setting),
-    openThemePicker: () => openThemePickerPanel(ctx),
-    openThinkingSelector: () => openThinkingSelectorPanel(ctx),
     select: (
       items: SelectItem[],
       title: string,
@@ -194,6 +206,30 @@ export function wireFlowFunctions(shell: UiShell): void {
     runBash: (intent: BashIntent) => runBashFlow(ctx, intent),
     runAfterFirstPaint: () => runAfterFirstPaintFlow(ctx, hooks),
     openInitialSession: () => openInitialSessionFlow(ctx),
+  });
+
+  wirePanelOpeners(ctx);
+}
+
+/** Wire every panel opener onto `ctx`, each wrapped so `ctx` is forwarded as its first argument. */
+function wirePanelOpeners(ctx: UIContext): void {
+  Object.assign(ctx, {
+    openThemePicker: () => openThemePickerPanel(ctx),
+    openThinkingSelector: () => openThinkingSelectorPanel(ctx),
+    openScopedModelsPicker: () => openScopedModelsPickerPanel(ctx),
+    openConfigSelector: () => openConfigSelectorPanel(ctx),
+    openTrustSelector: () => openTrustSelectorPanel(ctx),
+    openTreeSelector: () => openTreeSelectorPanel(ctx),
+    openImportSession: () => openImportSessionPanel(ctx),
+    reloadResources: () => reloadResourcesPanel(ctx),
+    openLoopPanel: () => openLoopPanelPanel(ctx),
+    openSessionPicker: () => openSessionPickerPanel(ctx),
+    openSessionActionPicker: (action: 'archive' | 'restore' | 'pin' | 'unpin') =>
+      openSessionActionPickerPanel(ctx, action),
+    openTodoPanel: () => openTodoPanelPanel(ctx),
+    openSubagentPanel: () => openSubagentPanelPanel(ctx),
+    openShowImagesSelector: () => openShowImagesSelectorPanel(ctx),
+    openSettingsSubmenu: () => openSettingsSubmenuPanel(ctx),
   });
 }
 
@@ -332,7 +368,5 @@ export function wireInput(shell: UiShell): void {
   editor.onSubmit = (text: string) => {
     void handleSubmit(ctx, text);
   };
-  const keybindings = getAppKeybindings();
-  keybindings.startWatching();
-  Object.assign(ctx, { keybindings });
+  setupKeybindings(ctx);
 }

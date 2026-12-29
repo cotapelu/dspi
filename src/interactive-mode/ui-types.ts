@@ -155,6 +155,8 @@ export interface UIState {
   running: boolean;
   closing: boolean;
   stopping: boolean;
+  /** Set when the user presses Ctrl+C while a turn is running; cleared when the turn settles. A second press exits the app. */
+  ctrlCPending: boolean;
   submittingQueued: boolean;
   continuationId: string | undefined;
   pendingStartupConnection: { route: Route; sessionId?: string } | undefined;
@@ -312,6 +314,7 @@ export interface UIContext extends UIState {
     command: string;
   }) => Promise<{ status: string; content?: string; message?: string }>;
   finish: () => void;
+  donePromise: Promise<void>;
 
   // Class components
   AssistantMessageComponent: typeof AssistantMessageComponent;

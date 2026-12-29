@@ -520,13 +520,6 @@ export const STATIC_KILO_MODELS = [
     vision: true,
   },
   {
-    id: 'nvidia-nemotron-3-ultra-550b-a55b-free',
-    wire: 'nvidia/nemotron-3-ultra-550b-a55b:free',
-    name: 'Nemotron 3 Ultra 550B',
-    contextWindow: 1000000,
-    maxTokens: 65536,
-  },
-  {
     id: 'nvidia-nemotron-3-nano-omni-30b-a3b-reasoning-free',
     wire: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
     name: 'Nemotron 3 Nano Omni',

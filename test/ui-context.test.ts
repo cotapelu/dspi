@@ -25,6 +25,7 @@ function sampleState(): UIState {
     running: false,
     closing: false,
     stopping: false,
+    ctrlCPending: false,
     submittingQueued: false,
     continuationId: undefined,
     pendingStartupConnection: undefined,
