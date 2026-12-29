@@ -16,21 +16,7 @@ type RunResult = import('./contract.ts').RunResult;
 type AdmittedPromptContentPart = import('@deepseek-ai/dsh-attachment').AdmittedPromptContentPart;
 type SessionEvent = import('@deepseek-ai/dsh-session').SessionEvent;
 type Session = import('@deepseek-ai/dsh-session').Session;
-
-interface RunOpening {
-  commandInput: boolean;
-  concurrent: boolean;
-  scope: { signal: AbortSignal; release(): void } | undefined;
-  events: SessionEvent[];
-  state: RunState;
-  disposers: (() => void)[];
-}
-
-interface RunState {
-  retriedAuth: boolean;
-  commandAuthDisabled: boolean;
-  failure?: Error;
-}
+import type { RunOpening, RunState } from './runtime-run-types.ts';
 
 export class RuntimeRun {
   private readonly ctx: Context;

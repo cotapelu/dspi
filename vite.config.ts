@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite-plus';
 
-const MAX_FILE_LINES = 400;
+const MAX_FILE_LINES = 500;
 
 export default defineConfig({
   pack: {

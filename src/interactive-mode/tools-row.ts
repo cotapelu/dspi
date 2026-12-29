@@ -10,14 +10,14 @@ import { keyHint } from './keybinding-hints.ts';
 import { BashExecutionComponent } from './bash-execution.ts';
 import type { TuiHost } from '../runtime/contract.ts';
 import type { ToolState, ToolMeta } from './tools-types.ts';
+import { baseLabel, getStringArg, fileArg, readTarget, grepTarget } from './tools-helpers.ts';
 import {
-  baseLabel,
-  getStringArg,
-  fileArg,
-  readTarget,
-  grepTarget,
-  formatBytes,
-} from './tools-helpers.ts';
+  suffixForRead,
+  suffixForWrite,
+  suffixForEdit,
+  suffixForGrep,
+  suffixForBash,
+} from './tools-row-suffix.ts';
 
 /** Union type for tool entry rows - either a generic ToolRow or a BashExecutionComponent for bash tools */
 export interface ToolEntry {
@@ -243,117 +243,6 @@ export class ToolRow implements Component {
     return this.parsedArgsCache;
   }
 
-  /** The read row's suffix: range, truncation, and byte size. */
-  private suffixForRead(metaObj: unknown, text: string): string {
-    const m = metaObj as {
-      totalLines?: number;
-      offset?: number;
-      lines?: Array<{ number: number; text: string }>;
-      truncated?: boolean;
-    };
-    let suffix = '';
-    if (
-      m &&
-      typeof m.totalLines === 'number' &&
-      m.offset !== undefined &&
-      m.lines &&
-      Array.isArray(m.lines)
-    ) {
-      const end = m.offset + m.lines.length - 1;
-      suffix += ` ${m.offset}-${end}/${m.totalLines}`;
-    }
-    const truncated =
-      m?.truncated === true ||
-      (m &&
-        typeof m.totalLines === 'number' &&
-        m.lines &&
-        Array.isArray(m.lines) &&
-        m.lines.length < m.totalLines);
-    if (truncated) suffix += ` ${fg.warning('[trunc]')}`;
-    if (typeof text === 'string' && text.length > 0) suffix += ` ${formatBytes(text.length)}`;
-    return suffix;
-  }
-
-  /** The write row's suffix: create/update and byte size. */
-  private suffixForWrite(metaObj: unknown, text: string): string {
-    const m = metaObj as {
-      operation?: 'create' | 'update';
-      path?: string;
-      before?: string | null;
-      after?: string;
-    };
-    const op = m?.operation === 'create' ? 'CREATE' : 'UPDATE';
-    let suffix = ` [${op}]`;
-    if (typeof text === 'string') suffix += ` ${formatBytes(text.length)}`;
-    return suffix;
-  }
-
-  /** The edit row's suffix: the mode, and the added/removed line counts. */
-  private suffixForEdit(metaObj: unknown): string {
-    const args = this.getParsedArgs();
-    const m = metaObj as
-      | { diffs?: { path?: string; oldText?: string | null; newText?: string }[] }
-      | undefined;
-    const count = m?.diffs && Array.isArray(m.diffs) ? m.diffs.length : 1;
-    const mode = args?.replace_all === true ? 'all' : `1/${count}`;
-    const added =
-      m?.diffs?.reduce(
-        (sum: number, d: { path?: string; oldText?: string | null; newText?: string }) =>
-          sum + (d.newText?.split('\n').length || 0) - (d.oldText?.split('\n').length || 0),
-        0
-      ) || 0;
-    const removed =
-      m?.diffs?.reduce(
-        (sum: number, d: { path?: string; oldText?: string | null; newText?: string }) =>
-          sum + (d.oldText?.split('\n').length || 0) - (d.newText?.split('\n').length || 0),
-        0
-      ) || 0;
-    let suffix = ` ${mode}`;
-    if (added || removed) suffix += ` +${added}/-${removed}`;
-    return suffix;
-  }
-
-  /** The grep row's suffix: match/file counts, the first preview, truncation. */
-  private suffixForGrep(metaObj: unknown): string {
-    const m = metaObj as
-      | {
-          items?: { path: string; lineNumber: number; line: string; lines?: string }[];
-          truncated?: boolean;
-        }
-      | undefined;
-    const matches = m?.items
-      ? m.items.reduce(
-          (sum: number, f: { path: string; lineNumber: number; line: string; lines?: string }) => {
-            const lines: unknown = f.lines;
-            return sum + (typeof lines === 'string' ? 1 : Array.isArray(lines) ? lines.length : 0);
-          },
-          0
-        )
-      : 0;
-    const files = m?.items?.length || 0;
-    let suffix = ` ${matches}/${files}`;
-    // First match preview
-    if (m?.items?.[0]) {
-      const first = m.items[0];
-      const lineText = typeof first.lines === 'string' ? first.lines : first.lines?.[0];
-      if (lineText) suffix += ` L${first.lineNumber}:${lineText.slice(0, 40)}`;
-    }
-    if (m?.truncated) suffix += ` ${fg.warning('[trunc]')}`;
-    return suffix;
-  }
-
-  /** The bash row's suffix: exit code and the first output line. */
-  private suffixForBash(metaObj: unknown, text: string): string {
-    const m = metaObj as { exitCode?: number } | undefined;
-    const exitCode = m?.exitCode ?? 0;
-    let suffix = ` [${exitCode}]`;
-    if (typeof text === 'string' && text.length > 0) {
-      const firstLine = text.trim().split('\n')[0].slice(0, 50);
-      suffix += ` L1:"${firstLine}"`;
-    }
-    return suffix;
-  }
-
   private buildSuffix(
     status: 'ok' | 'error',
     text: string,
@@ -378,17 +267,17 @@ export class ToolRow implements Component {
 
   private okSuffix(text: string, metaObj: ToolMeta | undefined): string {
     const builders: Record<string, () => string> = {
-      read: () => this.suffixForRead(metaObj, text),
-      write: () => this.suffixForWrite(metaObj, text),
-      edit: () => this.suffixForEdit(metaObj),
-      grep: () => this.suffixForGrep(metaObj),
+      read: () => suffixForRead(metaObj, text),
+      write: () => suffixForWrite(metaObj, text),
+      edit: () => suffixForEdit(metaObj, this.getParsedArgs()),
+      grep: () => suffixForGrep(metaObj),
       glob: () => ` ${(metaObj as { matches?: string[] } | undefined)?.matches?.length || 0}`,
       find: () => ` ${(metaObj as { matches?: string[] } | undefined)?.matches?.length || 0}`,
       ls: () => {
         const m = metaObj as { dirs?: string[]; files?: string[] } | undefined;
         return ` ${m?.dirs?.length || 0}D/${m?.files?.length || 0}F`;
       },
-      bash: () => this.suffixForBash(metaObj, text),
+      bash: () => suffixForBash(metaObj, text),
     };
     return builders[this.getToolName()]?.() ?? '';
   }
