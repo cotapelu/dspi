@@ -66,6 +66,7 @@
     "bench": "node scripts/benchmark.mjs",
     "bench:ci": "npm run bench",
     "security:scan": "node scripts/security-scan.mjs",
+    "release": "node scripts/release.mjs",
     "prepare": "husky",
     "gen:hooks-doc": "node scripts/gen-hooks-doc.mjs"
   },

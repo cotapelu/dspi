@@ -75,11 +75,11 @@ The script resolves the release tag, downloads the matching `.tgz`, and runs
 
 ```sh
 # Install from a direct release link (no download step needed)
-npm install -g https://github.com/cotapelu/dspi/releases/download/v0.2.50/dspi-0.2.50.tgz
+npm install -g https://github.com/cotapelu/dspi/releases/latest/download/dspi-latest.tgz
 
 # Or download first, then install
-curl -fsSLO https://github.com/cotapelu/dspi/releases/download/v0.2.50/dspi-0.2.50.tgz
-npm install -g ./dspi-0.2.50.tgz
+curl -fsSLO https://github.com/cotapelu/dspi/releases/latest/download/dspi-latest.tgz
+npm install -g ./dspi-latest.tgz
 ```
 
 > The package is **not** published to the npm registry, so a release tarball is the only
