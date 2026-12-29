@@ -296,6 +296,31 @@ function fetchInputUrl(input: Parameters<typeof fetch>[0]): string | undefined {
   return undefined;
 }
 
+/**
+ * Placeholder bearer tokens the keyless free lanes must never ship: the Kilo
+ * gateway answers the free pool to anonymous requests, but 401 INVALID_TOKENs
+ * any bearer token it does not recognize — placeholders included. pi-ai's
+ * client refuses to build without a key, so the keyless route's credential
+ * resolves to `public` and pi-ai ships `Bearer public`/`Bearer unused`; this
+ * strips exactly those placeholders before the wire, giving the free lane the
+ * same guarantee as the OFM extension's fetchWithoutHeader('authorization').
+ * Real provider keys (JWTs, nvapi-…, oc_sk_…) never match.
+ */
+const KEYLESS_PLACEHOLDER_AUTH = new Set(['bearer public', 'bearer unused']);
+
+function stripPlaceholderAuthorization(
+  input: Parameters<typeof fetch>[0],
+  init: Parameters<typeof fetch>[1]
+): { input: Parameters<typeof fetch>[0]; init: Parameters<typeof fetch>[1] } {
+  const source = init?.headers ?? (input instanceof Request ? input.headers : undefined);
+  const headers = new Headers(source);
+  const auth = headers.get('authorization');
+  if (auth === null || !KEYLESS_PLACEHOLDER_AUTH.has(auth.trim().toLowerCase()))
+    return { input, init };
+  headers.delete('authorization');
+  return { input, init: { ...init, headers } };
+}
+
 function wrapFetchForLanes(): void {
   if (fetchLanesWrapped) return;
   fetchLanesWrapped = true;
@@ -306,9 +331,10 @@ function wrapFetchForLanes(): void {
   ): Promise<Response> => {
     const url = fetchInputUrl(input);
     if (typeof url === 'string' && shouldTunnel(url)) return bunFetch(input, init);
+    const { input: bare, init: bareInit } = stripPlaceholderAuthorization(input, init);
     const current = globalThis.fetch;
     const base = current === wrapper ? prior : current;
-    return typeof base === 'function' ? base(input, init) : prior(input, init);
+    return typeof base === 'function' ? base(bare, bareInit) : prior(bare, bareInit);
   }) as typeof fetch;
   globalThis.fetch = wrapper;
 }

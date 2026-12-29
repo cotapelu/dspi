@@ -21,6 +21,13 @@ export const OFM_KILO_MODEL_PROFILES = OFM_KILO_MODELS.map((model) => ({
 }));
 
 export const OFM_KILO_PROVIDER_PROFILE: PiAiProviderProfile = {
+  // Keyless lane: the credential resolves to the `public` placeholder, which
+  // pi-ai requires (its client refuses to build without a key) and the gateway
+  // answers with 401 INVALID_TOKEN on the wire. The runtime's fetch wrapper
+  // (stripPlaceholderAuthorization in runtime.ts) strips the placeholder
+  // before the request ships, so the gateway serves the free pool the
+  // anonymous way — the same guarantee the OFM extension's streamKilo lane
+  // gets from fetchWithoutHeader('authorization').
   apiKeyEnv: 'OFM_KILO_API_KEY',
   displayName: OFM_KILO_DISPLAY_NAME,
   api: 'openai-completions',

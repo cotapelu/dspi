@@ -205,7 +205,15 @@ const kiloContent = [
 ].join('\n');
 
 const ofmContent = [
-  '/** OFM Kilo free models (generated from live gateway) */',
+  '/**',
+  ' * OFM Kilo Free Models',
+  ' *',
+  ' * Auto-generated from the live Kilo gateway free pool at build time.',
+  ' * Run: npm run gen-custom-kilo-models',
+  ' *',
+  ' * DO NOT EDIT BY HAND — your changes will be overwritten.',
+  ' */',
+  '',
   'export interface OfmKiloModelConfig {',
   '  id: string;',
   '  name: string;',
