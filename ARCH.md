@@ -1,6 +1,6 @@
 # ARCH.md — dspi Architecture (current, verified against tree)
 
-**Status: CURRENT** — rewritten after a full read of `src/` (298 `.ts`/`.tsx`), all root `.md`, and the audit trail (`AUDIT.md` v4, `FULL-ORDER-AUDIT.md`, `HANDOFF.md`). Supersedes the pre-refactor ARCH.md.
+**Status: CURRENT** — rewritten after a full read of `src/` (298 `.ts` files, no `.tsx`), all root `.md`, and `vite.config.ts`. Supersedes all previous ARCH.md versions.
 
 ---
 
@@ -26,7 +26,7 @@ src/
 ├── runtime/contract-ui.ts               # CONTRACT: TuiHost, CatalogModel, SelectionInfo, …
 ├── runtime-events.ts                    # CONTRACT: RuntimeEvent + helpers
 ├── runtime/                             # DSH bridge + boot (no pi-tui imports)
-│   ├── runtime.ts                       #   Runtime class (facet over 25 runtime-*.ts modules)
+│   ├── runtime.ts                       #   Runtime class (~2195 lines, God Object — see §15)
 │   ├── runtime-*.ts                     #   one module per domain (approval, auth, compaction, fs, …)
 │   ├── dsh-boot.ts, deferred.ts         #   two-phase boot, deferred row selection/activation
 │   ├── plugin-patch.ts, telemetry-patch.ts
@@ -46,11 +46,12 @@ src/
 │   ├── ui-boot.ts                       #   runBootSequence / runShutdownSequence
 │   ├── ui-shell.ts                      #   createShellParts / buildShell (TUI assembly)
 │   ├── ui-runtime.ts                    #   wireShellContext / wireServices / wireFlowFunctions / …
+│   ├── ui-runtime-services.ts           #   runtime services for the TUI shell
 │   ├── ui-factories.ts, ui-initial-state.ts
 │   ├── ui-callbacks.ts                  #   DSH callbacks (onAuth, onApproval, onUserQuestion)
 │   ├── ui-keybindings.ts                #   input listener + keybinding matching
 │   ├── ui-commands.ts                   #   handleSlashCommand (slash commands)
-│   ├── ui-connect.ts                    #   connect, switchModel
+│   ├── ui-connect.ts                    #   connect, switchModel, replayHistory
 │   ├── ui-panels.ts                     #   overlay stack, panel openers, pickers, dialogs
 │   ├── ui-lifecycle.ts, ui-lifecycle-bash.ts
 │   ├── ui-streaming.ts, ui-submission.ts
@@ -61,16 +62,19 @@ src/
 │   ├── bash-execution.ts, bash-mode.ts
 │   ├── history.ts                       #   session-log replay + treeEntries
 │   ├── highlight.ts, stream-highlight.ts, block-ledger.ts
-│   ├── model-*.ts, session-*.ts, picker.ts, autocomplete.ts
+│   ├── model-*.ts (7)                   #   cycle, catalog-refresh, catalog-runtime, search,
+│   │   selector, selector-render, picker
+│   ├── session-*.ts                     #   selectors + search
+│   ├── picker.ts, autocomplete.ts
 │   ├── theme.ts, theme/theme.ts, theme/theme-colors.ts
 │   ├── settings-*.ts, settings-store.ts, settings-types.ts
 │   ├── extensions.ts, extension-*.ts (ui-context, dialog-stack, terminal-input, widgets)
-│   ├── components/ (39+)                #   header, dialogs, selectors, messages, …
+│   ├── components/ (37)                 #   header, dialogs, selectors, messages, …
 │   ├── crash-handler.ts, terminal-lost.ts, program-resume.ts, program-status.ts
 │   ├── clipboard.ts, external-editor.ts, open-url.ts, tui-console.ts
 │   └── utils/ (5)                       #   ansi, format, models-are-equal, truncate, version
 └── utils/                               # shared pure: cache, constants, format, health,
-                                         #   limits, logger, metrics, resilience, stats
+                                         #   limits, logger, metrics, resilience, stats (10 files)
 ```
 
 ### Layers (enforced by ESLint `no-restricted-imports` in `vite.config.ts` → `lint.overrides`)
@@ -93,7 +97,7 @@ src/
 
 | Tier | Mechanism | Where | What |
 | ---- | --------- | ----- | ---- |
-| **Eager** | `RUNTIME_SERVICE_NAMES`, awaited before first session | `runtime/deferred.ts` | 16 boot-critical services: `agents`, `workingDirectory`, `commands`, `attachments`, `sessionProjections`, `llm`, `authorization`, `credentials`, `userQuestions`, `approval`, `compaction`, `sessionTitle`, `workspaceRegistry`, `jobs`, `fileReferences`, `skills` |
+| **Eager** | `RUNTIME_SERVICE_NAMES`, awaited before first session | `runtime/deferred.ts` | **16** boot-critical services: `agents`, `workingDirectory`, `commands`, `attachments`, `sessionProjections`, `llm`, `authorization`, `credentials`, `userQuestions`, `approval`, `compaction`, `sessionTitle`, `workspaceRegistry`, `jobs`, `fileReferences`, `skills` |
 | **Lazy getters** | `ctx.get(key)` inside `Runtime` getters; throws a precise error if absent | `runtime/runtime.ts` (+ `runtime-*.ts`) | everything else: `mcpManager`, `sessionReferenceResolver`, `goals`, `actionCards`, `sessionTelemetry`, `pluginManager`, `tokenMeter`, `fs`, `schedule`, `sessionLogDeepSeek`, `computerUse`, `configEditor`, `pluginMarket`, `ptcRuntime`, `mcpResources`, `pluginRecommendations`, `deepseekAccount`, `officeKit`, `mcp`, `compaction`, `shell`, `run`, `sessions`, `stats`, `userQuestions`, `approval`, `commands`, `auth` |
 | **plugin-patch rows** | extra profile rows the base profile lacks | `runtime/plugin-patch.ts` | `mcp-manager`, `session-reference`, `action-cards`, `computer-use`, `plugin-market`, `plugin-recommendations`, `office-kit` |
 
@@ -101,7 +105,7 @@ The eager list is deliberately minimal — every eager entry delays first paint.
 
 ### Deferred entries
 
-`DEFERRED_ENTRY_IDS` in `runtime/deferred.ts` lists rows mounted after first paint (plugin-manager, otel, skills, typert/remote-access, web/tools, mcp-resources, ptc, action-cards, plugin-market, plugin-recommendations, …). `activateDeferredPlugins` imports & mounts each with a 5 s per-plugin timeout; failures are logged but don't take down the TUI.
+`DEFERRED_ENTRY_IDS` in `runtime/deferred.ts` lists rows mounted after first paint (plugin-manager, otel, skills, typert/remote-access, web/tools, mcp-resources, ptc, action-cards, plugin-market, plugin-recommendations, …). **33** hardcoded entries. `activateDeferredPlugins` imports & mounts each with a 5 s per-plugin timeout; failures are logged but don't take down the TUI.
 
 ### Custom (user) plugins
 
@@ -124,7 +128,7 @@ The eager list is deliberately minimal — every eager entry delays first paint.
 
 - `runtime/loop-mode.ts` (`LoopMode`) — event-driven automatic continuation; declared as a hook manifest, wired through `HookHost`, holds no turn authority of its own.
 - `runtime/vibe-mode.ts` (`VibeMode`) — system-prompt context granting the agent delegation latitude, installed only while armed (`systemPrompt` is a Phase 2 service, not injected at construct time).
-- Both live under `runtime/` (the old interactive-mode `loop-mode.ts`/`vibe-mode.ts` stubs were deleted; `runtime/loop-mode.ts` owns the `agent/status` → `agent.followup` integration).
+- Both live under `runtime/`.
 
 ---
 
@@ -148,6 +152,8 @@ readonly hooks: HookHost;  // public so plugin loaders can hand it to custom plu
 readonly authFailed: boolean;
 ```
 
+**God Object note:** `runtime.ts` is ~2195 lines with >40 public methods/getters. The class is still being split by domain (proposed order: MCP → session reference → token meter → fs → plugin manager → telemetry → action cards → goals/loop/vibe/hooks → approval/compaction/questions). The public Runtime API must stay byte-identical (the TUI + 73 test files call it).
+
 Events (`runtime-events.ts` — `RuntimeEvent` union): `session.event`, `assistant.delta`, `assistant.reasoning`, `tool_execution_start|update|end`. Helpers: `eventText` (projects DSH session events incl. tool `meta` for diffs into transcript rows), `reasoningText` (thinking rows), `contentText`, `isAuthFailure`.
 
 ### Key contracts
@@ -155,7 +161,7 @@ Events (`runtime-events.ts` — `RuntimeEvent` union): `session.event`, `assista
 - `runtime/contract.ts`: `Route`, `RuntimeOptions`, `Callbacks`, `RunResult`, `RunOptions`, `CredentialSource`, `ApprovalRequest`, `ApprovalOutcome`, `QuestionResult`, `SessionTitleService`, `SessionStat`, plus re-exports of DSH values/types (`SessionId`, `SESSION_FORMAT_VERSION`, `SessionEvent`, `AuthorizationDeclinedError`, `activeAtToken`, `dshCachePath`, and all DSH service types across phases 1–4).
 - `runtime/contract-ui.ts`: narrow TUI surface — `TuiHost`, `CatalogModel`, `ModelRuntime`, `SessionIdLike`, `SelectionInfo`, `EffortsInfo`, `SessionSummary`, `ForkPoint`, `JobInfo`, `SubagentInfo`, `JobOutput`, `AuthProvider`, `AuthorizationFlow`, `ChoiceSet`, `ModelConnectionTestResult`, `ToolDefinition`.
 - `runtime-events.ts`: `RuntimeEvent` union + `eventText`/`reasoningText`/`contentText`/`isAuthFailure`.
-- `interactive-mode/ui-types.ts`: `UIState` / `UIContext` — shared mutable state owned by the orchestrator; `ctx.*` reads/writes land on the single `st` object via the aliased-context factory.
+- `interactive-mode/ui-types.ts`: `UIState` / `UIContext` — shared mutable state owned by the orchestrator; `ctx.*` reads/writes land on the single `st` object via the aliased-context factory (`ui-context.ts`).
 
 ---
 
@@ -172,7 +178,7 @@ editor.onSubmit → handleSubmit (ui-streaming.ts) → add("You", text)
 - `tool_execution_update` streams partial tool-call arguments/results into the live row.
 - `session.event` (`tool/call`, `tool/result`) is the **single owner** of transcript rows, so the live and replayed paths render identically (`detail.ts` is the one render engine for arguments/diff/output — replay-safe).
 - Session resume replays `historyRows()` from the JSONL log through the same components as the live path; histories longer than 500 rows are virtualized.
-- Plain prompts are credential-probed exactly once (in `ui-streaming.ts`; the earlier duplicate probe in `ui-commands.ts` was removed — see `AUDIT.md` C-5).
+- Plain prompts are credential-probed exactly once (in `ui-streaming.ts`; the earlier duplicate probe in `ui-commands.ts` was removed).
 
 ---
 
@@ -195,21 +201,27 @@ OSC 7501 program status (`program-status.ts`: idle/working/done/blocked) and OSC
 | Rule | Purpose | Where |
 | ---- | ------- | ----- |
 | `eslint/no-restricted-imports` (layering) | Enforce 3-layer architecture | `vite.config.ts` → `lint.overrides` |
-| `typescript/no-explicit-any` | Ban unsafe `any` | `vite.config.ts` → `lint.rules` + `lint.overrides` |
-| `eslint/no-console` (allow warn/error) | No stray console writes | `vite.config.ts` → `lint.rules` |
-| `dspi/no-sync-io-in-async` | Prevent event-loop blocking | `eslint-plugin-dspi/` JS plugin |
-| `dspi/panel-dismiss-in-finally` | Guarantee overlay cleanup | `eslint-plugin-dspi/` JS plugin |
-| `dspi/ctx-function-wrapper` | Preserve `ctx` binding | `eslint-plugin-dspi/` JS plugin |
+| `typescript/no-explicit-any` | Ban unsafe `any` (except ofm-provider, tests) | `vite.config.ts` → `lint.rules` + `lint.overrides` |
+| `eslint/no-console` (allow warn/error) | No stray console writes in library code | `vite.config.ts` → `lint.rules` |
+| `eslint/no-sync` (built-in oxlint) | Prevent sync I/O in async contexts | `vite.config.ts` → `lint.rules` + overrides |
+| `max-lines` (500) | God Object size cap | `vite.config.ts` → `lint.rules` |
+| `max-lines-per-function` (30 runtime / 50 interactive-mode) | Function size cap | `vite.config.ts` → `lint.overrides` |
+| `complexity` (15) | Cyclomatic complexity cap | `vite.config.ts` → `lint.rules` |
+| `max-depth` (4) | Nesting depth cap | `vite.config.ts` → `lint.rules` |
+| `max-statements` (30) | Statement count cap | `vite.config.ts` → `lint.rules` |
+
+**Important correction:** The three `dspi/*` JS-plugin rules (`dspi/no-sync-io-in-async`, `dspi/panel-dismiss-in-finally`, `dspi/ctx-function-wrapper`) described in older docs **do not exist** in this tree. `eslint-plugin-dspi` is not installed, `vite.config.ts` has no `jsPlugins`, and sync-I/O enforcement is the built-in oxlint `no-sync` rule. Do not reference `dspi/*` rules as live enforcement.
 
 Additional patterns:
+
 - **Provider-neutral tool UI**: tools declare render intent; the UI owns the pixels. `detail.ts` is the one render engine.
-- **Overlay panels**: push/pop symmetrically; dismiss in `finally` for promise-driven dialogs (`panel-dismiss-in-finally`).
-- **Theme tokens, never hardcoded ANSI**: `theme.fg("accent", …)`; `TUI.invalidate()` cascades.
-- **Immutability**: components cache by width; mutate through setters + `tui.requestRender()`.
-- **Pure logic extracted and tested**: `interrupt.ts`, `model-cycle.ts`, `settings-store.ts`, `*_test.ts` beside modules.
-- **Type-safe context**: `UIState`/`UIContext` replace `ctx: any`.
-- **No sync I/O in async contexts**: enforced by `dspi/no-sync-io-in-async`.
-- **Wrap standalone functions for `ctx` assignment**: enforced by `dspi/ctx-function-wrapper` (e.g. `handleSlashCommand: (text) => handleSlashCommandFlow(ctx, text)`).
+- **Overlay panels**: push/pop symmetrically; dismiss in `finally` for promise-driven dialogs (convention, not enforced by a `dspi/*` rule).
+- **Theme tokens, never hardcoded ANSI**: `theme.fg("accent", …)`; `TUI.invalidate()` cascades to every child.
+- **Immutability**: components cache by width; mutate through setters and call `tui.requestRender()`.
+- **Pure logic gets extracted and tested** (`interrupt.ts`, `model-cycle.ts`, `settings-store.ts`, `*_test.ts` beside them).
+- **Type-safe context**: `UIState` and `UIContext` interfaces replace `ctx: any` for compile-time safety across all extracted modules.
+- **No sync I/O in async contexts**: enforced by built-in `no-sync`.
+- **Wrap standalone functions for `ctx` assignment**: convention (e.g. `handleSlashCommand: (text) => handleSlashCommandFlow(ctx, text)`).
 
 ---
 
@@ -226,9 +238,9 @@ Additional patterns:
 ## 11. Extension Points
 
 - **Widgets**: `extensionWidgets.register({ id, name, component, position, priority, status?, handleShortcut? })` — `status()` feeds the footer row; `handleShortcut(data)` gets first look at input (`extensions.ts`, `extension-widgets.ts`).
-- **Extension UI context**: `createExtensionUIContext()` (`extension-ui-context.ts`) — 30+ methods (select/confirm/input/editor/notify/widgets/theme…), attached as `ctx.extensionUi` for `"ui": true` custom plugins. Currently **written and wired, zero consumers** (no plugin loads it) — see `TUI-NEED.md` §2.
+- **Extension UI context**: `createExtensionUIContext()` (`extension-ui-context.ts`) — 30+ methods (select/confirm/input/editor/notify/widgets/theme…), attached as `ctx.extensionUi` for `"ui": true` custom plugins. Currently **written and wired, zero consumers** (no plugin loads it).
 - **Slash commands**: `handleSlashCommand` in `ui-commands.ts`; unknown `/x` falls through to DSH's native command registry; `/dsh <cmd>` forces the native path.
-- **Keybindings**: `~/.config/dspi/keybindings.json` (81 `app.*` bindings), hot reload, legacy names migrate automatically (`keybindings.ts`).
+- **Keybindings**: `~/.config/dspi/keybindings.json` (38 `app.*` actions in `APP_KEYBINDINGS`, plus pi-tui's own bindings), hot reload, legacy names migrate automatically (`keybindings.ts`).
 - **Themes**: two built-in palettes (`default`, `light`); `'system'` follows the terminal via OSC 11 background luminance (`theme/theme.ts`); user themes (`~/.config/dspi/themes/*.json`) documented but not implemented.
 
 ---
@@ -237,7 +249,7 @@ Additional patterns:
 
 | File | Purpose |
 | ---- | ------- |
-| `~/.config/dspi/keybindings.json` | 81 `app.*` actions, hot-reloaded |
+| `~/.config/dspi/keybindings.json` | 38 `app.*` actions + pi-tui bindings, hot-reloaded |
 | `~/.config/dspi/theme.json` | Selected theme (`{"theme":"dark"}` / `"light"` / `"system"`) |
 | `~/.config/dspi/settings.json` | UI prefs (`confirmExit`, mermaid, images, hideThinkingBlock, …) |
 | `~/.config/dspi/custom-plugins.json` | Custom (user) plugin entries (Phase 3 of boot) |
@@ -270,25 +282,27 @@ Performance techniques: two-phase boot (< 500 ms first frame), per-component ren
 
 ---
 
-## 15. Known Gaps / Open Work (from `TODO.md`, `AUDIT.md`, `TUI-NEED.md`)
+## 15. Known Gaps / Open Work
 
 - `QueueManager` with steer/followUp + compaction flush — **blocked upstream** (DSH hasn't exposed mid-turn injection; `Alt+Enter`/`Alt+Up` queue drains between turns only).
 - LSP — **blocked** (profile ships no `dsh-lsp-stdio` row; getter throws a precise error).
 - Extension trust model: `"ui": true` opt-in exists but no plugin consumes `extensionUi`; needs a product decision + one real example plugin.
 - Trust selector writes `workspaceRegistry` directly — no validation layer yet.
 - `/share` returns a placeholder URL (`session-share.ts`) — either implement upload or make it refuse.
-- `/config` is a namespace directory, not an editor.
+- `/config` is a namespace directory browser, not an editor.
 - `/tree` is display-only (jump-to-entry / fork-from-entry need DSH session-branch API).
 - Theme creator UI missing; user-theme directory documented, not implemented.
 - Settings: ~12 of ~40 persisted keys have live readers; the rest are honest `info` rows ("Stored only — …").
-- `runtime.ts` still a God Object being split by domain (45+ methods extracted; remaining methods near limits are being trimmed).
+- `runtime.ts` God Object — multi-sitting refactor needed (see §6).
+- `ui-commands.ts` (~431 lines) and `ui-streaming.ts` (~430 lines) — approaching function/file size limits.
+- `ui.ts` (61 lines) — fine, well under limits.
 - Keybindings for not-yet-existing features (`app.goal.*`, `app.hud.*`, `app.session.clone/trust`, `app.compact`, `app.export/import`, `app.extension.select`) — add only with their commands.
 
 ---
 
 ## 16. File Map (verified against tree)
 
-**Root (6 files)**
+**Root (7 files)**
 
 | File | Role |
 | ---- | ---- |
@@ -297,25 +311,28 @@ Performance techniques: two-phase boot (< 500 ms first frame), per-component ren
 | `runtime/contract.ts` | contract types that cross the FE/BE boundary (types only by design) |
 | `runtime/contract-ui.ts` | narrow TUI surface types (picker/catalog/job/auth shapes) |
 | `runtime-events.ts` | `RuntimeEvent` union + `eventText`/`reasoningText`/`contentText`/`isAuthFailure` |
-| `vite.config.ts` | lint rules/overrides (including the 4 `dspi/*` JS-plugin rules) + coverage thresholds |
+| `vite.config.ts` | lint rules/overrides + coverage thresholds + pack entry |
+| `cli-help.ts` | CLI help text |
 
 **`runtime/` (~62 files)**
 
-Base: `runtime.ts`, `contract.ts`, `contract-ui.ts`, `dsh-boot.ts`, `deferred.ts`, `plugin-patch.ts`, `telemetry-patch.ts`, `catalog.ts`, `provider.ts`, `native-commands.ts`, `preferences.ts`, `pending-runtime.ts`, `upgrade.ts`, `provider-catalog.ts`, `activities.ts`, `approvals.ts`, `runtime-hooks.ts`, `runtime-loop.ts`, `runtime-vibe.ts`, `runtime-utils.ts`, `runtime-validation.ts`, `hook-host.ts`, `hook-manifest.ts`, `custom-deferred.ts`.
+Base (20+): `runtime.ts`, `contract.ts`, `contract-ui.ts`, `dsh-boot.ts`, `deferred.ts`, `plugin-patch.ts`, `telemetry-patch.ts`, `catalog.ts`, `provider.ts`, `native-commands.ts`, `preferences.ts`, `pending-runtime.ts`, `upgrade.ts`, `provider-catalog.ts`, `activities.ts`, `approvals.ts`, `runtime-hooks.ts`, `hook-host.ts`, `hook-manifest.ts`, `custom-deferred.ts`.
 
-Domain modules (`runtime-*.ts`, one per DSH service): `runtime-approval.ts`, `runtime-auth.ts`, `runtime-auth-credentials.ts`, `runtime-auth-probe.ts`, `runtime-compaction.ts`, `runtime-commands.ts`, `runtime-computer-use.ts`, `runtime-config-editor.ts`, `runtime-deepseek-account.ts`, `runtime-fs.ts`, `runtime-goals.ts`, `runtime-hooks.ts`, `runtime-loop.ts`, `runtime-mcp-resources.ts`, `runtime-mcp.ts`, `runtime-office-kit.ts`, `runtime-plugin-manager.ts`, `runtime-plugin-market.ts`, `runtime-plugin-recommendations.ts`, `runtime-ptc.ts`, `runtime-run.ts`, `runtime-run-types.ts`, `runtime-schedule.ts`, `runtime-session-log-deepseek.ts`, `runtime-session-ref.ts`, `runtime-sessions.ts`, `runtime-session.ts`, `runtime-shell.ts`, `runtime-stats.ts`, `runtime-telemetry.ts`, `runtime-token-meter.ts`, `runtime-user-questions.ts`, `runtime-vibe.ts`.
+Domain modules (`runtime-*.ts`, one per DSH service): `runtime-approval.ts`, `runtime-auth.ts`, `runtime-auth-credentials.ts`, `runtime-auth-probe.ts`, `runtime-compaction.ts`, `runtime-commands.ts`, `runtime-computer-use.ts`, `runtime-config-editor.ts`, `runtime-deepseek-account.ts`, `runtime-fs.ts`, `runtime-goals.ts`, `runtime-hooks.ts`, `runtime-loop.ts`, `runtime-mcp-resources.ts`, `runtime-mcp.ts`, `runtime-office-kit.ts`, `runtime-plugin-manager.ts`, `runtime-plugin-market.ts`, `runtime-plugin-recommendations.ts`, `runtime-ptc.ts`, `runtime-run.ts`, `runtime-run-types.ts`, `runtime-schedule.ts`, `runtime-session-log-deepseek.ts`, `runtime-session-ref.ts`, `runtime-sessions.ts`, `runtime-session.ts`, `runtime-shell.ts`, `runtime-stats.ts`, `runtime-telemetry.ts`, `runtime-token-meter.ts`, `runtime-user-questions.ts`, `runtime-vibe.ts`, `runtime-validation.ts`, `runtime-utils.ts`.
 
 Custom providers: `custom-providers/` (kilo, ofm-kilo, ofm-opencode, ofm-provider) — see §10.
 
-**`interactive-mode/` (~101 files)**
+**`interactive-mode/` (~91 top-level + 37 components)**
 
-Orchestration: `ui.ts`, `ui-types.ts`, `ui-context.ts`, `ui-boot.ts`, `ui-shell.ts`, `ui-runtime.ts`, `ui-factories.ts`, `ui-initial-state.ts`, `ui-callbacks.ts`, `ui-keybindings.ts`, `ui-commands.ts`, `ui-connect.ts`, `ui-panels.ts`, `ui-lifecycle.ts`, `ui-lifecycle-bash.ts`, `ui-streaming.ts`, `ui-submission.ts`, `ui-markdown.ts`, `ui-event-rows.ts`, `ui-gndsp.ts`, `ui-helpers.ts`.
+Orchestration: `ui.ts`, `ui-types.ts`, `ui-context.ts`, `ui-boot.ts`, `ui-shell.ts`, `ui-runtime.ts`, `ui-runtime-services.ts`, `ui-factories.ts`, `ui-initial-state.ts`, `ui-callbacks.ts`, `ui-keybindings.ts`, `ui-commands.ts`, `ui-connect.ts`, `ui-panels.ts`, `ui-lifecycle.ts`, `ui-lifecycle-bash.ts`, `ui-streaming.ts`, `ui-submission.ts`, `ui-markdown.ts`, `ui-event-rows.ts`, `ui-gndsp.ts`, `ui-helpers.ts`.
 
-Other top-level: `auth-flow.ts`, `presentation.ts`, `tui-renderer.ts`, `tools.ts`, `detail.ts`, `bash-execution.ts`, `bash-mode.ts`, `history.ts`, `approval.ts`, `question.ts`, `interrupt.ts`, `highlight.ts`, `stream-highlight.ts`, `block-ledger.ts`, `model-*.ts` (6), `session-*.ts`, `picker.ts`, `autocomplete.ts`, `footer.ts`, `footer-data-provider.ts`, `keybindings.ts`, `keybinding-hints.ts`, `theme.ts`, `theme/theme.ts`, `settings-selector.ts`, `settings-store.ts`, `settings-types.ts`, `settings-items-*.ts` (10), `changelog.ts`, `show-changelog.ts`, `bug-report.ts`, `session-share.ts`, `clipboard.ts`, `external-editor.ts`, `open-url.ts`, `program-status.ts`, `tui-console.ts`, `cli-auth.ts`, `command-runner.ts`, `extensions.ts`, `crash-handler.ts`, `terminal-lost.ts`, `program-resume.ts`, `extension-*.ts` (5), `extension-dialog-stack.ts`, `extension-terminal-input.ts`, `extension-ui-context.ts`, `extension-ui-types.ts`, `extension-widgets.ts`.
+Other top-level: `auth-flow.ts`, `presentation.ts`, `tui-renderer.ts`, `tools.ts`, `detail.ts`, `bash-execution.ts`, `bash-mode.ts`, `history.ts`, `approval.ts`, `question.ts`, `interrupt.ts`, `highlight.ts`, `stream-highlight.ts`, `block-ledger.ts`, `model-*.ts` (7), `session-*.ts`, `picker.ts`, `autocomplete.ts`, `footer.ts`, `footer-data-provider.ts`, `keybindings.ts`, `keybinding-hints.ts`, `theme.ts`, `settings-selector.ts`, `settings-store.ts`, `settings-types.ts`, `settings-items-*.ts` (10), `changelog.ts`, `show-changelog.ts`, `bug-report.ts`, `session-share.ts`, `clipboard.ts`, `external-editor.ts`, `open-url.ts`, `program-status.ts`, `tui-console.ts`, `cli-auth.ts`, `command-runner.ts`, `extensions.ts`, `crash-handler.ts`, `terminal-lost.ts`, `program-resume.ts`, `extension-*.ts` (5), `extension-dialog-stack.ts`, `extension-terminal-input.ts`, `extension-ui-context.ts`, `extension-ui-types.ts`, `extension-widgets.ts`, `shared-utils.ts`.
 
-Components (39+): header, assistant-message, user-message, login-dialog, oauth-selector, auth-url, provider-brand, status-indicator, status-container, dynamic-border, visual-truncate, countdown-timer, model-selector, session-selector, session-selector-search, thinking-selector, custom-editor, skill-invocation-message, tree-selector, theme-selector, settings-submenu, show-images-selector, trust-selector, user-message-selector, extension-editor, extension-input, extension-selector, first-time-setup, branch-summary-message, compaction-summary-message, scoped-models-selector, block-ledger, osc, loaded-resources, welcome, index.
+Components (37): `assistant-message.ts`, `user-message.ts`, `login-dialog.ts`, `oauth-selector.ts`, `auth-url.ts`, `provider-brand.ts`, `status-indicator.ts`, `status-container.ts`, `dynamic-border.ts`, `visual-truncate.ts`, `countdown-timer.ts`, `model-selector.ts`, `session-selector.ts`, `session-selector-search.ts`, `thinking-selector.ts`, `custom-editor.ts`, `skill-invocation-message.ts`, `tree-selector.ts`, `theme-selector.ts`, `settings-submenu.ts`, `show-images-selector.ts`, `trust-selector.ts`, `user-message-selector.ts`, `extension-editor.ts`, `extension-input.ts`, `extension-selector.ts`, `first-time-setup.ts`, `branch-summary-message.ts`, `compaction-summary-message.ts`, `index.ts` (barrel), `block-ledger.ts`, `osc.ts`, `loaded-resources.ts`, `welcome.ts`, `startup-notices.ts`, `builtin-header.ts`, `config-selector.ts`, `config-selector-model.ts`, `todo-hud.ts`, `subagent-hud.ts`.
 
-**`utils/` (9 files)**: `cache.ts`, `constants.ts`, `format.ts`, `health.ts`, `limits.ts`, `logger.ts`, `metrics.ts`, `resilience.ts`, `stats.ts`.
+**`utils/` (10 files)**: `cache.ts`, `constants.ts`, `format.ts`, `health.ts`, `limits.ts`, `logger.ts`, `metrics.ts`, `resilience.ts`, `stats.ts`, `index.ts`.
+
+**`interactive-mode/utils/` (5 files)**: `ansi.ts`, `format.ts`, `models-are-equal.ts`, `truncate.ts`, `version.ts`.
 
 ---
 

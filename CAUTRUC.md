@@ -1,175 +1,217 @@
 # CAUTRUC.md — dspi File Map (3 layers + contracts)
 
-**Status: CURRENT (2026-12-30)** — re-verified against the working tree after a
-full read of `src/`: ~298 `.ts`/`.tsx` files in `src/` (root 6 · runtime/ ~62 ·
-interactive-mode/ ~101 · utils/ 9), ~104 test files, 2 scripts. Import status
-marked per file; the audit that carried the dead-code evidence was deleted by
-the user after that session (2026-12-05) — GOAL.md keeps the findings.
+**Trạng thái: CẬP NHẬT (2026-12-30)** — đã viết lại lại sau khi đọc toàn bộ cây `src/` (298 file `.ts`, không có `.tsx`) và `vite.config.ts`. Thay thế hoàn toàn các phiên bản cũ.
 
-## The rule
+---
+
+## Quy tắc phân tầng
 
 ```
 interactive-mode/  →  runtime/contract.ts, runtime-events.ts, utils/*, runtime/*
-runtime/           →  runtime/contract.ts, runtime-events.ts, utils/*   (never interactive-mode/)
-utils/*            →  nothing local
-root (cli, plugin, contracts) → may reference both layers
+runtime/           →  runtime/contract.ts, runtime-events.ts, utils/*   (không bao giờ imports interactive-mode/)
+utils/*            →  không imports local gì
+root (cli, plugin, contracts) → có thể reference cả 2 tầng
 ```
 
-Enforced by the lint gate (`vite.config.ts` → `lint.overrides`,
-`eslint/no-restricted-imports`) for `runtime/**` and `utils/**`;
-`interactive-mode/**` is the only layer allowed to import both.
+Quy tắc này được áp dụng bởi eslint `no-restricted-imports` trong `vite.config.ts` → `lint.overrides` cho `runtime/**` và `utils/**`; chỉ `interactive-mode/**` được phép nhập cả 2 tầng.
 
-## Root (4 files)
+---
 
-| File                  | Role                                                                                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cli.ts`              | arg parsing, temp patch file, `ensureProfile` + `runProfile`, `ask/resume/login/logout/upgrade` commands, `--version`, `--list`                               |
-| `plugin.ts`           | app plugin: creates `Runtime` (or pending proxy), runs the TUI or the command runners, `afterFirstPaint` hook, deferred-plan hand-off                         |
+## Root (7 files)
+
+| File | Vai trò |
+| ---- | ------- |
+| `cli.ts` | parse args, viết temp patch file, `ensureProfile` + `runProfile`, các lệnh `ask/resume/login/logout/upgrade`, `--version`, `--list` |
+| `plugin.ts` | app plugin: tạo `Runtime` (hoặc pending proxy), chạy TUI hoặc command runners, hook `afterFirstPaint`, phân phối deferred plan |
 | `runtime/contract.ts` | contract: `Route`, `RuntimeOptions`, `Callbacks`, `RunResult`, `CredentialSource`, `ApprovalRequest`, `QuestionResult`, `ModelRuntime`, `AutocompleteItem`, … |
-| `runtime-events.ts`   | contract: `RuntimeEvent` union, `eventText`, `reasoningText`, `contentText`, `isAuthFailure`                                                                  |
+| `runtime-events.ts` | contract: `RuntimeEvent` union, `eventText`, `reasoningText`, `contentText`, `isAuthFailure` |
+| `vite.config.ts` | quy tắc lint/overrides, ngưỡng coverage, điểm vào đóng gói (`pack.entry`) |
+| `cli-help.ts` | văn bản trợ giúp CLI |
 
-(`types.ts` was removed — the contract lives in `runtime/contract.ts`.)
+(`types.ts` đã bị xóa — contract nằm trong `runtime/contract.ts`.)
 
-## runtime/ (60 files) — DSH bridge + boot + custom providers
+---
 
-### Base (14)
+## runtime/ (~62 files) — DSH bridge + boot + custom providers
 
-| File                  | Role                                                                                                  |
-| --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `runtime.ts`          | `Runtime` class: sessions, models, auth, tools, stats, events (~1,656 lines)                          |
-| `contract.ts`         | shared contract types + re-exports DSH values (`SessionId`, `dshCachePath`, …)                        |
-| `dsh-boot.ts`         | profile composition, two-phase mount, shutdown/interrupt                                              |
-| `deferred.ts`         | `RUNTIME_SERVICE_NAMES` (14 eager services), deferred row selection (33 ids), activation              |
-| `plugin-patch.ts`     | extra services beyond dsh-base (connection, upload, workspace, schedule, present, file references, …) |
-| `telemetry-patch.ts`  | OTel opt-out                                                                                          |
-| `catalog.ts`          | providers + models table, route validation, provider patch                                            |
-| `provider.ts`         | provider id normalization                                                                             |
-| `native-commands.ts`  | registers DSH-native commands (`/export`, `/effort`)                                                  |
-| `preferences.ts`      | `$DSH_HOME/dspi-model.json`                                                                           |
-| `pending-runtime.ts`  | throwing proxy before the deferred plugins attach                                                     |
-| `upgrade.ts`          | self-upgrade (npm/pnpm/yarn/bun/vp)                                                                   |
-| `provider-catalog.ts` | shared re-export: `builtinProviders`, `getBuiltinModels`, `getBuiltinProviders`                       |
-| `activities.ts`       | `ActivitySet` — one AbortController per unit of cancellable work                                      |
-| `approvals.ts`        | `ApprovalGrants` + `resolveApprovalOutcome` — session-scoped "always allow"                           |
+### Base (20+ files)
 
-### custom-providers/ (11) — route declarations
+| File | Vai trò |
+| ---- | ------- |
+| `runtime.ts` | lớp `Runtime`: sessions, models, auth, tools, stats, events (~2195 lines, God Object — đang được tách theo miền) |
+| `contract.ts` | kiểu hợp đồng chung + xuất lại giá trị DSH (`SessionId`, `dshCachePath`, …) |
+| `contract-ui.ts` | kiểu bề mặt hẹp cho TUI (`TuiHost`, `CatalogModel`, `SelectionInfo`, …) |
+| `dsh-boot.ts` | hợp thành profile, boot 2 giai đoạn, tắt/shutdown process |
+| `deferred.ts` | `RUNTIME_SERVICE_NAMES` (16 dịch vụ sẵn sàng), chọn hàng bị hoãn (33 ids), kích hoạt |
+| `plugin-patch.ts` | thêm các dịch vụ bên ngoài dsh-base (connection, upload, workspace, schedule, present, file references, …) |
+| `telemetry-patch.ts` | tắt OTel |
+| `catalog.ts` | bảng provider + model, kiểm tra route, provider patch |
+| `provider.ts` | chuẩn hóa id provider |
+| `native-commands.ts` | đăng ký lệnh DSH gốc (`/export`, `/effort`) |
+| `preferences.ts` | `$DSH_HOME/dspi-model.json` |
+| `pending-runtime.ts` | proxy ném lỗi trước khi các plugin hoãn gắn xong |
+| `upgrade.ts` | tự nâng cấp (npm/pnpm/yarn/bun/vp) |
+| `provider-catalog.ts` | xuất lại chung: `builtinProviders`, `getBuiltinModels`, `getBuiltinProviders` |
+| `activities.ts` | `ActivitySet` — một AbortController cho mỗi đơn vị công việc hủy được |
+| `approvals.ts` | `ApprovalGrants` + `resolveApprovalOutcome` — phân quyền "luôn cho phép" phiên |
+| `runtime-hooks.ts` | facade hook |
+| `hook-host.ts`, `hook-manifest.ts` | `HookHost`: một facade trên bề mặt mở rộng của DSH |
+| `custom-deferred.ts` | kích hoạt plugin do người dùng viết (Phase 3 boot) |
+| `loop-mode.ts`, `vibe-mode.ts` | chế độ vòng lặp và vibe |
+| `runtime-utils.ts`, `runtime-validation.ts` | tiện ích và validation chia sẻ |
 
-`types.ts` (`PiAiProviderProfile`) · `kilo-config.ts` · `kilo-models.ts`
-(generated, ~200 models) · `kilo-row-to-model.ts` **(dead)** ·
-`merge-rosters.ts` **(dead)** · `index.ts` · `ofm-kilo-config.ts` ·
-`ofm-kilo-models.ts` · `ofm-opencode-config.ts` ·
-`ofm-opencode-models.ts` · `ofm-opencode-sdk-models.ts` **(dead — only used by the unmounted SDK path)**.
+### Domain modules (`runtime-*.ts`, một module cho mỗi dịch vụ DSH)
 
-### custom-providers/ofm-provider/ (~35 + 2 README) — free-lane transport port
+`runtime-approval.ts`, `runtime-auth.ts`, `runtime-auth-credentials.ts`, `runtime-auth-probe.ts`, `runtime-compaction.ts`, `runtime-commands.ts`, `runtime-computer-use.ts`, `runtime-config-editor.ts`, `runtime-deepseek-account.ts`, `runtime-fs.ts`, `runtime-goals.ts`, `runtime-loop.ts`, `runtime-mcp-resources.ts`, `runtime-mcp.ts`, `runtime-office-kit.ts`, `runtime-plugin-manager.ts`, `runtime-plugin-market.ts`, `runtime-plugin-recommendations.ts`, `runtime-ptc.ts`, `runtime-run.ts`, `runtime-run-types.ts`, `runtime-schedule.ts`, `runtime-session-log-deepseek.ts`, `runtime-session-ref.ts`, runtime-sessions.ts`, `runtime-session.ts`, `runtime-shell.ts`, `runtime-stats.ts`, `runtime-telemetry.ts`, `runtime-token-meter.ts`, `runtime-user-questions.ts`, `runtime-vibe.ts`.
 
-| File                                                                                                                                                                        | Lines  | Status                                                                        |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------- |
-| `bun-fetch.ts`                                                                                                                                                              | 277    | ✅ live — Bun-worker TLS tunnel for the OpenCode lane                         |
-| `fingerprint.ts`                                                                                                                                                            | 402    | ✅ live in part (`gatewayHeaders`, `sessionFor`); `applyFingerprint` **dead** |
-| `opencode-o2a.ts`                                                                                                                                                           | 891    | ✅ live via `bun-fetch.ts` — **`@ts-nocheck`** (`AUDIT.md` C1)                |
-| `index.ts` · `catalog.ts` · `chains.ts` · `chain-store.ts` · `lane.ts` · `transport.ts` · `kilo.ts` · `opencode.ts` · `disclaimer.ts` · `saver-store.ts` · `saver-stats.ts` | ~2.400 | ❌ dead — the pi-extension entry is never mounted (`AUDIT.md` B6)             |
-| `opencode-sdk.ts` · `opencode-bridge.ts`                                                                                                                                    | 780    | ❌ dead — legacy local-service path                                           |
-| `token-saver/**` (19)                                                                                                                                                       | ~2.000 | ❌ dead — RTK compaction port                                                 |
-| `README.md` · `README.vi.md`                                                                                                                                                | —      | port documentation (Vietnamese included)                                      |
+### custom-providers/ (11 files — khai báo route)
 
-## interactive-mode/ (~101 files: 58 top-level + 37 components + 1 theme + 5 utils)
+`types.ts` (`PiAiProviderProfile`) · `kilo-config.ts` · `kilo-models.ts` (tạo sẵn, ~200 models) · `kilo-row-to-model.ts` **(chết)** · `merge-rosters.ts` **(chết)** · `index.ts` · `ofm-kilo-config.ts` · `ofm-kilo-models.ts` · `ofm-opencode-config.ts` · `ofm-opencode-models.ts` · `ofm-opencode-sdk-models.ts` **(chết — chỉ dùng bởi đường dẫn SDK chưa mount)**.
 
-### Orchestration (ui.ts + extracted modules)
+### custom-providers/ofm-provider/ (~35 + 2 README — cổng transport miễn phí)
 
-| File                | Role                                                                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ui.ts`             | orchestration: layout, commands, overlays, streaming, queue, keybindings (~986 lines, down from 2,802)                                                       |
-| `ui-types.ts`       | `UIState` + `UIContext` type definitions                                                                                                                     |
-| `ui-context.ts`     | `createAliasedContext()` — accessor aliases into `st` (fixes the spread-snapshot bug)                                                                        |
-| `ui-helpers.ts`     | pure helpers: `safeRead`, `safeSessionId`, `safeLeafId`, `answerNeedsNotice`, `canRunDuringTurn`, `shouldQueueDuringTurn`, `shortenHome`, `displayDirectory` |
-| `ui-callbacks.ts`   | DSH callbacks: `createCallbacks` (onAuth, onApproval, onUserQuestion)                                                                                        |
-| `ui-keybindings.ts` | input listener + keybinding matching (`setupKeybindings`)                                                                                                    |
-| `ui-connect.ts`     | `connect`, `switchModel`, `replayHistory` (virtualized > 500 rows)                                                                                           |
-| `ui-panels.ts`      | overlay stack, panel openers, pickers, dialogs (20+ functions)                                                                                               |
-| `ui-lifecycle.ts`   | bash, boot, exit, stop, cancelTurn, external editor, thinking cycle (15 functions)                                                                           |
-| `ui-streaming.ts`   | `handleSubmit` + `executeTurn` (streaming loop)                                                                                                              |
-| `ui-commands.ts`    | `handleSlashCommand` (35+ slash commands)                                                                                                                    |
+| File | Dòng | Trạng thái |
+| ---- | ---- | ---------- |
+| `bun-fetch.ts` | 277 | ✅ sống — cổng TLS qua worker Bun cho lane OpenCode |
+| `fingerprint.ts` | 402 | ✅ sống một phần (`gatewayHeaders`, `sessionFor`); `applyFingerprint` **chết** |
+| `opencode-o2a.ts` | 891 | ✅ sống qua `bun-fetch.ts` — **`@ts-nocheck`** |
+| `index.ts` · `catalog.ts` · `chains.ts` · `chain-store.ts` · `lane.ts` · `transport.ts` · `kilo.ts` · `opencode.ts` · `disclaimer.ts` · `saver-store.ts` · `saver-stats.ts` | ~2.400 | ❌ chết — điểm vào pi-extension không bao giờ được mount |
+| `opencode-sdk.ts` · `opencode-bridge.ts` | 780 | ❌ chết — đường dẫn dịch vụ cục bộ cũ |
+| `token-saver/**` (19) | ~2.000 | ❌ chết — cổng compact RTK |
+| `README.md` · `README.vi.md` | — | tài liệu port (có tiếng Việt) |
 
-### Other top-level modules
+---
 
-| File                                                                                       | Role                                                                                                                    |
-| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `auth-flow.ts`                                                                             | login/logout flows (`AuthHost` interface, shared by the CLI)                                                            |
-| `presentation.ts`                                                                          | editor gutter, status panel, queue view, transcript, notifications; `StartupBanner`/`SecretInput` **dead**              |
-| `tui-renderer.ts`                                                                          | `createInteractiveTui` (search styling, URL open, select-to-copy, mouse); `createInteractiveTuiReference` **dead**      |
-| `tools.ts`, `detail.ts`                                                                    | tool rows + the one render engine (diff/args/output)                                                                    |
-| `bash-execution.ts`, `bash-mode.ts`                                                        | bash card (`!`/`!!`) + pure parsing/context folding                                                                     |
-| `history.ts`                                                                               | session-log replay into rows + `treeEntries` (for `/tree`)                                                              |
-| `approval.ts`, `question.ts`, `interrupt.ts`                                               | approval/question panels, Ctrl+C state machine                                                                          |
-| `highlight.ts`, `stream-highlight.ts`                                                      | highlight.js grammar loader + incremental streaming highlighter                                                         |
-| `model-*.ts` (6)                                                                           | selector, catalog adapter + refresh coordinator, cycle, search, picker flows                                            |
-| `session-select.ts`, `session-selector.ts`, `session-selector-search.ts`                   | pre-TUI picker; live selector (tiered search parser wired: `parseSearchQuery`, tested in `test/session-search.test.ts`) |
-| `picker.ts`, `autocomplete.ts`                                                             | search picker, `@file` / `/command` completion                                                                          |
-| `footer.ts`, `footer-data-provider.ts`                                                     | footer + git/provider/extension-status data                                                                             |
-| `keybindings.ts`, `keybinding-hints.ts`                                                    | config (40 actions + legacy migration) + hint text                                                                      |
-| `theme.ts`, `theme/theme.ts`                                                               | facade + tokens, controller, palettes, notification formatting                                                          |
-| `settings-selector.ts`, `settings-store.ts`                                                | settings panel + persisted prefs                                                                                        |
-| `changelog.ts`, `show-changelog.ts`, `bug-report.ts`, `session-share.ts`                   | panels (session-share returns a placeholder URL — `AUDIT.md` v4 F-1)                                                    |
-| `clipboard.ts`, `external-editor.ts`, `open-url.ts`, `program-status.ts`, `tui-console.ts` | OS integration (OSC 7501, console capture)                                                                              |
-| `cli-auth.ts`, `command-runner.ts`                                                         | CLI auth (terminal `AuthHost`) + ask/login/logout runners                                                               |
-| `extensions.ts`                                                                            | widget registry + shortcut dispatch                                                                                     |
+## interactive-mode/ (~91 top-level + 37 components + 1 theme + 5 utils)
 
-### components/ (39)
+### Điều phối (ui.ts + các module đã tách)
+
+| File | Vai trò |
+| ---- | ------- |
+| `ui.ts` | điều phối: layout, lệnh, overlay, streaming, queue, keybindings (~61 lines, đã tách từ 2.802 lines) |
+| `ui-types.ts` | định nghĩa kiểu `UIState` + `UIContext` |
+| `ui-context.ts` | `createAliasedContext()` — truy cập alias vào `st` (sửa lỗi chụp ảnh spread) |
+| `ui-helpers.ts` | tiện ích thuần khiết: `safeRead`, `safeSessionId`, `safeLeafId`, `answerNeedsNotice`, `canRunDuringTurn`, `shouldQueueDuringTurn`, `shortenHome`, `displayDirectory` |
+| `ui-callbacks.ts` | callback DSH: `createCallbacks` (onAuth, onApproval, onUserQuestion) |
+| `ui-keybindings.ts` | trình nghe input + khớp phím (`setupKeybindings`) |
+| `ui-connect.ts` | `connect`, `switchModel`, `replayHistory` (virtualize > 500 dòng) |
+| `ui-panels.ts` | xếp chồng overlay, hàm mở panel, picker, dialog (20+ hàm) |
+| `ui-lifecycle.ts` | bash, boot, exit, stop, cancelTurn, trình chỉnh sửa bên ngoài, chu kỳ thinking (15 hàm) |
+| `ui-streaming.ts` | `handleSubmit` + `executeTurn` (vòng lặp streaming) |
+| `ui-submission.ts` | cổng submit: khởi động thất bại, guard bận, hàng chờ giữa lượt, kiểm tra chứng thực, in editor |
+| `ui-markdown.ts`, `ui-event-rows.ts`, `ui-gndsp.ts` | markdown, dòng sự kiện, điều khiển `/gndsp` |
+| `ui-runtime.ts`, `ui-runtime-services.ts`, `ui-factories.ts`, `ui-initial-state.ts`, `ui-boot.ts`, `ui-shell.ts` | các module tách ra từ `ui.ts` |
+
+### Các module top-level khác
+
+| File | Vai trò |
+| ---- | ------- |
+| `auth-flow.ts` | luồng đăng nhập/đăng xuất (`AuthHost`, dùng chung bởi CLI) |
+| `presentation.ts` | gutter editor, bảng trạng thái, queue view, transcript, thông báo; `StartupBanner`/`SecretInput` **chết** |
+| `tui-renderer.ts` | `createInteractiveTui` (styling tìm kiếm, mở URL, chọn sao chép, chuột); `createInteractiveTuiReference` **chết** |
+| `tools.ts`, `detail.ts` | dòng công cụ + engine vẽ duy nhất (diff/args/output) |
+| `bash-execution.ts`, `bash-mode.ts` | thẻ bash (`!`/`!!`) + phân tích/context thuần khiết |
+| `history.ts` | chơi lại ngày志 session thành dòng + `treeEntries` (dùng cho `/tree`) |
+| `approval.ts`, `question.ts`, `interrupt.ts` | panel phê duyệt/câu hỏi, máquina trạng thái Ctrl+C |
+| `highlight.ts`, `stream-highlight.ts` | trình tải ngữ pháp highlight.js + trình bổ sung streaming tăng dần |
+| `block-ledger.ts` | băng_records markdown hoàn thành để lưu trữ |
+| `model-*.ts` (7) | selector, catalog adapter + bộ làm mới, chu kỳ, tìm kiếm, luồng picker |
+| `session-select.ts`, `session-selector.ts`, `session-selector-search.ts` | picker trước TUI; selector trực tiếp (trình phân tích tìm kiếm cấp bậc đã nối: `parseSearchQuery`, đã kiểm tra trong `test/session-search.test.ts`) |
+| `picker.ts`, `autocomplete.ts` | picker tìm kiếm, hoàn thành `@file` / `/command` |
+| `footer.ts`, `footer-data-provider.ts` | footer + dữ liệu trạng thái git/provider/mo-rộng |
+| `keybindings.ts`, `keybinding-hints.ts` | cấu hình (38 hành động `app.*` + di chuyển tên cũ) + văn bản gợi ý |
+| `theme.ts`, `theme/theme.ts`, `theme/theme-colors.ts` | facade + thẻ, bộ điều khiển, bảng màu, định dạng thông báo |
+| `settings-selector.ts`, `settings-store.ts` | panel cài đặt + prefs đã lưu |
+| `settings-items-*.ts` (10) | các dòng cài đặt theo mục (general, appearance, keybindings, model, images, skills, steering, transport, thinking, editor, terminal) |
+| `changelog.ts`, `show-changelog.ts`, `bug-report.ts`, `session-share.ts` | panels (session-share trả về URL ch placeholder — `AUDIT.md` v4 F-1) |
+| `clipboard.ts`, `external-editor.ts`, `open-url.ts`, `program-status.ts`, `tui-console.ts` | tích hợp OS (OSC 7501, chụp console) |
+| `cli-auth.ts`, `command-runner.ts` | auth CLI (terminal `AuthHost`) + runner lệnh ask/login/logout |
+| `extensions.ts` | đăng ký widget + gửi phím tắt |
+| `crash-handler.ts`, `terminal-lost.ts`, `program-resume.ts`, `program-status.ts` | phục hồi crash, mất terminal, OSC 7577 |
+| `extension-ui-context.ts`, `extension-ui-types.ts`, `extension-widgets.ts`, `extension-dialog-stack.ts`, `extension-terminal-input.ts` | bề mặt UI mở rộng |
+
+### components/ (37)
 
 ```
 header · assistant-message · user-message · login-dialog · oauth-selector ·
 auth-url · provider-brand · status-indicator · status-container · dynamic-border ·
 visual-truncate · countdown-timer · model-selector · session-selector ·
 session-selector-search · thinking-selector ·
-custom-editor (live via `PromptEditor`; `embedWorkingStatus` path unused) ·
-skill-invocation-message **(dead)** · tree-selector · theme-selector ·
+custom-editor (sống qua `PromptEditor`; đường `embedWorkingStatus` không dùng) ·
+skill-invocation-message (chết) · tree-selector · theme-selector ·
 settings-submenu · show-images-selector · trust-selector · user-message-selector ·
-extension-editor · extension-input · extension-selector (all three **live** —
-dynamic-imported by `extension-ui-context.ts`) · first-time-setup ·
-branch-summary-message · compaction-summary-message · index (barrel — **live**,
-`settings-selector.ts` imports `DynamicBorder`)
+extension-editor · extension-input · extension-selector (tất cả ba sống —
+được động nhập bởi `extension-ui-context.ts`) · first-time-setup ·
+branch-summary-message · compaction-summary-message · index (barrel — sống,
+`settings-selector.ts` nhập `DynamicBorder`) · block-ledger · osc ·
+loaded-resources · welcome · startup-notices · builtin-header · config-selector ·
+config-selector-model · todo-hud · subagent-hud
 ```
 
-Deleted 2026-12-14 (Phase 7, import-verified): `bordered-loader`, `custom-entry`,
-`custom-message`, `config-selector` (996L), `trim-blanks`, plus `diff.ts`,
-`todo-hud.ts`, `subagent-hud.ts`, `startup-notices.ts`, the five auth dialogs, and
-`src/constants.ts`.
+Các file đã xóa (không còn trong cây): `bordered-loader`, `custom-entry`, `custom-message`, `config-selector` (phiên bản cũ 996L), `trim-blanks`, `diff.ts`, `src/constants.ts`, `startup-notices.ts` (phiên bản cũ), `welcome.ts`, `builtin-header.ts`, `loaded-resources.ts` (những lần này từng được đánh dấu sai là "chết" nhưng **vẫn còn trong cây** — cần xóa nếu không dùng).
 
 ### theme/ (1)
 
-`theme.ts` — consolidated (~498 lines): `THEME_TOKENS` registry, `Theme` class +
-proxy, `ThemeController`, palettes (`default`, `light`), notification formatting.
+`theme.ts` — tổng hợp (~498 lines): đăng ký `THEME_TOKENS`, lớp `Theme` + proxy, `ThemeController`, bảng màu (`default`, `light`), định dạng thông báo.
 
 ### interactive-mode/utils/ (5)
 
-`ansi.ts` (stripAnsi) · `format.ts` (`formatTokens` re-export) ·
-`models-are-equal.ts` (modelsAreEqual) · `truncate.ts` (truncateTail) ·
-`version.ts` (`packageVersion`).
+`ansi.ts` (stripAnsi) · `format.ts` (`formatTokens` re-export) · `models-are-equal.ts` (modelsAreEqual) · `truncate.ts` (truncateTail) · `version.ts` (`packageVersion`).
 
-## utils/ (3) — shared pure helpers
+---
 
-`format.ts` (formatDuration, formatTokens) · `limits.ts` (AccountLimits, parseLimits) ·
-`stats.ts` (SessionStats, latestRequestStats).
+## utils/ (10 files)
 
-## Resolutions vs the original plan
+| File | Vai trò |
+| ---- | ------- |
+| `cache.ts` | `TTLCache` với TTL, LRU eviction, cache-aside |
+| `constants.ts` | hằng số chung (timeout, giới hạn, mã thoát, quyền file, hình học UI, API GitHub) |
+| `format.ts` | `formatDuration`, `formatTokens` |
+| `health.ts` | điểm trạng thái HTTP (`/health/live`, `/health/ready`) |
+| `limits.ts` | `AccountLimits`, `parseLimits`, đọc sử dụng tài khoản theo provider |
+| `logger.ts` | logger JSON có định cấu trúc với ID tương quan |
+| `metrics.ts` | số liệu Prometheus (counter, gauge, histogram) |
+| `resilience.ts` | retry, circuit breaker, timeout, bulkhead |
+| `stats.ts` | `SessionStats`, `latestRequestStats` |
+| `index.ts` | barrel xuất ra tất cả utils |
 
-| Plan said                                                    | Resolution                                                                      |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| `plugin.ts` in root **and** `runtime/`                       | Root (wiring entry)                                                             |
-| `runtime-events.ts` in root **and** `runtime/`               | Root (contract)                                                                 |
-| `history.ts` in both layers                                  | `interactive-mode/` (renders rows)                                              |
-| `stats.ts`/`limits.ts` in FE while BE imports them           | `utils/`                                                                        |
-| theme files flat in `interactive-mode/`                      | `interactive-mode/theme/` (name clash with the `theme.ts` facade)               |
-| `dsh-boot`/`deferred`/`plugin-patch`/`telemetry-patch` in FE | `runtime/` (no pi-tui; boot plane)                                              |
-| `command-runner.ts` in `runtime/`                            | `interactive-mode/` (drives TUI auth for CLI commands)                          |
-| `@/` alias imports                                           | relative imports (tsconfig NodeNext + the test resolve hook work with them)     |
-| merge the two `session-selector-search.ts`                   | **open** — the ported tiered-search parser is still unused by the live selector |
+---
 
-## Verification commands
+## Phân giải so với kế hoạch ban đầu
+
+| Kế hoạch nói | Nghĩa quyết |
+| ------------ | ----------- |
+| `plugin.ts` ở root **và** `runtime/` | Root (điểm vào wiring) |
+| `runtime-events.ts` ở root **và** `runtime/` | Root (contract) |
+| `history.ts` ở cả 2 tầng | `interactive-mode/` (vẽ dòng) |
+| `stats.ts`/`limits.ts` ở FE BE nhập | `utils/` |
+| theme files nằm phẳng `interactive-mode/` | `interactive-mode/theme/` (tránh trùng tên với facade `theme.ts`) |
+| `dsh-boot`/`deferred`/`plugin-patch`/`telemetry-patch` ở FE | `runtime/` (không có pi-tui; mặt boot) |
+| `command-runner.ts` ở `runtime/` | `interactive-mode/` (chạy auth TUI cho lệnh CLI) |
+| alias `@/` imports | nhập tương đối (tsconfig NodeNext + test resolve hook hoạt động với chúng) |
+| merge 2 `session-selector-search.ts` | **mở** — trình phân tích tìm kiếm cấp bậc đã port vẫn chưa được selector trực tiếp dùng |
+
+---
+
+## Lệnh kiểm thử
 
 ```bash
-find src -name '*.ts' | wc -l        # ~169
-ls src/runtime/*.ts                   # 14 base files
+find src -name '*.ts' | wc -l        # 298
+ls src/runtime/*.ts                   # 20+ base files
 ls src/interactive-mode/components    # 37
-ls test/*.test.ts                     # 52
+ls test/*.test.ts                     # 84+
+```
+
+---
+
+## Lệnh chạy
+
+```bash
+npm run check    # format + lint + types — phải sạch
+npm test         # vitest — phải xanh
+npm run build    # vite-plus đóng gói → dist/
+node dist/cli.mjs --version
+node dist/cli.mjs --list   # providers/models mà không cần session
+DEBUG=dspi:* npm start     # nhật ký plugin
+# Chẩn đoán runtime: $DSH_HOME/cache/dspi/tui.log (chụp console)
 ```
