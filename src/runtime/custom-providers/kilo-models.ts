@@ -361,7 +361,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheRead: 0.00000000145,
       cacheWrite: 0,
     },
-    contextWindow: 262144,
+    contextWindow: 1048576,
     maxTokens: 235929,
   },
   {

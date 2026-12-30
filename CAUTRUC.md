@@ -1,8 +1,8 @@
 # CAUTRUC.md — dspi File Map (3 layers + contracts)
 
-**Status: CURRENT (2026-12-07)** — verified against the working tree after the
-full-read session: ~169 `.ts` files in `src/` (root 3 · runtime/ 62 ·
-interactive-mode/ 101 · utils/ 3), 55 test files, 2 scripts. Import status
+**Status: CURRENT (2026-12-30)** — re-verified against the working tree after a
+full read of `src/`: ~298 `.ts`/`.tsx` files in `src/` (root 6 · runtime/ ~62 ·
+interactive-mode/ ~101 · utils/ 9), ~104 test files, 2 scripts. Import status
 marked per file; the audit that carried the dead-code evidence was deleted by
 the user after that session (2026-12-05) — GOAL.md keeps the findings.
 
