@@ -51,27 +51,14 @@ Every release publishes two artifacts on [GitHub Releases](https://github.com/co
 | File                 | What it is                                             | How to install   |
 | -------------------- | ------------------------------------------------------ | ---------------- |
 | `dspi-<version>.tgz` | the npm package (metadata, `dist/`, README, LICENSE)   | `npm install -g` |
-| `dist.tar.gz`        | the bundled `dist/` folder alone, for inspection/debug | not a package    |
+| `dspi-latest.tgz`    | stable link to the latest versioned tarball            | `npm install -g` |
 
 > **npm is required.** `dist/` imports its runtime dependencies — `@earendil-works/pi-tui`,
 > the DSH plugin packages, and native modules such as `sherpa-onnx` and `web-tree-sitter`.
 > Those resolve through `node_modules`, and the native binaries cannot be bundled into a
 > single file, so a bare `dist/` directory is not runnable on its own.
 
-### Option 1 — one-liner installer (recommended)
-
-```sh
-# Install the latest release
-curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash
-
-# Or install a specific version
-curl -fsSL https://raw.githubusercontent.com/cotapelu/dspi/main/install.sh | bash -s v0.2.50
-```
-
-The script resolves the release tag, downloads the matching `.tgz`, and runs
-`npm install -g` for you.
-
-### Option 2 — `npm install` directly
+### Option 1 — `npm install` directly
 
 ```sh
 # Install from a direct release link (no download step needed)
@@ -85,7 +72,7 @@ npm install -g ./dspi-latest.tgz
 > The package is **not** published to the npm registry, so a release tarball is the only
 > npm source. Running `npm install -g dspi` will fail.
 
-### Option 3 — build from source
+### Option 2 — build from source
 
 ```sh
 git clone https://github.com/cotapelu/dspi.git
