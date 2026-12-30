@@ -4,7 +4,7 @@
 
 - `src/interactive-mode/ui-streaming.ts` — the streaming loop's render path was refactored to add throttling and shipped with the throttle self-disabling (0 frames rendered). Render scheduling is the fragile area of this codebase; treat it as "must be exercised in a real session", not "tests pass".
 - `src/utils/resilience.ts` — circuit breaker state machine (closed/open/half-open) and bulkhead queue are new; must be exercised under real failure injection, not just unit tests.
-- `src/runtime/runtime.ts` — facade at 1886L aggregates 20+ module getters/wrappers; any delegate change risks breaking TUI calls. God Object residue after extract.
+- `src/runtime/runtime.ts` — facade at 1933L aggregates 20+ module getters/wrappers; any delegate change risks breaking TUI calls. God Object residue after extract; circular dependency with `runtime-utils.ts` fixed (AuthPromptState/AuthPrompt/ProbeState moved to utils). Target <1500L with further splits (auth, sessions, run, stats).
 
 ## Error-Prone Stacks
 

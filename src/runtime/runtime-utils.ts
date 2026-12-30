@@ -5,8 +5,7 @@
 
 import type { SessionEvent } from '@deepseek-ai/dsh-session';
 import type { ImageMediaType } from '@deepseek-ai/dsh-attachment';
-import type { AuthPromptState } from './runtime.ts';
-import type { ContentBlock } from '@deepseek-ai/dsh-llm';
+import type { ContentBlock, TokenUsage } from '@deepseek-ai/dsh-llm';
 
 /** Parse tool arguments from a raw JSON string. */
 export function parseArguments(raw: unknown): Record<string, unknown> {
@@ -70,12 +69,15 @@ export function toolResultEvent(event: SessionEvent & { type: 'tool/result' }): 
 } {
   const callId = String(event.data.message.toolCallId);
   const isError = event.data.message.isError === true;
-  const meta = event.data.meta === undefined ? undefined : event.data.meta;
   return {
     method: 'tool_execution_end',
     params: {
       toolCallId: callId,
-      result: { content: event.data.message.content, isError, meta },
+      result: {
+        content: event.data.message.content,
+        isError,
+        ...(event.data.meta === undefined ? {} : { meta: event.data.meta }),
+      },
       isError,
     },
   };
@@ -144,44 +146,104 @@ export const FREE_LOGIN_REFS: Record<string, string> = {
   'ofm-opencode': 'OFM_OPENCODE_SDK_API_KEY',
 };
 
-/** What the login surface renders for one authorization question: the seam's
- * wording trimmed of its trailing colon, titled with the provider's name, and
- * — for the Codex method select — relabelled in the human's terms. */
-export function authPromptDisplay(
-  params: Record<string, unknown>,
-  providerLabel: string
-): Record<string, unknown> {
-  const message =
-    typeof params.message === 'string' ? params.message.replace(/:\s*$/, '') : 'Login';
-  const codexMethod = params.kind === 'select' && message === 'Select OpenAI Codex login method';
-  if (!codexMethod) return { ...params, message, providerLabel };
-  return {
-    ...params,
-    providerLabel,
-    message: 'How would you like to log in to Codex?',
-    options: codexMethodOptions(params.options as { id: string; label: string }[]),
-  };
-}
-
-/** The Codex method select, relabelled from the seam's ids to the human's terms. */
-export function codexMethodOptions(options: readonly { id: string; label: string }[]) {
-  const relabels: Record<string, [string, string]> = {
-    browser: ['Open a browser', 'Log in on this computer'],
-    device_code: ['Use a device code', 'Log in from another device'],
-  };
-  return options.map((opt) => {
-    const [label, description] = relabels[opt.id] ?? [opt.label, opt.label];
-    return { id: opt.id, label, description };
-  });
-}
-
 /** Whether a probe chunk carries model output (answer text or reasoning). */
 export function isProbeDelta(chunk: { type: string; text?: string }): boolean {
   return chunk.type === 'text-delta' || chunk.type === 'reasoning-delta';
 }
 
+/** The mutable state the auth prompt adapter shares with its attempt loop. */
+export interface AuthPromptState {
+  /** Answers already chosen at selects, so a step back replays them. */
+  selections: string[];
+  /** How many replay answers this attempt already handed out. */
+  cursor: number;
+  /** Set when a decline unwound one selection (a step back, not an exit). */
+  goingBack: boolean;
+}
+
+/** One rendered question through the login surface. */
+export type AuthPrompt = (
+  params: Record<string, unknown>,
+  promptSignal?: AbortSignal
+) => Promise<string>;
+
 /** Record a chosen select answer, so a step back replays it. */
 export function rememberSelection(state: AuthPromptState, answer: string): void {
   state.selections.push(answer);
   state.cursor++;
+}
+
+/** The accumulated state of one one-token probe request. */
+export interface ProbeState {
+  firstToken?: number;
+  latest?: TokenUsage;
+  failure?: { code: string; status?: number; message: string };
+  finished: boolean;
+  finishedAt?: number;
+}
+
+/**
+ * Run `task` over `items` with at most `limit` in flight.
+ *
+ * `Promise.all` over every saved session opened every log at once; a bounded
+ * pool keeps the same result with a predictable I/O footprint. A failing item
+ * is recorded and the rest still run to completion — rejecting on the first
+ * failure would abandon the queue and leave the remaining sessions without a
+ * count. The collected failures are thrown as one AggregateError afterwards,
+ * so a caller that handles per-item errors itself never sees a rejection.
+ */
+export async function mapWithConcurrency<T>(
+  items: readonly T[],
+  limit: number,
+  task: (item: T) => Promise<void>
+): Promise<void> {
+  // A non-positive limit used to spawn zero workers and silently process
+  // nothing. Clamp to 1 so the exported helper always makes progress; the
+  // only caller passes a positive constant, this guards future ones.
+  const failures = await runBoundedPool(items, Math.max(1, Math.floor(limit)), task);
+  if (failures.length > 0)
+    throw new AggregateError(
+      failures,
+      `mapWithConcurrency: ${failures.length} of ${items.length} items failed`
+    );
+}
+
+/**
+ * Run `task` over `items` with at most `limit` in flight, collecting (not
+ * throwing) failures so every item still completes. Sequential below the
+ * limit, worker-pool above it — the pool shares a cursor instead of slicing,
+ * so a fast item cannot leave a worker idle while another lags.
+ */
+async function runBoundedPool<T>(
+  items: readonly T[],
+  limit: number,
+  task: (item: T) => Promise<void>
+): Promise<unknown[]> {
+  const failures: unknown[] = [];
+  const run = async (item: T): Promise<void> => {
+    try {
+      await task(item);
+    } catch (error) {
+      failures.push(error);
+    }
+  };
+  if (items.length <= limit) {
+    for (const item of items) await run(item);
+    return failures;
+  }
+  await drainWithWorkers(items, Math.min(limit, items.length), run);
+  return failures;
+}
+
+/** Shared-cursor worker pool: workers pull the next item, not a fixed slice. */
+async function drainWithWorkers<T>(
+  items: readonly T[],
+  workers: number,
+  run: (item: T) => Promise<void>
+): Promise<void> {
+  let cursor = 0;
+  const worker = async (): Promise<void> => {
+    while (cursor < items.length) await run(items[cursor++]);
+  };
+  await Promise.all(Array.from({ length: workers }, worker));
 }

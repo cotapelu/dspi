@@ -157,16 +157,7 @@ recoverable from git. Gate after the sweep: `npm run check` clean ·
 
 ### Code quality (audit findings) 🟡 MEDIUM
 
-- [ ] `src/runtime/runtime.ts` — God Object, **measured 2026-12-14: 3,074 lines,
-      ~90 public methods** (limit: ≤300 lines / ≤10 methods). Sections are already
-      cohesive (service getters + wrapper methods per service: approval, compaction,
-      user questions, MCP, session reference, goals/loop/vibe/hooks, action cards,
-      telemetry, plugin manager, token meter, fs). A facade-to-functions extraction
-      of one section is mechanical but does not reach the limit; the real split is a
-      multi-sitting refactor that must keep the public Runtime API byte-identical
-      (the TUI + 73 test files call it). Proposed order (smallest cohesive first):
-      MCP → session reference → token meter → fs → plugin manager → telemetry →
-      action cards → goals/loop/vibe/hooks → approval/compaction/questions.
+- [ ] `src/runtime/runtime.ts` — God Object, **measured 2026-12-30: 1,933 lines** (down from 3,074 → 2,195 → 1,933; limit: ≤300 lines / ≤10 methods). Sections are already cohesive (service getters + wrapper methods per service). Cycle 8 removed ~262L of duplicated validation/utils code and resolved the runtime-utils.ts circular dependency. Remaining multi-sitting refactor must keep the public Runtime API byte-identical (the TUI + 73 test files call it). Proposed order (smallest cohesive first): MCP → session reference → token meter → fs → plugin manager → telemetry → action cards → goals/loop/vibe/hooks → approval/compaction/questions.
 - [ ] `src/interactive-mode/ui-commands.ts` (598L) — approaching God Object limit
 - [ ] `src/interactive-mode/ui-streaming.ts` (572L) — `executeTurn` is 244L
       (exceeds 50-line UI function limit); render-throttle closure is the fragile

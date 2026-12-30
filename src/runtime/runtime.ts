@@ -44,9 +44,18 @@ import { RuntimeUserQuestions } from './runtime-user-questions.ts';
 import { RuntimeShell } from './runtime-shell.ts';
 import { RuntimeCommands } from './runtime-commands.ts';
 import type { CredentialInfo } from '@deepseek-ai/dsh-credentials';
+import {
+  ValidationError,
+  validateNonEmptyString,
+  validateOptionalString,
+  validateSignal,
+  validatePositiveNumber,
+  validateRange,
+  detectPathTraversal,
+} from './runtime-validation.ts';
 import { UserQuestionError, type UserQuestionService } from '@deepseek-ai/dsh-user-questions';
 
-import type { AdmittedPromptContentPart, ImageMediaType } from '@deepseek-ai/dsh-attachment';
+import type { AdmittedPromptContentPart } from '@deepseek-ai/dsh-attachment';
 import type { SubagentDescendantListEntry } from '@deepseek-ai/dsh-subagent';
 
 import type { ShellRunResult } from '@deepseek-ai/dsh-shell';
@@ -92,57 +101,8 @@ import { MAX_JOB_OUTPUT_LENGTH, MAX_OFM_SESSION_IDS } from '../utils/constants.t
 import { JobId } from '@deepseek-ai/dsh-jobs';
 import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar';
 
-/** Validation error for input validation failures. */
-export class ValidationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'ValidationError';
-  }
-}
-
-/** Validate a string is non-empty and not whitespace-only. */
-export function validateNonEmptyString(value: unknown, paramName: string): string {
-  if (value === null || value === undefined) {
-    throw new ValidationError(`${paramName} is required`);
-  }
-  if (typeof value !== 'string') {
-    throw new ValidationError(`${paramName} must be a string`);
-  }
-  const trimmed = value.trim();
-  if (trimmed.length === 0) {
-    throw new ValidationError(`${paramName} cannot be empty or whitespace-only`);
-  }
-  return trimmed;
-}
-
-/** Validate an optional string (can be undefined, but not null/empty if provided). */
-function validateOptionalString(value: unknown, paramName: string): string | undefined {
-  if (value === undefined) return undefined;
-  if (value === null) {
-    throw new ValidationError(`${paramName} cannot be null`);
-  }
-  if (typeof value !== 'string') {
-    throw new ValidationError(`${paramName} must be a string`);
-  }
-  const trimmed = value.trim();
-  if (trimmed.length === 0) {
-    throw new ValidationError(`${paramName} cannot be empty or whitespace-only`);
-  }
-  return trimmed;
-}
-
-/** Validate AbortSignal or undefined. */
-function validateSignal(value: unknown, paramName: string): AbortSignal | undefined {
-  if (value === undefined) return undefined;
-  if (value === null) {
-    throw new ValidationError(`${paramName} cannot be null`);
-  }
-  if (!(value instanceof AbortSignal)) {
-    throw new ValidationError(`${paramName} must be an AbortSignal`);
-  }
-  return value;
-}
-
+/** Filesystem target validation — richer than runtime-validation.ts: handles
+ * both real (targetKey/displayPath) and legacy (path) FsTarget shapes. */
 function validateFsTarget(value: unknown, paramName: string): { path: string; kind?: string } {
   if (!value || typeof value !== 'object') {
     throw new ValidationError(`${paramName} must be an object`);
@@ -177,35 +137,6 @@ function validateLegacyFsTarget(
     throw new ValidationError(`${paramName}.kind must be a string if provided`);
   }
   return { path: target.path, kind: target.kind };
-}
-
-/** Validate positive number. */
-function validatePositiveNumber(value: unknown, paramName: string): number {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
-    throw new ValidationError(`${paramName} must be a positive number`);
-  }
-  return value;
-}
-
-/** Validate range object { offset, length }. */
-function validateRange(value: unknown, paramName: string): { offset: number; length: number } {
-  if (!value || typeof value !== 'object') {
-    throw new ValidationError(`${paramName} must be an object with offset and length`);
-  }
-  const range = value as Record<string, unknown>;
-  if (typeof range.offset !== 'number' || !Number.isFinite(range.offset) || range.offset < 0) {
-    throw new ValidationError(`${paramName}.offset must be a non-negative number`);
-  }
-  if (typeof range.length !== 'number' || !Number.isFinite(range.length) || range.length <= 0) {
-    throw new ValidationError(`${paramName}.length must be a positive number`);
-  }
-  return { offset: range.offset, length: range.length };
-}
-
-/** Detect path traversal attempts. */
-export function detectPathTraversal(path: string): boolean {
-  const normalized = path.replace(/\\/g, '/');
-  return normalized.includes('../') || normalized.startsWith('../') || normalized.includes('..\\');
 }
 
 /** Validate move file operation. */
@@ -1965,72 +1896,6 @@ export function codexMethodOptions(options: readonly { id: string; label: string
   });
 }
 
-/** What one folded tool event asks the UI to render. */
-type FoldedToolEvent =
-  | { method: 'tool_execution_start'; params: ToolExecutionStartParams }
-  | { method: 'tool_execution_update'; params: ToolExecutionUpdateParams }
-  | { method: 'tool_execution_end'; params: ToolExecutionEndParams };
-
-/**
- * Fold one tool session event into the UI event descriptor to emit, or
- * `undefined` for non-tool events. DSH logs a `tool/call` (raw arguments) and
- * a `tool/result` (content, failure state, tool-private meta); the UI renders
- * them as one card — pending on the first call, updated while the arguments
- * stream, settled on the result. A replayed log drives the same fold.
- */
-export function toolEventFromSessionEvent(
-  event: SessionEvent,
-  options?: { isFirstCall?: boolean }
-): FoldedToolEvent | undefined {
-  if (event.type === 'tool/call') {
-    const callId = String(event.data.callId);
-    const args = parseArguments(event.data.arguments);
-    return options?.isFirstCall
-      ? {
-          method: 'tool_execution_start',
-          params: { toolName: event.data.name, toolCallId: callId, args },
-        }
-      : {
-          method: 'tool_execution_update',
-          params: { toolCallId: callId, partialResult: { args } },
-        };
-  }
-  if (event.type === 'tool/result') return toolResultEvent(event);
-  return undefined;
-}
-
-/** The tool/result fold: content, failure state, and the presenter's meta. */
-function toolResultEvent(event: SessionEvent & { type: 'tool/result' }): FoldedToolEvent {
-  const callId = String(event.data.message.toolCallId);
-  const isError = event.data.message.isError === true;
-  return {
-    method: 'tool_execution_end',
-    params: {
-      toolCallId: callId,
-      result: {
-        content: event.data.message.content,
-        isError,
-        ...(event.data.meta === undefined ? {} : { meta: event.data.meta }),
-      },
-      isError,
-    },
-  };
-}
-
-/** The flow's login methods, relabelled from the seam's ids to the human's terms. */
-export function authMethodOptions(methods: readonly { id: string; label: string }[]) {
-  return methods.map((entry) => ({
-    ...entry,
-    label:
-      entry.id === 'oauth'
-        ? 'Log in with your account'
-        : entry.id === 'api-key'
-          ? 'Use an API key'
-          : entry.label,
-    description: entry.label,
-  }));
-}
-
 /** Routes that prompt for an API key: the credential ref and its prompt text. */
 export const KEYED_LOGIN_REFS: Record<string, { ref: string; message: string }> = {
   'deepseek-official': { ref: 'DEEPSEEK_API_KEY', message: 'DeepSeek API key' },
@@ -2043,153 +1908,26 @@ export const FREE_LOGIN_REFS: Record<string, string> = {
   [OFM_OPENCODE_PROVIDER_ID]: 'OFM_OPENCODE_SDK_API_KEY',
 };
 
-/** The last event of a kind in a turn's log, if the turn produced one. */
-export function lastEventOf<T extends SessionEvent['type']>(
-  events: readonly SessionEvent[],
-  type: T
-): Extract<SessionEvent, { type: T }> | undefined {
-  return events.findLast((event) => event.type === type) as
-    | Extract<SessionEvent, { type: T }>
-    | undefined;
-}
+/** Re-exported standalone utilities (extracted to runtime-utils.ts / runtime-validation.ts). */
+export {
+  parseArguments,
+  imageMediaType,
+  latestFailure,
+  lastEventOf,
+  authMethodOptions,
+  rememberSelection,
+  isProbeDelta,
+  mapWithConcurrency,
+  toolEventFromSessionEvent,
+} from './runtime-utils.ts';
+export type { AuthPrompt, AuthPromptState, ProbeState } from './runtime-utils.ts';
 
-/** One rendered question through the login surface. */
-export type AuthPrompt = (
-  params: Record<string, unknown>,
-  promptSignal?: AbortSignal
-) => Promise<string>;
-
-/** Record a chosen select answer, so a step back replays it. */
-export function rememberSelection(state: AuthPromptState, answer: string): void {
-  state.selections.push(answer);
-  state.cursor++;
-}
-
-/** The mutable state the auth prompt adapter shares with its attempt loop. */
-export interface AuthPromptState {
-  /** Answers already chosen at selects, so a step back replays them. */
-  selections: string[];
-  /** How many replay answers this attempt already handed out. */
-  cursor: number;
-  /** Set when a decline unwound one selection (a step back, not an exit). */
-  goingBack: boolean;
-}
-
-/** Whether a probe chunk carries model output (answer text or reasoning). */
-export function isProbeDelta(chunk: { type: string; text?: string }): boolean {
-  return chunk.type === 'text-delta' || chunk.type === 'reasoning-delta';
-}
-
-/** The accumulated state of one one-token probe request. */
-/** The accumulated state of one one-token probe request. */
-export interface ProbeState {
-  firstToken?: number;
-  latest?: TokenUsage;
-  failure?: { code: string; status?: number; message: string };
-  finished: boolean;
-  finishedAt?: number;
-}
-
-const IMAGE_MEDIA_TYPES: Record<string, ImageMediaType> = {
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  webp: 'image/webp',
-  gif: 'image/gif',
-};
-
-/** The image media type for a path by extension, or undefined when not an image. */
-export function imageMediaType(path: string): ImageMediaType | undefined {
-  return IMAGE_MEDIA_TYPES[path.split('.').at(-1)?.toLowerCase() ?? ''];
-}
-
-function parseArguments(raw: unknown): Record<string, unknown> {
-  if (typeof raw !== 'string') return {};
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
-  } catch {
-    return {};
-  }
-}
-
-export function latestFailure(event: SessionEvent) {
-  if (event.type !== 'assistant/attempt') return;
-  const finish = event.data.stream.findLast(
-    (record) => record.type === 'chunk' && record.chunk.type === 'finish'
-  );
-  if (
-    finish?.type === 'chunk' &&
-    finish.chunk.type === 'finish' &&
-    finish.chunk.reason.kind === 'error'
-  )
-    return finish.chunk.reason.failure;
-}
-
-/**
- * Run `task` over `items` with at most `limit` in flight.
- *
- * `Promise.all` over every saved session opened every log at once; a bounded
- * pool keeps the same result with a predictable I/O footprint. A failing item
- * is recorded and the rest still run to completion — rejecting on the first
- * failure would abandon the queue and leave the remaining sessions without a
- * count. The collected failures are thrown as one AggregateError afterwards,
- * so a caller that handles per-item errors itself never sees a rejection.
- */
-export async function mapWithConcurrency<T>(
-  items: readonly T[],
-  limit: number,
-  task: (item: T) => Promise<void>
-): Promise<void> {
-  // A non-positive limit used to spawn zero workers and silently process
-  // nothing. Clamp to 1 so the exported helper always makes progress; the
-  // only caller passes a positive constant, this guards future ones.
-  const failures = await runBoundedPool(items, Math.max(1, Math.floor(limit)), task);
-  if (failures.length > 0)
-    throw new AggregateError(
-      failures,
-      `mapWithConcurrency: ${failures.length} of ${items.length} items failed`
-    );
-}
-
-/**
- * Run `task` over `items` with at most `limit` in flight, collecting (not
- * throwing) failures so every item still completes. Sequential below the
- * limit, worker-pool above it — the pool shares a cursor instead of slicing,
- * so a fast item cannot leave a worker idle while another lags.
- */
-async function runBoundedPool<T>(
-  items: readonly T[],
-  limit: number,
-  task: (item: T) => Promise<void>
-): Promise<unknown[]> {
-  const failures: unknown[] = [];
-  const run = async (item: T): Promise<void> => {
-    try {
-      await task(item);
-    } catch (error) {
-      failures.push(error);
-    }
-  };
-  if (items.length <= limit) {
-    for (const item of items) await run(item);
-    return failures;
-  }
-  await drainWithWorkers(items, Math.min(limit, items.length), run);
-  return failures;
-}
-
-/** Shared-cursor worker pool: workers pull the next item, not a fixed slice. */
-async function drainWithWorkers<T>(
-  items: readonly T[],
-  workers: number,
-  run: (item: T) => Promise<void>
-): Promise<void> {
-  let cursor = 0;
-  const worker = async (): Promise<void> => {
-    while (cursor < items.length) await run(items[cursor++]);
-  };
-  await Promise.all(Array.from({ length: workers }, worker));
-}
+export {
+  ValidationError,
+  validateNonEmptyString,
+  validateOptionalString,
+  validateSignal,
+  validatePositiveNumber,
+  validateRange,
+  detectPathTraversal,
+} from './runtime-validation.ts';

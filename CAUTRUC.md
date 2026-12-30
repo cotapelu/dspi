@@ -19,14 +19,14 @@ Quy tắc này được áp dụng bởi eslint `no-restricted-imports` trong `v
 
 ## Root (7 files)
 
-| File | Vai trò |
-| ---- | ------- |
-| `cli.ts` | parse args, viết temp patch file, `ensureProfile` + `runProfile`, các lệnh `ask/resume/login/logout/upgrade`, `--version`, `--list` |
-| `plugin.ts` | app plugin: tạo `Runtime` (hoặc pending proxy), chạy TUI hoặc command runners, hook `afterFirstPaint`, phân phối deferred plan |
+| File                  | Vai trò                                                                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cli.ts`              | parse args, viết temp patch file, `ensureProfile` + `runProfile`, các lệnh `ask/resume/login/logout/upgrade`, `--version`, `--list`                           |
+| `plugin.ts`           | app plugin: tạo `Runtime` (hoặc pending proxy), chạy TUI hoặc command runners, hook `afterFirstPaint`, phân phối deferred plan                                |
 | `runtime/contract.ts` | contract: `Route`, `RuntimeOptions`, `Callbacks`, `RunResult`, `CredentialSource`, `ApprovalRequest`, `QuestionResult`, `ModelRuntime`, `AutocompleteItem`, … |
-| `runtime-events.ts` | contract: `RuntimeEvent` union, `eventText`, `reasoningText`, `contentText`, `isAuthFailure` |
-| `vite.config.ts` | quy tắc lint/overrides, ngưỡng coverage, điểm vào đóng gói (`pack.entry`) |
-| `cli-help.ts` | văn bản trợ giúp CLI |
+| `runtime-events.ts`   | contract: `RuntimeEvent` union, `eventText`, `reasoningText`, `contentText`, `isAuthFailure`                                                                  |
+| `vite.config.ts`      | quy tắc lint/overrides, ngưỡng coverage, điểm vào đóng gói (`pack.entry`)                                                                                     |
+| `cli-help.ts`         | văn bản trợ giúp CLI                                                                                                                                          |
 
 (`types.ts` đã bị xóa — contract nằm trong `runtime/contract.ts`.)
 
@@ -36,29 +36,29 @@ Quy tắc này được áp dụng bởi eslint `no-restricted-imports` trong `v
 
 ### Base (20+ files)
 
-| File | Vai trò |
-| ---- | ------- |
-| `runtime.ts` | lớp `Runtime`: sessions, models, auth, tools, stats, events (~2195 lines, God Object — đang được tách theo miền) |
-| `contract.ts` | kiểu hợp đồng chung + xuất lại giá trị DSH (`SessionId`, `dshCachePath`, …) |
-| `contract-ui.ts` | kiểu bề mặt hẹp cho TUI (`TuiHost`, `CatalogModel`, `SelectionInfo`, …) |
-| `dsh-boot.ts` | hợp thành profile, boot 2 giai đoạn, tắt/shutdown process |
-| `deferred.ts` | `RUNTIME_SERVICE_NAMES` (16 dịch vụ sẵn sàng), chọn hàng bị hoãn (33 ids), kích hoạt |
-| `plugin-patch.ts` | thêm các dịch vụ bên ngoài dsh-base (connection, upload, workspace, schedule, present, file references, …) |
-| `telemetry-patch.ts` | tắt OTel |
-| `catalog.ts` | bảng provider + model, kiểm tra route, provider patch |
-| `provider.ts` | chuẩn hóa id provider |
-| `native-commands.ts` | đăng ký lệnh DSH gốc (`/export`, `/effort`) |
-| `preferences.ts` | `$DSH_HOME/dspi-model.json` |
-| `pending-runtime.ts` | proxy ném lỗi trước khi các plugin hoãn gắn xong |
-| `upgrade.ts` | tự nâng cấp (npm/pnpm/yarn/bun/vp) |
-| `provider-catalog.ts` | xuất lại chung: `builtinProviders`, `getBuiltinModels`, `getBuiltinProviders` |
-| `activities.ts` | `ActivitySet` — một AbortController cho mỗi đơn vị công việc hủy được |
-| `approvals.ts` | `ApprovalGrants` + `resolveApprovalOutcome` — phân quyền "luôn cho phép" phiên |
-| `runtime-hooks.ts` | facade hook |
-| `hook-host.ts`, `hook-manifest.ts` | `HookHost`: một facade trên bề mặt mở rộng của DSH |
-| `custom-deferred.ts` | kích hoạt plugin do người dùng viết (Phase 3 boot) |
-| `loop-mode.ts`, `vibe-mode.ts` | chế độ vòng lặp và vibe |
-| `runtime-utils.ts`, `runtime-validation.ts` | tiện ích và validation chia sẻ |
+| File                                        | Vai trò                                                                                                          |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `runtime.ts`                                | lớp `Runtime`: sessions, models, auth, tools, stats, events (~2195 lines, God Object — đang được tách theo miền) |
+| `contract.ts`                               | kiểu hợp đồng chung + xuất lại giá trị DSH (`SessionId`, `dshCachePath`, …)                                      |
+| `contract-ui.ts`                            | kiểu bề mặt hẹp cho TUI (`TuiHost`, `CatalogModel`, `SelectionInfo`, …)                                          |
+| `dsh-boot.ts`                               | hợp thành profile, boot 2 giai đoạn, tắt/shutdown process                                                        |
+| `deferred.ts`                               | `RUNTIME_SERVICE_NAMES` (16 dịch vụ sẵn sàng), chọn hàng bị hoãn (33 ids), kích hoạt                             |
+| `plugin-patch.ts`                           | thêm các dịch vụ bên ngoài dsh-base (connection, upload, workspace, schedule, present, file references, …)       |
+| `telemetry-patch.ts`                        | tắt OTel                                                                                                         |
+| `catalog.ts`                                | bảng provider + model, kiểm tra route, provider patch                                                            |
+| `provider.ts`                               | chuẩn hóa id provider                                                                                            |
+| `native-commands.ts`                        | đăng ký lệnh DSH gốc (`/export`, `/effort`)                                                                      |
+| `preferences.ts`                            | `$DSH_HOME/dspi-model.json`                                                                                      |
+| `pending-runtime.ts`                        | proxy ném lỗi trước khi các plugin hoãn gắn xong                                                                 |
+| `upgrade.ts`                                | tự nâng cấp (npm/pnpm/yarn/bun/vp)                                                                               |
+| `provider-catalog.ts`                       | xuất lại chung: `builtinProviders`, `getBuiltinModels`, `getBuiltinProviders`                                    |
+| `activities.ts`                             | `ActivitySet` — một AbortController cho mỗi đơn vị công việc hủy được                                            |
+| `approvals.ts`                              | `ApprovalGrants` + `resolveApprovalOutcome` — phân quyền "luôn cho phép" phiên                                   |
+| `runtime-hooks.ts`                          | facade hook                                                                                                      |
+| `hook-host.ts`, `hook-manifest.ts`          | `HookHost`: một facade trên bề mặt mở rộng của DSH                                                               |
+| `custom-deferred.ts`                        | kích hoạt plugin do người dùng viết (Phase 3 boot)                                                               |
+| `loop-mode.ts`, `vibe-mode.ts`              | chế độ vòng lặp và vibe                                                                                          |
+| `runtime-utils.ts`, `runtime-validation.ts` | tiện ích và validation chia sẻ                                                                                   |
 
 ### Domain modules (`runtime-*.ts`, một module cho mỗi dịch vụ DSH)
 
@@ -70,15 +70,15 @@ Quy tắc này được áp dụng bởi eslint `no-restricted-imports` trong `v
 
 ### custom-providers/ofm-provider/ (~35 + 2 README — cổng transport miễn phí)
 
-| File | Dòng | Trạng thái |
-| ---- | ---- | ---------- |
-| `bun-fetch.ts` | 277 | ✅ sống — cổng TLS qua worker Bun cho lane OpenCode |
-| `fingerprint.ts` | 402 | ✅ sống một phần (`gatewayHeaders`, `sessionFor`); `applyFingerprint` **chết** |
-| `opencode-o2a.ts` | 891 | ✅ sống qua `bun-fetch.ts` — **`@ts-nocheck`** |
-| `index.ts` · `catalog.ts` · `chains.ts` · `chain-store.ts` · `lane.ts` · `transport.ts` · `kilo.ts` · `opencode.ts` · `disclaimer.ts` · `saver-store.ts` · `saver-stats.ts` | ~2.400 | ❌ chết — điểm vào pi-extension không bao giờ được mount |
-| `opencode-sdk.ts` · `opencode-bridge.ts` | 780 | ❌ chết — đường dẫn dịch vụ cục bộ cũ |
-| `token-saver/**` (19) | ~2.000 | ❌ chết — cổng compact RTK |
-| `README.md` · `README.vi.md` | — | tài liệu port (có tiếng Việt) |
+| File                                                                                                                                                                        | Dòng   | Trạng thái                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------ |
+| `bun-fetch.ts`                                                                                                                                                              | 277    | ✅ sống — cổng TLS qua worker Bun cho lane OpenCode                            |
+| `fingerprint.ts`                                                                                                                                                            | 402    | ✅ sống một phần (`gatewayHeaders`, `sessionFor`); `applyFingerprint` **chết** |
+| `opencode-o2a.ts`                                                                                                                                                           | 891    | ✅ sống qua `bun-fetch.ts` — **`@ts-nocheck`**                                 |
+| `index.ts` · `catalog.ts` · `chains.ts` · `chain-store.ts` · `lane.ts` · `transport.ts` · `kilo.ts` · `opencode.ts` · `disclaimer.ts` · `saver-store.ts` · `saver-stats.ts` | ~2.400 | ❌ chết — điểm vào pi-extension không bao giờ được mount                       |
+| `opencode-sdk.ts` · `opencode-bridge.ts`                                                                                                                                    | 780    | ❌ chết — đường dẫn dịch vụ cục bộ cũ                                          |
+| `token-saver/**` (19)                                                                                                                                                       | ~2.000 | ❌ chết — cổng compact RTK                                                     |
+| `README.md` · `README.vi.md`                                                                                                                                                | —      | tài liệu port (có tiếng Việt)                                                  |
 
 ---
 
@@ -86,49 +86,49 @@ Quy tắc này được áp dụng bởi eslint `no-restricted-imports` trong `v
 
 ### Điều phối (ui.ts + các module đã tách)
 
-| File | Vai trò |
-| ---- | ------- |
-| `ui.ts` | điều phối: layout, lệnh, overlay, streaming, queue, keybindings (~61 lines, đã tách từ 2.802 lines) |
-| `ui-types.ts` | định nghĩa kiểu `UIState` + `UIContext` |
-| `ui-context.ts` | `createAliasedContext()` — truy cập alias vào `st` (sửa lỗi chụp ảnh spread) |
-| `ui-helpers.ts` | tiện ích thuần khiết: `safeRead`, `safeSessionId`, `safeLeafId`, `answerNeedsNotice`, `canRunDuringTurn`, `shouldQueueDuringTurn`, `shortenHome`, `displayDirectory` |
-| `ui-callbacks.ts` | callback DSH: `createCallbacks` (onAuth, onApproval, onUserQuestion) |
-| `ui-keybindings.ts` | trình nghe input + khớp phím (`setupKeybindings`) |
-| `ui-connect.ts` | `connect`, `switchModel`, `replayHistory` (virtualize > 500 dòng) |
-| `ui-panels.ts` | xếp chồng overlay, hàm mở panel, picker, dialog (20+ hàm) |
-| `ui-lifecycle.ts` | bash, boot, exit, stop, cancelTurn, trình chỉnh sửa bên ngoài, chu kỳ thinking (15 hàm) |
-| `ui-streaming.ts` | `handleSubmit` + `executeTurn` (vòng lặp streaming) |
-| `ui-submission.ts` | cổng submit: khởi động thất bại, guard bận, hàng chờ giữa lượt, kiểm tra chứng thực, in editor |
-| `ui-markdown.ts`, `ui-event-rows.ts`, `ui-gndsp.ts` | markdown, dòng sự kiện, điều khiển `/gndsp` |
-| `ui-runtime.ts`, `ui-runtime-services.ts`, `ui-factories.ts`, `ui-initial-state.ts`, `ui-boot.ts`, `ui-shell.ts` | các module tách ra từ `ui.ts` |
+| File                                                                                                             | Vai trò                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui.ts`                                                                                                          | điều phối: layout, lệnh, overlay, streaming, queue, keybindings (~61 lines, đã tách từ 2.802 lines)                                                                  |
+| `ui-types.ts`                                                                                                    | định nghĩa kiểu `UIState` + `UIContext`                                                                                                                              |
+| `ui-context.ts`                                                                                                  | `createAliasedContext()` — truy cập alias vào `st` (sửa lỗi chụp ảnh spread)                                                                                         |
+| `ui-helpers.ts`                                                                                                  | tiện ích thuần khiết: `safeRead`, `safeSessionId`, `safeLeafId`, `answerNeedsNotice`, `canRunDuringTurn`, `shouldQueueDuringTurn`, `shortenHome`, `displayDirectory` |
+| `ui-callbacks.ts`                                                                                                | callback DSH: `createCallbacks` (onAuth, onApproval, onUserQuestion)                                                                                                 |
+| `ui-keybindings.ts`                                                                                              | trình nghe input + khớp phím (`setupKeybindings`)                                                                                                                    |
+| `ui-connect.ts`                                                                                                  | `connect`, `switchModel`, `replayHistory` (virtualize > 500 dòng)                                                                                                    |
+| `ui-panels.ts`                                                                                                   | xếp chồng overlay, hàm mở panel, picker, dialog (20+ hàm)                                                                                                            |
+| `ui-lifecycle.ts`                                                                                                | bash, boot, exit, stop, cancelTurn, trình chỉnh sửa bên ngoài, chu kỳ thinking (15 hàm)                                                                              |
+| `ui-streaming.ts`                                                                                                | `handleSubmit` + `executeTurn` (vòng lặp streaming)                                                                                                                  |
+| `ui-submission.ts`                                                                                               | cổng submit: khởi động thất bại, guard bận, hàng chờ giữa lượt, kiểm tra chứng thực, in editor                                                                       |
+| `ui-markdown.ts`, `ui-event-rows.ts`, `ui-gndsp.ts`                                                              | markdown, dòng sự kiện, điều khiển `/gndsp`                                                                                                                          |
+| `ui-runtime.ts`, `ui-runtime-services.ts`, `ui-factories.ts`, `ui-initial-state.ts`, `ui-boot.ts`, `ui-shell.ts` | các module tách ra từ `ui.ts`                                                                                                                                        |
 
 ### Các module top-level khác
 
-| File | Vai trò |
-| ---- | ------- |
-| `auth-flow.ts` | luồng đăng nhập/đăng xuất (`AuthHost`, dùng chung bởi CLI) |
-| `presentation.ts` | gutter editor, bảng trạng thái, queue view, transcript, thông báo; `StartupBanner`/`SecretInput` **chết** |
-| `tui-renderer.ts` | `createInteractiveTui` (styling tìm kiếm, mở URL, chọn sao chép, chuột); `createInteractiveTuiReference` **chết** |
-| `tools.ts`, `detail.ts` | dòng công cụ + engine vẽ duy nhất (diff/args/output) |
-| `bash-execution.ts`, `bash-mode.ts` | thẻ bash (`!`/`!!`) + phân tích/context thuần khiết |
-| `history.ts` | chơi lại ngày志 session thành dòng + `treeEntries` (dùng cho `/tree`) |
-| `approval.ts`, `question.ts`, `interrupt.ts` | panel phê duyệt/câu hỏi, máquina trạng thái Ctrl+C |
-| `highlight.ts`, `stream-highlight.ts` | trình tải ngữ pháp highlight.js + trình bổ sung streaming tăng dần |
-| `block-ledger.ts` | băng_records markdown hoàn thành để lưu trữ |
-| `model-*.ts` (7) | selector, catalog adapter + bộ làm mới, chu kỳ, tìm kiếm, luồng picker |
-| `session-select.ts`, `session-selector.ts`, `session-selector-search.ts` | picker trước TUI; selector trực tiếp (trình phân tích tìm kiếm cấp bậc đã nối: `parseSearchQuery`, đã kiểm tra trong `test/session-search.test.ts`) |
-| `picker.ts`, `autocomplete.ts` | picker tìm kiếm, hoàn thành `@file` / `/command` |
-| `footer.ts`, `footer-data-provider.ts` | footer + dữ liệu trạng thái git/provider/mo-rộng |
-| `keybindings.ts`, `keybinding-hints.ts` | cấu hình (38 hành động `app.*` + di chuyển tên cũ) + văn bản gợi ý |
-| `theme.ts`, `theme/theme.ts`, `theme/theme-colors.ts` | facade + thẻ, bộ điều khiển, bảng màu, định dạng thông báo |
-| `settings-selector.ts`, `settings-store.ts` | panel cài đặt + prefs đã lưu |
-| `settings-items-*.ts` (10) | các dòng cài đặt theo mục (general, appearance, keybindings, model, images, skills, steering, transport, thinking, editor, terminal) |
-| `changelog.ts`, `show-changelog.ts`, `bug-report.ts`, `session-share.ts` | panels (session-share trả về URL ch placeholder — `AUDIT.md` v4 F-1) |
-| `clipboard.ts`, `external-editor.ts`, `open-url.ts`, `program-status.ts`, `tui-console.ts` | tích hợp OS (OSC 7501, chụp console) |
-| `cli-auth.ts`, `command-runner.ts` | auth CLI (terminal `AuthHost`) + runner lệnh ask/login/logout |
-| `extensions.ts` | đăng ký widget + gửi phím tắt |
-| `crash-handler.ts`, `terminal-lost.ts`, `program-resume.ts`, `program-status.ts` | phục hồi crash, mất terminal, OSC 7577 |
-| `extension-ui-context.ts`, `extension-ui-types.ts`, `extension-widgets.ts`, `extension-dialog-stack.ts`, `extension-terminal-input.ts` | bề mặt UI mở rộng |
+| File                                                                                                                                   | Vai trò                                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth-flow.ts`                                                                                                                         | luồng đăng nhập/đăng xuất (`AuthHost`, dùng chung bởi CLI)                                                                                          |
+| `presentation.ts`                                                                                                                      | gutter editor, bảng trạng thái, queue view, transcript, thông báo; `StartupBanner`/`SecretInput` **chết**                                           |
+| `tui-renderer.ts`                                                                                                                      | `createInteractiveTui` (styling tìm kiếm, mở URL, chọn sao chép, chuột); `createInteractiveTuiReference` **chết**                                   |
+| `tools.ts`, `detail.ts`                                                                                                                | dòng công cụ + engine vẽ duy nhất (diff/args/output)                                                                                                |
+| `bash-execution.ts`, `bash-mode.ts`                                                                                                    | thẻ bash (`!`/`!!`) + phân tích/context thuần khiết                                                                                                 |
+| `history.ts`                                                                                                                           | chơi lại ngày志 session thành dòng + `treeEntries` (dùng cho `/tree`)                                                                               |
+| `approval.ts`, `question.ts`, `interrupt.ts`                                                                                           | panel phê duyệt/câu hỏi, máquina trạng thái Ctrl+C                                                                                                  |
+| `highlight.ts`, `stream-highlight.ts`                                                                                                  | trình tải ngữ pháp highlight.js + trình bổ sung streaming tăng dần                                                                                  |
+| `block-ledger.ts`                                                                                                                      | băng_records markdown hoàn thành để lưu trữ                                                                                                         |
+| `model-*.ts` (7)                                                                                                                       | selector, catalog adapter + bộ làm mới, chu kỳ, tìm kiếm, luồng picker                                                                              |
+| `session-select.ts`, `session-selector.ts`, `session-selector-search.ts`                                                               | picker trước TUI; selector trực tiếp (trình phân tích tìm kiếm cấp bậc đã nối: `parseSearchQuery`, đã kiểm tra trong `test/session-search.test.ts`) |
+| `picker.ts`, `autocomplete.ts`                                                                                                         | picker tìm kiếm, hoàn thành `@file` / `/command`                                                                                                    |
+| `footer.ts`, `footer-data-provider.ts`                                                                                                 | footer + dữ liệu trạng thái git/provider/mo-rộng                                                                                                    |
+| `keybindings.ts`, `keybinding-hints.ts`                                                                                                | cấu hình (38 hành động `app.*` + di chuyển tên cũ) + văn bản gợi ý                                                                                  |
+| `theme.ts`, `theme/theme.ts`, `theme/theme-colors.ts`                                                                                  | facade + thẻ, bộ điều khiển, bảng màu, định dạng thông báo                                                                                          |
+| `settings-selector.ts`, `settings-store.ts`                                                                                            | panel cài đặt + prefs đã lưu                                                                                                                        |
+| `settings-items-*.ts` (10)                                                                                                             | các dòng cài đặt theo mục (general, appearance, keybindings, model, images, skills, steering, transport, thinking, editor, terminal)                |
+| `changelog.ts`, `show-changelog.ts`, `bug-report.ts`, `session-share.ts`                                                               | panels (session-share trả về URL ch placeholder — `AUDIT.md` v4 F-1)                                                                                |
+| `clipboard.ts`, `external-editor.ts`, `open-url.ts`, `program-status.ts`, `tui-console.ts`                                             | tích hợp OS (OSC 7501, chụp console)                                                                                                                |
+| `cli-auth.ts`, `command-runner.ts`                                                                                                     | auth CLI (terminal `AuthHost`) + runner lệnh ask/login/logout                                                                                       |
+| `extensions.ts`                                                                                                                        | đăng ký widget + gửi phím tắt                                                                                                                       |
+| `crash-handler.ts`, `terminal-lost.ts`, `program-resume.ts`, `program-status.ts`                                                       | phục hồi crash, mất terminal, OSC 7577                                                                                                              |
+| `extension-ui-context.ts`, `extension-ui-types.ts`, `extension-widgets.ts`, `extension-dialog-stack.ts`, `extension-terminal-input.ts` | bề mặt UI mở rộng                                                                                                                                   |
 
 ### components/ (37)
 
@@ -162,34 +162,34 @@ Các file đã xóa (không còn trong cây): `bordered-loader`, `custom-entry`,
 
 ## utils/ (10 files)
 
-| File | Vai trò |
-| ---- | ------- |
-| `cache.ts` | `TTLCache` với TTL, LRU eviction, cache-aside |
-| `constants.ts` | hằng số chung (timeout, giới hạn, mã thoát, quyền file, hình học UI, API GitHub) |
-| `format.ts` | `formatDuration`, `formatTokens` |
-| `health.ts` | điểm trạng thái HTTP (`/health/live`, `/health/ready`) |
-| `limits.ts` | `AccountLimits`, `parseLimits`, đọc sử dụng tài khoản theo provider |
-| `logger.ts` | logger JSON có định cấu trúc với ID tương quan |
-| `metrics.ts` | số liệu Prometheus (counter, gauge, histogram) |
-| `resilience.ts` | retry, circuit breaker, timeout, bulkhead |
-| `stats.ts` | `SessionStats`, `latestRequestStats` |
-| `index.ts` | barrel xuất ra tất cả utils |
+| File            | Vai trò                                                                          |
+| --------------- | -------------------------------------------------------------------------------- |
+| `cache.ts`      | `TTLCache` với TTL, LRU eviction, cache-aside                                    |
+| `constants.ts`  | hằng số chung (timeout, giới hạn, mã thoát, quyền file, hình học UI, API GitHub) |
+| `format.ts`     | `formatDuration`, `formatTokens`                                                 |
+| `health.ts`     | điểm trạng thái HTTP (`/health/live`, `/health/ready`)                           |
+| `limits.ts`     | `AccountLimits`, `parseLimits`, đọc sử dụng tài khoản theo provider              |
+| `logger.ts`     | logger JSON có định cấu trúc với ID tương quan                                   |
+| `metrics.ts`    | số liệu Prometheus (counter, gauge, histogram)                                   |
+| `resilience.ts` | retry, circuit breaker, timeout, bulkhead                                        |
+| `stats.ts`      | `SessionStats`, `latestRequestStats`                                             |
+| `index.ts`      | barrel xuất ra tất cả utils                                                      |
 
 ---
 
 ## Phân giải so với kế hoạch ban đầu
 
-| Kế hoạch nói | Nghĩa quyết |
-| ------------ | ----------- |
-| `plugin.ts` ở root **và** `runtime/` | Root (điểm vào wiring) |
-| `runtime-events.ts` ở root **và** `runtime/` | Root (contract) |
-| `history.ts` ở cả 2 tầng | `interactive-mode/` (vẽ dòng) |
-| `stats.ts`/`limits.ts` ở FE BE nhập | `utils/` |
-| theme files nằm phẳng `interactive-mode/` | `interactive-mode/theme/` (tránh trùng tên với facade `theme.ts`) |
-| `dsh-boot`/`deferred`/`plugin-patch`/`telemetry-patch` ở FE | `runtime/` (không có pi-tui; mặt boot) |
-| `command-runner.ts` ở `runtime/` | `interactive-mode/` (chạy auth TUI cho lệnh CLI) |
-| alias `@/` imports | nhập tương đối (tsconfig NodeNext + test resolve hook hoạt động với chúng) |
-| merge 2 `session-selector-search.ts` | **mở** — trình phân tích tìm kiếm cấp bậc đã port vẫn chưa được selector trực tiếp dùng |
+| Kế hoạch nói                                                | Nghĩa quyết                                                                             |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `plugin.ts` ở root **và** `runtime/`                        | Root (điểm vào wiring)                                                                  |
+| `runtime-events.ts` ở root **và** `runtime/`                | Root (contract)                                                                         |
+| `history.ts` ở cả 2 tầng                                    | `interactive-mode/` (vẽ dòng)                                                           |
+| `stats.ts`/`limits.ts` ở FE BE nhập                         | `utils/`                                                                                |
+| theme files nằm phẳng `interactive-mode/`                   | `interactive-mode/theme/` (tránh trùng tên với facade `theme.ts`)                       |
+| `dsh-boot`/`deferred`/`plugin-patch`/`telemetry-patch` ở FE | `runtime/` (không có pi-tui; mặt boot)                                                  |
+| `command-runner.ts` ở `runtime/`                            | `interactive-mode/` (chạy auth TUI cho lệnh CLI)                                        |
+| alias `@/` imports                                          | nhập tương đối (tsconfig NodeNext + test resolve hook hoạt động với chúng)              |
+| merge 2 `session-selector-search.ts`                        | **mở** — trình phân tích tìm kiếm cấp bậc đã port vẫn chưa được selector trực tiếp dùng |
 
 ---
 

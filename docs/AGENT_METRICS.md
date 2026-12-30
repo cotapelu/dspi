@@ -1,5 +1,23 @@
 # Agent Metrics
 
+## [2026-12-30 14:35] Cycle 8 - Task: resolve runtime.ts God Object duplication (extract validation/utils)
+
+- **Type**: Refactor (Proactive Improvement — God Object reduction)
+- **Priority**: HIGH (runtime.ts was 2195L, >300 threshold)
+- **Duration**: ~25 min
+- **Status**: ✅ Success
+- **Test Delta**: +0 (no behavior change; all 800 tests pass)
+- **Coverage Delta**: unmeasurable (`@vitest/coverage-v8` missing; gate 8/27 dead)
+- **Performance**: negligible — re-exports add zero runtime overhead
+- **Security**: no new surface; all re-exports preserve existing auth/validation
+- **Notes**:
+  - Removed ~262L of duplicated code from runtime.ts (ValidationError, validateNonEmptyString, validateOptionalString, validateSignal, validatePositiveNumber, validateRange, detectPathTraversal, parseArguments, imageMediaType, latestFailure, lastEventOf, authMethodOptions, rememberSelection, isProbeDelta, mapWithConcurrency, toolEventFromSessionEvent, toolResultEvent, FoldedToolEvent)
+  - runtime.ts: 2195 → 1933 lines (-12%)
+  - Resolved circular dependency: runtime-utils.ts imported AuthPromptState type from runtime.ts; moved AuthPromptState/AuthPrompt/ProbeState into runtime-utils.ts
+  - Removed dead duplicates from runtime-utils.ts (authPromptDisplay, codexMethodOptions, free/keyed login refs kept only in runtime.ts where imported)
+  - All 800 tests pass; `npm run check` clean (format+lint+types); `npm run build` pass
+  - Runtime-module base duplication (owns()/agent ×5) remains for next cycle
+
 ## [2026-12-19 15:30] Cycle 7 - Task: runtime layer modularization (extract 5 modules from runtime.ts)
 
 - **Type**: Refactor (Proactive Improvement — God Object reduction)

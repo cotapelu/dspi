@@ -12,10 +12,10 @@ Node.js 24.9.0 or higher, plus npm.
 
 Every release publishes two artifacts on [GitHub Releases](https://github.com/cotapelu/dspi/releases):
 
-| File                 | What it is                                             | How to install   |
-| -------------------- | ------------------------------------------------------ | ---------------- |
-| `dspi-<version>.tgz` | the npm package (metadata, `dist/`, README, LICENSE)   | `npm install -g` |
-| `dspi-latest.tgz`    | stable link to the latest versioned tarball            | `npm install -g` |
+| File                 | What it is                                           | How to install   |
+| -------------------- | ---------------------------------------------------- | ---------------- |
+| `dspi-<version>.tgz` | the npm package (metadata, `dist/`, README, LICENSE) | `npm install -g` |
+| `dspi-latest.tgz`    | stable link to the latest versioned tarball          | `npm install -g` |
 
 > **npm is required.** `dist/` imports its runtime dependencies — `@earendil-works/pi-tui`,
 > the DSH plugin packages, and native modules such as `sherpa-onnx` and `web-tree-sitter`.

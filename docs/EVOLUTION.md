@@ -2,7 +2,7 @@
 
 ## Current Trajectory
 
-- Health: 779 tests green, `npm run check` clean (343 files). Cycle 7 completed runtime layer modularization: extracted 5 modules from runtime.ts (~3074 → 1886L, -39%), pattern matching interactive-mode refactor (ui.ts: 2802 → ~1089L). System audit scored 85/100 (target ≥90).
+- Health: 800 tests green, `npm run check` clean (451 files). Cycle 8 completed runtime.ts duplication cleanup: removed ~262L of duplicated validation/utils code (2195 → 1933L), resolved circular dependency with runtime-utils.ts. Next cycle continues God Object reduction toward <1500L.
 - Key improvements needed: resolve audit findings (M1-M3, L1-L2), PTY-based profiler for real TUI frame measurement, benchmark with real frame timing, wire resilience utilities into external I/O paths.
 
 ## Upcoming Refactors

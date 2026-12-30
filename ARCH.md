@@ -95,11 +95,11 @@ src/
 
 ### Runtime service tiers
 
-| Tier | Mechanism | Where | What |
-| ---- | --------- | ----- | ---- |
-| **Eager** | `RUNTIME_SERVICE_NAMES`, awaited before first session | `runtime/deferred.ts` | **16** boot-critical services: `agents`, `workingDirectory`, `commands`, `attachments`, `sessionProjections`, `llm`, `authorization`, `credentials`, `userQuestions`, `approval`, `compaction`, `sessionTitle`, `workspaceRegistry`, `jobs`, `fileReferences`, `skills` |
-| **Lazy getters** | `ctx.get(key)` inside `Runtime` getters; throws a precise error if absent | `runtime/runtime.ts` (+ `runtime-*.ts`) | everything else: `mcpManager`, `sessionReferenceResolver`, `goals`, `actionCards`, `sessionTelemetry`, `pluginManager`, `tokenMeter`, `fs`, `schedule`, `sessionLogDeepSeek`, `computerUse`, `configEditor`, `pluginMarket`, `ptcRuntime`, `mcpResources`, `pluginRecommendations`, `deepseekAccount`, `officeKit`, `mcp`, `compaction`, `shell`, `run`, `sessions`, `stats`, `userQuestions`, `approval`, `commands`, `auth` |
-| **plugin-patch rows** | extra profile rows the base profile lacks | `runtime/plugin-patch.ts` | `mcp-manager`, `session-reference`, `action-cards`, `computer-use`, `plugin-market`, `plugin-recommendations`, `office-kit` |
+| Tier                  | Mechanism                                                                 | Where                                   | What                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Eager**             | `RUNTIME_SERVICE_NAMES`, awaited before first session                     | `runtime/deferred.ts`                   | **16** boot-critical services: `agents`, `workingDirectory`, `commands`, `attachments`, `sessionProjections`, `llm`, `authorization`, `credentials`, `userQuestions`, `approval`, `compaction`, `sessionTitle`, `workspaceRegistry`, `jobs`, `fileReferences`, `skills`                                                                                                                                                       |
+| **Lazy getters**      | `ctx.get(key)` inside `Runtime` getters; throws a precise error if absent | `runtime/runtime.ts` (+ `runtime-*.ts`) | everything else: `mcpManager`, `sessionReferenceResolver`, `goals`, `actionCards`, `sessionTelemetry`, `pluginManager`, `tokenMeter`, `fs`, `schedule`, `sessionLogDeepSeek`, `computerUse`, `configEditor`, `pluginMarket`, `ptcRuntime`, `mcpResources`, `pluginRecommendations`, `deepseekAccount`, `officeKit`, `mcp`, `compaction`, `shell`, `run`, `sessions`, `stats`, `userQuestions`, `approval`, `commands`, `auth` |
+| **plugin-patch rows** | extra profile rows the base profile lacks                                 | `runtime/plugin-patch.ts`               | `mcp-manager`, `session-reference`, `action-cards`, `computer-use`, `plugin-market`, `plugin-recommendations`, `office-kit`                                                                                                                                                                                                                                                                                                   |
 
 The eager list is deliberately minimal — every eager entry delays first paint. New services are added as lazy getters, never to `RUNTIME_SERVICE_NAMES` unless the session genuinely cannot start without them.
 
@@ -198,17 +198,17 @@ OSC 7501 program status (`program-status.ts`: idle/working/done/blocked) and OSC
 
 ## 9. Development Patterns (enforced by lint + types)
 
-| Rule | Purpose | Where |
-| ---- | ------- | ----- |
-| `eslint/no-restricted-imports` (layering) | Enforce 3-layer architecture | `vite.config.ts` → `lint.overrides` |
-| `typescript/no-explicit-any` | Ban unsafe `any` (except ofm-provider, tests) | `vite.config.ts` → `lint.rules` + `lint.overrides` |
-| `eslint/no-console` (allow warn/error) | No stray console writes in library code | `vite.config.ts` → `lint.rules` |
-| `eslint/no-sync` (built-in oxlint) | Prevent sync I/O in async contexts | `vite.config.ts` → `lint.rules` + overrides |
-| `max-lines` (500) | God Object size cap | `vite.config.ts` → `lint.rules` |
-| `max-lines-per-function` (30 runtime / 50 interactive-mode) | Function size cap | `vite.config.ts` → `lint.overrides` |
-| `complexity` (15) | Cyclomatic complexity cap | `vite.config.ts` → `lint.rules` |
-| `max-depth` (4) | Nesting depth cap | `vite.config.ts` → `lint.rules` |
-| `max-statements` (30) | Statement count cap | `vite.config.ts` → `lint.rules` |
+| Rule                                                        | Purpose                                       | Where                                              |
+| ----------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------- |
+| `eslint/no-restricted-imports` (layering)                   | Enforce 3-layer architecture                  | `vite.config.ts` → `lint.overrides`                |
+| `typescript/no-explicit-any`                                | Ban unsafe `any` (except ofm-provider, tests) | `vite.config.ts` → `lint.rules` + `lint.overrides` |
+| `eslint/no-console` (allow warn/error)                      | No stray console writes in library code       | `vite.config.ts` → `lint.rules`                    |
+| `eslint/no-sync` (built-in oxlint)                          | Prevent sync I/O in async contexts            | `vite.config.ts` → `lint.rules` + overrides        |
+| `max-lines` (500)                                           | God Object size cap                           | `vite.config.ts` → `lint.rules`                    |
+| `max-lines-per-function` (30 runtime / 50 interactive-mode) | Function size cap                             | `vite.config.ts` → `lint.overrides`                |
+| `complexity` (15)                                           | Cyclomatic complexity cap                     | `vite.config.ts` → `lint.rules`                    |
+| `max-depth` (4)                                             | Nesting depth cap                             | `vite.config.ts` → `lint.rules`                    |
+| `max-statements` (30)                                       | Statement count cap                           | `vite.config.ts` → `lint.rules`                    |
 
 **Important correction:** The three `dspi/*` JS-plugin rules (`dspi/no-sync-io-in-async`, `dspi/panel-dismiss-in-finally`, `dspi/ctx-function-wrapper`) described in older docs **do not exist** in this tree. `eslint-plugin-dspi` is not installed, `vite.config.ts` has no `jsPlugins`, and sync-I/O enforcement is the built-in oxlint `no-sync` rule. Do not reference `dspi/*` rules as live enforcement.
 
@@ -247,14 +247,14 @@ Additional patterns:
 
 ## 12. Configuration Files
 
-| File | Purpose |
-| ---- | ------- |
-| `~/.config/dspi/keybindings.json` | 38 `app.*` actions + pi-tui bindings, hot-reloaded |
-| `~/.config/dspi/theme.json` | Selected theme (`{"theme":"dark"}` / `"light"` / `"system"`) |
-| `~/.config/dspi/settings.json` | UI prefs (`confirmExit`, mermaid, images, hideThinkingBlock, …) |
-| `~/.config/dspi/custom-plugins.json` | Custom (user) plugin entries (Phase 3 of boot) |
-| `$DSH_HOME/dspi-model.json` | Last provider/model/effort (`runtime/preferences.ts`) |
-| `$DSH_HOME/cache/dspi/tui.log` | Captured console output (`tui-console.ts`) |
+| File                                 | Purpose                                                         |
+| ------------------------------------ | --------------------------------------------------------------- |
+| `~/.config/dspi/keybindings.json`    | 38 `app.*` actions + pi-tui bindings, hot-reloaded              |
+| `~/.config/dspi/theme.json`          | Selected theme (`{"theme":"dark"}` / `"light"` / `"system"`)    |
+| `~/.config/dspi/settings.json`       | UI prefs (`confirmExit`, mermaid, images, hideThinkingBlock, …) |
+| `~/.config/dspi/custom-plugins.json` | Custom (user) plugin entries (Phase 3 of boot)                  |
+| `$DSH_HOME/dspi-model.json`          | Last provider/model/effort (`runtime/preferences.ts`)           |
+| `$DSH_HOME/cache/dspi/tui.log`       | Captured console output (`tui-console.ts`)                      |
 
 DSH's own configuration (credentials, permission presets, sandbox policy) belongs to the profile: `$DSH_HOME` storage, `settings`, env vars.
 
@@ -262,12 +262,12 @@ DSH's own configuration (credentials, permission presets, sandbox policy) belong
 
 ## 13. Performance Targets
 
-| Metric | Target | Measured |
-| ------ | ------ | -------- |
-| CLI cold start | < 500 ms | ~147 ms (`npm run bench:ci`) |
-| Idle frame | < 16 ms | target only |
-| Streaming frame | < 33 ms | target only |
-| Memory (idle/peak) | < 100 MB | ~60–64 MB |
+| Metric             | Target   | Measured                     |
+| ------------------ | -------- | ---------------------------- |
+| CLI cold start     | < 500 ms | ~147 ms (`npm run bench:ci`) |
+| Idle frame         | < 16 ms  | target only                  |
+| Streaming frame    | < 33 ms  | target only                  |
+| Memory (idle/peak) | < 100 MB | ~60–64 MB                    |
 
 Performance techniques: two-phase boot (< 500 ms first frame), per-component render caching, visual truncation (`visual-truncate.ts`), frozen Markdown blocks + incremental highlighting (`block-ledger.ts`, `stream-highlight.ts`), deferred plugin activation (5 s per-plugin timeout), bounded-concurrency session listing (`mapWithConcurrency`, 8 at a time), memoized message counts.
 
@@ -304,15 +304,15 @@ Performance techniques: two-phase boot (< 500 ms first frame), per-component ren
 
 **Root (7 files)**
 
-| File | Role |
-| ---- | ---- |
-| `cli.ts` | arg parsing, temp patch file, `ensureProfile` + `runProfile`, `ask/resume/login/logout/upgrade` commands, `--version`, `--list` |
-| `plugin.ts` | app plugin: creates `Runtime` (or pending proxy), runs the TUI or command runners, `afterFirstPaint` hook, deferred-plan hand-off |
-| `runtime/contract.ts` | contract types that cross the FE/BE boundary (types only by design) |
-| `runtime/contract-ui.ts` | narrow TUI surface types (picker/catalog/job/auth shapes) |
-| `runtime-events.ts` | `RuntimeEvent` union + `eventText`/`reasoningText`/`contentText`/`isAuthFailure` |
-| `vite.config.ts` | lint rules/overrides + coverage thresholds + pack entry |
-| `cli-help.ts` | CLI help text |
+| File                     | Role                                                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `cli.ts`                 | arg parsing, temp patch file, `ensureProfile` + `runProfile`, `ask/resume/login/logout/upgrade` commands, `--version`, `--list`   |
+| `plugin.ts`              | app plugin: creates `Runtime` (or pending proxy), runs the TUI or command runners, `afterFirstPaint` hook, deferred-plan hand-off |
+| `runtime/contract.ts`    | contract types that cross the FE/BE boundary (types only by design)                                                               |
+| `runtime/contract-ui.ts` | narrow TUI surface types (picker/catalog/job/auth shapes)                                                                         |
+| `runtime-events.ts`      | `RuntimeEvent` union + `eventText`/`reasoningText`/`contentText`/`isAuthFailure`                                                  |
+| `vite.config.ts`         | lint rules/overrides + coverage thresholds + pack entry                                                                           |
+| `cli-help.ts`            | CLI help text                                                                                                                     |
 
 **`runtime/` (~62 files)**
 
