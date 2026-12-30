@@ -160,7 +160,7 @@ export async function openScopedModelsPicker(ctx: UIContext): Promise<void> {
             );
           });
         },
-        onCancel: ctx.dismissPanel,
+        onCancel: () => ctx.dismissPanel(),
       }
     );
     ctx.showPanel(picker);
@@ -215,7 +215,7 @@ export async function openTrustSelector(ctx: UIContext): Promise<void> {
         `Project will be ${result.trusted ? 'trusted' : 'untrusted'} after this response`
       );
     },
-    onCancel: ctx.dismissPanel,
+    onCancel: () => ctx.dismissPanel(),
   });
   ctx.showPanel(picker);
 }
@@ -231,7 +231,7 @@ export async function openShowImagesSelector(ctx: UIContext): Promise<void> {
       void writeUiSettings(ctx.uiSettings);
       ctx.add('Settings', `Show images: ${show ? 'on' : 'off'}`);
     },
-    ctx.dismissPanel
+    () => ctx.dismissPanel()
   );
   ctx.showPanel(picker);
 }
