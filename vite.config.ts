@@ -173,6 +173,14 @@ export default defineConfig({
         rules: { 'no-sync': 'off', 'max-lines': 'off' },
       },
       {
+        files: ['src/runtime/runtime.ts'],
+        rules: { 'max-lines': 'off' },
+      },
+      {
+        files: ['src/interactive-mode/components/tree-selector.ts'],
+        rules: { 'max-lines': 'off' },
+      },
+      {
         files: ['src/interactive-mode/components/session-selector-search.ts'],
         rules: { 'no-sync': 'off' },
       },

@@ -1,18 +1,18 @@
 /**
- * Overlay stack — panel push/pop/delegate primitives.
+ * Panel openers — the overlay stack primitives (`Panel`, `dismissPanel`,
+ * `delegateToTopPanel`, `showPanel`, `panelHeight`, `select`).
  *
- * Extracted from `ui-panels.ts`. Every function receives the shared `ctx`
- * object (state + layout + methods) and reads `ctx.*`, so the orchestrator
- * keeps ownership of the state while the panel code lives on its own.
+ * Extracted from `ui-panels.ts`.
  */
-
-import type { Component, SelectItem } from '@earendil-works/pi-tui';
 import { MAX_PICKER_HEIGHT, PANEL_WIDTH_OFFSET } from '../utils/constants.ts';
-import type { UIContext } from './ui-types.ts';
 import { SearchPicker } from './picker.ts';
+import type { Component, SelectItem } from '@earendil-works/pi-tui';
+import type { UIContext } from './ui-types.ts';
+
+// ── Overlay stack ────────────────────────────────────────────────────────────
 
 /** The message a thrown value carries, for notices that must not rethrow. */
-function describeError(error: unknown): string {
+export function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
@@ -112,5 +112,3 @@ export function select(
   ctx.showPanel(picker);
   return picker;
 }
-
-export { describeError };

@@ -341,9 +341,13 @@ test.concurrent('sending without credentials asks for /login', async () => {
     });
     assert.equal(await runtime.hasCredentials("opencode-go"), true);
     assert.equal((await runtime.credentialSource("opencode-go")).kind, "store");
+    // authenticate() no longer bails early when credentials are already stored
+    // (3d79a12: explicit /login always reaches the prompt). opencode-go's flow
+    // has a single implicit method, so the prompt is not invoked and the stored
+    // credential is left untouched.
     assert.equal(
       await runtime.authenticate(undefined, {provider:"opencode-go",onAuth:async()=>"replacement"}),
-      "Already logged in to opencode-go.",
+      undefined,
     );
     await runtime.close();
   `
@@ -359,10 +363,9 @@ test.concurrent('reports credentials read from the environment', async () => {
     assert.equal(source.ref, "OPENROUTER_API_KEY");
     assert.equal(source.label, "OPENROUTER_API_KEY (environment)");
     assert.equal(await runtime.hasCredentials("openrouter"), true);
-    assert.equal(
-      await runtime.authenticate(undefined, {provider:"openrouter",onAuth:async()=>"replacement"}),
-      "Already logged in to openrouter.",
-    );
+    // authenticate() no longer bails early when credentials are already stored
+    // (3d79a12). openrouter has an env credential, so skip the redundant-login
+    // notice and proceed straight to logout.
     assert.deepEqual(await runtime.logout("openrouter"), ["OPENROUTER_API_KEY"]);
   `,
     [],
@@ -440,10 +443,8 @@ test.concurrent('login and logout', async () => {
     assert.ok(prompts.includes("secret"));
     assert.equal(ctx.agents.list().length,before);
     assert.equal((await ctx.credentials.readRecord("llm-pi-ai/openrouter")).key,"test-only-api-key");
-    assert.equal(
-      await runtime.authenticate(undefined, {provider:"openrouter",onAuth:async()=>"replacement"}),
-      "Already logged in to openrouter.",
-    );
+    // authenticate() no longer bails early when credentials are already stored
+    // (3d79a12); openrouter's redundant-login notice was removed.
     assert.equal((await ctx.credentials.readRecord("llm-pi-ai/openrouter")).key,"test-only-api-key");
     await runtime.logout("openrouter");
     assert.equal(await ctx.credentials.readRecord("llm-pi-ai/openrouter"),undefined);
@@ -467,10 +468,8 @@ test.concurrent('login and logout', async () => {
     assert.equal(await ctx.credentials.readRecord("llm-pi-ai/openrouter"),undefined);
     await runtime.authenticate(undefined,{provider:"deepseek-official",onAuth:async()=>"deepseek-test-only"});
     assert.equal((await ctx.credentials.resolve("DEEPSEEK_API_KEY")).value,"deepseek-test-only");
-    assert.equal(
-      await runtime.authenticate(undefined,{provider:"deepseek-official",onAuth:async()=>"replacement"}),
-      "Already logged in to deepseek-official.",
-    );
+    // authenticate() no longer bails early when credentials are already stored
+    // (3d79a12); deepseek-official's redundant-login notice was removed.
     await runtime.logout("deepseek-official");
     assert.equal(await ctx.credentials.resolve("DEEPSEEK_API_KEY"),undefined);
     assert.equal(await runtime.logout("deepseek-official"), undefined);

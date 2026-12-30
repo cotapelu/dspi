@@ -1,14 +1,12 @@
 /**
- * Loop and vibe mode panels.
- *
- * Extracted from `ui-panels.ts`.
+ * Loop / vibe mode panels extracted from `ui-panels.ts`.
  */
-
-import type { UIContext } from './ui-types.ts';
 import { safeRead } from './ui-helpers.ts';
 import { writeUiSettings } from './settings-store.ts';
+import type { UIContext } from './ui-types.ts';
 
-/** Arm or reconfigure the loop.
+/**
+ * Arm or reconfigure the loop.
  *
  * The budget fields default to whatever the user last armed with (or to no
  * limit, which is the state `/loop` alone enters). An empty answer on the
@@ -126,7 +124,6 @@ export function toggleLoopMode(ctx: UIContext): void {
     return;
   }
   const config = ctx.uiSettings.loopConfig ?? {};
-  ctx.uiSettings.loopConfig = config;
   void writeUiSettings(ctx.uiSettings);
   ctx.runtime.startLoop(config);
   const budget = describeLoopBudget(config);

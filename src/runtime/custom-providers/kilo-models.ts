@@ -89,7 +89,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       input: 0.0000003,
       output: 0.0000012,
       cacheRead: 0.000000006,
-      cacheWrite: 0.0000003,
+      cacheWrite: 0,
     },
     contextWindow: 1048576,
     maxTokens: 943718,
@@ -107,7 +107,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 1048576,
-    maxTokens: 131072,
+    maxTokens: 524288,
   },
   {
     id: 'tencent/hy4.1-flash:tee',
@@ -1502,7 +1502,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 1048576,
-    maxTokens: 943718,
+    maxTokens: 131072,
   },
   {
     id: 'xiaomi/mimo-v2.6-pro',
@@ -2998,7 +2998,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     cost: {
       input: 0.00000014,
       output: 0.0000004,
-      cacheRead: 0.000000042,
+      cacheRead: 0.000000039,
       cacheWrite: 0,
     },
     contextWindow: 262144,
