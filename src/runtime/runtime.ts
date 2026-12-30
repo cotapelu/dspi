@@ -53,6 +53,7 @@ import {
   validateRange,
   detectPathTraversal,
 } from './runtime-validation.ts';
+import { validateFsTarget, validateMoveFile } from './runtime-fs-validation.ts';
 import { UserQuestionError, type UserQuestionService } from '@deepseek-ai/dsh-user-questions';
 
 import type { AdmittedPromptContentPart } from '@deepseek-ai/dsh-attachment';
@@ -101,56 +102,6 @@ import { MAX_JOB_OUTPUT_LENGTH, MAX_OFM_SESSION_IDS } from '../utils/constants.t
 import { JobId } from '@deepseek-ai/dsh-jobs';
 import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar';
 
-/** Filesystem target validation — richer than runtime-validation.ts: handles
- * both real (targetKey/displayPath) and legacy (path) FsTarget shapes. */
-function validateFsTarget(value: unknown, paramName: string): { path: string; kind?: string } {
-  if (!value || typeof value !== 'object') {
-    throw new ValidationError(`${paramName} must be an object`);
-  }
-  const target = value as Record<string, unknown>;
-  if (isRealFsTarget(target)) return validateRealFsTarget(target, paramName);
-  return validateLegacyFsTarget(target, paramName);
-}
-
-function isRealFsTarget(target: Record<string, unknown>): boolean {
-  return target.targetKey !== undefined && target.displayPath !== undefined;
-}
-
-function validateRealFsTarget(
-  target: Record<string, unknown>,
-  paramName: string
-): { path: string; kind?: string } {
-  if (typeof target.displayPath !== 'string') {
-    throw new ValidationError(`${paramName}.displayPath must be a string`);
-  }
-  return { path: target.displayPath, kind: target.kind as string | undefined };
-}
-
-function validateLegacyFsTarget(
-  target: Record<string, unknown>,
-  paramName: string
-): { path: string; kind?: string } {
-  if (target.path === undefined || target.path === null || typeof target.path !== 'string') {
-    throw new ValidationError(`${paramName}.path must be a string`);
-  }
-  if (target.kind !== undefined && typeof target.kind !== 'string') {
-    throw new ValidationError(`${paramName}.kind must be a string if provided`);
-  }
-  return { path: target.path, kind: target.kind };
-}
-
-/** Validate move file operation. */
-export function validateMoveFile(source: FsTarget, destination: FsTarget): void {
-  const src = validateFsTarget(source, 'source');
-  const dst = validateFsTarget(destination, 'destination');
-  if (src.path === dst.path) {
-    throw new ValidationError('source and destination must be different');
-  }
-  if (detectPathTraversal(src.path) || detectPathTraversal(dst.path)) {
-    throw new ValidationError('Path traversal detected');
-  }
-}
-
 import {
   KILO_PROVIDER_ID,
   KILO_DISPLAY_NAME,
@@ -169,106 +120,7 @@ import { gatewayHeaders, sessionFor } from './custom-providers/ofm-provider/fing
 import { registerCommands } from './native-commands.ts';
 import { ApprovalGrants, resolveApprovalOutcome } from './approvals.ts';
 import { ActivitySet } from './activities.ts';
-
-/**
- * Module-level fetch wrapper, applied once at import (a second global
- * reassignment upsets the native test fixture, which reads `globalThis.fetch`
- * identity at boot): OpenCode free-tier requests ride a Bun worker (their TLS
- * gate).
- *
- * The Kilo pool is deliberately NOT stripped here. The wrapper used to drop
- * the Authorization header for every `api.kilo.ai/api/gateway` URL — but the
- * PAID `kilo` route and the keyless `ofm-kilo` lane share that exact base
- * URL, so the paid route lost its credential on every request. Keyless is a
- * property of the provider, not of the host: the free lane already drops its
- * own header (its fetch composition in ofm-provider/kilo.ts) and the
- * provider-scoped `llm-pi-ai/request-headers` hook below deletes it for
- * `ofm-kilo` only. The paid route keeps whatever credential it resolved.
- *
- * Passthrough defers to the CURRENT `globalThis.fetch` (not the one captured
- * at import), so a later monkeypatch — a test stub, or another lane wrapper
- * installed afterwards — is honoured rather than shadowed; the captured
- * original is only used when the current fetch is this very wrapper, which
- * would otherwise recurse forever.
- */
-let fetchLanesWrapped = false;
-
-/**
- * Custom routes such as Kilo do not ship an authorization flow through
- * llm-pi-ai (they are hand-declared), so they are offered directly here,
- * mirroring the DeepSeek seam, so the TUI can sign in to them.
- */
-export const CUSTOM_AUTH_PROVIDERS: readonly AuthProvider[] = [
-  {
-    value: KILO_PROVIDER_ID,
-    label: KILO_DISPLAY_NAME,
-    description: `${KILO_PROVIDER_ID} · API key`,
-  },
-  {
-    value: OFM_KILO_PROVIDER_ID,
-    label: OFM_KILO_DISPLAY_NAME,
-    description: `${OFM_KILO_PROVIDER_ID} · No credentials required`,
-  },
-  {
-    value: OFM_OPENCODE_PROVIDER_ID,
-    label: OFM_OPENCODE_DISPLAY_NAME,
-    description: `${OFM_OPENCODE_PROVIDER_ID} · No credentials required`,
-  },
-];
-
-/** The request URL a fetch input names, in any of its three shapes. */
-function fetchInputUrl(input: Parameters<typeof fetch>[0]): string | undefined {
-  if (typeof input === 'string') return input;
-  if (input instanceof URL) return input.href;
-  if (input !== null && typeof input === 'object' && 'url' in input) {
-    const urlValue = (input as { url?: unknown }).url;
-    if (typeof urlValue === 'string') return urlValue;
-  }
-  return undefined;
-}
-
-/**
- * Placeholder bearer tokens the keyless free lanes must never ship: the Kilo
- * gateway answers the free pool to anonymous requests, but 401 INVALID_TOKENs
- * any bearer token it does not recognize — placeholders included. pi-ai's
- * client refuses to build without a key, so the keyless route's credential
- * resolves to `public` and pi-ai ships `Bearer public`/`Bearer unused`; this
- * strips exactly those placeholders before the wire, giving the free lane the
- * same guarantee as the OFM extension's fetchWithoutHeader('authorization').
- * Real provider keys (JWTs, nvapi-…, oc_sk_…) never match.
- */
-const KEYLESS_PLACEHOLDER_AUTH = new Set(['bearer public', 'bearer unused']);
-
-function stripPlaceholderAuthorization(
-  input: Parameters<typeof fetch>[0],
-  init: Parameters<typeof fetch>[1]
-): { input: Parameters<typeof fetch>[0]; init: Parameters<typeof fetch>[1] } {
-  const source = init?.headers ?? (input instanceof Request ? input.headers : undefined);
-  const headers = new Headers(source);
-  const auth = headers.get('authorization');
-  if (auth === null || !KEYLESS_PLACEHOLDER_AUTH.has(auth.trim().toLowerCase()))
-    return { input, init };
-  headers.delete('authorization');
-  return { input, init: { ...init, headers } };
-}
-
-function wrapFetchForLanes(): void {
-  if (fetchLanesWrapped) return;
-  fetchLanesWrapped = true;
-  const prior = globalThis.fetch.bind(globalThis);
-  const wrapper = (async (
-    input: Parameters<typeof fetch>[0],
-    init?: Parameters<typeof fetch>[1]
-  ): Promise<Response> => {
-    const url = fetchInputUrl(input);
-    if (typeof url === 'string' && shouldTunnel(url)) return bunFetch(input, init);
-    const { input: bare, init: bareInit } = stripPlaceholderAuthorization(input, init);
-    const current = globalThis.fetch;
-    const base = current === wrapper ? prior : current;
-    return typeof base === 'function' ? base(bare, bareInit) : prior(bare, bareInit);
-  }) as typeof fetch;
-  globalThis.fetch = wrapper;
-}
+import { CUSTOM_AUTH_PROVIDERS, wrapFetchForLanes } from './runtime-fetch-lanes.ts';
 
 // Apply once at module load
 wrapFetchForLanes();
@@ -1859,56 +1711,9 @@ export class Runtime {
     this.activity?.abort();
   }
 }
-/** The model emits tool arguments as a raw JSON string; a partial or malformed
- * stream has no usable arguments yet, so fall back to an empty object. */
-/**
- * What the login surface renders for one authorization question: the seam's
- * wording trimmed of its trailing colon, titled with the provider's name, and
- * — for the Codex method select — relabelled in the human's terms.
- */
-export function authPromptDisplay(
-  params: Record<string, unknown>,
-  providerLabel: string
-): Record<string, unknown> {
-  const message =
-    typeof params.message === 'string' ? params.message.replace(/:\s*$/, '') : 'Login';
-  const codexMethod = params.kind === 'select' && message === 'Select OpenAI Codex login method';
-  if (!codexMethod) return { ...params, message, providerLabel };
-  return {
-    ...params,
-    providerLabel,
-    message: 'How would you like to log in to Codex?',
-    options: codexMethodOptions(params.options as { id: string; label: string }[]),
-  };
-}
-
-/** The Codex method select, relabelled from the seam's ids to the human's terms. */
-export function codexMethodOptions(options: readonly { id: string; label: string }[]) {
-  const relabels: Record<string, [string, string]> = {
-    browser: ['Open a browser', 'Log in on this computer'],
-    device_code: ['Use a device code', 'Log in from another device'],
-  };
-  return options.map((item) => {
-    const relabel = relabels[item.id];
-    return relabel
-      ? { ...item, label: relabel[0], description: relabel[1] }
-      : { ...item, description: undefined };
-  });
-}
-
-/** Routes that prompt for an API key: the credential ref and its prompt text. */
-export const KEYED_LOGIN_REFS: Record<string, { ref: string; message: string }> = {
-  'deepseek-official': { ref: 'DEEPSEEK_API_KEY', message: 'DeepSeek API key' },
-  [KILO_PROVIDER_ID]: { ref: KILO_API_KEY_ENV, message: 'Kilo API key' },
-};
-
-/** Routes that seat a public placeholder credential without prompting. */
-export const FREE_LOGIN_REFS: Record<string, string> = {
-  [OFM_KILO_PROVIDER_ID]: OFM_KILO_API_KEY_ENV,
-  [OFM_OPENCODE_PROVIDER_ID]: 'OFM_OPENCODE_SDK_API_KEY',
-};
 
 /** Re-exported standalone utilities (extracted to runtime-utils.ts / runtime-validation.ts). */
+export { authPromptDisplay } from './runtime-auth.ts';
 export {
   parseArguments,
   imageMediaType,
@@ -1931,3 +1736,5 @@ export {
   validateRange,
   detectPathTraversal,
 } from './runtime-validation.ts';
+export { validateMoveFile } from './runtime-fs-validation.ts';
+export { CUSTOM_AUTH_PROVIDERS } from './runtime-fetch-lanes.ts';

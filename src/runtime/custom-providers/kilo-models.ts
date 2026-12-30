@@ -361,7 +361,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheRead: 0.00000000145,
       cacheWrite: 0,
     },
-    contextWindow: 262144,
+    contextWindow: 1048576,
     maxTokens: 235929,
   },
   {
@@ -1502,7 +1502,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 1048576,
-    maxTokens: 131072,
+    maxTokens: 943718,
   },
   {
     id: 'xiaomi/mimo-v2.6-pro',
@@ -2998,7 +2998,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     cost: {
       input: 0.00000014,
       output: 0.0000004,
-      cacheRead: 0.000000031,
+      cacheRead: 0.000000044,
       cacheWrite: 0,
     },
     contextWindow: 262144,

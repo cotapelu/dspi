@@ -21,13 +21,12 @@ import {
 import { OFM_OPENCODE_PROVIDER_ID } from './custom-providers/ofm-opencode-config.js';
 import { ActivitySet } from './activities.ts';
 import {
-  authPromptDisplay,
   authMethodOptions,
   rememberSelection,
   KEYED_LOGIN_REFS,
   FREE_LOGIN_REFS,
   type AuthPrompt,
-} from './runtime.ts';
+} from './runtime-utils.ts';
 import type {
   AuthProvider,
   AuthorizationFlow,
@@ -58,6 +57,39 @@ export interface AuthHost {
   agentHandle: () => AgentHandle | undefined;
   /** Cancellable work owned by the runtime, so a probe tracks its activity. */
   activities: ActivitySet;
+}
+
+/** What the login surface renders for one authorization question: the seam's
+ * wording trimmed of its trailing colon, titled with the provider's name, and
+ * — for the Codex method select — relabelled in the human's terms. */
+export function authPromptDisplay(
+  params: Record<string, unknown>,
+  providerLabel: string
+): Record<string, unknown> {
+  const message =
+    typeof params.message === 'string' ? params.message.replace(/:\s*$/, '') : 'Login';
+  const codexMethod = params.kind === 'select' && message === 'Select OpenAI Codex login method';
+  if (!codexMethod) return { ...params, message, providerLabel };
+  return {
+    ...params,
+    providerLabel,
+    message: 'How would you like to log in to Codex?',
+    options: codexMethodOptions(params.options as { id: string; label: string }[]),
+  };
+}
+
+/** The Codex method select, relabelled from the seam's ids to the human's terms. */
+function codexMethodOptions(options: readonly { id: string; label: string }[]) {
+  const relabels: Record<string, [string, string]> = {
+    browser: ['Open a browser', 'Log in on this computer'],
+    device_code: ['Use a device code', 'Log in from another device'],
+  };
+  return options.map((item) => {
+    const relabel = relabels[item.id];
+    return relabel
+      ? { ...item, label: relabel[0], description: relabel[1] }
+      : { ...item, description: undefined };
+  });
 }
 
 export class RuntimeAuth {
