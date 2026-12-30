@@ -18,8 +18,8 @@ export interface OfmKiloModelConfig {
 }
 export const OFM_KILO_MODELS = [
   {
-    id: "prime-intellect/intellect-4:free",
-    name: "Prime Intellect: INTELLECT-4 (free)",
+    id: 'prime-intellect/intellect-4:free',
+    name: 'Prime Intellect: INTELLECT-4 (free)',
     reasoning: true,
     canDisable: true,
     vision: false,
@@ -27,8 +27,8 @@ export const OFM_KILO_MODELS = [
     maxTokens: 131072,
   },
   {
-    id: "~recursive/flint-latest:free",
-    name: "Recursive: Flint Latest (free)",
+    id: '~recursive/flint-latest:free',
+    name: 'Recursive: Flint Latest (free)',
     reasoning: true,
     canDisable: true,
     vision: false,
@@ -36,8 +36,8 @@ export const OFM_KILO_MODELS = [
     maxTokens: 235929,
   },
   {
-    id: "recursive/flint-v1.1:free",
-    name: "Recursive: Flint 1.1 (free)",
+    id: 'recursive/flint-v1.1:free',
+    name: 'Recursive: Flint 1.1 (free)',
     reasoning: true,
     canDisable: true,
     vision: false,
@@ -45,8 +45,8 @@ export const OFM_KILO_MODELS = [
     maxTokens: 235929,
   },
   {
-    id: "scaledown/toolcall:free",
-    name: "ScaleDown: Toolcall (free)",
+    id: 'scaledown/toolcall:free',
+    name: 'ScaleDown: Toolcall (free)',
     reasoning: false,
     canDisable: true,
     vision: false,
@@ -54,8 +54,8 @@ export const OFM_KILO_MODELS = [
     maxTokens: 900000,
   },
   {
-    id: "liquid/lfm-3-1.7b:free",
-    name: "LiquidAI: LFM3-1.7B (free)",
+    id: 'liquid/lfm-3-1.7b:free',
+    name: 'LiquidAI: LFM3-1.7B (free)',
     reasoning: true,
     canDisable: false,
     vision: false,
@@ -63,8 +63,8 @@ export const OFM_KILO_MODELS = [
     maxTokens: 8192,
   },
   {
-    id: "particle-ai/particle-1:free",
-    name: "Particle AI: Particle-1 (free)",
+    id: 'particle-ai/particle-1:free',
+    name: 'Particle AI: Particle-1 (free)',
     reasoning: true,
     canDisable: true,
     vision: true,
@@ -72,8 +72,8 @@ export const OFM_KILO_MODELS = [
     maxTokens: 943718,
   },
   {
-    id: "nvidia/nemotron-3.5-super-vl:free",
-    name: "NVIDIA: Nemotron 3.5 Super VL (free)",
+    id: 'nvidia/nemotron-3.5-super-vl:free',
+    name: 'NVIDIA: Nemotron 3.5 Super VL (free)',
     reasoning: true,
     canDisable: true,
     vision: true,
@@ -81,8 +81,8 @@ export const OFM_KILO_MODELS = [
     maxTokens: 131072,
   },
   {
-    id: "nvidia/nemotron-3.5-lightning:free",
-    name: "NVIDIA: Nemotron 3.5 Lightning (free)",
+    id: 'nvidia/nemotron-3.5-lightning:free',
+    name: 'NVIDIA: Nemotron 3.5 Lightning (free)',
     reasoning: true,
     canDisable: true,
     vision: false,
@@ -90,8 +90,8 @@ export const OFM_KILO_MODELS = [
     maxTokens: 65000,
   },
   {
-    id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-    name: "NVIDIA: Nemotron 3 Nano Omni (free)",
+    id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+    name: 'NVIDIA: Nemotron 3 Nano Omni (free)',
     reasoning: true,
     canDisable: true,
     vision: true,
@@ -99,8 +99,8 @@ export const OFM_KILO_MODELS = [
     maxTokens: 65536,
   },
   {
-    id: "reflection/beam-contributor",
-    name: "Reflection: Beam 1.0 Contributor",
+    id: 'reflection/beam-contributor',
+    name: 'Reflection: Beam 1.0 Contributor',
     reasoning: true,
     canDisable: true,
     vision: false,
@@ -108,8 +108,8 @@ export const OFM_KILO_MODELS = [
     maxTokens: 131072,
   },
   {
-    id: "stealth/glyph-cluster",
-    name: "Glyph Cluster",
+    id: 'stealth/glyph-cluster',
+    name: 'Glyph Cluster',
     reasoning: true,
     canDisable: true,
     vision: false,

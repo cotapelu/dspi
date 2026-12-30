@@ -161,19 +161,29 @@ export class RuntimeAuth {
    */
   async authenticate(
     signal?: AbortSignal,
-    options?: { provider?: string; onAuth?: Callbacks['onAuth']; reauthenticate?: boolean }
+    options?: {
+      provider?: string;
+      onAuth?: Callbacks['onAuth'];
+      reauthenticate?: boolean;
+    }
   ): Promise<string | undefined> {
     const provider = options?.provider ?? this.agent.model.current()!.provider;
     // An explicit re-authentication skips the "already logged in" notices.
     if (!options?.reauthenticate) {
-      const notice = await this.authLoginNotice(provider, signal);
-      if (notice) return notice;
+      const source = await this.credentialSource(provider, signal);
+      if (source.kind === 'keyless') return `${provider} does not require credentials.`;
+      // Explicit /login always reaches the prompt so the human can rotate a key,
+      // even when one is already stored. A stored key is not a reason to bail.
     }
     const onAuth = options?.onAuth ?? this.callbacks.onAuth;
     // The name the login surface titles its prompts with, so a step the seam
     // words generically ("Enter your API key") still reads as this provider's.
     const providerLabel = this.authProviderLabel(provider);
-    const state: AuthPromptState = { selections: [], cursor: 0, goingBack: false };
+    const state: AuthPromptState = {
+      selections: [],
+      cursor: 0,
+      goingBack: false,
+    };
     const prompt = this.createAuthPrompt(onAuth, providerLabel, signal, state);
     await this.driveAuthAttempts(provider, signal, prompt, onAuth, state);
     this.setAuthFailed(false);
@@ -204,18 +214,6 @@ export class RuntimeAuth {
         if (!state.goingBack || signal?.aborted) throw error;
       }
     }
-  }
-
-  /** The notice that ends the login before any prompt, or `undefined` to continue. */
-  private async authLoginNotice(
-    provider: string,
-    signal?: AbortSignal
-  ): Promise<string | undefined> {
-    const source = await this.credentialSource(provider, signal);
-    if (source.kind === 'keyless') return `${provider} does not require credentials.`;
-    if (source.kind !== 'none' && source.kind !== 'unknown')
-      return `Already logged in to ${provider}.`;
-    return undefined;
   }
 
   /** The human-facing name the login surface titles its prompts with. */
@@ -302,10 +300,9 @@ export class RuntimeAuth {
     key: { ref: string; message: string },
     prompt: (params: Record<string, unknown>, promptSignal?: AbortSignal) => Promise<string>
   ): Promise<void> {
-    await this.ctx.credentials.set(
-      credentialRef(key.ref),
-      (await prompt({ kind: 'secret', message: key.message })).trim()
-    );
+    const answer = (await prompt({ kind: 'secret', message: key.message })).trim();
+    if (answer === '') return; // keep the existing credential
+    await this.ctx.credentials.set(credentialRef(key.ref), answer);
   }
 
   /** Run the route's authorization flow end to end, with the seam driving our prompts. */

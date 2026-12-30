@@ -1,4 +1,5 @@
 import { writeFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
 const URL = 'https://api.kilo.ai/api/gateway/models';
@@ -229,6 +230,7 @@ const ofmContent = [
 
 writeFileSync(KILO_OUT, kiloContent);
 writeFileSync(OFM_KILO_OUT, ofmContent);
+execSync(`vp fmt --write ${KILO_OUT} ${OFM_KILO_OUT}`, { stdio: 'inherit' });
 
 console.log(
   `wrote ${kiloModels.length} models to ${KILO_OUT} and ${ofmModels.length} free models to ${OFM_KILO_OUT}`

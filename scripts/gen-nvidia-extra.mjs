@@ -1,4 +1,5 @@
 import { writeFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
 const NVIDIA_URL = 'https://integrate.api.nvidia.com/v1/models';
@@ -98,6 +99,7 @@ async function main() {
   lines.push('];', '');
 
   writeFileSync(OUT, lines.join('\n'));
+  execSync(`vp fmt --write ${OUT}`, { stdio: 'inherit' });
   console.log(`wrote ${extra.length} extra NVIDIA models to ${OUT}`);
   console.log(`  from models.dev: ${fromDev}`);
   console.log(`  from defaults:   ${fromDefault}`);
