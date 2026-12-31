@@ -147,10 +147,14 @@ export function recordBusinessMetric(
 /** Get all metrics in Prometheus text format */
 export function getPrometheusMetrics(): string {
   const lines: string[] = [];
+  const emittedNames = new Set<string>();
 
   for (const metric of metrics.values()) {
-    lines.push(`# HELP ${metric.name} ${metric.help || 'No description'}`);
-    lines.push(`# TYPE ${metric.name} ${metric.type}`);
+    if (!emittedNames.has(metric.name)) {
+      emittedNames.add(metric.name);
+      lines.push(`# HELP ${metric.name} ${metric.help || 'No description'}`);
+      lines.push(`# TYPE ${metric.name} ${metric.type}`);
+    }
 
     const labelStr = formatLabels(metric.labels);
     if (metric.type === 'histogram') {

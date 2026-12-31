@@ -61,7 +61,6 @@ export { ExtensionEditorComponent } from './extension-editor.ts';
 export { TrustSelectorComponent } from './trust-selector.ts';
 export { FirstTimeSetupComponent } from './first-time-setup.ts';
 export { ScopedModelsSelectorComponent } from './scoped-models-selector.ts';
-export { SkillInvocationMessageComponent } from './skill-invocation-message.ts';
 export { TreeSelectorComponent } from './tree-selector.ts';
 export { CustomEditor } from './custom-editor.ts';
 export {

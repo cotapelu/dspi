@@ -11,14 +11,6 @@ import { fuzzyMatch } from '@earendil-works/pi-tui';
 import { realpathSync } from 'node:fs';
 
 // Constants for magic numbers
-const MS_PER_MINUTE = 60000;
-const MS_PER_HOUR = 3600000;
-const MS_PER_DAY = 86400000;
-const MINUTES_PER_HOUR = 60;
-const HOURS_PER_DAY = 24;
-const DAYS_PER_WEEK = 7;
-const DAYS_PER_MONTH = 30;
-const DAYS_PER_YEAR = 365;
 const TIER_WEIGHT = 1_000_000;
 
 /** Session record from DSH runtime. */
@@ -42,22 +34,6 @@ export type SessionNameFilter = 'all' | 'named';
 /** Check if a session has a name set. */
 export function hasSessionName(session: SessionRecord): boolean {
   return !!session.title && session.title.trim() !== '';
-}
-
-/** Format session date relative to now. */
-export function formatSessionDate(modified: number): string {
-  const now = Date.now();
-  const diffMs = now - modified;
-  const diffMins = Math.floor(diffMs / MS_PER_MINUTE);
-  const diffHours = Math.floor(diffMs / MS_PER_HOUR);
-  const diffDays = Math.floor(diffMs / MS_PER_DAY);
-  if (diffMins < 1) return 'now';
-  if (diffMins < MINUTES_PER_HOUR) return `${diffMins}m`;
-  if (diffHours < HOURS_PER_DAY) return `${diffHours}h`;
-  if (diffDays < DAYS_PER_WEEK) return `${diffDays}d`;
-  if (diffDays < DAYS_PER_MONTH) return `${Math.floor(diffDays / DAYS_PER_WEEK)}w`;
-  if (diffDays < DAYS_PER_YEAR) return `${Math.floor(diffDays / DAYS_PER_MONTH)}mo`;
-  return `${Math.floor(diffDays / DAYS_PER_YEAR)}y`;
 }
 
 /* ------------------------------------------------------------------ */

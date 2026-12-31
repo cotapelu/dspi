@@ -110,7 +110,7 @@ const nativeCommands = [
 ];
 
 const preferredOrder = [
-  // Ước lượng tần suất sử dụng cao → thấp
+  // Roughly ordered by expected usage, most → least frequent
   'model',
   'status',
   'session',

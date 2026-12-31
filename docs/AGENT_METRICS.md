@@ -1,5 +1,27 @@
 # Agent Metrics
 
+## [2026-12-31 12:30] Cycle 9 - Task: apply AGENTS.md contract to dspi - wire make quality, verify gates, fix stale docs
+
+- **Type**: Docs/Tooling (Proactive Improvement — contract §15, docs §14)
+- **Priority**: HIGH (contract requires `make quality`; docs claimed unmeasurable coverage)
+- **Duration**: ~35 min
+- **Status**: ⚠️ Partial — Makefile + docs landed; security ratchet fails (new advisories)
+- **Test Delta**: +0 (no behavior change; 800/800 pass)
+- **Coverage Delta**: measured for the first time (was docs-claimed unmeasurable) — All files: 45.94% stmts / 42.82% branches / 41.48% funcs / 46.92% lines (floors still 38/34/35/39)
+- **Performance**: N/A
+- **Security**: no new surface; **36 new moderate+ advisories vs scripts/audit-baseline.txt FAIL the gate** — escalated, not baselined
+- **Notes**:
+  - Added `Makefile` (contract §15): `make quality` = lint -> typecheck -> test -> coverage -> security; deliberately omits `npm run build` (network regeneration that rewrites `.generated.ts`)
+  - `make quality` evidence: lint 0/0 · typecheck clean · 800/800 (60.44s) · coverage 800/800, All files 45.94/42.82/41.48/46.92 (66.91s) · **security: 36 new advisories (domutils, glob, js-yaml, minimatch, tar, ws, vite-plus, @isaacs/nonrecursive-glob-match) — exit 1**
+  - ARCH.md P4-1/P4-2/P4-3 fixed: runtime.ts 2195->1685L (2 spots), deferred entries 33->38, runtime-loop/vibe/approval.ts -> runtime-services.ts/vibe-mode.ts/approvals.ts, `runtime-*.ts` domain-module list rewritten to actual (26 + runtime-services.ts's 14 classes), ~62 -> ~109 files
+  - runtime.ts 4 stale comments repointed at runtime-services.ts
+  - AGENT_PROFILE.md/EVOLUTION.md staleness corrected (coverage was "unmeasurable"; is now measured)
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a (no incident)
+- **Lesson**: docs describing tools that now work must be corrected in the same pass; a docs claim that predates a working tool is stale the moment the tool works
+- **Tags**: D (documentation), C (cleanup), O (observability — coverage now real)
+
 ## [2026-12-30 14:35] Cycle 8 - Task: resolve runtime.ts God Object duplication (extract validation/utils)
 
 - **Type**: Refactor (Proactive Improvement — God Object reduction)

@@ -198,7 +198,12 @@ export class RuntimeAuthCredentials {
   ): Promise<CredentialSource> {
     const verdict = this.installedRouteVerdict(route);
     if (verdict) return verdict;
-    const apiKey = builtinProviders().find((item) => item.id === route)!.auth.apiKey!;
+    const entry = builtinProviders().find((item) => item.id === route);
+    const apiKey = entry?.auth.apiKey;
+    if (apiKey === undefined) {
+      // Built-in route without an api-key checker — nothing we can probe.
+      return { kind: 'unknown', label: 'Provider-managed credentials' };
+    }
     const input = this.apiKeyCheckInput(signal);
     try {
       const result = await (apiKey.check ? apiKey.check(input) : apiKey.resolve(input));

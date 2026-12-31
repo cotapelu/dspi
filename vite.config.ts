@@ -54,8 +54,8 @@ export default defineConfig({
       // (rewritten on every build from live gateways) — data tables, not
       // hand-maintained source.
       'src/runtime/custom-providers/nvidia-extra.generated.ts',
-      'src/runtime/custom-providers/kilo-models.ts',
-      'src/runtime/custom-providers/ofm-kilo-models.ts',
+      'src/runtime/custom-providers/kilo-models.generated.ts',
+      'src/runtime/custom-providers/ofm-kilo-models.generated.ts',
       'coverage',
       'tmp',
       'dspi-ofm-*',

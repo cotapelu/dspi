@@ -424,12 +424,12 @@ export class Runtime {
     this.runtimeGoals = new RuntimeGoals(ctx);
   }
 
-  /** Loop mode live in ./runtime-loop.ts. */
+  /** Loop mode live in ./runtime-services.ts. */
   private attachRuntimeLoop(ctx: Context): void {
     this.runtimeLoop = new RuntimeLoop(ctx, this.loopMode);
   }
 
-  /** Vibe mode live in ./runtime-vibe.ts. */
+  /** Vibe mode live in ./runtime-services.ts. */
   private attachRuntimeVibe(ctx: Context): void {
     this.runtimeVibe = new RuntimeVibe(ctx, this.vibeMode);
   }
@@ -887,7 +887,7 @@ export class Runtime {
     return this.runtimeGoals.disarmGoal(this.agent);
   }
 
-  // ===== Loop mode wrapper methods (delegating to ./runtime-loop.ts) =====
+  // ===== Loop mode wrapper methods (delegating to ./runtime-services.ts) =====
 
   /** Arm the automatic continuation loop for the current agent. */
   startLoop(config: LoopConfig = {}): void {
@@ -904,7 +904,7 @@ export class Runtime {
     return this.runtimeLoop.status(this.agent);
   }
 
-  // ===== Vibe mode wrapper methods (delegating to ./runtime-vibe.ts) =====
+  // ===== Vibe mode wrapper methods (delegating to ./runtime-services.ts) =====
 
   /** Arm the vibe profile for the current agent. */
   startVibe(level: VibeLevel = 'build'): void {

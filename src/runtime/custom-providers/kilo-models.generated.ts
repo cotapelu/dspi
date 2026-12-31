@@ -107,7 +107,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 1048576,
-    maxTokens: 524288,
+    maxTokens: 131072,
   },
   {
     id: 'tencent/hy4.1-flash:tee',
@@ -1502,7 +1502,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 1048576,
-    maxTokens: 131072,
+    maxTokens: 943718,
   },
   {
     id: 'xiaomi/mimo-v2.6-pro',
@@ -2987,7 +2987,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 262144,
-    maxTokens: 65536,
+    maxTokens: 235929,
   },
   {
     id: 'google/gemma-4-31b-it',
@@ -2998,7 +2998,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     cost: {
       input: 0.00000014,
       output: 0.0000004,
-      cacheRead: 0.000000054,
+      cacheRead: 0.000000038,
       cacheWrite: 0,
     },
     contextWindow: 262144,

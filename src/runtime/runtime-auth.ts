@@ -182,6 +182,15 @@ export class RuntimeAuth {
    * Returns a short notice when login was skipped because it is unnecessary
    * or already active; `undefined` means the flow completed.
    */
+  private resolveProvider(options?: {
+    provider?: string;
+    onAuth?: Callbacks['onAuth'];
+    reauthenticate?: boolean;
+  }): string | undefined {
+    const currentModel = options?.provider !== undefined ? undefined : this.agent.model.current();
+    return options?.provider ?? currentModel?.provider;
+  }
+
   async authenticate(
     signal?: AbortSignal,
     options?: {
@@ -190,7 +199,11 @@ export class RuntimeAuth {
       reauthenticate?: boolean;
     }
   ): Promise<string | undefined> {
-    const provider = options?.provider ?? this.agent.model.current()!.provider;
+    const provider = this.resolveProvider(options);
+    if (provider === undefined) {
+      // No model selected and no explicit provider — tell the user plainly.
+      return 'No model selected — pick a model with /model first.';
+    }
     // An explicit re-authentication skips the "already logged in" notices.
     if (!options?.reauthenticate) {
       const source = await this.credentialSource(provider, signal);
@@ -202,11 +215,7 @@ export class RuntimeAuth {
     // The name the login surface titles its prompts with, so a step the seam
     // words generically ("Enter your API key") still reads as this provider's.
     const providerLabel = this.authProviderLabel(provider);
-    const state: AuthPromptState = {
-      selections: [],
-      cursor: 0,
-      goingBack: false,
-    };
+    const state: AuthPromptState = { selections: [], cursor: 0, goingBack: false };
     const prompt = this.createAuthPrompt(onAuth, providerLabel, signal, state);
     await this.driveAuthAttempts(provider, signal, prompt, onAuth, state);
     this.setAuthFailed(false);

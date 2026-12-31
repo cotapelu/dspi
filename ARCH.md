@@ -1,6 +1,6 @@
 # ARCH.md — dspi Architecture (current, verified against tree)
 
-**Status: CURRENT** — rewritten after a full read of `src/` (298 `.ts` files, no `.tsx`), all root `.md`, and `vite.config.ts`. Supersedes all previous ARCH.md versions.
+**Status: CURRENT** — rewritten after a full read of `src/` (288 `.ts` files, no `.tsx`), all root `.md`, and `vite.config.ts`. Supersedes all previous ARCH.md versions.
 
 ---
 
@@ -26,7 +26,7 @@ src/
 ├── runtime/contract-ui.ts               # CONTRACT: TuiHost, CatalogModel, SelectionInfo, …
 ├── runtime-events.ts                    # CONTRACT: RuntimeEvent + helpers
 ├── runtime/                             # DSH bridge + boot (no pi-tui imports)
-│   ├── runtime.ts                       #   Runtime class (~2195 lines, God Object — see §15)
+│   ├── runtime.ts                       #   Runtime class (~1685 lines, God Object — see §15)
 │   ├── runtime-*.ts                     #   one module per domain (approval, auth, compaction, fs, …)
 │   ├── dsh-boot.ts, deferred.ts         #   two-phase boot, deferred row selection/activation
 │   ├── plugin-patch.ts, telemetry-patch.ts
@@ -38,7 +38,7 @@ src/
 │   ├── pending-runtime.ts, upgrade.ts
 │   ├── provider-catalog.ts, activities.ts, approvals.ts
 │   ├── custom-providers/                #   kilo, ofm-kilo, ofm-opencode, ofm-provider
-│   └── runtime-hooks.ts, runtime-loop.ts, runtime-vibe.ts, runtime-utils.ts, …
+│   └── runtime-hooks.ts, runtime-services.ts, runtime-utils.ts, loop-mode.ts, vibe-mode.ts, …
 ├── interactive-mode/                    # the TUI (imports contracts, utils, runtime)
 │   ├── ui.ts                            #   ~61 lines: runUI → buildShell → runBootAndShutdown
 │   ├── ui-types.ts                      #   UIState + UIContext (+ aliased-context factory)
@@ -105,7 +105,7 @@ The eager list is deliberately minimal — every eager entry delays first paint.
 
 ### Deferred entries
 
-`DEFERRED_ENTRY_IDS` in `runtime/deferred.ts` lists rows mounted after first paint (plugin-manager, otel, skills, typert/remote-access, web/tools, mcp-resources, ptc, action-cards, plugin-market, plugin-recommendations, …). **33** hardcoded entries. `activateDeferredPlugins` imports & mounts each with a 5 s per-plugin timeout; failures are logged but don't take down the TUI.
+`DEFERRED_ENTRY_IDS` in `runtime/deferred.ts` lists rows mounted after first paint (plugin-manager, otel, skills, typert/remote-access, web/tools, mcp-resources, ptc, action-cards, plugin-market, plugin-recommendations, …). **38** hardcoded entries. `activateDeferredPlugins` imports & mounts each with a 5 s per-plugin timeout; failures are logged but don't take down the TUI.
 
 ### Custom (user) plugins
 
@@ -152,7 +152,7 @@ readonly hooks: HookHost;  // public so plugin loaders can hand it to custom plu
 readonly authFailed: boolean;
 ```
 
-**God Object note:** `runtime.ts` is ~2195 lines with >40 public methods/getters. The class is still being split by domain (proposed order: MCP → session reference → token meter → fs → plugin manager → telemetry → action cards → goals/loop/vibe/hooks → approval/compaction/questions). The public Runtime API must stay byte-identical (the TUI + 73 test files call it).
+**God Object note:** `runtime.ts` is ~1685 lines with >40 public methods/getters (~105 public members counted 2026-12-31: 72 methods + 30 getters + 3 readonly fields). The class is still being split by domain (proposed order: MCP → session reference → token meter → fs → plugin manager → telemetry → action cards → goals/loop/vibe/hooks → approval/compaction/questions). The public Runtime API must stay byte-identical (the TUI + 101 test files call it).
 
 Events (`runtime-events.ts` — `RuntimeEvent` union): `session.event`, `assistant.delta`, `assistant.reasoning`, `tool_execution_start|update|end`. Helpers: `eventText` (projects DSH session events incl. tool `meta` for diffs into transcript rows), `reasoningText` (thinking rows), `contentText`, `isAuthFailure`.
 
@@ -231,7 +231,7 @@ Additional patterns:
 - **`ofm-kilo` / `ofm-opencode`** — keyless free lanes: rosters generated (`scripts/generate-kilo-models.mjs`), routes declared as `llm-pi-ai` configuration; OpenCode requests carry CLI fingerprint headers and may ride a Bun worker TLS tunnel (`bun-fetch.ts`).
 - `runtime.ts` hosts `wrapFetchForLanes()` and a `llm-pi-ai/request-headers` hook for the lanes.
 - `runtime/custom-providers/ofm-provider/` (~35 files): `bun-fetch.ts` (live, Bun-worker TLS tunnel), `fingerprint.ts` (live in part), `opencode-o2a.ts` (live via bun-fetch, `@ts-nocheck`); the rest of `ofm-provider/` (`index.ts`, `catalog.ts`, `chains.ts`, `chain-store.ts`, `lane.ts`, `transport.ts`, `kilo.ts`, `opencode.ts`, `disclaimer.ts`, `saver-store.ts`, `saver-stats.ts`, `opencode-sdk.ts`, `opencode-bridge.ts`, `token-saver/**`) is **dead** — the pi-extension entry is never mounted.
-- `runtime/custom-providers/` top-level: `kilo-config.ts`, `kilo-models.ts` (generated, ~200 models), `ofm-kilo-config.ts`, `ofm-kilo-models.ts`, `ofm-opencode-config.ts`, `ofm-opencode-models.ts` are live; `kilo-row-to-model.ts`, `merge-rosters.ts`, `ofm-opencode-sdk-models.ts` are dead.
+- `runtime/custom-providers/` top-level: `kilo-config.ts`, `kilo-models.generated.ts` (generated, ~200 models), `nvidia-extra.generated.ts` (generated by `gen:nvidia-extra`), `ofm-kilo-config.ts`, `ofm-kilo-models.generated.ts`, `ofm-opencode-config.ts`, `ofm-opencode-models.ts` are live; `kilo-row-to-model.ts`, `merge-rosters.ts`, `ofm-opencode-sdk-models.ts` are dead.
 
 ---
 
@@ -314,21 +314,21 @@ Performance techniques: two-phase boot (< 500 ms first frame), per-component ren
 | `vite.config.ts`         | lint rules/overrides + coverage thresholds + pack entry                                                                           |
 | `cli-help.ts`            | CLI help text                                                                                                                     |
 
-**`runtime/` (~62 files)**
+**`runtime/` (~109 files)**
 
-Base (20+): `runtime.ts`, `contract.ts`, `contract-ui.ts`, `dsh-boot.ts`, `deferred.ts`, `plugin-patch.ts`, `telemetry-patch.ts`, `catalog.ts`, `provider.ts`, `native-commands.ts`, `preferences.ts`, `pending-runtime.ts`, `upgrade.ts`, `provider-catalog.ts`, `activities.ts`, `approvals.ts`, `runtime-hooks.ts`, `hook-host.ts`, `hook-manifest.ts`, `custom-deferred.ts`.
+Base (20+): `runtime.ts`, `contract.ts`, `contract-ui.ts`, `dsh-boot.ts`, `deferred.ts`, `plugin-patch.ts`, `telemetry-patch.ts`, `catalog.ts`, `provider.ts`, `native-commands.ts`, `preferences.ts`, `pending-runtime.ts`, `upgrade.ts`, `provider-catalog.ts`, `activities.ts`, `approvals.ts`, `runtime-hooks.ts`, `hook-host.ts`, `hook-manifest.ts`, `custom-deferred.ts`, `loop-mode-core.ts`, `loop-mode-driver.ts`, `loop-mode-manifest.ts`.
 
-Domain modules (`runtime-*.ts`, one per DSH service): `runtime-approval.ts`, `runtime-auth.ts`, `runtime-auth-credentials.ts`, `runtime-auth-probe.ts`, `runtime-compaction.ts`, `runtime-commands.ts`, `runtime-computer-use.ts`, `runtime-config-editor.ts`, `runtime-deepseek-account.ts`, `runtime-fs.ts`, `runtime-goals.ts`, `runtime-hooks.ts`, `runtime-loop.ts`, `runtime-mcp-resources.ts`, `runtime-mcp.ts`, `runtime-office-kit.ts`, `runtime-plugin-manager.ts`, `runtime-plugin-market.ts`, `runtime-plugin-recommendations.ts`, `runtime-ptc.ts`, `runtime-run.ts`, `runtime-run-types.ts`, `runtime-schedule.ts`, `runtime-session-log-deepseek.ts`, `runtime-session-ref.ts`, `runtime-sessions.ts`, `runtime-session.ts`, `runtime-shell.ts`, `runtime-stats.ts`, `runtime-telemetry.ts`, `runtime-token-meter.ts`, `runtime-user-questions.ts`, `runtime-vibe.ts`, `runtime-validation.ts`, `runtime-utils.ts`.
+Domain modules: `runtime-auth.ts`, `runtime-auth-credentials.ts`, `runtime-auth-probe.ts`, `runtime-compaction.ts`, `runtime-commands.ts`, `runtime-fs.ts`, `runtime-fs-validation.ts`, `runtime-goals.ts`, `runtime-hooks.ts`, `runtime-mcp.ts`, `runtime-plugin-manager.ts`, `runtime-run.ts`, `runtime-run-types.ts`, `runtime-session.ts`, `runtime-sessions.ts`, `runtime-session-ref.ts`, `runtime-shell.ts`, `runtime-stats.ts`, `runtime-telemetry.ts`, `runtime-token-meter.ts`, `runtime-utils.ts`, `runtime-validation.ts`, `runtime-action-cards.ts`, `runtime-exports.ts`, `runtime-fetch-lanes.ts` (one module per DSH service) + `runtime-services.ts` (14 consolidated wrapper classes: approval, userQuestions, deepSeekAccount, officeKit, mcpResources, configEditor, pluginRecommendations, sessionLogDeepSeek, schedule, computerUse, pluginMarket, ptc, loop, vibe).
 
 Custom providers: `custom-providers/` (kilo, ofm-kilo, ofm-opencode, ofm-provider) — see §10.
 
-**`interactive-mode/` (~91 top-level + 37 components)**
+**`interactive-mode/` (~115 top-level + 43 components)**
 
 Orchestration: `ui.ts`, `ui-types.ts`, `ui-context.ts`, `ui-boot.ts`, `ui-shell.ts`, `ui-runtime.ts`, `ui-runtime-services.ts`, `ui-factories.ts`, `ui-initial-state.ts`, `ui-callbacks.ts`, `ui-keybindings.ts`, `ui-commands.ts`, `ui-connect.ts`, `ui-panels.ts`, `ui-lifecycle.ts`, `ui-lifecycle-bash.ts`, `ui-streaming.ts`, `ui-submission.ts`, `ui-markdown.ts`, `ui-event-rows.ts`, `ui-gndsp.ts`, `ui-helpers.ts`.
 
 Other top-level: `auth-flow.ts`, `presentation.ts`, `tui-renderer.ts`, `tools.ts`, `detail.ts`, `bash-execution.ts`, `bash-mode.ts`, `history.ts`, `approval.ts`, `question.ts`, `interrupt.ts`, `highlight.ts`, `stream-highlight.ts`, `block-ledger.ts`, `model-*.ts` (7), `session-*.ts`, `picker.ts`, `autocomplete.ts`, `footer.ts`, `footer-data-provider.ts`, `keybindings.ts`, `keybinding-hints.ts`, `theme.ts`, `settings-selector.ts`, `settings-store.ts`, `settings-types.ts`, `settings-items-*.ts` (10), `changelog.ts`, `show-changelog.ts`, `bug-report.ts`, `session-share.ts`, `clipboard.ts`, `external-editor.ts`, `open-url.ts`, `program-status.ts`, `tui-console.ts`, `cli-auth.ts`, `command-runner.ts`, `extensions.ts`, `crash-handler.ts`, `terminal-lost.ts`, `program-resume.ts`, `extension-*.ts` (5), `extension-dialog-stack.ts`, `extension-terminal-input.ts`, `extension-ui-context.ts`, `extension-ui-types.ts`, `extension-widgets.ts`, `shared-utils.ts`.
 
-Components (37): `assistant-message.ts`, `user-message.ts`, `login-dialog.ts`, `oauth-selector.ts`, `auth-url.ts`, `provider-brand.ts`, `status-indicator.ts`, `status-container.ts`, `dynamic-border.ts`, `visual-truncate.ts`, `countdown-timer.ts`, `model-selector.ts`, `session-selector.ts`, `session-selector-search.ts`, `thinking-selector.ts`, `custom-editor.ts`, `skill-invocation-message.ts`, `tree-selector.ts`, `theme-selector.ts`, `settings-submenu.ts`, `show-images-selector.ts`, `trust-selector.ts`, `user-message-selector.ts`, `extension-editor.ts`, `extension-input.ts`, `extension-selector.ts`, `first-time-setup.ts`, `branch-summary-message.ts`, `compaction-summary-message.ts`, `index.ts` (barrel), `block-ledger.ts`, `osc.ts`, `loaded-resources.ts`, `welcome.ts`, `startup-notices.ts`, `builtin-header.ts`, `config-selector.ts`, `config-selector-model.ts`, `todo-hud.ts`, `subagent-hud.ts`.
+Components (43): `assistant-message.ts`, `auth-url.ts`, `base-panel.ts`, `block-ledger.ts`, `branch-summary-message.ts`, `builtin-header.ts`, `compaction-summary-message.ts`, `config-selector-model.ts`, `config-selector.ts`, `countdown-timer.ts`, `custom-editor.ts`, `dynamic-border.ts`, `extension-confirm.ts`, `extension-custom.ts`, `extension-editor.ts`, `extension-input.ts`, `extension-selector.ts`, `first-time-setup.ts`, `header.ts`, `index.ts` (barrel), `loaded-resources.ts`, `login-dialog.ts`, `markdown-transform.ts`, `mermaid.ts`, `oauth-selector.ts`, `osc.ts`, `provider-brand.ts`, `scoped-models-selector.ts`, `session-selector-search.ts`, `settings-submenu.ts`, `show-images-selector.ts`, `skill-invocation-message.ts`, `startup-notices.ts`, `status-container.ts`, `status-indicator.ts`, `theme-selector.ts`, `thinking-selector.ts`, `tree-selector.ts`, `trust-selector.ts`, `user-message-selector.ts`, `user-message.ts`, `visual-truncate.ts`, `welcome.ts`.
 
 **`utils/` (10 files)**: `cache.ts`, `constants.ts`, `format.ts`, `health.ts`, `limits.ts`, `logger.ts`, `metrics.ts`, `resilience.ts`, `stats.ts`, `index.ts`.
 

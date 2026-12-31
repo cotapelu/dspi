@@ -5,7 +5,6 @@ import { truncateToVisualLines } from './components/visual-truncate.ts';
 import { accent, dim, fg, gray, safeText, formatNotification, success, error } from './theme.ts';
 import { formatStats, type SessionStats } from '../utils/stats.ts';
 import {
-  Input,
   Text,
   Container,
   truncateToWidth,
@@ -265,14 +264,5 @@ export class PromptEditor extends CustomEditor {
       }
     }
     return lines;
-  }
-}
-
-export class SecretInput extends Input {
-  override render(width: number): string[] {
-    const masked = new Input({ prompt: accent('┃ ') });
-    masked.setValue('•'.repeat(this.getValue().length));
-    masked.focused = this.focused;
-    return masked.render(width);
   }
 }
