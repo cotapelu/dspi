@@ -20,26 +20,28 @@ import { RuntimePluginManager } from './runtime-plugin-manager.ts';
 import { RuntimeTelemetry } from './runtime-telemetry.ts';
 import { RuntimeActionCards } from './runtime-action-cards.ts';
 import { RuntimeGoals } from './runtime-goals.ts';
-import { RuntimeLoop } from './runtime-loop.ts';
-import { RuntimeVibe } from './runtime-vibe.ts';
+import {
+  RuntimeApproval,
+  RuntimeUserQuestions,
+  RuntimeDeepSeekAccount,
+  RuntimeOfficeKit,
+  RuntimeMcpResources,
+  RuntimeConfigEditor,
+  RuntimePluginRecommendations,
+  RuntimeSessionLogDeepSeek,
+  RuntimeSchedule,
+  RuntimeComputerUse,
+  RuntimePluginMarket,
+  RuntimePtc,
+  RuntimeLoop,
+  RuntimeVibe,
+} from './runtime-services.ts';
 import { RuntimeHooks } from './runtime-hooks.ts';
-import { RuntimeSchedule } from './runtime-schedule.ts';
-import { RuntimeSessionLogDeepSeek } from './runtime-session-log-deepseek.ts';
-import { RuntimeComputerUse } from './runtime-computer-use.ts';
-import { RuntimeConfigEditor } from './runtime-config-editor.ts';
-import { RuntimePluginMarket } from './runtime-plugin-market.ts';
-import { RuntimePtc } from './runtime-ptc.ts';
-import { RuntimeMcpResources } from './runtime-mcp-resources.ts';
-import { RuntimePluginRecommendations } from './runtime-plugin-recommendations.ts';
-import { RuntimeDeepSeekAccount } from './runtime-deepseek-account.ts';
-import { RuntimeOfficeKit } from './runtime-office-kit.ts';
 import { RuntimeCompaction } from './runtime-compaction.ts';
 import { RuntimeSession, defaultReasoningEffort } from './runtime-session.ts';
 import { RuntimeSessions } from './runtime-sessions.ts';
 import { RuntimeStats } from './runtime-stats.ts';
 import { RuntimeRun } from './runtime-run.ts';
-import { RuntimeApproval } from './runtime-approval.ts';
-import { RuntimeUserQuestions } from './runtime-user-questions.ts';
 import { RuntimeShell } from './runtime-shell.ts';
 import { RuntimeCommands } from './runtime-commands.ts';
 import {
