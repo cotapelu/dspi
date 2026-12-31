@@ -46,6 +46,7 @@ import { RuntimeRun } from './runtime-run.ts';
 import { RuntimeShell } from './runtime-shell.ts';
 import { RuntimeCommands } from './runtime-commands.ts';
 import { RuntimeReferences } from './runtime-references.ts';
+import { selectModel } from './runtime-session-select.ts';
 import {
   ValidationError,
   validateNonEmptyString,
@@ -1217,18 +1218,10 @@ export class Runtime {
   }
 
   private selectModel(agent: Agent, route: Route) {
-    const previous = agent.model.current();
-    const reasoningEffort =
-      this.options.reasoningEffort ??
-      (previous?.provider === route.provider && previous.model === route.model
-        ? previous.reasoningEffort
-        : undefined) ??
-      defaultReasoningEffort(route.provider);
-    agent.model.select({
-      ...route,
-      ...(reasoningEffort
-        ? { reasoningEffort: reasoningEffort as unknown as ReasoningEffortId }
-        : {}),
+    selectModel(agent, route, {
+      reasoningEffort: this.options.reasoningEffort,
+      defaultReasoningEffort: (provider) =>
+        defaultReasoningEffort(provider) as unknown as ReasoningEffortId | undefined,
     });
   }
   async open(route: Route, callbacks: Callbacks = {}) {
