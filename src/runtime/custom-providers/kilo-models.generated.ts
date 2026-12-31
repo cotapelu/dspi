@@ -96,7 +96,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
   },
   {
     id: 'tencent/hy4.1-flash',
-    name: 'Tencent: Hy4.1 flash (new)',
+    name: 'Tencent: Hy4.1 flash',
     reasoning: true,
     reasoningLevels: ['low', 'medium', 'high'],
     input: ['text', 'image'],
@@ -362,7 +362,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 1048576,
-    maxTokens: 65536,
+    maxTokens: 235929,
   },
   {
     id: 'minimax/minimax-m4',
@@ -1502,7 +1502,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 1048576,
-    maxTokens: 943718,
+    maxTokens: 131072,
   },
   {
     id: 'xiaomi/mimo-v2.6-pro',
@@ -2987,7 +2987,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 262144,
-    maxTokens: 235929,
+    maxTokens: 65536,
   },
   {
     id: 'google/gemma-4-31b-it',
