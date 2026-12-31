@@ -45,6 +45,7 @@ import { RuntimeStats } from './runtime-stats.ts';
 import { RuntimeRun } from './runtime-run.ts';
 import { RuntimeShell } from './runtime-shell.ts';
 import { RuntimeCommands } from './runtime-commands.ts';
+import { RuntimeReferences } from './runtime-references.ts';
 import {
   ValidationError,
   validateNonEmptyString,
@@ -57,7 +58,6 @@ import { validateFsTarget, validateMoveFile } from './runtime-fs-validation.ts';
 import { UserQuestionError, type UserQuestionService } from '@deepseek-ai/dsh-user-questions';
 
 import type { AdmittedPromptContentPart } from '@deepseek-ai/dsh-attachment';
-import type { SubagentDescendantListEntry } from '@deepseek-ai/dsh-subagent';
 
 import type { ShellRunResult } from '@deepseek-ai/dsh-shell';
 import type { ApprovalService } from '@deepseek-ai/dsh-user-approval';
@@ -96,11 +96,9 @@ import type { DeepSeekAccount } from '@deepseek-ai/dsh-deepseek-account';
 import type { OfficeKit } from '@deepseek-ai/dsh-office-kit';
 
 import type { CommandDescriptor } from '@deepseek-ai/dsh-commands/types';
-import { readdir } from 'node:fs/promises';
 import type { AccountLimits } from '../utils/limits.ts';
 import { MAX_JOB_OUTPUT_LENGTH } from '../utils/constants.ts';
 import { JobId } from '@deepseek-ai/dsh-jobs';
-import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar';
 
 import { OFM_KILO_PROVIDER_ID } from './custom-providers/ofm-kilo-config.js';
 import { OFM_OPENCODE_PROVIDER_ID } from './custom-providers/ofm-opencode-config.js';
@@ -115,7 +113,39 @@ wrapFetchForLanes();
 export { eventText, isAuthFailure } from '../runtime-events.ts';
 export type { RuntimeEvent } from '../runtime-events.ts';
 // The boundary contract lives in contract.ts so the TUI never imports this
-// module purely for types.
+// module purely for types. Imported once (single source) then re-exported as
+// the public API surface.
+import type {
+  Route,
+  RuntimeOptions,
+  RunOptions,
+  Callbacks,
+  RunResult,
+  AutocompleteItem,
+  SelectionInfo,
+  EffortsInfo,
+  SessionSummary,
+  ForkPoint,
+  JobInfo,
+  JobOutput,
+  ChoiceSet,
+  SessionStats,
+  SubagentInfo,
+  FsTarget,
+  FsInfo,
+  FsWriteIntent,
+  FsWriteOutcome,
+  FsEditRequest,
+  FsEditOutcome,
+  FsDeleteOutcome,
+  FsMoveOutcome,
+  FsDirEntry,
+  FsPathInfo,
+  FsVersion,
+  SandboxExecutionPolicy,
+  PatchHunk,
+} from './contract.ts';
+
 export type {
   Route,
   QuestionResult,
@@ -137,36 +167,6 @@ export type {
   ChoiceSet,
   SessionStats,
   ToolDefinition,
-  FsTarget,
-  FsInfo,
-  FsWriteIntent,
-  FsWriteOutcome,
-  FsEditRequest,
-  FsEditOutcome,
-  FsDeleteOutcome,
-  FsMoveOutcome,
-  FsDirEntry,
-  FsPathInfo,
-  FsVersion,
-  SandboxExecutionPolicy,
-  PatchHunk,
-} from './contract.ts';
-import type {
-  Route,
-  RuntimeOptions,
-  RunOptions,
-  Callbacks,
-  RunResult,
-  AutocompleteItem,
-  SelectionInfo,
-  EffortsInfo,
-  SessionSummary,
-  ForkPoint,
-  JobInfo,
-  JobOutput,
-  ChoiceSet,
-  SessionStats,
-  SubagentInfo,
   FsTarget,
   FsInfo,
   FsWriteIntent,
@@ -298,6 +298,8 @@ export class Runtime {
   private runtimeShell!: RuntimeShell;
   /** Command listing and file attachments. */
   private runtimeCommands!: RuntimeCommands;
+  /** Autocomplete mentions and slash-command choices live in ./runtime-references.ts. */
+  private runtimeReferences!: RuntimeReferences;
   authFailed = false;
   constructor(ctx: Context, options: RuntimeOptions = {}) {
     this.ctx = ctx;
@@ -318,6 +320,13 @@ export class Runtime {
     this.installUserQuestionHandler(ctx, options);
     this.attachRuntimeModules(ctx);
     this.attachNewModules(ctx);
+    this.runtimeReferences = new RuntimeReferences({
+      ctx,
+      agent: () => this.agent,
+      session: () => this.session,
+      sessions: () => this.runtimeSessions.sessions(),
+      cd: () => this.cd(),
+    });
   }
 
   /** Attach core runtime modules. */
@@ -1361,157 +1370,14 @@ export class Runtime {
     };
   }
   async references(query: string, signal: AbortSignal): Promise<AutocompleteItem[]> {
-    const cwd = await this.cd();
-    const [files, skills, children] = await this.referenceSources(query, cwd, signal);
-    const needle = query.replace(/^(skill|agent):/, '').toLowerCase();
-    return [
-      ...this.fileReferences(files),
-      ...this.skillReferences(query, needle, skills),
-      ...this.subagentReferences(query, needle, children),
-    ];
-  }
-
-  /** `@path` mentions for the matched files; a file with no mention shape is skipped. */
-  private fileReferences(files: readonly { path: string; kind: string }[]): AutocompleteItem[] {
-    return files.flatMap((file) => {
-      const value = formatFileMention(file as Parameters<typeof formatFileMention>[0], false);
-      return value
-        ? [
-            {
-              value,
-              label: '@' + file.path + (file.kind === 'directory' ? '/' : ''),
-              description: file.kind,
-            },
-          ]
-        : [];
-    });
-  }
-
-  /** The three mention sources for `references`: files, skills, subagents. */
-  private async referenceSources(query: string, cwd: string, signal: AbortSignal) {
-    const skipFiles = query.startsWith('skill:') || query.startsWith('agent:');
-    return Promise.all([
-      skipFiles ? [] : (this.ctx.get('fileReferences')?.list(this.agent, query, signal) ?? []),
-      this.ctx.get('skills')?.list({ scope: this.agent, cwd, signal }) ?? [],
-      this.ctx.get('subagents')?.listDescendants(this.agent.session.id, signal) ?? [],
-    ]);
-  }
-
-  private skillReferences(
-    query: string,
-    needle: string,
-    skills: readonly {
-      name: string;
-      description: string;
-      invocation: { userInvocable: boolean };
-    }[]
-  ): AutocompleteItem[] {
-    const wanted = !query.startsWith('agent:');
-    const hits = skills.filter(
-      (skill) =>
-        wanted && skill.invocation.userInvocable && skill.name.toLowerCase().includes(needle)
-    );
-    return hits.map((skill) => ({
-      value: '/' + skill.name,
-      label: '@skill:' + skill.name,
-      description: skill.description,
-    }));
-  }
-
-  private subagentReferences(
-    query: string,
-    needle: string,
-    children: readonly SubagentDescendantListEntry[]
-  ): AutocompleteItem[] {
-    return children
-      .filter(
-        (child) =>
-          !query.startsWith('skill:') &&
-          child.kind === 'child' &&
-          (child.path ?? child.id).toLowerCase().includes(needle)
-      )
-      .map((child) => ({
-        value: '@' + (child.path ?? child.id),
-        label: '@' + (child.path ?? child.id),
-        description: 'Subagent · ' + (child.kind === 'child' ? child.activity : ''),
-      }));
+    return this.runtimeReferences.references(query, signal);
   }
 
   async choices(
     kind: 'sessions' | 'directories' | 'mode' | 'permissions',
     value?: string
   ): Promise<ChoiceSet> {
-    if (kind === 'sessions') return this.sessionChoices();
-    if (kind === 'directories') return this.directoryChoices();
-    if (kind === 'mode') return this.modeChoices(value);
-    return this.permissionChoices(value);
-  }
-
-  /** Resumable sessions, pinned first, excluding the connected one. */
-  private async sessionChoices(): Promise<ChoiceSet> {
-    const records = await this.sessions();
-    const current = this.session?.id;
-    return {
-      options: records
-        .filter((record) => !record.archived && record.id !== current)
-        .sort((a, b) => Number(b.pinned) - Number(a.pinned))
-        .map((record) => ({
-          value: record.id,
-          label: (record.pinned ? '★ ' : '') + record.title,
-          description: record.directory,
-        })),
-    };
-  }
-
-  /** Directories under the cwd, with the parent entry first. */
-  private async directoryChoices(): Promise<ChoiceSet> {
-    const entries = await readdir(await this.cd(), { withFileTypes: true });
-    return {
-      options: [
-        { value: '..', label: '..', description: 'Parent directory' },
-        ...entries
-          .filter((entry) => entry.isDirectory())
-          .map((entry) => ({ value: entry.name, label: entry.name })),
-      ],
-    };
-  }
-
-  /** The plan-mode switch: set the requested mode, then report the active one. */
-  private modeChoices(value?: string): ChoiceSet {
-    const agent = this.agent;
-    const mode = this.ctx.get('planMode');
-    if (!mode) throw new Error('Plan mode is unavailable.');
-    if (value !== undefined) {
-      if (value !== 'default' && value !== 'plan') throw new Error(`Unknown mode: ${value}.`);
-      mode.set(agent, value === 'plan');
-    }
-    const state = mode.get(agent);
-    return {
-      current: (state.pending ?? state.active) ? 'plan' : 'default',
-      options: [
-        { value: 'default', label: 'Default', description: 'Normal coding mode' },
-        { value: 'plan', label: 'Plan', description: 'Plan changes before implementation' },
-      ],
-    };
-  }
-
-  /** The permission preset catalog, with the requested preset applied first. */
-  private permissionChoices(value?: string): ChoiceSet {
-    const agent = this.agent;
-    const presets = this.ctx.get('permissionPresets');
-    if (!presets) throw new Error('Permission presets are unavailable.');
-    if (value !== undefined) presets.set(agent.session, value);
-    const catalog = presets.catalog();
-    return {
-      current: presets.current(agent.session),
-      options: catalog.options.map(
-        (option: { value: string; name: string; description: string }) => ({
-          value: option.value,
-          label: option.name,
-          description: option.description,
-        })
-      ),
-    };
+    return this.runtimeReferences.choices(kind, value);
   }
   async cd(path?: string): Promise<string> {
     const validated = validateOptionalString(path, 'path');
