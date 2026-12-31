@@ -107,7 +107,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 1048576,
-    maxTokens: 131072,
+    maxTokens: 524288,
   },
   {
     id: 'tencent/hy4.1-flash:tee',
@@ -361,7 +361,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheRead: 0.00000000145,
       cacheWrite: 0,
     },
-    contextWindow: 1048576,
+    contextWindow: 262144,
     maxTokens: 235929,
   },
   {
@@ -423,6 +423,21 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     },
     contextWindow: 1048576,
     maxTokens: 943718,
+  },
+  {
+    id: 'z-ai/glm-5.4:tee',
+    name: 'Z.ai: GLM 5.4 (TEE)',
+    reasoning: true,
+    reasoningLevels: ['low', 'medium', 'high'],
+    input: ['text', 'image'],
+    cost: {
+      input: 0.0000014,
+      output: 0.0000044,
+      cacheRead: 0.00000025998,
+      cacheWrite: 0,
+    },
+    contextWindow: 262144,
+    maxTokens: 131072,
   },
   {
     id: 'amazon/ergo-1.0',
@@ -1929,7 +1944,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     name: 'Z.ai: GLM Latest (TEE)',
     reasoning: true,
     reasoningLevels: ['low', 'medium', 'high'],
-    input: ['text'],
+    input: ['text', 'image'],
     cost: {
       input: 0.0000018,
       output: 0.00000575,
@@ -2998,7 +3013,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     cost: {
       input: 0.00000014,
       output: 0.0000004,
-      cacheRead: 0.000000038,
+      cacheRead: 0.000000029,
       cacheWrite: 0,
     },
     contextWindow: 262144,
