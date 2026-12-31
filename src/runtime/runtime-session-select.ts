@@ -7,7 +7,8 @@
  */
 import type { Agent } from '@deepseek-ai/dsh-agent';
 import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm';
-import type { Route } from './contract.ts';
+import type { Route, RuntimeOptions } from './contract.ts';
+import { defaultReasoningEffort } from './runtime-session.ts';
 
 /** Dependencies injected by the owning Runtime. */
 export interface RuntimeSessionSelectDeps {
@@ -30,4 +31,15 @@ export function selectModel(agent: Agent, route: Route, deps: RuntimeSessionSele
     ...route,
     ...(reasoningEffort ? { reasoningEffort } : {}),
   });
+}
+
+/** Build a selectModel callback bound to the runtime's options. */
+export function makeSelectModel(options: RuntimeOptions): (agent: Agent, route: Route) => void {
+  return (agent, route) => {
+    selectModel(agent, route, {
+      reasoningEffort: options.reasoningEffort,
+      defaultReasoningEffort: (provider) =>
+        defaultReasoningEffort(provider) as unknown as ReasoningEffortId | undefined,
+    });
+  };
 }

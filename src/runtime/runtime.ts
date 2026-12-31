@@ -46,7 +46,8 @@ import { RuntimeRun } from './runtime-run.ts';
 import { RuntimeShell } from './runtime-shell.ts';
 import { RuntimeCommands } from './runtime-commands.ts';
 import { RuntimeReferences } from './runtime-references.ts';
-import { selectModel } from './runtime-session-select.ts';
+import { selectModel, makeSelectModel } from './runtime-session-select.ts';
+import { RuntimeSessionOpen } from './runtime-session-open.ts';
 import { listJobs, job as runtimeJob } from './runtime-jobs.ts';
 import {
   ValidationError,
@@ -285,6 +286,8 @@ export class Runtime {
   private runtimeCompaction!: RuntimeCompaction;
   /** Session lifecycle: open, close, resume, model switching. */
   private runtimeSession!: RuntimeSession;
+  /** Session open / model switch delegation live in ./runtime-session-open.ts. */
+  private runtimeSessionOpen!: RuntimeSessionOpen;
   /** Session listing, titles, forking, and management. */
   private runtimeSessions!: RuntimeSessions;
   /** Session status row assembly. */
@@ -328,6 +331,7 @@ export class Runtime {
       sessions: () => this.runtimeSessions.sessions(),
       cd: () => this.cd(),
     });
+    this.attachRuntimeSessionOpen(ctx);
   }
 
   /** Attach core runtime modules. */
@@ -502,6 +506,28 @@ export class Runtime {
   /** Session lifecycle live in ./runtime-session.ts. */
   private attachRuntimeSession(ctx: Context): void {
     this.runtimeSession = new RuntimeSession(ctx, this.options);
+  }
+
+  private attachRuntimeSessionOpen(ctx: Context): void {
+    this.runtimeSessionOpen = new RuntimeSessionOpen({
+      ctx,
+      agent: () => this.agent,
+      session: () => this.session,
+      options: this.options,
+      runtimeSession: this.runtimeSession,
+      getCallbacks: () => this.callbacks,
+      setCallbacks: (c) => (this.callbacks = c),
+      getConnectionFacts: () => this.connectionFacts,
+      setConnectionFacts: (v) => (this.connectionFacts = v as typeof this.runtimeAuth.connection),
+      getLimits: () => this.limits,
+      setLimits: (v) => (this.limits = v),
+      getAuthFailed: () => this.authFailed,
+      setAuthFailed: (v) => (this.authFailed = v),
+      getHandle: () => this.handle,
+      setHandle: (h) => (this.handle = h),
+      close: () => this.close(),
+      selectModel: makeSelectModel(this.options),
+    });
   }
 
   /** Session status row assembly live in ./runtime-stats.ts. */
@@ -1225,33 +1251,7 @@ export class Runtime {
     });
   }
   async open(route: Route, callbacks: Callbacks = {}) {
-    this.connectionFacts = undefined;
-    this.limits = undefined;
-    // Re-opening the session already attached is a model switch, not a resume:
-    // select on the live agent and skip the session machinery entirely.
-    if (callbacks.resume !== undefined && this.session?.id === callbacks.resume) {
-      return this.switchModelAndReturnId(route, callbacks);
-    }
-    await this.openNewSession(route, callbacks);
-    return this.agent.session.id;
-  }
-
-  private switchModelAndReturnId(route: Route, callbacks: Callbacks): string {
-    this.runtimeSession.switchModel(route, this.options.reasoningEffort);
-    this.callbacks = callbacks;
-    this.authFailed = false;
-    return this.agent.session.id;
-  }
-
-  private async openNewSession(route: Route, callbacks: Callbacks): Promise<void> {
-    if (callbacks.resume) await this.runtimeSession.assertResumeAllowed(callbacks.resume);
-    await this.close();
-    this.callbacks = callbacks;
-    this.authFailed = false;
-    this.handle = await this.runtimeSession.open(route, callbacks, this.options);
-    this.runtimeSession.setHandle(this.handle);
-    this.runtimeSession.setCallbacks(this.callbacks);
-    this.runtimeSession.setLimits(this.limits);
+    return this.runtimeSessionOpen.open(route, callbacks);
   }
   async efforts(): Promise<EffortsInfo> {
     const current = this.agent.model.current()!;
