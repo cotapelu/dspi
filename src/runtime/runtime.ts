@@ -48,6 +48,7 @@ import { RuntimeCommands } from './runtime-commands.ts';
 import { RuntimeReferences } from './runtime-references.ts';
 import { selectModel, makeSelectModel } from './runtime-session-select.ts';
 import { RuntimeSessionOpen } from './runtime-session-open.ts';
+import { RuntimeSessionClose } from './runtime-session-close.ts';
 import { listJobs, job as runtimeJob } from './runtime-jobs.ts';
 import {
   ValidationError,
@@ -288,6 +289,8 @@ export class Runtime {
   private runtimeSession!: RuntimeSession;
   /** Session open / model switch delegation live in ./runtime-session-open.ts. */
   private runtimeSessionOpen!: RuntimeSessionOpen;
+  /** Session close / cancel delegation live in ./runtime-session-close.ts. */
+  private runtimeSessionClose!: RuntimeSessionClose;
   /** Session listing, titles, forking, and management. */
   private runtimeSessions!: RuntimeSessions;
   /** Session status row assembly. */
@@ -332,6 +335,7 @@ export class Runtime {
       cd: () => this.cd(),
     });
     this.attachRuntimeSessionOpen(ctx);
+    this.attachRuntimeSessionClose(ctx);
   }
 
   /** Attach core runtime modules. */
@@ -530,6 +534,30 @@ export class Runtime {
     });
   }
 
+  /** Session close / cancel live in ./runtime-session-close.ts. */
+  private attachRuntimeSessionClose(_ctx: Context): void {
+    this.runtimeSessionClose = new RuntimeSessionClose({
+      getHandle: () => this.handle,
+      setHandle: (h) => (this.handle = h),
+      getClosing: () => this.closing,
+      setClosing: (v) => {
+        this.closing = v;
+      },
+      getActivity: () => this.activity,
+      setActivity: (c) => (this.activity = c),
+      agent: () => this.agent,
+      abortActivities: () => this.abortActivities(),
+      waitForTreeWork: (agent) =>
+        this.ctx.get('subagents')?.waitForTreeWork(agent) as Promise<unknown>,
+      loopMode: this.loopMode,
+      vibeMode: this.vibeMode,
+      runtimeHooks: this.runtimeHooks,
+      opencodeGateway: this.opencodeGateway,
+      runtimeSession: this.runtimeSession,
+      disposeHandle: (handle) => handle.dispose(),
+    });
+  }
+
   /** Session status row assembly live in ./runtime-stats.ts. */
   private attachRuntimeStats(ctx: Context): void {
     this.runtimeStats = new RuntimeStats(ctx, this.options);
@@ -550,7 +578,7 @@ export class Runtime {
             | import('../runtime-events.ts').ToolExecutionUpdateParams
             | import('../runtime-events.ts').ToolExecutionEndParams
         ),
-      () => this.wait(),
+      () => this.waitForIdle(),
       (path) => this.cd(path)
     );
   }
@@ -1445,54 +1473,19 @@ export class Runtime {
     return this.runtimeRun.run(text, onEvent, attachments, options);
   }
 
-  private async wait() {
-    const agent = this.agent;
-    const subagents = this.ctx.get('subagents');
-    while (true) {
-      await agent.whenIdle();
-      const seq = agent.session.seq;
-      const children = await subagents?.waitForTreeWork(agent);
-      if (!children && agent.status === 'idle' && agent.session.seq === seq) return;
-    }
-  }
-  async cancel() {
-    this.abortActivities();
-    this.activity?.abort();
-    this.agent.cancel({ kind: 'user' });
-    await this.wait();
-  }
-  async close() {
-    if (this.closing) return this.closing;
-    const handle = this.handle;
-    if (!handle) return;
-    this.releaseSessionResources();
-    this.closing = handle.dispose();
-    try {
-      await this.closing;
-    } finally {
-      if (this.handle === handle) this.handle = undefined;
-      await this.runtimeSession.close();
-      this.closing = undefined;
-    }
+  /** Wait until the agent is idle and no subagent tree work remains. */
+  async waitForIdle(): Promise<void> {
+    return this.runtimeSessionClose.waitForIdle();
   }
 
-  /**
-   * Drop everything bound to the session being closed: the OpenCode free-lane
-   * ids (cleared whole — one Runtime manages at most one session), the loop
-   * and vibe continuations, granted hooks, and tracked activities. Best-effort
-   * by design: a half-initialized handle must not block close.
-   */
-  private releaseSessionResources(): void {
-    this.opencodeGateway.clear();
-    // A closing runtime must not arm or queue another continuation round, and
-    // every granted hook — built-in or plugin — is revoked with it.
-    if (this.handle !== undefined) {
-      this.loopMode.stop(this.handle.agent);
-      this.vibeMode.stop(this.handle.agent);
-    }
-    this.runtimeHooks.dispose();
-    this.abortActivities();
-    this.activity?.abort();
+  async cancel() {
+    return this.runtimeSessionClose.cancel();
+  }
+  async close() {
+    return this.runtimeSessionClose.close();
+  }
+  releaseSessionResources(): void {
+    this.runtimeSessionClose.releaseSessionResources();
   }
 }
 
