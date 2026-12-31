@@ -4,7 +4,7 @@ Tất cả mục dưới đây được tái kiểm chứng sau khi grep lại *
 
 **Kiểm chứng lại toàn bộ (2026-12-31, lead agent):** `npm run check` exit 0 (444 files format pass · 288 files lint, no warnings) · `npm test` exit 0 — **800/800 tests, 101 test files**. P0-A/P0-B verdicts xác nhận qua grep toàn `src/ test/ packages/ scripts/` + dynamic `import()`. Sửa: P0-B17..B36 (19 file, không phải 20), P0-B42 (path sai), P1-15 (duplicate HELP/TYPE), P2-4 (write site là `commands-attachments.ts`, không phải `trust-selector.ts`), P2-7 (đếm lại), P2-10 (đã có test phủ), P3-9 (`ui-panels.ts`/`ui-lifecycle.ts` có test), P4 (tách misattribution ARCH.md ↔ CAUTRUC.md; số 1685/38 vốn đã đúng trong ARCH.md). `ARCH.md`/`CAUTRUC.md` đã được đồng bộ theo kết quả này.
 
-**Tuần 1 — dọn P0-B: ✅ DONE (2026-12-31, lead agent) · git-reversible (mọi file đều clean trong HEAD) · chưa commit:**
+**Tuần 1 — dọn P0-B: ✅ DONE (2026-12-31, lead agent) · git-reversible (mọi file đều clean trong HEAD) · đã commit `9622f6af` "chore: remove dead custom-provider and interactive-mode code" (55 file, +570/−4480; `npm run check` exit 0 · 800/800 tests xanh, 101 test files):**
 
 - **Đã xóa (nhóm A):** `custom-providers/{index,kilo-row-to-model,merge-rosters}.ts` · `token-saver/**` (19 file) · `ofm-provider/{index,kilo,opencode,lane}.ts` · `chain-commands-{add,dispatch,edit,remove,set}.ts` · `chain-registry.ts` · `chain-store.ts` · `disclaimer.ts` · `saver-{commands,stats,store}.ts` · `interactive-mode/session-selector-render.ts` · `components/skill-invocation-message.ts` (+ xóa dòng re-export ở `components/index.ts`) · `SecretInput` (presentation.ts) · `formatSessionDate` + 8 constants nội bộ (session-selector-search.ts). **TODO bỏ sót `lane.ts` — đã xóa và ghi nhận: TODO cũ sai ở P0-B.**
 - **KHÔNG xóa (giữ vì lý do):** `opencode-sdk-server.ts` · `opencode-sdk-turn.ts` (P0-B4/B5 — consumer duy nhất là `opencode-sdk.ts`, **P0-A test-live**; xóa ⇒ `ofm-opencode-sdk.test.ts` đỏ — cần quyết định repo-owner như Nhóm C).
@@ -145,7 +145,7 @@ Sau mỗi lần xóa phải chạy `npm run check && npm test`.
 ## Khuyến nghị thứ tự thực hiện
 
 1. **Bước 0 (an toàn) — ✅ DONE (2026-12-31):** `npm run check` exit 0 (444 files format pass · 288 files lint, no warnings) · `npm test` exit 0 — **800/800 tests, 101 test files**.
-2. **Tuần 1 — dọn dead code P0-B: ✅ DONE (nhóm A, 2026-12-31)** — mọi mục P0-B còn lại chỉ là P0-B4/B5 (giữ vì P0-A) và P0-C (quyết định sản phẩm). Test sau mỗi nhóm đều xanh; chưa commit.
+2. **Tuần 1 — dọn dead code P0-B: ✅ DONE (2026-12-31, commit `9622f6af`)** — nhóm A đã xóa hết (token-saver 19 file + ofm-provider index/kilo/opencode/lane + chain-commands×5 + chain-registry + chain-store + disclaimer + saver×3 + custom-providers×3 + session-selector-render + skill-invocation-message + SecretInput + session-selector-search constants). Còn lại chỉ P0-B4/B5 (`opencode-sdk-server.ts`, `opencode-sdk-turn.ts` — giữ vì P0-A test-live, cần quyết định repo-owner) và P0-C (quyết định sản phẩm). Test sau mỗi nhóm đều xanh; đã commit.
 3. **Tuần 2 — refactor God Object:** `runtime.ts` và `tree-selector.ts`; đồng thời (P1-16) xóa hẳn `session-selector-render.ts` + `formatSessionDate`.
 4. **Tuần 3 — gaps sản phẩm:** `/share` (P2-1), trust validation (P2-4), quyết định user themes (P2-2) và extension-UI production story (P1-13/P2-3).
 5. **Tuần 4 — test gaps:** ưu tiên `dsh-boot.ts`, `runtime-mcp.ts`, `runtime-run.ts`, `ui-shell.ts`; `npm run test:cov` sau mỗi module.
