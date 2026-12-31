@@ -38,6 +38,7 @@ import {
 } from './runtime-services.ts';
 import { RuntimeHooks } from './runtime-hooks.ts';
 import { RuntimeCompaction } from './runtime-compaction.ts';
+import { OpencodeGateway } from './runtime-opencode-gateway.ts';
 import { RuntimeSession, defaultReasoningEffort } from './runtime-session.ts';
 import { RuntimeSessions } from './runtime-sessions.ts';
 import { RuntimeStats } from './runtime-stats.ts';
@@ -97,13 +98,12 @@ import type { OfficeKit } from '@deepseek-ai/dsh-office-kit';
 import type { CommandDescriptor } from '@deepseek-ai/dsh-commands/types';
 import { readdir } from 'node:fs/promises';
 import type { AccountLimits } from '../utils/limits.ts';
-import { MAX_JOB_OUTPUT_LENGTH, MAX_OFM_SESSION_IDS } from '../utils/constants.ts';
+import { MAX_JOB_OUTPUT_LENGTH } from '../utils/constants.ts';
 import { JobId } from '@deepseek-ai/dsh-jobs';
 import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar';
 
 import { OFM_KILO_PROVIDER_ID } from './custom-providers/ofm-kilo-config.js';
 import { OFM_OPENCODE_PROVIDER_ID } from './custom-providers/ofm-opencode-config.js';
-import { gatewayHeaders, sessionFor } from './custom-providers/ofm-provider/fingerprint.js';
 import { registerCommands } from './native-commands.ts';
 import { ApprovalGrants, resolveApprovalOutcome } from './approvals.ts';
 import { ActivitySet } from './activities.ts';
@@ -214,8 +214,8 @@ export class Runtime {
   private limits?: AccountLimits;
   /** Tool names the user allowed for the whole session ("always allow"). */
   private readonly approvalGrants = new ApprovalGrants();
-  /** OpenCode session id per DSH conversation, so the four matching session headers are stable across a conversation. */
-  private readonly ofmOpencodeSessionIds = new Map<string, string>();
+  /** OpenCode free-lane gateway: stable session id per DSH conversation + header emission. */
+  private readonly opencodeGateway = new OpencodeGateway();
   /**
    * Automatic same-session continuation. The driver is event-driven (see
    * `./loop-mode.ts`) and holds no turn authority of its own — it only declares
@@ -581,7 +581,7 @@ export class Runtime {
         // Mint (and reuse) a stable OpenCode session id per DSH conversation,
         // then emit the four matching session headers the free gate checks. The
         // static UA/client/project/authorization come from the route profile.
-        this.applyOpencodeGatewayHeaders(request, result);
+        this.opencodeGateway.apply(request, result);
       }
       return result;
     });
@@ -600,32 +600,6 @@ export class Runtime {
         );
       return result;
     });
-  }
-
-  /**
-   * Mint (and reuse) a stable OpenCode session id per DSH conversation, then
-   * emit the four matching session headers the free gate checks. The static
-   * UA/client/project/authorization come from the route profile.
-   */
-  applyOpencodeGatewayHeaders(
-    request: { sessionId?: string },
-    result: { set(key: string, value: string): void }
-  ): void {
-    const seed = request.sessionId ?? 'global';
-    let sessionId = this.ofmOpencodeSessionIds.get(seed);
-    if (!sessionId) {
-      sessionId = sessionFor(seed);
-      if (this.ofmOpencodeSessionIds.size >= MAX_OFM_SESSION_IDS)
-        this.ofmOpencodeSessionIds.clear();
-      this.ofmOpencodeSessionIds.set(seed, sessionId as string);
-    }
-    for (const [key, value] of Object.entries(
-      gatewayHeaders({ session: sessionId!, stream: true })
-    )) {
-      const name = key.toLowerCase();
-      if (name !== 'authorization' && name !== 'content-type') result.set(key, value);
-    }
-    result.set('authorization', 'Bearer public');
   }
 
   get session(): Session | undefined {
@@ -1665,11 +1639,7 @@ export class Runtime {
    * by design: a half-initialized handle must not block close.
    */
   private releaseSessionResources(): void {
-    try {
-      this.ofmOpencodeSessionIds.clear();
-    } catch {
-      // Best-effort: a half-initialized handle must not block close.
-    }
+    this.opencodeGateway.clear();
     // A closing runtime must not arm or queue another continuation round, and
     // every granted hook — built-in or plugin — is revoked with it.
     if (this.handle !== undefined) {
