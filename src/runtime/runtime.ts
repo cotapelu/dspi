@@ -1,6 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis';
 import type { Agent, AgentHandle, ModelSelection } from '@deepseek-ai/dsh-agent';
-import { SessionId, type SessionEvent, type Session } from '@deepseek-ai/dsh-session';
+import { type SessionEvent, type Session } from '@deepseek-ai/dsh-session';
 import type { ReasoningEffortId, TokenUsage } from '@deepseek-ai/dsh-llm';
 import { LoopMode, type LoopConfig, type LoopStatus } from './loop-mode.ts';
 import type {
@@ -47,6 +47,7 @@ import { RuntimeShell } from './runtime-shell.ts';
 import { RuntimeCommands } from './runtime-commands.ts';
 import { RuntimeReferences } from './runtime-references.ts';
 import { selectModel } from './runtime-session-select.ts';
+import { listJobs, job as runtimeJob } from './runtime-jobs.ts';
 import {
   ValidationError,
   validateNonEmptyString,
@@ -99,7 +100,6 @@ import type { OfficeKit } from '@deepseek-ai/dsh-office-kit';
 import type { CommandDescriptor } from '@deepseek-ai/dsh-commands/types';
 import type { AccountLimits } from '../utils/limits.ts';
 import { MAX_JOB_OUTPUT_LENGTH } from '../utils/constants.ts';
-import { JobId } from '@deepseek-ai/dsh-jobs';
 
 import { OFM_KILO_PROVIDER_ID } from './custom-providers/ofm-kilo-config.js';
 import { OFM_OPENCODE_PROVIDER_ID } from './custom-providers/ofm-opencode-config.js';
@@ -1306,25 +1306,13 @@ export class Runtime {
     return this.runtimeSessions.switchToForkedSession(boundary);
   }
   async jobs(): Promise<JobInfo[]> {
-    const registry = this.ctx.get('jobs');
-    if (!registry) throw new Error('Background jobs are unavailable.');
-    const descendants = await this.ctx.get('subagents')?.listDescendants(this.agent.session.id);
-    const owners = [
-      this.agent.session.id,
-      ...(descendants ?? []).filter((child) => child.kind === 'child').map((child) => child.id),
-    ];
-    return [
-      ...new Map(
-        owners.flatMap((owner) => registry.list(owner)).map((job) => [job.id, job])
-      ).values(),
-    ].map((job): JobInfo => ({
-      id: job.id,
-      label: job.label,
-      status: job.status,
-      owner: job.owner ?? '',
-      progress: job.progress,
-    }));
+    return listJobs({
+      ctx: this.ctx,
+      agent: () => this.agent,
+      maxJobOutputLength: MAX_JOB_OUTPUT_LENGTH,
+    });
   }
+
   /**
    * Discover this session's subagent children (recursive catalog walk).
    * Diagnostics rows are dropped — they describe unreadable branches, not
@@ -1349,18 +1337,15 @@ export class Runtime {
     });
   }
   async job(id: string, stop = false): Promise<JobOutput | string | undefined> {
-    const job = (await this.jobs()).find((job) => job.id === id);
-    if (!job) throw new Error('Job not found in this session.');
-    const registry = this.ctx.get('jobs')!;
-    const owner = job.owner ? SessionId(job.owner) : this.agent.session.id;
-    if (stop) return registry.kill(JobId(id), owner, 'Stopped from dspi');
-    const output = registry.readAt(JobId(id), 0, owner);
-    const text = output.chunks.map((chunk) => chunk.text).join('');
-    return {
-      text: `${job.label} · ${job.status} · ${job.id}\n${output.lossy || text.length > MAX_JOB_OUTPUT_LENGTH ? '[Earlier output omitted]\n' : ''}${text.slice(-MAX_JOB_OUTPUT_LENGTH)}`,
-      lossy: output.lossy,
-      chunks: output.chunks,
-    };
+    return runtimeJob(
+      {
+        ctx: this.ctx,
+        agent: () => this.agent,
+        maxJobOutputLength: MAX_JOB_OUTPUT_LENGTH,
+      },
+      id,
+      stop
+    );
   }
   async references(query: string, signal: AbortSignal): Promise<AutocompleteItem[]> {
     return this.runtimeReferences.references(query, signal);
