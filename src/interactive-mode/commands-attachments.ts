@@ -5,6 +5,49 @@
 
 import type { UIContext } from './ui-types.ts';
 import { HANDLED, type CommandResult } from './commands-core.ts';
+import {
+  ValidationError,
+  validateNonEmptyString,
+  detectPathTraversal,
+} from '../runtime/runtime-validation.ts';
+
+export { ValidationError };
+
+/** Shape of the workspace registry's trust mutation surface. */
+interface WorkspaceRegistry {
+  set: (cwd: string, val: { trusted: boolean }) => void;
+}
+
+/** True when the registry carries a real `set` mutation surface. */
+export function isWorkspaceRegistry(value: unknown): value is WorkspaceRegistry {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as WorkspaceRegistry).set === 'function'
+  );
+}
+
+/** Valid trust actions accepted by /trust-apply. */
+export type TrustAction = 'trust' | 'distrust';
+
+/** Validate and normalize one trust action. */
+export function validateTrustAction(action: unknown): TrustAction {
+  if (action !== 'trust' && action !== 'distrust') {
+    throw new ValidationError(
+      `Hành động không hợp lệ: ${String(action)}. Dùng 'trust' hoặc 'distrust'.`
+    );
+  }
+  return action;
+}
+
+/** Validate the directory path for a trust decision. */
+export function validateTrustCwd(cwd: unknown): string {
+  const validated = validateNonEmptyString(cwd, 'cwd');
+  if (detectPathTraversal(validated)) {
+    throw new ValidationError('Cwd không được chứa path traversal (..).');
+  }
+  return validated;
+}
 
 // ===== Attachments & internal paths =====
 
@@ -33,18 +76,23 @@ export async function cmdTrustApply(
   trimmed: string
 ): Promise<CommandResult | undefined> {
   if (!trimmed.startsWith('/trust-apply ')) return undefined;
-  const [, action, ...cwdParts] = trimmed.split(' ');
-  const trustCwd = cwdParts.join(' ');
-  if (action === 'trust' || action === 'distrust') {
-    try {
-      const workspaceRegistry = ctx.runtime.ctx.get('workspaceRegistry') as
-        | { set: (cwd: string, val: { trusted: boolean }) => void }
-        | undefined;
-      workspaceRegistry?.set(trustCwd, { trusted: action === 'trust' });
-      ctx.add('Trust', `Project ${action === 'trust' ? 'trusted' : 'untrusted'}`);
-    } catch (error) {
-      ctx.add('Error', error instanceof Error ? error.message : String(error));
+  const [, actionRaw, ...cwdParts] = trimmed.split(' ');
+  const trustCwdRaw = cwdParts.join(' ');
+  try {
+    const action = validateTrustAction(actionRaw);
+    const trustCwd = validateTrustCwd(trustCwdRaw);
+    const workspaceRegistry = ctx.runtime.ctx.get('workspaceRegistry');
+    if (!isWorkspaceRegistry(workspaceRegistry)) {
+      ctx.add(
+        'Error',
+        'Dịch vụ workspace registry chưa sẵn sàng — không thể ghi quyết định trust.'
+      );
+      return HANDLED;
     }
+    workspaceRegistry.set(trustCwd, { trusted: action === 'trust' });
+    ctx.add('Trust', `Dự án ${action === 'trust' ? 'được tin tưởng' : 'bỏ tin tưởng'}`);
+  } catch (error) {
+    ctx.add('Error', error instanceof ValidationError ? error.message : String(error));
   }
   return HANDLED;
 }
