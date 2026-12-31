@@ -1,5 +1,5 @@
 import type { PiAiProviderProfile } from './types.ts';
-import { OFM_KILO_MODELS } from './ofm-kilo-models.js';
+import { OFM_KILO_MODELS } from './ofm-kilo-models.generated.js';
 
 export const OFM_KILO_PROVIDER_ID = 'ofm-kilo';
 export const OFM_KILO_API_KEY_ENV = 'OFM_KILO_API_KEY';

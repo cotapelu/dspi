@@ -6,7 +6,7 @@
  * `LlmAdapter`. Everything the route needs is configuration: endpoint,
  * credential reference, wire protocol, and the model roster.
  *
- * The roster is build-time (KILO_MODELS in ./kilo-models.ts). A route the
+ * The roster is build-time (KILO_MODELS in ./kilo-models.generated.ts). A route the
  * pi-ai catalog does not ship must list its models, because nothing else can
  * describe them; `llm-pi-ai`'s model discovery serves the settings surface's
  * "fetch available models" action against the same endpoint at
@@ -14,7 +14,7 @@
  */
 
 import type { PiAiModelProfile, PiAiProviderProfile } from './types.ts';
-import { KILO_MODELS } from './kilo-models.js';
+import { KILO_MODELS } from './kilo-models.generated.js';
 
 /** Route key in every `providers` dict, the `Models` collection, and the UI. */
 export const KILO_PROVIDER_ID = 'kilo';

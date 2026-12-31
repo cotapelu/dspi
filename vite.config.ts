@@ -177,6 +177,14 @@ export default defineConfig({
         rules: { 'max-lines': 'off' },
       },
       {
+        files: ['src/runtime/custom-providers/kilo-models.generated.ts'],
+        rules: { 'max-lines': 'off' },
+      },
+      {
+        files: ['src/runtime/custom-providers/ofm-kilo-models.generated.ts'],
+        rules: { 'max-lines': 'off' },
+      },
+      {
         files: ['src/interactive-mode/components/tree-selector.ts'],
         rules: { 'max-lines': 'off' },
       },

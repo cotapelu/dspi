@@ -361,8 +361,8 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheRead: 0.00000000145,
       cacheWrite: 0,
     },
-    contextWindow: 262144,
-    maxTokens: 235929,
+    contextWindow: 1048576,
+    maxTokens: 65536,
   },
   {
     id: 'minimax/minimax-m4',
@@ -1997,7 +1997,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 262144,
-    maxTokens: 65536,
+    maxTokens: 235929,
   },
   {
     id: 'google/gemini-3.7-flash',
@@ -2998,7 +2998,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     cost: {
       input: 0.00000014,
       output: 0.0000004,
-      cacheRead: 0.000000044,
+      cacheRead: 0.000000054,
       cacheWrite: 0,
     },
     contextWindow: 262144,

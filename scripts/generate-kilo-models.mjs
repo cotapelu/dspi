@@ -3,8 +3,8 @@ import { execSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
 const URL = 'https://api.kilo.ai/api/gateway/models';
-const KILO_OUT = resolve('src/runtime/custom-providers/kilo-models.ts');
-const OFM_KILO_OUT = resolve('src/runtime/custom-providers/ofm-kilo-models.ts');
+const KILO_OUT = resolve('src/runtime/custom-providers/kilo-models.generated.ts');
+const OFM_KILO_OUT = resolve('src/runtime/custom-providers/ofm-kilo-models.generated.ts');
 
 function num(value, fallback = 0) {
   const n = Number(value);

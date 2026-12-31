@@ -1,8 +1,8 @@
 import { getBuiltinModels, getBuiltinProviders } from './provider-catalog.ts';
 import { normalizeProvider } from './provider.ts';
-import { KILO_MODELS } from './custom-providers/kilo-models.js';
+import { KILO_MODELS } from './custom-providers/kilo-models.generated.js';
 import { KILO_PROVIDER_ID, kiloRoutes } from './custom-providers/kilo-config.js';
-import { OFM_KILO_MODELS } from './custom-providers/ofm-kilo-models.js';
+import { OFM_KILO_MODELS } from './custom-providers/ofm-kilo-models.generated.js';
 import { OFM_KILO_PROVIDER_ID, ofmKiloRoutes } from './custom-providers/ofm-kilo-config.js';
 import { OFM_OPENCODE_MODELS } from './custom-providers/ofm-opencode-models.js';
 import {
