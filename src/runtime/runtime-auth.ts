@@ -26,6 +26,7 @@ import {
   KEYED_LOGIN_REFS,
   FREE_LOGIN_REFS,
   type AuthPrompt,
+  type AuthPromptState,
 } from './runtime-utils.ts';
 import type {
   AuthProvider,
@@ -36,16 +37,6 @@ import type {
 } from './contract.ts';
 import { RuntimeAuthCredentials } from './runtime-auth-credentials.ts';
 import { RuntimeAuthProbe } from './runtime-auth-probe.ts';
-
-/** The mutable state the auth prompt adapter shares with its attempt loop. */
-interface AuthPromptState {
-  /** Answers already chosen at selects, so a step back replays them. */
-  selections: string[];
-  /** How many replay answers this attempt already handed out. */
-  cursor: number;
-  /** Set when a decline unwound one selection (a step back, not an exit). */
-  goingBack: boolean;
-}
 
 /** What Host hands this module so it can touch the live agent and the TUI. */
 export interface AuthHost {

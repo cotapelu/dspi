@@ -6,7 +6,7 @@
 
 import type { Context } from '@deepseek-ai/cordis';
 import type { Agent, AgentHandle } from '@deepseek-ai/dsh-agent';
-import { credentialRef, credentialKey } from '@deepseek-ai/dsh-credentials';
+import { credentialRef, credentialKey, type CredentialInfo } from '@deepseek-ai/dsh-credentials';
 import { access } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -14,8 +14,24 @@ import { KILO_PROVIDER_ID, KILO_API_KEY_ENV } from './custom-providers/kilo-conf
 import { OFM_KILO_PROVIDER_ID, OFM_KILO_API_KEY_ENV } from './custom-providers/ofm-kilo-config.js';
 import { OFM_OPENCODE_PROVIDER_ID } from './custom-providers/ofm-opencode-config.js';
 import { builtinProviders } from './provider-catalog.ts';
-import { CUSTOM_AUTH_PROVIDERS, describeCredentialRef } from './runtime.ts';
+import { CUSTOM_AUTH_PROVIDERS } from './runtime-fetch-lanes.ts';
 import type { AuthProvider, AuthorizationFlow, CredentialSource } from './contract.ts';
+
+/** Describe where a route's credentials come from. */
+export function describeCredentialRef(ref: string, info: CredentialInfo): CredentialSource {
+  switch (info.source) {
+    case 'env':
+      return { kind: 'environment', ref, label: `${ref} (environment)` };
+    case 'project-env':
+      return { kind: 'environment', ref, label: `${ref} (.env)` };
+    case 'user-env':
+      return { kind: 'environment', ref, label: `${ref} (DSH .env)` };
+    case 'file':
+      return { kind: 'store', label: `${ref} (saved)` };
+    default:
+      return { kind: 'ambient', label: info.source ? `${ref} (${info.source})` : ref };
+  }
+}
 
 /** What Host hands this module: the live context, the agent handle, options. */
 export interface CredentialsHost {

@@ -10,7 +10,7 @@ import { createUserMessage } from '@deepseek-ai/dsh-llm/message';
 import { contentText, isAuthFailure, type RuntimeEvent } from '../runtime-events.ts';
 import { resolveCommand } from '@deepseek-ai/dsh-commands/builtin';
 import type { CommandSubmitAttachment } from '@deepseek-ai/dsh-commands/types';
-import { latestFailure, lastEventOf, toolEventFromSessionEvent } from './runtime.ts';
+import { latestFailure, lastEventOf, toolEventFromSessionEvent } from './runtime-utils.ts';
 type RunOptions = import('./contract.ts').RunOptions;
 type RunResult = import('./contract.ts').RunResult;
 type AdmittedPromptContentPart = import('@deepseek-ai/dsh-attachment').AdmittedPromptContentPart;

@@ -14,8 +14,8 @@ import {
   ValidationError,
   validateNonEmptyString,
   detectPathTraversal,
-  imageMediaType,
-} from './runtime.ts';
+} from './runtime-validation.ts';
+import { imageMediaType } from './runtime-utils.ts';
 
 export class RuntimeCommands {
   private readonly ctx: Context;

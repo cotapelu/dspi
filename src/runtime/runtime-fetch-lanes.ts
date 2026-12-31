@@ -5,21 +5,12 @@
  * Re-exported from runtime.ts for backward compatibility.
  */
 
-import {
-  KILO_PROVIDER_ID,
-  KILO_DISPLAY_NAME,
-  KILO_API_KEY_ENV,
-} from './custom-providers/kilo-config.js';
-import {
-  OFM_KILO_PROVIDER_ID,
-  OFM_KILO_DISPLAY_NAME,
-  OFM_KILO_API_KEY_ENV,
-} from './custom-providers/ofm-kilo-config.js';
+import { KILO_PROVIDER_ID, KILO_DISPLAY_NAME } from './custom-providers/kilo-config.js';
+import { OFM_KILO_PROVIDER_ID, OFM_KILO_DISPLAY_NAME } from './custom-providers/ofm-kilo-config.js';
 import {
   OFM_OPENCODE_PROVIDER_ID,
   OFM_OPENCODE_DISPLAY_NAME,
 } from './custom-providers/ofm-opencode-config.js';
-import { gatewayHeaders, sessionFor } from './custom-providers/ofm-provider/fingerprint.js';
 import type { AuthProvider } from './contract.ts';
 import { bunFetch, shouldTunnel } from './custom-providers/ofm-provider/bun-fetch.js';
 

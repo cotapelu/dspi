@@ -1,7 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis';
 import type { Agent, AgentHandle, ModelSelection } from '@deepseek-ai/dsh-agent';
 import { SessionId, type SessionEvent, type Session } from '@deepseek-ai/dsh-session';
-import { bunFetch, shouldTunnel } from './custom-providers/ofm-provider/bun-fetch.js';
 import type { ReasoningEffortId, TokenUsage } from '@deepseek-ai/dsh-llm';
 import { LoopMode, type LoopConfig, type LoopStatus } from './loop-mode.ts';
 import type {
@@ -43,7 +42,6 @@ import { RuntimeApproval } from './runtime-approval.ts';
 import { RuntimeUserQuestions } from './runtime-user-questions.ts';
 import { RuntimeShell } from './runtime-shell.ts';
 import { RuntimeCommands } from './runtime-commands.ts';
-import type { CredentialInfo } from '@deepseek-ai/dsh-credentials';
 import {
   ValidationError,
   validateNonEmptyString,
@@ -51,7 +49,6 @@ import {
   validateSignal,
   validatePositiveNumber,
   validateRange,
-  detectPathTraversal,
 } from './runtime-validation.ts';
 import { validateFsTarget, validateMoveFile } from './runtime-fs-validation.ts';
 import { UserQuestionError, type UserQuestionService } from '@deepseek-ai/dsh-user-questions';
@@ -102,25 +99,13 @@ import { MAX_JOB_OUTPUT_LENGTH, MAX_OFM_SESSION_IDS } from '../utils/constants.t
 import { JobId } from '@deepseek-ai/dsh-jobs';
 import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar';
 
-import {
-  KILO_PROVIDER_ID,
-  KILO_DISPLAY_NAME,
-  KILO_API_KEY_ENV,
-} from './custom-providers/kilo-config.js';
-import {
-  OFM_KILO_PROVIDER_ID,
-  OFM_KILO_DISPLAY_NAME,
-  OFM_KILO_API_KEY_ENV,
-} from './custom-providers/ofm-kilo-config.js';
-import {
-  OFM_OPENCODE_PROVIDER_ID,
-  OFM_OPENCODE_DISPLAY_NAME,
-} from './custom-providers/ofm-opencode-config.js';
+import { OFM_KILO_PROVIDER_ID } from './custom-providers/ofm-kilo-config.js';
+import { OFM_OPENCODE_PROVIDER_ID } from './custom-providers/ofm-opencode-config.js';
 import { gatewayHeaders, sessionFor } from './custom-providers/ofm-provider/fingerprint.js';
 import { registerCommands } from './native-commands.ts';
 import { ApprovalGrants, resolveApprovalOutcome } from './approvals.ts';
 import { ActivitySet } from './activities.ts';
-import { CUSTOM_AUTH_PROVIDERS, wrapFetchForLanes } from './runtime-fetch-lanes.ts';
+import { wrapFetchForLanes } from './runtime-fetch-lanes.ts';
 
 // Apply once at module load
 wrapFetchForLanes();
@@ -166,7 +151,6 @@ export type {
 } from './contract.ts';
 import type {
   Route,
-  CredentialSource,
   RuntimeOptions,
   RunOptions,
   Callbacks,
@@ -178,7 +162,6 @@ import type {
   ForkPoint,
   JobInfo,
   JobOutput,
-  AuthProvider,
   ChoiceSet,
   SessionStats,
   SubagentInfo,
@@ -196,21 +179,6 @@ import type {
   SandboxExecutionPolicy,
   PatchHunk,
 } from './contract.ts';
-
-export function describeCredentialRef(ref: string, info: CredentialInfo): CredentialSource {
-  switch (info.source) {
-    case 'env':
-      return { kind: 'environment', ref, label: `${ref} (environment)` };
-    case 'project-env':
-      return { kind: 'environment', ref, label: `${ref} (.env)` };
-    case 'user-env':
-      return { kind: 'environment', ref, label: `${ref} (DSH .env)` };
-    case 'file':
-      return { kind: 'store', label: `${ref} (saved)` };
-    default:
-      return { kind: 'ambient', label: info.source ? `${ref} (${info.source})` : ref };
-  }
-}
 
 export class Runtime {
   readonly ctx: Context;
@@ -1712,29 +1680,4 @@ export class Runtime {
   }
 }
 
-/** Re-exported standalone utilities (extracted to runtime-utils.ts / runtime-validation.ts). */
-export { authPromptDisplay } from './runtime-auth.ts';
-export {
-  parseArguments,
-  imageMediaType,
-  latestFailure,
-  lastEventOf,
-  authMethodOptions,
-  rememberSelection,
-  isProbeDelta,
-  mapWithConcurrency,
-  toolEventFromSessionEvent,
-} from './runtime-utils.ts';
-export type { AuthPrompt, AuthPromptState, ProbeState } from './runtime-utils.ts';
-
-export {
-  ValidationError,
-  validateNonEmptyString,
-  validateOptionalString,
-  validateSignal,
-  validatePositiveNumber,
-  validateRange,
-  detectPathTraversal,
-} from './runtime-validation.ts';
-export { validateMoveFile } from './runtime-fs-validation.ts';
-export { CUSTOM_AUTH_PROVIDERS } from './runtime-fetch-lanes.ts';
+export * from './runtime-exports.ts';

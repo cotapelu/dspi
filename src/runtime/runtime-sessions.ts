@@ -14,7 +14,7 @@ import {
   type Session,
 } from '@deepseek-ai/dsh-session';
 import { randomUUID } from 'node:crypto';
-import { mapWithConcurrency } from './runtime.ts';
+import { mapWithConcurrency } from './runtime-utils.ts';
 const SESSION_LIST_READ_CONCURRENCY = 8;
 import type { SessionSummary, ForkPoint, SessionId as SessionIdType } from './contract.ts';
 

@@ -54,25 +54,6 @@ export function validateSignal(value: unknown, paramName: string): AbortSignal |
   return value;
 }
 
-/** Validate FsTarget object. */
-export function validateFsTarget(
-  value: unknown,
-  paramName: string
-): { path: string; kind?: string } {
-  if (!value || typeof value !== 'object') {
-    throw new ValidationError(`${paramName} must be an object`);
-  }
-  const target = value as Record<string, unknown>;
-  // Only validate kind if present, allow empty path (service validates)
-  if (typeof target.path !== 'string') {
-    throw new ValidationError(`${paramName}.path must be a string`);
-  }
-  if (target.kind !== undefined && typeof target.kind !== 'string') {
-    throw new ValidationError(`${paramName}.kind must be a string if provided`);
-  }
-  return { path: target.path, kind: target.kind };
-}
-
 /** Validate positive number. */
 export function validatePositiveNumber(value: unknown, paramName: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {

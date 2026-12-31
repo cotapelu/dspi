@@ -6,6 +6,7 @@
 import type { SessionEvent } from '@deepseek-ai/dsh-session';
 import type { ImageMediaType } from '@deepseek-ai/dsh-attachment';
 import type { ContentBlock, TokenUsage } from '@deepseek-ai/dsh-llm';
+import { KILO_PROVIDER_ID, KILO_API_KEY_ENV } from './custom-providers/kilo-config.js';
 
 /** Parse tool arguments from a raw JSON string. */
 export function parseArguments(raw: unknown): Record<string, unknown> {
@@ -138,6 +139,7 @@ export function authMethodOptions(methods: readonly { id: string; label: string 
 /** Routes that prompt for an API key: the credential ref and its prompt text. */
 export const KEYED_LOGIN_REFS: Record<string, { ref: string; message: string }> = {
   'deepseek-official': { ref: 'DEEPSEEK_API_KEY', message: 'DeepSeek API key' },
+  [KILO_PROVIDER_ID]: { ref: KILO_API_KEY_ENV, message: 'Kilo API key' },
 };
 
 /** Routes that seat a public placeholder credential without prompting. */

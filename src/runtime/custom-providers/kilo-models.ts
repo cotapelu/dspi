@@ -361,7 +361,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheRead: 0.00000000145,
       cacheWrite: 0,
     },
-    contextWindow: 1048576,
+    contextWindow: 262144,
     maxTokens: 235929,
   },
   {
@@ -1997,7 +1997,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 262144,
-    maxTokens: 235929,
+    maxTokens: 65536,
   },
   {
     id: 'google/gemini-3.7-flash',

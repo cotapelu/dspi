@@ -9,7 +9,7 @@ import type { TokenUsage } from '@deepseek-ai/dsh-llm';
 import { SessionId } from '@deepseek-ai/dsh-session';
 import { isAuthFailure } from '../runtime-events.ts';
 import { ActivitySet } from './activities.ts';
-import { isProbeDelta, type ProbeState } from './runtime.ts';
+import { isProbeDelta, type ProbeState } from './runtime-utils.ts';
 import type { ModelConnectionTestResult } from './contract.ts';
 
 /** What Host hands this module so it can touch the live agent and the runtime. */
