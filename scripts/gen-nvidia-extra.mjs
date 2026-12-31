@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 const NVIDIA_URL = 'https://integrate.api.nvidia.com/v1/models';
 const MODELS_DEV_URL = 'https://models.dev/models.json';
-const OUT = resolve('src/runtime/custom-providers/nvidia-extra.ts');
+const OUT = resolve('src/runtime/custom-providers/nvidia-extra.generated.ts');
 
 // Default values when upstream data is missing.
 const DEFAULT_CONTEXT = 1_000_000;

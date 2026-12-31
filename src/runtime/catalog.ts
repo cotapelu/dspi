@@ -9,7 +9,7 @@ import {
   OFM_OPENCODE_PROVIDER_ID,
   ofmOpenencodeRoutes,
 } from './custom-providers/ofm-opencode-config.js';
-import { NVIDIA_EXTRA_MODELS } from './custom-providers/nvidia-extra.js';
+import { NVIDIA_EXTRA_MODELS } from './custom-providers/nvidia-extra.generated.js';
 import type { PiAiModelProfile, PiAiProviderProfile } from './custom-providers/types.js';
 
 export { normalizeProvider } from './provider.ts';
