@@ -32,23 +32,23 @@ Trạng thái verify: `npm run lint` ✅ · `npm run check` ✅ · `npm run type
 
 ### overrides (tắt rule theo file)
 
-| #   | File                                                         | Dòng  | Rule bị tắt                                      | Rule đó kiểm tra gì                | Lí do tắt                        |
-| --- | ------------------------------------------------------------ | ----- | ------------------------------------------------ | ---------------------------------- | -------------------------------- |
-| 5   | `src/runtime/runtime.ts`                                     | 1,683 | `max-lines: off`                                 | Giới hạn 500 dòng/file             | File quá lớn, chưa refactor xong |
-| 6   | `src/interactive-mode/components/tree-selector.ts`           | 1,801 | `max-lines: off`                                 | Giới hạn 500 dòng/file             | File quá lớn, chưa tách module   |
-| 7   | `src/interactive-mode/ui.ts`                                 | 61    | `no-sync: off`                                   | Cấm I/O đồng bộ                    | Entry point                      |
-| 8   | `src/interactive-mode/components/session-selector-search.ts` | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    |                                  |
-| 9   | `src/interactive-mode/ui-helpers.ts`                         | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    |                                  |
-| 10  | `src/cli.ts`                                                 | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    | Entry point CLI                  |
-| 11  | `src/runtime/dsh-boot.ts`                                    | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    | File boot khởi động app          |
-| 12  | `src/interactive-mode/tui-console.ts`                        | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    | Console TUI                      |
-| 13  | `src/interactive-mode/theme/theme.ts`                        | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    |                                  |
-| 14  | `src/interactive-mode/keybindings.ts`                        | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    |                                  |
-| 15  | `src/interactive-mode/utils/version.ts`                      | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    |                                  |
-| 16  | `src/interactive-mode/settings-store.ts`                     | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    |                                  |
-| 17  | `src/interactive-mode/footer-data-provider.ts`               | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    |                                  |
-| 18  | `src/runtime/plugin-patch.ts`                                | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    |                                  |
-| 19  | `src/runtime/custom-providers/ofm-provider/**`               | ?     | `no-sync`, `no-explicit-any`, `no-magic-numbers` | Cấm sync I/O, cấm `any`, cấm số ma | Mã OFM provider, quy ước riêng   |
+| #   | File                                                         | Dòng  | Rule bị tắt                                      | Rule đó kiểm tra gì                | Lí do tắt                                                       |
+| --- | ------------------------------------------------------------ | ----- | ------------------------------------------------ | ---------------------------------- | --------------------------------------------------------------- |
+| 5   | `src/runtime/runtime.ts`                                     | 1,492 | `max-lines: off`                                 | Giới hạn 500 dòng/file             | File quá lớn, chưa refactor xong (đã giảm 1,683→1,492 — Tuần 2) |
+| 6   | `src/interactive-mode/components/tree-selector.ts`           | 1,801 | `max-lines: off`                                 | Giới hạn 500 dòng/file             | File quá lớn, chưa tách module                                  |
+| 7   | `src/interactive-mode/ui.ts`                                 | 61    | `no-sync: off`                                   | Cấm I/O đồng bộ                    | Entry point                                                     |
+| 8   | `src/interactive-mode/components/session-selector-search.ts` | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    |                                                                 |
+| 9   | `src/interactive-mode/ui-helpers.ts`                         | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    |                                                                 |
+| 10  | `src/cli.ts`                                                 | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    | Entry point CLI                                                 |
+| 11  | `src/runtime/dsh-boot.ts`                                    | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    | File boot khởi động app                                         |
+| 12  | `src/interactive-mode/tui-console.ts`                        | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    | Console TUI                                                     |
+| 13  | `src/interactive-mode/theme/theme.ts`                        | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    |                                                                 |
+| 14  | `src/interactive-mode/keybindings.ts`                        | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    |                                                                 |
+| 15  | `src/interactive-mode/utils/version.ts`                      | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    |                                                                 |
+| 16  | `src/interactive-mode/settings-store.ts`                     | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    |                                                                 |
+| 17  | `src/interactive-mode/footer-data-provider.ts`               | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    |                                                                 |
+| 18  | `src/runtime/plugin-patch.ts`                                | ?     | `no-sync: off`                                   | Cấm I/O đồng bộ                    |                                                                 |
+| 19  | `src/runtime/custom-providers/ofm-provider/**`               | ?     | `no-sync`, `no-explicit-any`, `no-magic-numbers` | Cấm sync I/O, cấm `any`, cấm số ma | Mã OFM provider, quy ước riêng                                  |
 
 ---
 
@@ -98,10 +98,10 @@ Trạng thái verify: `npm run lint` ✅ · `npm run check` ✅ · `npm run type
 
 ## 5. HAI "VÙI LỒNG" LỚN NHẤT (cần xử lý tiếp theo)
 
-| File                                               | Dòng  | Vấn đề                                                |
-| -------------------------------------------------- | ----- | ----------------------------------------------------- |
-| `src/runtime/runtime.ts`                           | 1,683 | Đang bị tắt `max-lines`, cần tách tiếp ra module nhỏ  |
-| `src/interactive-mode/components/tree-selector.ts` | 1,801 | Đang bị tắt `max-lines`, cần tách thành component con |
+| File                                               | Dòng  | Vấn đề                                                                       |
+| -------------------------------------------------- | ----- | ---------------------------------------------------------------------------- |
+| `src/runtime/runtime.ts`                           | 1,492 | Đang bị tắt `max-lines`; đã đạt target <1500L (Tuần 2), tách tiếp theo slice |
+| `src/interactive-mode/components/tree-selector.ts` | 1,801 | Đang bị tắt `max-lines`, cần tách thành component con                        |
 
 ---
 

@@ -4,7 +4,7 @@
 
 - `src/interactive-mode/ui-streaming.ts` — the streaming loop's render path was refactored to add throttling and shipped with the throttle self-disabling (0 frames rendered). Render scheduling is the fragile area of this codebase; treat it as "must be exercised in a real session", not "tests pass".
 - `src/utils/resilience.ts` — circuit breaker state machine (closed/open/half-open) and bulkhead queue are new; must be exercised under real failure injection, not just unit tests.
-- `src/runtime/runtime.ts` — facade at 1933L aggregates 20+ module getters/wrappers; any delegate change risks breaking TUI calls. God Object residue after extract; circular dependency with `runtime-utils.ts` fixed (AuthPromptState/AuthPrompt/ProbeState moved to utils). Target <1500L with further splits (auth, sessions, run, stats).
+- `src/runtime/runtime.ts` — facade at 1492L aggregates 20+ module getters/wrappers; any delegate change risks breaking TUI calls. Week-2 slices brought it under the <1500L target; circular dependency with `runtime-utils.ts` fixed (AuthPromptState/AuthPrompt/ProbeState moved to utils). Remaining split candidates: auth, sessions, stats.
 
 ## Error-Prone Stacks
 
@@ -25,7 +25,8 @@
 
 - **Measurement lie** (count: 2 → 1 half-fixed): Cycle 3 relabeled `scripts/benchmark.mjs`'s two rows from "Time to first frame" to "CLI cold/warm start (--version exit)" and rewrote the AGENTS.md table to say what is measured and what is a bare target. The remaining half: no benchmark measures a TUI frame at all, so "Idle frame <16ms" / "Streaming frame <33ms" are targets with no measurement behind them until a PTY harness exists (§4.7/§15.1 dependency approval).
 - **Un-testable scripts** (count: 2 → 0): `scripts/profile-*.mjs` had no entry in the vitest harness; Cycle 1 extracted the pure helpers into `scripts/lib/proc-rss.ts` so they can be covered.
-- **Coverage gate dead** (count: 1): `npm run test:cov` fails with `MISSING DEPENDENCY @vitest/coverage-v8`. Any coverage % quoted in docs is a guess until dependency approved.
-- **Runtime God Object residue** (count: 1): runtime.ts at 1886L still aggregates facade; target <1500L with further splits (auth, sessions, run, stats).
+- **Coverage gate dead** (count: 1 → 0, RESOLVED Cycle 9): `@vitest/coverage-v8` is now declared and measured — Cycle 10 reading: 48.8% stmts / 45.42% branches / 44.61% funcs / 49.82% lines (floors 38/34/35/39 pass). Remaining debt is growth toward the 80% target, not a dead gate.
+- **Runtime God Object residue** (count: 1 → resolved for runtime.ts, 1 remains elsewhere): runtime.ts reached 1492L (<1500L target) via Week-2 slices; `components/tree-selector.ts` at 1801L is now the largest max-lines-disabled file.
 - **Runtime module base duplication** (count: 1): 5 modules duplicate `owns()`/`agent` getter pattern; extract `RuntimeModuleBase`.
 - **Missing observability in runtime delegates** (count: 1): extracted modules (fs, mcp, jobs, references, lifecycle) emit no metrics/traces.
+- **Non-null assertions on `agent.model.current()`** (count: 8 → 0, RESOLVED Cycle 10): all narrowed to the repo-standard `'No model selected. Run /model.'` domain error. 3 sites have direct regression tests (auth-retry hook, renameSession, forkSession); 5 defensive sites (efforts, stats, probe, probeConnectionForStats) rely on upstream handle guards — direct tests deferred (need new harnesses).

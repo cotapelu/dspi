@@ -1,5 +1,28 @@
 # Agent Metrics
 
+## [2027-01-01 10:10] Cycle 10 - Task: apply AUTO-CONTINUE.md master command - discovery cycle, P1 fixes, doc sync
+
+- **Type**: Violation Fix (defensive hardening) + Testing + Docs (governance sync)
+- **Priority**: HIGH (2 latent crash classes, 8 non-null assertions, stale governance docs, red security gate)
+- **Duration**: ~40 min
+- **Status**: ⚠️ Partial — mọi code gate xanh; security gate vẫn FAIL (36 advisories đã triage, chờ quyết định owner)
+- **Test Delta**: +6 tests (926 → **932/932**, 117 files, 68.5s): metrics +3, runtime-run +1, runtime-sessions +2
+- **Coverage Delta**: đo tại discovery: 48.8% stmts / 45.42% branches / 44.61% funcs / 49.82% lines (Cycle 9: 45.94/42.82/41.48/46.92); sàn 38/34/35/39 pass; target 80 còn thiếu
+- **Performance**: N/A (không đụng hot path)
+- **Security**: **triage 36 advisories moderate+ → 8 packages**: vite-plus (5 HIGH, devDep trực tiếp, **fixAvailable=TRUE** — nâng cấp được ngay); js-yaml 3.15.2 + @isaacs/nonrecursive-glob-match (fix qua chain gray-matter/minimatch — framework-pinned); tar ×12 / domutils ×6 / minimatch ×5 / ws ×4 / glob ×2 (**NO_FIX**, pinned bởi dsh-base, @opencode/*, pi-coding-agent, oh-my-pi — khớp pattern baseline S-1b). Baseline/upgrade = quyết định owner (security + lockfile) — KHÔNG tự áp dụng.
+- **Notes**:
+  - **observeHistogram infinite recursion FIXED** (src/utils/metrics.ts, TODO P1-17 mới): key tồn tại với metric type khác → `registerMetric` no-op → đệ quy tới stack overflow. Giờ từ chối + `logger.warn`; tách `recordObservation()` (vượt max-lines-per-function sau khi thêm guard).
+  - **8 `agent.model.current()!` narrowed** về domain error chuẩn `'No model selected. Run /model.'` (TODO P1-4): runtime-run.ts ×2 (auth-retry hook — provider guard trước `authFailed=true`), runtime-auth-probe.ts (connectionProbe), runtime.ts ×2 (efforts throw; probeConnectionForStats conditional — probeConnection đã guard trước), runtime-stats.ts (collectStatsData), runtime-sessions.ts ×2 (renameSession, createForkedAgent). Lý do reachable: pre-attach window (safeRead pattern) + thiếu type-level guarantee.
+  - **TODO stale verdicts sửa**: P1-4 site gốc + P1-5 đã sửa từ cycle trước (optional chaining) — verdict xác nhận; P1-15 đã sửa bằng guard `emittedNames` có sẵn — test bất biến mới khóa (1 HELP/TYPE per family, process_memory_bytes ×4 variants).
+  - docs/PROJECT_PROFILE.md format drift sửa (pre-existing từ commit c90899c — `vp check` từng red vì lỗi này, không phải do thay đổi của cycle).
+  - **Discovery evidence (pre-change)**: lint 0/0 (253 files) · typecheck clean · 926/926 · coverage 48.8/45.42/44.61/49.82 · security FAIL 36 (không đổi so với Cycle 9). **Post-change**: check exit 0 · typecheck exit 0 · 932/932 (68.5s) · coverage exit 0 — **48.87/45.49/44.79/49.88** (tăng nhẹ nhờ 6 test mới).
+  - runtime.ts wc -l = **1492** (target <1500L đạt từ Tuần 2; AUDIT.md số 1,683 đã sửa). tree-selector.ts 1801L là God Object lớn nhất còn lại.
+- **Rollbacks**: none
+- **Regressions**: none (full suite 932/932 post-change)
+- **MTTR**: n/a (no incident)
+- **Lesson**: non-null assertion trên giá trị có undefined window (pre-attach) là latent crash — audit các sibling của pattern đúng đã có sẵn trong repo (`selection()`, `native-commands.ts:65`) thay vì phát minh pattern mới.
+- **Tags**: S (security/robustness), T (testing), C (cleanup), D (documentation)
+
 ## [2026-12-31 12:30] Cycle 9 - Task: apply AGENTS.md contract to dspi - wire make quality, verify gates, fix stale docs
 
 - **Type**: Docs/Tooling (Proactive Improvement — contract §15, docs §14)
