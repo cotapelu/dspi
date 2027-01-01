@@ -1,5 +1,27 @@
 # Agent Metrics
 
+## [2027-01-01 11:32] Cycle 17 - Task: coverage slice 17 — keybindings config/migration/manager
+
+- **Type**: Testing (coverage growth)
+- **Priority**: MEDIUM
+- **Duration**: ~10 min
+- **Status**: ✅ Success
+- **Test Delta**: +13 tests (1108 → **1121/1121**, 133 files): keybindings-config +13
+- **Coverage Delta**: All files 53.29 → **53.51% stmts / 49.47% branches / 49.83% funcs / 54.7% lines**. keybindings.ts: 31.14% → **83.6% stmts / 73.43% branches / 81.25% funcs** (còn L336-344 — startWatching/dispose, ghi chú watchFile polling).
+- **Performance**: N/A (test-only)
+- **Security**: no new surface
+- **Notes**:
+  - `migrateKeybindingsConfig` pure: rename legacy → migrated flag; collision (old+new cùng tồn tại) giữ new, drop old.
+  - `loadFromFile`: missing/malformed/non-object → {}; `$schema` + entry invalid bị lọc; array bindings giữ.
+  - Seam XDG_CONFIG_HOME cho `keybindingsConfigPath()` + `create(dir)`; `reload()` đọc lại file đã ghi đè.
+  - startWatching/dispose: `[NOT TESTABLE HERE]` — fs.watchFile polling multi-giây, module không expose seam inject.
+  - Verify 2 lớp: targeted (13/13) + full suite + coverage re-run (1121/1121, exit 0).
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: Class extends từ thư viện ngoài (TuiKeybindingsManager) vẫn test được qua seam `configDir` + file temp thật — không cần mock base class.
+- **Tags**: T (testing), M (metrics)
+
 ## [2027-01-01 11:25] Cycle 16 - Task: coverage slices 15-16 — ui-gndsp driver + config browser
 
 - **Type**: Testing (coverage growth)
