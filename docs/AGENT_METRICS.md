@@ -1,5 +1,26 @@
 # Agent Metrics
 
+## [2027-01-01 10:16] Cycle 26 - Task: đồng loạt nâng cordis→4.3.0 / dsh-*→0.4.0-rc.2 + adapt source (event rename, fork qua data.fork, dedupe entry)
+
+- **Type**: Dependency upgrade + bug fixes (test delta)
+- **Priority**: HIGH (dependency wave, TODO.md snapshot cập nhật)
+- **Duration**: ~35 min (verify: typecheck ~5s · check ~1s · npm test ~66s · npm run test:cov ~2-3 min)
+- **Status**: ✅ Success
+- **Test Delta**: 1599 → **1622/1622**, 151 files (+23 tests, exit 0). Các test fail trước nay xanh: `test/runtime.test.ts` (fork — `createForkedAgent` dùng `data.fork` + `agents.createFromData`), `test/runtime-run.test.ts` (auth-retry hook — cập nhật test cho event `agent/request-finish` + payload `{ agent, reason, signal }`), `test/runtime-facade.test.ts` (job output qua `registry.readAt`; credentials mocks cho `describe`/`describeRecord`/`unset`; `llm.listConfigurableProviders`).
+- **Coverage Delta**: All files 63.94% → **64.79% stmts / 58.95% branches / 64.7% funcs / 66.19% lines** (đo lại bằng `npm run test:cov`).
+- **Performance**: N/A (no benchmark run)
+- **Security**: no new surface (no auth/secret/privacy changes)
+- **Verify (lệnh đã chạy, exit codes thật)**: `npm run typecheck` exit 0 · `npm run check` exit 0 (format + lint + type, 461 files) · `npm test` 1622/1622 (151 files) exit 0 · `npm run test:cov` 1622/1622 exit 0.
+- **Notes**:
+  - Fork migration: `createForkedAgent` giờ `await this.agent.session.readonlyView().fork(childId, { at: SessionSeq(boundary), meta: { cwd } })` rồi `ctx.agents.createFromData(childData, { agentOptions })`; thêm `import '@deepseek-ai/dsh-session-data'` để kích hoạt module augmentation `Session.readonlyView`.
+  - `src/runtime/dsh-boot.ts`: `dedupeEntries()` (giữ occurrence cuối) để loại trùng id `skill`, `skill-filesystem`, `tool-skill` (đang fail "already registered").
+  - Test runtime-facade: jobsRegistry mock thêm `readAt`/`kill`; credentials mock thêm `unset`, `describeRecord` trả `{ configured: false, writable: false }`, `describe` trả `{ configured: true, source: 'env' }`; llm mock thêm `listConfigurableProviders: () => []`.
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: đồng loạt nâng SDK thì phải adapt từng API cũ (event rename, seed→fork, jobs registry readAt, credentials service) — các mock test phải theo đúng contract mới, không chỉ thêm thiếu.
+- **Tags**: D (dependencies), T (testing), M (metrics)
+
 ## [2027-01-01 14:55] Cycle 25 - Task: coverage slice 37 (B-18) — ofm-provider transitively-live modules
 
 - **Type**: Testing (coverage growth)

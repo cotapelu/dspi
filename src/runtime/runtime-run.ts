@@ -215,21 +215,23 @@ export class RuntimeRun {
   }
 
   /**
-   * The request-error hook: one expired token re-authenticates and retries the
+   * The request-finish hook: one expired token re-authenticates and retries the
    * request. A second failure (or a caller that forbade interactive auth)
    * refuses with the terminal-login hint.
    */
   private installAuthRetryHandler(ctx: Context, agent: Agent, state: RunState): () => void {
-    return ctx.on('agent/request-error', async (request, next) => {
-      if (request.agent !== agent || state.retriedAuth || !isAuthFailure(request.failure))
-        return next();
+    return ctx.on('agent/request-finish', async (payload, next) => {
+      const reason = payload.reason;
+      const failure =
+        reason.kind === 'error' || reason.kind === 'aborted' ? reason.failure : undefined;
+      if (payload.agent !== agent || state.retriedAuth || !isAuthFailure(failure)) return next();
       const provider = agent.model.current()?.provider;
       if (!provider) throw new Error('No model selected. Run /model.');
       this.authFailed = true;
       if (state.commandAuthDisabled)
         throw new Error(`Login required. Run dspi login ${provider} in a terminal first.`);
       state.retriedAuth = true;
-      await this.authenticate(request.signal, {
+      await this.authenticate(payload.signal, {
         provider,
         reauthenticate: true,
       });

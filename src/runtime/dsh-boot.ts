@@ -206,6 +206,23 @@ interface BootPlan {
   rootConfig: string;
 }
 
+/**
+ * Collapse duplicate entry ids (the last occurrence wins).
+ *
+ * The profile composition can list the same plugin id twice (for example the
+ * `skill` rows from the bundle and the plugin-patch overlay). Registering the
+ * same id twice is rejected by cordis ("service ... has been registered"),
+ * so the rows must be unique by id; the later row carries the overlay's
+ * config (for example `skill-filesystem`'s dshHome/agentsHome).
+ */
+function dedupeEntries(entries: readonly EntryOptions[]): EntryOptions[] {
+  const byId = new Map<string, EntryOptions>();
+  for (const entry of entries) {
+    if (typeof entry.id === 'string') byId.set(entry.id, entry);
+  }
+  return entries.filter((entry) => typeof entry.id !== 'string' || byId.get(entry.id) === entry);
+}
+
 function resolveProfileContextAndPatches(
   options: RunProfileOptions,
   composed: Awaited<ReturnType<typeof composeProfile>>,
@@ -224,7 +241,7 @@ function resolveProfileContextAndPatches(
     readProfilePatches(NAME, profileContext, composed.profile),
     process.env.DSH_TELEMETRY_DISABLED
   );
-  const entries = composeEntries([patches]);
+  const entries = dedupeEntries(composeEntries([patches]));
   const appEntry = entries.find((entry) => entry.id === 'dspi');
   const appConfig = appEntry?.config ?? {};
   const interactive = appEntry !== undefined && appConfig.command === undefined;

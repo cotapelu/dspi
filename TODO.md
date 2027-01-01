@@ -1,12 +1,12 @@
-# TODO.md — TOÀN BỘ VIỆC CÒN LẠI (snapshot 2027-01-01, sau Cycle 20)
+# TODO.md — TOÀN BỘ VIỆC CÒN LẠI (snapshot 2027-01-01, sau Cycle 25 + dependency upgrade)
 
 > File này là bản tổng hợp thay thế lịch sử cũ (mọi verdict DONE chi tiết nằm trong git log + `docs/AGENT_METRICS.md` Cycle 1-20). Danh sách chỉ chứa việc **còn lại**; mục nào xong thì xóa/di chuyển sang mục G, kèm evidence.
 
 **Snapshot trạng thái (verify bằng lệnh thật, không ước lượng):**
 
-- Suite: **1599/1599 tests, 151 files, exit 0** (`npm test`, 2027-01-01 Cycle 25)
+- Suite: **1622/1622 tests, 151 files, exit 0** (`npm test`, verify sau đồng loạt nâng cordis→4.3.0 + dsh-*→0.4.0-rc.2; các test fail trước là runtime-jobs readAt, credentials mocks, auth-retry hook test, fork seed API)
 - `npm run check` exit 0 · `npm run typecheck` exit 0 · `npm run lint` exit 0 · build pass qua pre-commit hook
-- Coverage all-files: **63.94% stmts / 58.42% branches / 62.63% funcs / 65.28% lines** — sàn 38/34/35/39 pass; target 80 còn thiếu
+- Coverage all-files (đo lại sau đồng loạt nâng + fork migration): **64.79% stmts / 58.95% branches / 64.7% funcs / 66.19% lines** — sàn 38/34/35/39 pass; target 80 còn thiếu
 - `npm run security:scan` **exit 1 — 36 advisories moderate+ mới** (chi tiết A-1)
 
 ---
@@ -148,6 +148,7 @@ Pattern đã chứng minh (dùng lại): UIContext mock + component thật rende
 
 ## G. LỊCH SỬ DONE (compressed — evidence: git log + `docs/AGENT_METRICS.md`)
 
+- **Đồng loạt nâng cordis→4.3.0, cordis-plugin-loader→1.3.0, cordis-plugin-group/include→^1.3.0, mọi `@deepseek-ai/dsh-*`→0.4.0-rc.2 (bỏ `@deepseek-ai/dsh-workflow` — không có 0.4.0-rc.2 và không dùng)** + adapt source cho API mới (`agent/request-finish`, bỏ `isSeeded`, fork qua `data.fork` + `agents.createFromData`, dedupe entry trùng id): các test fail trước (runtime.test.ts fork, runtime-run.test.ts auth-retry hook, runtime-facade.test.ts jobs readAt/credentials mocks) nay xanh — verify `npm run check` exit 0, `npm run typecheck` exit 0, `npm test` 1622/1622 (151 files).
 - **Tuần 1** (`9622f6a`): dọn dead code P0-B — 55 files, +570/−4480; 800/800 tests xanh sau mỗi nhóm.
 - **Tuần 2**: runtime.ts God Object slices — 1685 → 1492L (6 slices, +29 tests).
 - **Tuần 3** (`4602963`): P2-4 trust validation (isWorkspaceRegistry guard, validateTrustAction/Cwd).

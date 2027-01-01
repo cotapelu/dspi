@@ -177,16 +177,16 @@ describe('RuntimeRun', () => {
   });
 
   it('auth-retry hook refuses with a clear error when no model is selected', async () => {
-    type RequestErrorHook = (
-      request: { agent: unknown; failure: unknown; signal: AbortSignal },
+    type RequestFinishHook = (
+      payload: { agent: unknown; reason: { kind: string; failure?: unknown }; signal: AbortSignal },
       next: () => unknown
     ) => Promise<unknown>;
-    let requestErrorHook: RequestErrorHook | undefined;
+    let requestFinishHook: RequestFinishHook | undefined;
     const captureCtx = {
       ...ctx,
       on: vi.fn((event: string, listener: (...args: never[]) => unknown) => {
-        if (event === 'agent/request-error')
-          requestErrorHook = listener as RequestErrorHook | undefined;
+        if (event === 'agent/request-finish')
+          requestFinishHook = listener as RequestFinishHook | undefined;
         return vi.fn();
       }),
     } as unknown as Context;
@@ -200,11 +200,15 @@ describe('RuntimeRun', () => {
       vi.fn().mockResolvedValue('/cwd')
     );
     await run.run('hello world');
-    expect(requestErrorHook).toBeTypeOf('function');
+    expect(requestFinishHook).toBeTypeOf('function');
     agent.model.current.mockReturnValue(undefined);
     await expect(
-      requestErrorHook?.(
-        { agent, failure: { status: 401 }, signal: new AbortController().signal },
+      requestFinishHook?.(
+        {
+          agent,
+          reason: { kind: 'error', failure: { status: 401 } },
+          signal: new AbortController().signal,
+        },
         () => 'next'
       )
     ).rejects.toThrow('No model selected. Run /model.');

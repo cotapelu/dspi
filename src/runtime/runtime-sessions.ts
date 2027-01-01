@@ -5,14 +5,8 @@
 
 import type { Context } from '@deepseek-ai/cordis';
 import type { Agent, AgentHandle } from '@deepseek-ai/dsh-agent';
-import {
-  SessionId,
-  SessionSeq,
-  SessionLogOffset,
-  buildForkSeed,
-  type SessionEvent,
-  type Session,
-} from '@deepseek-ai/dsh-session';
+import '@deepseek-ai/dsh-session-data';
+import { SessionId, SessionSeq, type SessionEvent, type Session } from '@deepseek-ai/dsh-session';
 import { randomUUID } from 'node:crypto';
 import { mapWithConcurrency } from './runtime-utils.ts';
 const SESSION_LIST_READ_CONCURRENCY = 8;
@@ -280,21 +274,20 @@ export class RuntimeSessions {
   }
 
   /**
-   * The seeded child agent for a fork boundary, shared by both fork paths:
-   * a fresh session id, the seed built from the events below the boundary, and
-   * the active model options inherited unchanged.
+   * The forked child agent for a fork boundary, shared by both fork paths:
+   * the source session's data is forked at the boundary (the child inherits
+   * events [0..boundary]) and the child is composed from that data with the
+   * active model options inherited unchanged.
    */
   private async createForkedAgent(boundary: number, cwd: string) {
     const agentOptions = this.agent.model.current();
     if (!agentOptions) throw new Error('No model selected. Run /model.');
-    const seed = buildForkSeed(this.agent.session.snapshotEvents(), SessionSeq(boundary));
-    return this.ctx.agents.create({
-      sessionId: SessionId('session-' + randomUUID().replaceAll('-', '')),
-      seed,
-      inheritedEventCount: SessionLogOffset(boundary + 1),
-      meta: { cwd, isSeeded: true },
-      agentOptions,
+    const childId = SessionId('session-' + randomUUID().replaceAll('-', ''));
+    const childData = await this.agent.session.readonlyView().fork(childId, {
+      at: SessionSeq(boundary),
+      meta: { cwd },
     });
+    return this.ctx.agents.createFromData(childData, { agentOptions });
   }
 
   /**
