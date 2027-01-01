@@ -4,9 +4,9 @@
 
 **Snapshot trạng thái (verify bằng lệnh thật, không ước lượng):**
 
-- Suite: **1366/1366 tests, 142 files, exit 0** (`npm test`, 2027-01-01 Cycle 22)
+- Suite: **1477/1477 tests, 146 files, exit 0** (`npm test`, 2027-01-01 Cycle 23 — 3 lần chạy liên tiếp xanh; 1 flake không tái hiện ở lần test:cov đầu tiên, chưa xác định nguyên nhân, theo dõi)
 - `npm run check` exit 0 · `npm run typecheck` exit 0 · `npm run lint` exit 0 · build pass qua pre-commit hook
-- Coverage all-files: **61.52% stmts / 55.12% branches / 58% funcs / 62.98% lines** — sàn 38/34/35/39 pass; target 80 còn thiếu
+- Coverage all-files: **62.14% stmts / 56.65% branches / 59.06% funcs / 63.52% lines** — sàn 38/34/35/39 pass; target 80 còn thiếu
 - `npm run security:scan` **exit 1 — 36 advisories moderate+ mới** (chi tiết A-1)
 
 ---
@@ -49,21 +49,14 @@ Mọi phương án đụng `package.json`/`package-lock.json`/`audit-baseline.tx
 
 ---
 
-## B. COVERAGE 61.52% → 80% (P1 — actionable, làm được ngay không cần quyết định)
+## B. COVERAGE 62.14% → 80% (P1 — actionable, làm được ngay không cần quyết định)
 
-Ưu tiên theo (độ thấp × độ live × giá trị). Số liệu từ coverage report Cycle 22 (`npm run test:cov`, verify lại trước khi tin):
+Ưu tiên theo (độ thấp × độ live × giá trị). Số liệu từ coverage report Cycle 23 (`npm run test:cov`, verify lại trước khi tin):
 
-| #    | File                                | Hiện tại   | Ghi chú / cách tiếp cận                                                                       |
-| ---- | ----------------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
-| B-9  | `interactive-mode/custom-editor.ts` | **34.92%** |                                                                                               |
-| B-10 | `runtime/runtime.ts` (facade)       | **30.98%** | chỉ có integration child-process (`runtime.test.ts`); unit-test delegates cần Runtime harness |
-| B-11 | `interactive-mode/pref-panels.ts`   | **48.91%** | còn onSelect callbacks (L109-218/228-234) — cần overlay harness                               |
-| B-12 | `interactive-mode/ui-factories.ts`  | **57.53%** |                                                                                               |
-| B-13 | `interactive-mode/ui-markdown.ts`   | **60%**    |                                                                                               |
-| B-14 | `interactive-mode/tools-row.ts`     | **66.32%** |                                                                                               |
-| B-15 | `interactive-mode/model-picker.ts`  | **69.23%** | còn onSelectAsDefault + testModelConnection callbacks (L97-110/119-124)                       |
-| B-16 | `runtime/dsh-boot.ts`               | **77.51%** | runProfile đã phủ; còn nhánh interrupted + wireHostContext chi tiết                           |
-| B-17 | `interactive-mode/ui-submission.ts` | **77.77%** |                                                                                               |
+| #    | File                               | Hiện tại   | Ghi chú / cách tiếp cận                                                                       |
+| ---- | ---------------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
+| B-10 | `runtime/runtime.ts` (facade)      | **30.98%** | chỉ có integration child-process (`runtime.test.ts`); unit-test delegates cần Runtime harness |
+| B-12 | `interactive-mode/ui-factories.ts` | **57.53%** | factory dựng pi-tui components — test headless được, cần survey exports                       |
 
 Việc kèm theo:
 
@@ -89,6 +82,17 @@ Pattern đã chứng minh (dùng lại): UIContext mock + component thật rende
 - `session-selector.ts` 0.42% → **93.2% stmts / 94.7% lines** (33 tests incl. guard formatAge gốc đã restore): render-to-text harness + key nguyên bản probe từ `getAppKeybindings().matches` (modifyOtherKeys `\x1b[27;6;100~` = shift+ctrl+d; `\x1b[27;6;115~` = ctrl+shift+s). Coverage còn lại: nhánh togglePath (action không bind key — unreachable via input) + focused setter.
 - **Phát hiện sản phẩm (chưa sửa — cần quyết định)**: Space bị multi-select tiêu thụ trước khi tới search input → quoted phrase nhiều từ quảng cáo ở footer không gõ được trong selector (ghi `[NOT TESTABLE]` trong test).
 - Suite 1278 → **1366** (+88 tests, 142 files); coverage all-files 58.36 → **61.52% stmts** / 52.61 → **55.12% branches** / 56.08 → **58% funcs** / 59.7 → **62.98% lines**.
+
+**Cycle 23 đã land (B-9, B-11, B-13, B-14, B-15, B-16, B-17 — evidence: `npm run test:cov` + `npm test` 1477/1477 ×3):**
+
+- `pref-panels.ts` 48.9 → **97.8% stmts / 100% funcs** (34 tests): callbacks thinking/trust/show-images/scoped-models/theme drive qua panel thật + raw keys; `chooseResumeDirectory` đủ 3 nhánh; mock seam theme-selector. còn 2 dòng = nhánh 'Could not save' — defensive dead code, `[NOT TESTABLE]` (writeUiSettings nuốt mọi lỗi FS).
+- `tools-row.ts` 66.3 → **91.7% stmts / 92% lines** (26 tests): lifecycle state, 9 error codes, per-tool targets/suffixes, truncation, mouse toggle, render caching.
+- `model-picker.ts` 69.2 → **100/100/100/100** (14 tests): mock model-selector, drive onSelect/onClose/onSavedAsDefault/onTestConnection (+ failure).
+- `ui-submission.ts` 77.8 → **100% stmts / 97.9% branches** (25 tests): retry failed boot (success/second-fail/closing), busy guard, mid-turn queue, credential gate (8 nhánh), recordSubmission.
+- `ui-markdown.ts` 60 → **100/100/100/100** (4 tests): builtinThemeNames contract + getMode closure qua transformer call thật.
+- `custom-editor.ts` 34.9 → **100% stmts / 96.7% branches** (19 tests): stub keybinding matcher (action→data map) drive đủ dispatch order; renderTopBorder đủ nhánh width; gotcha: pi-tui border markers `\u0000border:` phải strip trước khi đo width.
+- `dsh-boot.ts` 77.5 → **93.8% stmts / 96.6% lines** (17 tests): fail-loud callback, cmdline exit, SIGINT/SIGTERM force-exit, proxy reporter, deferred bootPatches (interactive + pickSession:true), user-agent parens. Gotcha: non-interactive luôn defer=[]; `interrupt()` gọi `void start()` kể cả sau exit → test signal phải mock process.exit.
+- Suite 1366 → **1477** (+111 tests, 146 files); coverage all-files 61.52 → **62.14% stmts** / 55.12 → **56.65% branches** / 58 → **59.06% funcs** / 62.98 → **63.52% lines**.
 
 ---
 
@@ -142,6 +146,7 @@ Pattern đã chứng minh (dùng lại): UIContext mock + component thật rende
 - **Cycle 11-20**: coverage slices 1-20 — **20 module đóng**: runtime-stats 6.1→86.3 · runtime-fs 4.2→**100** · dsh-boot 7.0→77.5 · runtime-goals 6.7→**100** · commands-jobs 8.6→97.1 · runtime-shell 12.5→**100** · runtime-hooks 28.6→**100** · commands-auth 22.7→**100** · ui-event-rows 3.0→98.5 · header 12.9→100 · model-picker 0→69.2 · commands-reads 37.0→92.6 · commands-modes 53.7→97.6 · ui-gndsp 24→96 · config-panels 24.1→96.3 · pref-panels 20.7→48.9 · keybindings 31.1→83.6 · tui-renderer 14.6→92.7 · panel-stack 2.9→**100** · metrics guard. Suite 926→1162; coverage stmts 45.94→54.5.
 - **Cycle 21**: coverage slices 21-25 — **6 module đóng**: ui-keybindings 0→97.6 · ui-callbacks 0→98.9 · ui-boot 0→**100** · ui-runtime 0→95.4 · clipboard 11.6→99.1 (+clipboard-platform →100% lines) · ui-panels barrel (0 stmts, no-op). Suite 1162→**1278** (+116, 140 files); coverage stmts 54.5→**58.36** / branches 50.21→**52.61** / funcs 50.87→**56.08** / lines 55.75→**59.7**. Verify: `npm test` 1278/1278 exit 0 · typecheck/lint exit 0 · `npm run test:cov` measured.
 - **Cycle 22**: coverage slices 26-27 — **2 module đóng**: ui-lifecycle 8.82→98.7 (99.1% lines) · session-selector 0.42→93.2. Suite 1278→**1366** (+88, 142 files); coverage stmts 58.36→**61.52** / branches 52.61→**55.12** / funcs 56.08→**58** / lines 59.7→**62.98**. Verify: `npm test` 1366/1366 exit 0 · typecheck/lint exit 0 · `npm run test:cov` measured.
+- **Cycle 23**: coverage slices 28-34 — **7 module đóng**: pref-panels 48.9→97.8 · tools-row 66.3→91.7 · model-picker 69.2→**100** · ui-submission 77.8→**100** · ui-markdown 60→**100** · custom-editor 34.9→**100** · dsh-boot 77.5→93.8. Suite 1366→**1477** (+111, 146 files); coverage stmts 61.52→**62.14** / branches 55.12→**56.65** / funcs 58→**59.06** / lines 62.98→**63.52**. Verify: `npm test` 1477/1477 exit 0 ×3 · typecheck/lint exit 0 · `npm run test:cov` measured. 1 flake không tái hiện ở cov run đầu tiên (chưa rõ nguyên nhân — theo dõi).
 - **User files** (`bb82b9a`): AUTO-CONTINUE.md mở rộng 370→698L + GNDSP.md payload "PART II. MORE" (owner tạo, format-only normalize).
 
 ---

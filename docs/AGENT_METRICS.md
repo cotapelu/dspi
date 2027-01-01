@@ -1,5 +1,29 @@
 # Agent Metrics
 
+## [2027-01-01 14:05] Cycle 23 - Task: coverage slices 28-34 — pref-panels, tools-row, model-picker, ui-submission, ui-markdown, custom-editor, dsh-boot
+
+- **Type**: Testing (coverage growth)
+- **Priority**: HIGH (TODO.md mục B — P1)
+- **Duration**: ~40 min
+- **Status**: ✅ Success
+- **Test Delta**: +111 tests (1366 → **1477/1477**, 146 files): pref-panels +22 · tools-row +26 · model-picker +6 · ui-submission +25 · ui-markdown +4 · custom-editor +19 · dsh-boot +8
+- **Coverage Delta**: All files 61.52 → **62.14% stmts / 56.65% branches / 59.06% funcs / 63.52% lines**. Module đóng: pref-panels 48.9→97.8 · tools-row 66.3→91.7 · model-picker 69.2→**100** · ui-submission 77.8→**100** · ui-markdown 60→**100** · custom-editor 34.9→**100** · dsh-boot 77.5→93.8.
+- **Performance**: N/A (test-only)
+- **Security**: no new surface
+- **Verify (lệnh đã chạy, exit codes thật)**: targeted runs xanh từng slice · `npm run typecheck` exit 0 · `npm run lint` exit 0 · `npm test` 1477/1477 exit 0 **×3 lần liên tiếp** · `npm run test:cov` measured.
+- **Notes**:
+  - **Flake (theo dõi)**: lần `test:cov` đầu tiên của cycle có 1 test fail không xác định được tên (output chỉ giữ tail); 2 lần full run sau đó + 1 cov run nữa đều xanh. Chưa rõ nguyên nhân — nếu tái hiện, bắt đầu từ các test dùng fake timers + process spy (dsh-boot SIGINT/SIGTERM, ui-lifecycle forceExit).
+  - Gotcha dsh-boot: `interrupt()` gọi `void start(code, true)` kể cả khi đã `process.exit` → handler thứ hai trong cùng test tạo floating rejection sau khi mock restore; mỗi signal một test riêng với `process.exit` mock.
+  - Gotcha dsh-boot: non-interactive boot luôn `deferred=[]` — cover `deferred.map` phải chạy interactive + `pickSession:true` + entry id nằm trong `DEFERRED_ENTRY_IDS`.
+  - Gotcha custom-editor: pi-tui decorate border bằng NUL style markers (`\u0000border:`) — `visibleWidth` tính cả marker; phải strip trước khi đo width.
+  - Gotcha pref-panels: nhánh 'Could not save the scoped-model selection' là defensive dead code (writeUiSettings nuốt lỗi FS + readUiSettings fallback default → patchUiSettings không bao giờ trả undefined) — `[NOT TESTABLE]`, không fake.
+  - Pattern mới: editor/panel có `keybindings` field public → stub matcher action→data map thay vì probe raw bytes (nhanh + deterministic hơn probe Cycle 22).
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: coverage aggregate chỉ tăng +0.6pp cho 7 module vì các module này nhỏ tương đối 14.7k stmts và đã được cover gián tiếp — giá trị thật nằm ở per-module numbers + regression pinning. Chọn slice theo absolute uncovered-branch count, không theo % file.
+- **Tags**: T (testing), M (metrics)
+
 ## [2027-01-01 13:20] Cycle 22 - Task: coverage slices 26-27 — ui-lifecycle + session-selector
 
 - **Type**: Testing (coverage growth)

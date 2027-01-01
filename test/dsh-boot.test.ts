@@ -283,4 +283,195 @@ describe('runProfile', () => {
       'dspi: profile startup and cleanup failed'
     );
   });
+
+  it('the fail-loud callback disposes the live app fiber', async () => {
+    mockComposeEntries.mockReturnValue([{ id: 'dspi', name: 'dspi', config: {} }]);
+    const dispose = vi.fn(() => Promise.resolve());
+    mockBoot.mockResolvedValue({
+      fiber: { state: 2, dispose },
+      get: vi.fn(() => ({ loaded: true })),
+    } as unknown as Context);
+
+    await runProfile(runOptions());
+
+    const installFailLoud = vi.mocked(dshAppBoot.installFailLoud);
+    const callback = installFailLoud.mock.calls.at(-1)?.[2] as (() => Promise<void>) | undefined;
+    expect(callback).toBeInstanceOf(Function);
+    await callback?.();
+    expect(dispose).toHaveBeenCalledOnce();
+  });
+
+  it('the cmdline exit callback disposes the app and records the exit code', async () => {
+    mockComposeEntries.mockReturnValue([
+      { id: 'dspi', name: 'dspi', config: { pickSession: false } },
+    ]);
+    const dispose = vi.fn(() => Promise.resolve());
+    const fakeApp = {
+      fiber: { state: 2, dispose },
+      get: vi.fn(() => ({ loaded: true })),
+    };
+    const fakeHost = makeFakeHost();
+    mockBoot.mockImplementation(async (_name, _rootConfig, _patches, host) => {
+      await host?.(fakeHost as unknown as Context);
+      return fakeApp as unknown as Context;
+    });
+    const priorExitCode = process.exitCode;
+
+    await runProfile(runOptions());
+
+    const cmdlineOptions = vi.mocked(provideCmdline).mock.calls.at(-1)?.[1] as {
+      exit(code: number): void;
+    };
+    cmdlineOptions.exit(3);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(dispose).toHaveBeenCalled();
+    expect(disposeProxy).toHaveBeenCalled();
+    expect(process.exitCode).toBe(3);
+    process.exitCode = priorExitCode;
+  });
+
+  it('SIGINT during a non-interactive boot interrupts and force-exits', async () => {
+    mockComposeEntries.mockReturnValue([{ id: 'dspi', name: 'dspi', config: { command: 'ask' } }]);
+    const dispose = vi.fn(() => Promise.resolve());
+    mockBoot.mockResolvedValue({
+      fiber: { state: 2, dispose },
+      get: vi.fn(() => ({ loaded: true })),
+    } as unknown as Context);
+    let sigint: (() => void) | undefined;
+    let sigterm: (() => void) | undefined;
+    const onSpy = vi.spyOn(process, 'on').mockImplementation(((
+      event: string,
+      handler: () => void
+    ) => {
+      if (event === 'SIGINT') sigint = handler;
+      if (event === 'SIGTERM') sigterm = handler;
+      return process;
+    }) as never);
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+
+    await runProfile(runOptions());
+    expect(sigint).toBeInstanceOf(Function);
+    expect(sigterm).toBeInstanceOf(Function);
+
+    sigint?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(dispose).toHaveBeenCalled();
+    expect(exitSpy).toHaveBeenCalledWith(130);
+    onSpy.mockRestore();
+    exitSpy.mockRestore();
+  });
+
+  it('SIGTERM force-exits with code 0 after disposing', async () => {
+    mockComposeEntries.mockReturnValue([{ id: 'dspi', name: 'dspi', config: { command: 'ask' } }]);
+    const dispose = vi.fn(() => Promise.resolve());
+    mockBoot.mockResolvedValue({
+      fiber: { state: 2, dispose },
+      get: vi.fn(() => ({ loaded: true })),
+    } as unknown as Context);
+    let sigterm: (() => void) | undefined;
+    const onSpy = vi.spyOn(process, 'on').mockImplementation(((
+      event: string,
+      handler: () => void
+    ) => {
+      if (event === 'SIGTERM') sigterm = handler;
+      return process;
+    }) as never);
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+
+    await runProfile(runOptions());
+    expect(sigterm).toBeInstanceOf(Function);
+
+    sigterm?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(dispose).toHaveBeenCalled();
+    expect(exitSpy).toHaveBeenCalledWith(0);
+    onSpy.mockRestore();
+    exitSpy.mockRestore();
+  });
+
+  it('reports proxy setup messages through the environment reporter', async () => {
+    mockComposeEntries.mockReturnValue([{ id: 'dspi', name: 'dspi', config: {} }]);
+    mockBoot.mockResolvedValue(makeFakeApp());
+    const stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+
+    await runProfile(runOptions());
+
+    const report = vi.mocked(installProxyFromEnvironment).mock.calls.at(-1)?.[1] as
+      | ((message: string) => void)
+      | undefined;
+    expect(report).toBeInstanceOf(Function);
+    report?.('proxy warning');
+    expect(stderrSpy).toHaveBeenCalledWith('dspi: proxy warning\n');
+    stderrSpy.mockRestore();
+  });
+
+  it('force-exits when cleanup fails on top of a failing app fiber', async () => {
+    mockComposeEntries.mockReturnValue([
+      { id: 'dspi', name: 'dspi', config: { pickSession: false } },
+    ]);
+    const dispose = vi.fn(() => Promise.reject(new Error('fiber dispose failed')));
+    const fakeApp = {
+      fiber: { state: 2, dispose },
+      get: vi.fn(() => ({ loaded: true })),
+    };
+    const fakeHost = makeFakeHost();
+    mockBoot.mockImplementation(async (_name, _rootConfig, _patches, host) => {
+      await host?.(fakeHost as unknown as Context);
+      return fakeApp as unknown as Context;
+    });
+    disposeProxy.mockRejectedValue(new Error('proxy dispose failed'));
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+
+    await runProfile(runOptions());
+
+    const cmdlineOptions = vi.mocked(provideCmdline).mock.calls.at(-1)?.[1] as {
+      exit(code: number): void;
+    };
+    const priorExitCode = process.exitCode;
+    cmdlineOptions.exit(7);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // Both releases failed → the AggregateError path forces the exit code.
+    expect(exitSpy).toHaveBeenCalledWith(7);
+    process.exitCode = priorExitCode;
+    exitSpy.mockRestore();
+  });
+
+  it('disables deferred rows in the boot patches for interactive non-full-defer runs', async () => {
+    // Interactive with pickSession:true turns full-defer off, so the runtime
+    // resolution runs and every DEFERRED_ENTRY_IDS row is disabled in the
+    // boot patches. (Non-interactive runs defer nothing — the list is empty.)
+    mockComposeEntries.mockReturnValue([
+      { id: 'dspi', name: 'dspi', config: { pickSession: true } },
+      { id: 'skill', name: 'skill', disabled: false },
+      { id: 'otel', name: 'otel', disabled: false },
+      { id: 'unrelated-row', name: 'unrelated', disabled: false },
+    ]);
+    mockBoot.mockResolvedValue(makeFakeApp());
+
+    await runProfile(runOptions());
+
+    const bootPatches = mockBoot.mock.calls.at(-1)?.[2] as
+      | { insert?: unknown[]; disabled?: boolean; id?: string }[]
+      | undefined;
+    expect(bootPatches).toBeDefined();
+    const disabled = bootPatches?.filter((patch) => patch.disabled === true);
+    expect(disabled?.map((patch) => patch.id).sort()).toEqual(['otel', 'skill']);
+    // Non-deferred rows are untouched (no disabled flag on them).
+    expect(
+      bootPatches?.some((patch) => patch.id === 'unrelated-row' && patch.disabled === true)
+    ).toBe(false);
+  });
+
+  it('percent-encodes parentheses in the profile name suffix', async () => {
+    mockComposeEntries.mockReturnValue([{ id: 'dspi', name: 'dspi', config: {} }]);
+    mockBoot.mockResolvedValue(makeFakeApp());
+
+    await runProfile(runOptions('team(x)'));
+
+    expect(process.env.DSH_USER_AGENT_SUFFIX).toBe('dsh-profile/team%28x%29');
+  });
 });
