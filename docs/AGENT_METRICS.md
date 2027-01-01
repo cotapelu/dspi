@@ -1,5 +1,27 @@
 # Agent Metrics
 
+## [2027-01-01 11:49] Cycle 19 - Task: coverage slice 19 — tui-renderer + stable TUI reference proxy
+
+- **Type**: Testing (coverage growth)
+- **Priority**: MEDIUM
+- **Duration**: ~15 min
+- **Status**: ✅ Success
+- **Test Delta**: +15 tests (1133 → **1148/1148**, 135 files): tui-renderer +15
+- **Coverage Delta**: All files 53.92 → **54.27% stmts / 50.07% branches / 50.68% funcs / 55.51% lines**. tui-renderer.ts: 14.63% → **92.68% stmts / 80.95% branches / 100% funcs** (còn L85/113-114 — nhánh error message copySelection + reassignment sau throw).
+- **Performance**: N/A (test-only)
+- **Security**: no new surface
+- **Notes**:
+  - pi-tui classes (TuiAltScreen/TuiMainScreen) mock ở external boundary (§8 cho phép) + capture instance → assert options wiring: wheel default 1, mouse spread, style/indicator functions, openUrl qua package `open` (mock) + console.error khi fail.
+  - **Proxy reference test kỹ nhất session**: method forward, re-resolve khi renderer swap, TypeError khi property mất dạng function (wrapper cache methodTui lúc access — phải lấy wrapper TRƯỚC khi swap), get/set/has/getPrototypeOf forwarding.
+  - Gotcha test: spread class instance (`{...new FakeRenderer()}`) làm mất prototype — dùng initial trực tiếp.
+  - Gotcha type: union return của package `open` (string | ChildProcess) → mockResolvedValueOnce cần cast tại mock boundary.
+  - Verify 2 lớp: targeted (15/15) + full suite + coverage re-run (1148/1148, exit 0).
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: Proxy trap có state cache (methodTui) — test phải đi đúng thứ tự access→swap→call mới chạm nhánh re-resolve; đọc trap kỹ trước khi viết test分支.
+- **Tags**: T (testing), M (metrics)
+
 ## [2027-01-01 11:40] Cycle 18 - Task: coverage slice 18 — pref-panels dispatchers
 
 - **Type**: Testing (coverage growth)
