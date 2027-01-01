@@ -1,7 +1,33 @@
 {
-  "version": 1,
-  "phases": [],
-  "nextTaskId": 1,
-  "nextPhaseId": 1,
-  "updatedAt": "2026-12-29T00:35:56.572Z"
+  "items": [
+    {
+      "id": "task-1",
+      "content": "B-6: test ui-keybindings.ts (0% → high)",
+      "status": "completed",
+      "notes": "0% → 97.6% stmts, 32 tests, test/ui-keybindings.test.ts"
+    },
+    {
+      "id": "task-2",
+      "content": "B-4: test ui-callbacks.ts (0% → high)",
+      "status": "completed",
+      "notes": "0% → 98.9% stmts, 100% lines, 21 tests"
+    },
+    {
+      "id": "task-3",
+      "content": "B-3: test ui-boot.ts (0% → 100%)",
+      "status": "completed"
+    },
+    {
+      "id": "task-4",
+      "content": "B-8: clipboard spawn paths (11.6% → 99%)",
+      "status": "completed"
+    },
+    {
+      "id": "task-5",
+      "content": "B-2: test ui-runtime.ts (0% → high)",
+      "status": "completed",
+      "notes": "0% → 95.4% stmts, 21 tests"
+    }
+  ],
+  "nextId": 6
 }

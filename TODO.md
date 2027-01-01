@@ -4,9 +4,9 @@
 
 **Snapshot trạng thái (verify bằng lệnh thật, không ước lượng):**
 
-- Suite: **1162/1162 tests, 136 files, exit 0** (`npm test`, 2027-01-01)
-- `npm run check` exit 0 · `npm run typecheck` exit 0 · build pass qua pre-commit hook
-- Coverage all-files: **54.5% stmts / 50.21% branches / 50.87% funcs / 55.75% lines** — sàn 38/34/35/39 pass; target 80 còn thiếu
+- Suite: **1278/1278 tests, 140 files, exit 0** (`npm test`, 2027-01-01 Cycle 21)
+- `npm run check` exit 0 · `npm run typecheck` exit 0 · `npm run lint` exit 0 · build pass qua pre-commit hook
+- Coverage all-files: **58.36% stmts / 52.61% branches / 56.08% funcs / 59.7% lines** — sàn 38/34/35/39 pass; target 80 còn thiếu
 - `npm run security:scan` **exit 1 — 36 advisories moderate+ mới** (chi tiết A-1)
 
 ---
@@ -49,29 +49,23 @@ Mọi phương án đụng `package.json`/`package-lock.json`/`audit-baseline.tx
 
 ---
 
-## B. COVERAGE 54.5% → 80% (P1 — actionable, làm được ngay không cần quyết định)
+## B. COVERAGE 58.36% → 80% (P1 — actionable, làm được ngay không cần quyết định)
 
-Ưu tiên theo (độ thấp × độ live × giá trị). Số liệu từ coverage report Cycle 20 (`/tmp/dspi-cov14.log`, verify lại bằng `npm run test:cov` trước khi tin):
+Ưu tiên theo (độ thấp × độ live × giá trị). Số liệu từ coverage report Cycle 21 (`npm run test:cov`, verify lại trước khi tin):
 
-| #    | File                                   | Hiện tại        | Ghi chú / cách tiếp cận                                                                                      |
-| ---- | -------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------ |
-| B-1  | `interactive-mode/session-selector.ts` | **0.42%**       | 448L TUI; `session-selector.test.ts` mới 1 test — cần khảo sát harness render-to-text                        |
-| B-2  | `interactive-mode/ui-runtime.ts`       | **0%**          | 255L wiring orchestrator                                                                                     |
-| B-3  | `interactive-mode/ui-boot.ts`          | **0%**          |                                                                                                              |
-| B-4  | `interactive-mode/ui-callbacks.ts`     | **0%**          |                                                                                                              |
-| B-5  | `interactive-mode/ui-panels.ts`        | **0%**          | orchestrator panel — consumers đã test; direct test cần UIContext harness                                    |
-| B-6  | `interactive-mode/ui-keybindings.ts`   | **0%** (17-150) |                                                                                                              |
-| B-7  | `interactive-mode/ui-lifecycle.ts`     | **8.82%**       | 474L — module fragile nhất (AGENT_PROFILE: render path)                                                      |
-| B-8  | `interactive-mode/clipboard.ts`        | **11.6%**       | 31 tests có sẵn chỉ phủ pure helpers; spawn path chưa test — mock `child_process` (external boundary, §8 OK) |
-| B-9  | `interactive-mode/custom-editor.ts`    | **34.92%**      |                                                                                                              |
-| B-10 | `runtime/runtime.ts` (facade)          | **30.98%**      | chỉ có integration child-process (`runtime.test.ts`); unit-test delegates cần Runtime harness                |
-| B-11 | `interactive-mode/pref-panels.ts`      | **48.91%**      | còn onSelect callbacks (L109-218/228-234) — cần overlay harness                                              |
-| B-12 | `interactive-mode/ui-factories.ts`     | **57.53%**      |                                                                                                              |
-| B-13 | `interactive-mode/ui-markdown.ts`      | **60%**         |                                                                                                              |
-| B-14 | `interactive-mode/tools-row.ts`        | **66.32%**      |                                                                                                              |
-| B-15 | `interactive-mode/model-picker.ts`     | **69.23%**      | còn onSelectAsDefault + testModelConnection callbacks (L97-110/119-124)                                      |
-| B-16 | `runtime/dsh-boot.ts`                  | **77.51%**      | runProfile đã phủ; còn nhánh interrupted + wireHostContext chi tiết                                          |
-| B-17 | `interactive-mode/ui-submission.ts`    | **77.77%**      |                                                                                                              |
+| #    | File                                   | Hiện tại   | Ghi chú / cách tiếp cận                                                                       |
+| ---- | -------------------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
+| B-1  | `interactive-mode/session-selector.ts` | **0.42%**  | 448L TUI; `session-selector.test.ts` mới 1 test — cần khảo sát harness render-to-text         |
+| B-7  | `interactive-mode/ui-lifecycle.ts`     | **8.82%**  | 474L — module fragile nhất (AGENT_PROFILE: render path)                                       |
+| B-9  | `interactive-mode/custom-editor.ts`    | **34.92%** |                                                                                               |
+| B-10 | `runtime/runtime.ts` (facade)          | **30.98%** | chỉ có integration child-process (`runtime.test.ts`); unit-test delegates cần Runtime harness |
+| B-11 | `interactive-mode/pref-panels.ts`      | **48.91%** | còn onSelect callbacks (L109-218/228-234) — cần overlay harness                               |
+| B-12 | `interactive-mode/ui-factories.ts`     | **57.53%** |                                                                                               |
+| B-13 | `interactive-mode/ui-markdown.ts`      | **60%**    |                                                                                               |
+| B-14 | `interactive-mode/tools-row.ts`        | **66.32%** |                                                                                               |
+| B-15 | `interactive-mode/model-picker.ts`     | **69.23%** | còn onSelectAsDefault + testModelConnection callbacks (L97-110/119-124)                       |
+| B-16 | `runtime/dsh-boot.ts`                  | **77.51%** | runProfile đã phủ; còn nhánh interrupted + wireHostContext chi tiết                           |
+| B-17 | `interactive-mode/ui-submission.ts`    | **77.77%** |                                                                                               |
 
 Việc kèm theo:
 
@@ -80,6 +74,16 @@ Việc kèm theo:
 - **B-20.** Nâng coverage thresholds trong `vite.config.ts` (38/34/35/39) từng bậc khi B land — **config change (A-3)**.
 
 Pattern đã chứng minh (dùng lại): UIContext mock + component thật render headless; capture panel qua `showPanel` mock + drive bằng raw key data có verify `getAppKeybindings().matches`; seam `XDG_CONFIG_HOME` cho settings/theme/keybindings I/O; temp dir cho preferences; mock external boundary (pi-tui classes, `open`, `child_process`) được phép, mock module nội bộ thì KHÔNG (§8).
+
+**Cycle 21 đã land (B-2..B-6, B-8 — evidence: `npm run test:cov` + `npm test` 1278/1278):**
+
+- `ui-keybindings.ts` 0% → **97.6% stmts** (32 tests, `test/ui-keybindings.test.ts`): stub keybinding manager action→data map; đủ nhánh overlay/extension-precheck/binding-table/guarded/Ctrl+C/Esc.
+- `ui-callbacks.ts` 0% → **98.9% stmts / 100% lines** (21 tests): capture LoginDialog/ApprovalPanel/QuestionPanel thật qua `showPanel` mock, drive bằng onSelect/onCancel/AbortSignal; mock seam `open-url` (external boundary).
+- `ui-boot.ts` 0% → **100/100/100/100** (9 tests): boot/shutdown sequences + installProcessSignals; console capture vào temp dshHome; metrics.shutdown trong afterEach.
+- `ui-runtime.ts` 0% → **95.4% stmts** (21 tests): wiring-adapter tests — mock 10 flow modules, verify forwarding contract (ctx first + args verbatim); theme.ts mock dùng `importOriginal` (module được component graph dùng accent/dim).
+- `clipboard.ts` 11.6% → **99.1% stmts / 100% lines** + `clipboard-platform.ts` → **100% lines** (33 tests, `test/clipboard-spawn.test.ts`): mock `child_process.spawn` (fake child EventEmitter, per-command routes) + `getNativeClipboard`; đủ native/darwin/win32/linux paths, paste files/image/text/empty.
+- `ui-panels.ts` (B-5): đã là pure barrel (0 statements) — v8 skip; không còn việc để cover.
+- Suite 1162 → **1278** (+116 tests, 140 files); coverage all-files 54.5 → **58.36% stmts**.
 
 ---
 
@@ -131,6 +135,7 @@ Pattern đã chứng minh (dùng lại): UIContext mock + component thật rende
 - **Cycle 9**: wire `make quality`; coverage đo lần đầu (45.94% stmts); security ratchet fail 36 → escalate.
 - **Cycle 10**: áp dụng AUTO-CONTINUE.md — discovery cycle; sửa `observeHistogram` đệ quy vô hạn (P1-17); narrow 8× `current()!` (P1-4); verdicts P1-4/5/15 stale; docs sync.
 - **Cycle 11-20**: coverage slices 1-20 — **20 module đóng**: runtime-stats 6.1→86.3 · runtime-fs 4.2→**100** · dsh-boot 7.0→77.5 · runtime-goals 6.7→**100** · commands-jobs 8.6→97.1 · runtime-shell 12.5→**100** · runtime-hooks 28.6→**100** · commands-auth 22.7→**100** · ui-event-rows 3.0→98.5 · header 12.9→100 · model-picker 0→69.2 · commands-reads 37.0→92.6 · commands-modes 53.7→97.6 · ui-gndsp 24→96 · config-panels 24.1→96.3 · pref-panels 20.7→48.9 · keybindings 31.1→83.6 · tui-renderer 14.6→92.7 · panel-stack 2.9→**100** · metrics guard. Suite 926→1162; coverage stmts 45.94→54.5.
+- **Cycle 21**: coverage slices 21-25 — **6 module đóng**: ui-keybindings 0→97.6 · ui-callbacks 0→98.9 · ui-boot 0→**100** · ui-runtime 0→95.4 · clipboard 11.6→99.1 (+clipboard-platform →100% lines) · ui-panels barrel (0 stmts, no-op). Suite 1162→**1278** (+116, 140 files); coverage stmts 54.5→**58.36** / branches 50.21→**52.61** / funcs 50.87→**56.08** / lines 55.75→**59.7**. Verify: `npm test` 1278/1278 exit 0 · typecheck/lint exit 0 · `npm run test:cov` measured.
 - **User files** (`bb82b9a`): AUTO-CONTINUE.md mở rộng 370→698L + GNDSP.md payload "PART II. MORE" (owner tạo, format-only normalize).
 
 ---

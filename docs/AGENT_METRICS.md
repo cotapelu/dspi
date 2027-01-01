@@ -1,5 +1,28 @@
 # Agent Metrics
 
+## [2027-01-01 12:55] Cycle 21 - Task: coverage slices 21-25 — UI orchestrator + callbacks + boot + clipboard
+
+- **Type**: Testing (coverage growth)
+- **Priority**: HIGH (TODO.md mục B — P1, không cần owner decision)
+- **Duration**: ~35 min
+- **Status**: ✅ Success
+- **Test Delta**: +116 tests (1162 → **1278/1278**, 140 files): ui-keybindings +32 · ui-callbacks +21 · ui-boot +9 · ui-runtime +21 · clipboard-spawn +33
+- **Coverage Delta**: All files 54.5 → **58.36% stmts / 52.61% branches / 56.08% funcs / 59.7% lines**. Module đóng: ui-keybindings 0→97.6 · ui-callbacks 0→98.9 (100% lines) · ui-boot 0→**100/100/100/100** · ui-runtime 0→95.4 · clipboard 11.6→99.1 (100% lines) + clipboard-platform →100% lines · ui-panels barrel = 0 statements (v8 skip — B-5 no-op).
+- **Performance**: N/A (test-only)
+- **Security**: no new surface
+- **Verify (lệnh đã chạy, exit codes thật)**: `npx vitest run test/ui-{keybindings,callbacks,boot,runtime}.test.ts test/clipboard-spawn.test.ts` xanh từng slice · `npm run typecheck` exit 0 · `npm run lint` exit 0 · `npm test` 1278/1278 exit 0 · `npm run test:cov` measured (số ở trên).
+- **Notes**:
+  - Pattern mới cho wiring adapter (ui-runtime): mock 10 flow modules + verify forwarding contract (ctx first, args verbatim). Gotcha: mock `theme.ts` phải `importOriginal` — component graph (picker/approval) dùng `accent`/`dim` từ cùng module; mock trơ làm vỡ module graph.
+  - Gotcha: `Callbacks` đánh dấu mọi hook optional → test cần helper narrow một lần thay vì assert từng call site.
+  - Gotcha: Input widget chèn OSC cursor markers (`\x1b_pi:…\x07`) vào placeholder — strip như picker.test.ts trước khi assert render text.
+  - Gotcha: `hasOverlays()` đọc `ctx.st.overlayHandles` nhưng `showPanelTracked` đọc `ctx.overlayHandles` — 2 nguồn khác nhau, test phải push đúng chỗ.
+  - clipboard spawn test: fake child = EventEmitter + queueMicrotask emit close/stdout; routes per-command, array = consume-một-spec-mỗi-lần call (wl-paste probe + read = 2 spawns).
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: Wiring/orchestrator modules (0% vì "chỉ là nối dây") test được rẻ bằng forwarding-contract mocks — không cần full UI harness; để dành harness render-to-text cho TUI components thật (B-1, B-7, B-9).
+- **Tags**: T (testing), M (metrics)
+
 ## [2027-01-01 11:58] Cycle 20 - Task: coverage slice 20 — panel-stack overlay primitives
 
 - **Type**: Testing (coverage growth)
