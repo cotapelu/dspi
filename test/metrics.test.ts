@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  initDefaultMetrics,
   registerMetric,
   incrementCounter,
   setGauge,
@@ -71,5 +72,34 @@ describe('metrics', () => {
     const metrics = getPrometheusMetrics();
     // Both should normalize to same path pattern
     expect(metrics).toContain('path="/api/users/:id/posts/:id"');
+  });
+
+  it('emits exactly one HELP/TYPE per family when a metric has several label variants', () => {
+    // process_memory_bytes is registered 4 times (heapUsed/heapTotal/external/rss);
+    // Prometheus text format requires exactly one # HELP and one # TYPE per family.
+    initDefaultMetrics();
+    updateProcessMetrics();
+    const metrics = getPrometheusMetrics();
+    expect(metrics.split('# HELP process_memory_bytes').length - 1).toBe(1);
+    expect(metrics.split('# TYPE process_memory_bytes').length - 1).toBe(1);
+    expect(metrics).toContain('process_memory_bytes{type="heapUsed"}');
+    expect(metrics).toContain('process_memory_bytes{type="rss"}');
+  });
+
+  it('refuses a histogram observation on a differently-typed metric instead of recursing forever', () => {
+    registerMetric('conflict_metric', 'counter', 'Conflicting type', { kind: 'x' });
+    // Before the guard this recursed until RangeError (stack overflow).
+    expect(() => observeHistogram('conflict_metric', { kind: 'x' }, 5)).not.toThrow();
+    const metrics = getPrometheusMetrics();
+    expect(metrics).toContain('conflict_metric{kind="x"} 0');
+    expect(metrics).not.toContain('conflict_metric_bucket');
+  });
+
+  it('auto-registers a histogram on first observation', () => {
+    observeHistogram('auto_hist', { kind: 'y' }, 2);
+    const metrics = getPrometheusMetrics();
+    expect(metrics).toContain('# TYPE auto_hist histogram');
+    expect(metrics).toContain('auto_hist_count{kind="y"} 1');
+    expect(metrics).toContain('auto_hist_sum{kind="y"} 2');
   });
 });

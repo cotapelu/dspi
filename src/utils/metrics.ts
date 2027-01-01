@@ -99,22 +99,35 @@ export function observeHistogram(
   const key = metricKey(name, labels);
   const metric = metrics.get(key);
   if (metric && metric.type === 'histogram') {
-    const now = Date.now();
-    const bucket = histograms.get(key) ?? [];
-    bucket.push({ value, timestamp: now });
-    // Purge observations older than maxAgeMs (default 5 min) and keep max 1000
-    const maxAge = metric.maxAgeMs ?? DEFAULT_MAX_AGE_MS;
-    const cutoff = now - maxAge;
-    let i = 0;
-    while (i < bucket.length && bucket[i].timestamp < cutoff) i++;
-    if (i > 0) bucket.splice(0, i);
-    if (bucket.length > DEFAULT_MAX_ENTRIES) bucket.splice(0, bucket.length - DEFAULT_MAX_ENTRIES);
-    histograms.set(key, bucket);
-    metric.value = value; // Last observed value
-  } else {
+    recordObservation(metric, key, value);
+  } else if (!metric) {
     registerMetric(name, 'histogram', '', labels);
     observeHistogram(name, labels, value);
+  } else {
+    // The key already exists under a different metric type. Re-registering is
+    // a no-op, so recursing here would loop until the stack overflows — the
+    // observation is refused and the conflict is logged instead.
+    logger.warn('observeHistogram: metric exists with a different type', {
+      name,
+      existingType: metric.type,
+    });
   }
+}
+
+/** Append one observation to a registered histogram, purging stale samples. */
+function recordObservation(metric: Metric, key: string, value: number): void {
+  const now = Date.now();
+  const bucket = histograms.get(key) ?? [];
+  bucket.push({ value, timestamp: now });
+  // Purge observations older than maxAgeMs (default 5 min) and keep max 1000
+  const maxAge = metric.maxAgeMs ?? DEFAULT_MAX_AGE_MS;
+  const cutoff = now - maxAge;
+  let i = 0;
+  while (i < bucket.length && bucket[i].timestamp < cutoff) i++;
+  if (i > 0) bucket.splice(0, i);
+  if (bucket.length > DEFAULT_MAX_ENTRIES) bucket.splice(0, bucket.length - DEFAULT_MAX_ENTRIES);
+  histograms.set(key, bucket);
+  metric.value = value; // Last observed value
 }
 
 /** Record HTTP request metrics */
