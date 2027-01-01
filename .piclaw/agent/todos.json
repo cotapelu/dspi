@@ -2,55 +2,10 @@
   "items": [
     {
       "id": "task-1",
-      "content": "B-6: test ui-keybindings.ts (0% → high)",
+      "content": "B-12: ui-factories.ts (57.5% → ≥85%)",
       "status": "completed",
-      "notes": "0% → 97.6% stmts, 32 tests, test/ui-keybindings.test.ts"
-    },
-    {
-      "id": "task-2",
-      "content": "B-4: test ui-callbacks.ts (0% → high)",
-      "status": "completed",
-      "notes": "0% → 98.9% stmts, 100% lines, 21 tests"
-    },
-    {
-      "id": "task-3",
-      "content": "B-3: test ui-boot.ts (0% → 100%)",
-      "status": "completed"
-    },
-    {
-      "id": "task-4",
-      "content": "B-8: clipboard spawn paths (11.6% → 99%)",
-      "status": "completed"
-    },
-    {
-      "id": "task-5",
-      "content": "B-2: test ui-runtime.ts (0% → high)",
-      "status": "completed",
-      "notes": "0% → 95.4% stmts, 21 tests"
-    },
-    {
-      "id": "task-6",
-      "content": "B-7: ui-lifecycle.ts tests (8.82% → 98.7%)",
-      "status": "completed"
-    },
-    {
-      "id": "task-7",
-      "content": "B-11: pref-panels.ts (48.9% → ≥85%)",
-      "status": "completed",
-      "notes": "48.9% → 97.8% stmts, 34 tests"
-    },
-    {
-      "id": "task-8",
-      "content": "B-14: tools-row.ts (66.3% → ≥85%)",
-      "status": "completed",
-      "notes": "66.3% → 91.7% stmts, 26 tests"
-    },
-    {
-      "id": "task-9",
-      "content": "B-15: model-picker.ts (69.2% → ≥85%)",
-      "status": "completed",
-      "notes": "69.2% → 100% stmts/lines, 14 tests"
+      "notes": "57.5% → 98.6% stmts, 14 tests"
     }
   ],
-  "nextId": 10
+  "nextId": 2
 }

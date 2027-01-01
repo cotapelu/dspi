@@ -4,9 +4,9 @@
 
 **Snapshot trạng thái (verify bằng lệnh thật, không ước lượng):**
 
-- Suite: **1477/1477 tests, 146 files, exit 0** (`npm test`, 2027-01-01 Cycle 23 — 3 lần chạy liên tiếp xanh; 1 flake không tái hiện ở lần test:cov đầu tiên, chưa xác định nguyên nhân, theo dõi)
+- Suite: **1545/1545 tests, 148 files, exit 0** (`npm test`, 2027-01-01 Cycle 24)
 - `npm run check` exit 0 · `npm run typecheck` exit 0 · `npm run lint` exit 0 · build pass qua pre-commit hook
-- Coverage all-files: **62.14% stmts / 56.65% branches / 59.06% funcs / 63.52% lines** — sàn 38/34/35/39 pass; target 80 còn thiếu
+- Coverage all-files: **63.43% stmts / 57.4% branches / 61.94% funcs / 64.81% lines** — sàn 38/34/35/39 pass; target 80 còn thiếu
 - `npm run security:scan` **exit 1 — 36 advisories moderate+ mới** (chi tiết A-1)
 
 ---
@@ -49,14 +49,13 @@ Mọi phương án đụng `package.json`/`package-lock.json`/`audit-baseline.tx
 
 ---
 
-## B. COVERAGE 62.14% → 80% (P1 — actionable, làm được ngay không cần quyết định)
+## B. COVERAGE 63.43% → 80% (P1 — actionable, làm được ngay không cần quyết định)
 
-Ưu tiên theo (độ thấp × độ live × giá trị). Số liệu từ coverage report Cycle 23 (`npm run test:cov`, verify lại trước khi tin):
+Ưu tiên theo (độ thấp × độ live × giá trị). Số liệu từ coverage report Cycle 24 (`npm run test:cov`, verify lại trước khi tin):
 
-| #    | File                               | Hiện tại   | Ghi chú / cách tiếp cận                                                                       |
-| ---- | ---------------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
-| B-10 | `runtime/runtime.ts` (facade)      | **30.98%** | chỉ có integration child-process (`runtime.test.ts`); unit-test delegates cần Runtime harness |
-| B-12 | `interactive-mode/ui-factories.ts` | **57.53%** | factory dựng pi-tui components — test headless được, cần survey exports                       |
+| #    | File                          | Hiện tại   | Ghi chú / cách tiếp cận                                                                                                                                                                                        |
+| ---- | ----------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B-10 | `runtime/runtime.ts` (facade) | **48.11%** | phần còn lại: orchestration run/open + delegates auth/stats/jobs/references — cần service harness sâu (mock ctx.sessions/authorization/jobs); contract getters+guards đã pin bởi `test/runtime-facade.test.ts` |
 
 Việc kèm theo:
 
@@ -93,6 +92,13 @@ Pattern đã chứng minh (dùng lại): UIContext mock + component thật rende
 - `custom-editor.ts` 34.9 → **100% stmts / 96.7% branches** (19 tests): stub keybinding matcher (action→data map) drive đủ dispatch order; renderTopBorder đủ nhánh width; gotcha: pi-tui border markers `\u0000border:` phải strip trước khi đo width.
 - `dsh-boot.ts` 77.5 → **93.8% stmts / 96.6% lines** (17 tests): fail-loud callback, cmdline exit, SIGINT/SIGTERM force-exit, proxy reporter, deferred bootPatches (interactive + pickSession:true), user-agent parens. Gotcha: non-interactive luôn defer=[]; `interrupt()` gọi `void start()` kể cả sau exit → test signal phải mock process.exit.
 - Suite 1366 → **1477** (+111 tests, 146 files); coverage all-files 61.52 → **62.14% stmts** / 55.12 → **56.65% branches** / 58 → **59.06% funcs** / 62.98 → **63.52% lines**.
+
+**Cycle 24 đã land (B-12, B-10 một phần — evidence: `npm run test:cov` + `npm test` 1545/1545):**
+
+- `ui-factories.ts` 57.5 → **98.6% stmts / 100% lines / 100% branches** (14 tests, `test/ui-factories.test.ts`): mock `createInteractiveTui` + fake TUI; đủ 9 factories — createTui (options mapping), createCoreComponents, createEditor (paste wiring + padding branches), createThemeControllerInstance (system-theme branch + color-scheme callback), createToolLogInstance (defaults), createFooterSessionHelper (totals/selection/throwing getters — safeRead degradation), createFooterHost (cache), createLayout (stack order + focus).
+- **FINDING sản phẩm (chưa sửa — cần quyết định)**: `createTui` trả `pasteFromClipboard` là closure `let` không bao giờ gán lại → right-click paste + `editor.onPasteImage` là no-op (dead wiring). Đã pin bằng characterization test `[FINDING: dead wiring]`; fix cần quyết: right-click paste chèn gì (text/files/image).
+- `runtime.ts` facade 31 → **48.1% stmts / 50.8% lines** (54 tests, `test/runtime-facade.test.ts`): 23 lazy getters absent→precise error + present→identity; agent guards 'No model selected' (loop/vibe/effort/selection/compaction/stats/cd); context/modelRuntime/connectionFacts/on-unsubscribe/shell-executor error. Còn lại: run/open orchestration + auth/stats/jobs/references delegates (cần mock ctx.sessions/authorization/jobs — harness sâu hơn).
+- Suite 1477 → **1545** (+68 tests, 148 files); coverage all-files 62.14 → **63.43% stmts** / 56.65 → **57.4% branches** / 59.06 → **61.94% funcs** / 63.52 → **64.81% lines**.
 
 ---
 
@@ -147,6 +153,7 @@ Pattern đã chứng minh (dùng lại): UIContext mock + component thật rende
 - **Cycle 21**: coverage slices 21-25 — **6 module đóng**: ui-keybindings 0→97.6 · ui-callbacks 0→98.9 · ui-boot 0→**100** · ui-runtime 0→95.4 · clipboard 11.6→99.1 (+clipboard-platform →100% lines) · ui-panels barrel (0 stmts, no-op). Suite 1162→**1278** (+116, 140 files); coverage stmts 54.5→**58.36** / branches 50.21→**52.61** / funcs 50.87→**56.08** / lines 55.75→**59.7**. Verify: `npm test` 1278/1278 exit 0 · typecheck/lint exit 0 · `npm run test:cov` measured.
 - **Cycle 22**: coverage slices 26-27 — **2 module đóng**: ui-lifecycle 8.82→98.7 (99.1% lines) · session-selector 0.42→93.2. Suite 1278→**1366** (+88, 142 files); coverage stmts 58.36→**61.52** / branches 52.61→**55.12** / funcs 56.08→**58** / lines 59.7→**62.98**. Verify: `npm test` 1366/1366 exit 0 · typecheck/lint exit 0 · `npm run test:cov` measured.
 - **Cycle 23**: coverage slices 28-34 — **7 module đóng**: pref-panels 48.9→97.8 · tools-row 66.3→91.7 · model-picker 69.2→**100** · ui-submission 77.8→**100** · ui-markdown 60→**100** · custom-editor 34.9→**100** · dsh-boot 77.5→93.8. Suite 1366→**1477** (+111, 146 files); coverage stmts 61.52→**62.14** / branches 55.12→**56.65** / funcs 58→**59.06** / lines 62.98→**63.52**. Verify: `npm test` 1477/1477 exit 0 ×3 · typecheck/lint exit 0 · `npm run test:cov` measured. 1 flake không tái hiện ở cov run đầu tiên (chưa rõ nguyên nhân — theo dõi).
+- **Cycle 24**: coverage slices 35-36 — **1 module đóng + 1 partial**: ui-factories 57.5→**98.6** (100% lines/branches) · runtime facade 31→48.1 (contract getters/guards pinned; orchestration còn lại chờ harness sâu). Suite 1477→**1545** (+68, 148 files); coverage stmts 62.14→**63.43** / branches 56.65→**57.4** / funcs 59.06→**61.94** / lines 63.52→**64.81**. Verify: `npm run test:cov` 1545/1545 exit 0 · typecheck/lint exit 0. Finding: createTui pasteFromClipboard dead wiring (characterization test đã pin).
 - **User files** (`bb82b9a`): AUTO-CONTINUE.md mở rộng 370→698L + GNDSP.md payload "PART II. MORE" (owner tạo, format-only normalize).
 
 ---

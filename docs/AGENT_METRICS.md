@@ -1,5 +1,27 @@
 # Agent Metrics
 
+## [2027-01-01 14:40] Cycle 24 - Task: coverage slices 35-36 — ui-factories + runtime facade contract
+
+- **Type**: Testing (coverage growth)
+- **Priority**: HIGH (TODO.md mục B — P1)
+- **Duration**: ~30 min
+- **Status**: ✅ Success
+- **Test Delta**: +68 tests (1477 → **1545/1545**, 148 files): ui-factories +14 · runtime-facade +54
+- **Coverage Delta**: All files 62.14 → **63.43% stmts / 57.4% branches / 61.94% funcs / 64.81% lines**. Module đóng: ui-factories 57.5→**98.6** (100% lines/branches). Partial: runtime.ts facade 31→48.1 (contract getters/guards pinned; run/open orchestration + auth/stats/jobs delegates chờ harness sâu).
+- **Performance**: N/A (test-only)
+- **Security**: no new surface
+- **Verify (lệnh đã chạy, exit codes thật)**: targeted runs xanh từng slice · `npm run typecheck` exit 0 · `npm run lint` exit 0 · `npm run test:cov` 1545/1545 exit 0.
+- **Notes**:
+  - **FINDING sản phẩm (chưa sửa)**: `createTui` trả `pasteFromClipboard` — closure `let` không bao giờ được gán lại → right-click paste + `editor.onPasteImage` là no-op (dead wiring). Đã pin bằng characterization test `[FINDING: dead wiring]` trong test/ui-factories.test.ts; fix cần owner quyết semantics (text/files/image) — cùng nhóm với finding Space-key cycle 22.
+  - Gotcha runtime facade: `efforts()` là async → guard 'No model selected' đến qua rejected promise, không phải sync throw; các getter khác (selection/routedModel/thinkingLevel) sync throw qua `get agent()`.
+  - Gotcha factories: `safeSessionId`/`safeLeafId` degrade về `''`/`'0'` (string contract), không phải undefined — assertion phải theo actual contract.
+  - Pattern: mock `createInteractiveTui` + fake TUI object cho factory tests — components thật (pi-tui) an toàn headless (đã chứng minh qua presentation.test.ts).
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: facade God Object (105 members) pin được ~1/3 bằng batch-test các lazy getters (absent→message, present→identity) + agent guards — rẻ và giá trị regression cao; phần orchestration (run/open/stats/auth) cần service harness riêng, để thành slice độc lập (B-10 remainder).
+- **Tags**: T (testing), M (metrics)
+
 ## [2027-01-01 14:05] Cycle 23 - Task: coverage slices 28-34 — pref-panels, tools-row, model-picker, ui-submission, ui-markdown, custom-editor, dsh-boot
 
 - **Type**: Testing (coverage growth)
