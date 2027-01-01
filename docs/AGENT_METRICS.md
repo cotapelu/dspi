@@ -1,5 +1,26 @@
 # Agent Metrics
 
+## [2027-01-01 11:01] Cycle 14 - Task: coverage slices 7-12 — shell/hooks/event-rows/header/auth/model-picker
+
+- **Type**: Testing (coverage growth — 6 module/lần, theo yêu cầu "làm nhiều vào")
+- **Priority**: HIGH
+- **Duration**: ~35 min
+- **Status**: ✅ Success
+- **Test Delta**: +53 tests (997 → **1050/1050**, 128 files — vượt mốc 1000): runtime-shell +3, ui-event-rows +17, runtime-hooks +7, header +10, commands-auth +8, model-picker +8
+- **Coverage Delta**: All files 50.35 → **52.45% stmts / 48.44% branches / 49.01% funcs / 53.62% lines**. Per-module: runtime-shell 12.5→**100** · runtime-hooks 28.57→**100** · commands-auth 22.72→**100** · ui-event-rows 2.98→**98.5** · header 12.9→**100** (91.3 branches) · model-picker 0→**69.23** (83.33 branches; còn L97-110/119-124 — testModelConnection callback + vài nhánh pickModel).
+- **Performance**: N/A (test-only)
+- **Security**: no new surface
+- **Notes**:
+  - ui-event-rows: throttle 16ms test deterministically bằng fake timers (setSystemTime mở cửa sổ bất kể stamp trước đó).
+  - model-picker: preferences I/O THẬT qua temp dir (mkdtemp + cleanup afterEach) — không mock module nội bộ §8; `ModelSelectorComponent` thật construct headless được.
+  - Gotcha vitest: `toHaveBeenCalledWith(undefined)` KHÔNG khớp lời gọi không tham số — dùng `toHaveBeenCalledWith()`.
+  - Verify 2 lớp: targeted (mỗi file) + full suite + coverage re-run (1050/1050, exit 0).
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: Component TUI đơn giản (HeaderComponent) + module command dispatcher là nhóm testable nhất trong interactive-mode — harness UIContext mock + component thật render headless, không cần pi-tui mock.
+- **Tags**: T (testing), M (metrics)
+
 ## [2027-01-01 10:48] Cycle 13 - Task: coverage slices 5-6 — runtime-goals delegation + commands-jobs branches
 
 - **Type**: Testing (coverage growth)
