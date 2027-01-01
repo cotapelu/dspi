@@ -1,5 +1,26 @@
 # Agent Metrics
 
+## [2027-01-01 11:14] Cycle 15 - Task: coverage slices 13-14 — commands-reads + commands-modes
+
+- **Type**: Testing (coverage growth)
+- **Priority**: HIGH
+- **Duration**: ~20 min
+- **Status**: ✅ Success
+- **Test Delta**: +37 tests (1050 → **1087/1087**, 130 files): commands-reads +11, commands-modes +26
+- **Coverage Delta**: All files 52.45 → **52.89% stmts / 48.84% branches / 49.31% funcs / 54.09% lines**. commands-reads.ts: 37.03 → **92.59% stmts / 84.21% branches**. commands-modes.ts: 53.65 → **97.56% stmts / 96.77% branches** (chỉ còn L155-156 — nhánh submit handleSubmit, ghi `[NOT TESTABLE HERE]` trong test file).
+- **Performance**: N/A (test-only)
+- **Security**: no new surface
+- **Notes**:
+  - `/vibe <level>` test được nhờ seam env: `dspiConfigDir()` đọc `XDG_CONFIG_HOME` → trỏ sang temp dir, settings ghi THẬT (không mock module nội bộ §8).
+  - `/gndsp` dùng fake timers (armGndsp đặt timer 45s) + assert `ctx.gndspTimer` armed/cleared.
+  - `/goaldsp` dùng `process.chdir(tempDir)` + restore (cwd là binding tĩnh của `node:process` — spy không bắt được; chdir là seam tin cậy).
+  - Verify 2 lớp: targeted (11/11, 26/26) + full suite + coverage re-run (1087/1087, exit 0).
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: Tìm seam env/injection trước khi kết luận "không test được" — `XDG_CONFIG_HOME` và `chdir` mở khóa 2 nhánh trông như blocked.
+- **Tags**: T (testing), M (metrics)
+
 ## [2027-01-01 11:01] Cycle 14 - Task: coverage slices 7-12 — shell/hooks/event-rows/header/auth/model-picker
 
 - **Type**: Testing (coverage growth — 6 module/lần, theo yêu cầu "làm nhiều vào")
