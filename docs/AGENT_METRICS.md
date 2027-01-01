@@ -1,5 +1,28 @@
 # Agent Metrics
 
+## [2027-01-01 13:20] Cycle 22 - Task: coverage slices 26-27 — ui-lifecycle + session-selector
+
+- **Type**: Testing (coverage growth)
+- **Priority**: HIGH (TODO.md mục B — P1)
+- **Duration**: ~20 min
+- **Status**: ✅ Success
+- **Test Delta**: +88 tests (1278 → **1366/1366**, 142 files): ui-lifecycle +56 · session-selector +32 (+1 guard formatAge gốc restored sau khi vô tình ghi đè file cũ)
+- **Coverage Delta**: All files 58.36 → **61.52% stmts / 55.12% branches / 58% funcs / 62.98% lines**. Module đóng: ui-lifecycle 8.82→98.7 (99.1% lines, 100% funcs) · session-selector 0.42→93.2 (94.7% lines).
+- **Performance**: N/A (test-only)
+- **Security**: no new surface
+- **Verify (lệnh đã chạy, exit codes thật)**: `npx vitest run test/ui-lifecycle.test.ts test/session-selector.test.ts` xanh từng slice · `npm run typecheck` 0 errors · `npm run lint` exit 0 · `npm test` 1366/1366 exit 0 · `npm run test:cov` measured.
+- **Notes**:
+  - ui-lifecycle: module fragile nhất (AGENT_PROFILE) giờ có 56 tests phủ 16 exports; fake timers cho forceExit grace (2s) + debounce; spy process.on/off/kill/exit cho suspend/forceExit.
+  - session-selector: key nguyên bản probe từ manager thật — shift+ctrl combos đi qua modifyOtherKeys (`\x1b[27;6;100~`, `\x1b[27;6;115~`); `app.session.togglePath` không bind key nào → nhánh đó unreachable via input (ghi nhận, không sửa).
+  - **Product finding (chưa sửa, cần owner)**: Space bị multi-select consume trước search input → quoted phrase nhiều từ không gõ được trong selector search; footer vẫn quảng cáo `"phrase"`.
+  - Gotcha: `vp check --fix` ở pre-commit reformat bảng markdown → oldText edit phải đọc lại file trước khi sửa docs sau commit.
+  - Gotcha: ghi đè test file cũ làm mất 1 guard test (formatAge) — phát hiện qua delta count 1365≠1366, restore ngay trong cùng phiên. Rule: trước khi `write` lên test file đã tồn tại, `git show HEAD:<file>` đếm test trước.
+- **Rollbacks**: none
+- **Regressions**: none (guard formatAge được restore trước khi commit)
+- **MTTR**: n/a
+- **Lesson**: delta test count là invariant rẻ — suite phải tăng đúng bằng số test mới cộng; lệch 1 test = có thể đã ghi đè mất test cũ. Check ngay khi chạy full suite đầu tiên sau khi thêm file.
+- **Tags**: T (testing), M (metrics)
+
 ## [2027-01-01 12:55] Cycle 21 - Task: coverage slices 21-25 — UI orchestrator + callbacks + boot + clipboard
 
 - **Type**: Testing (coverage growth)

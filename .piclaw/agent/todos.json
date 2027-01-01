@@ -27,7 +27,12 @@
       "content": "B-2: test ui-runtime.ts (0% → high)",
       "status": "completed",
       "notes": "0% → 95.4% stmts, 21 tests"
+    },
+    {
+      "id": "task-6",
+      "content": "B-7: ui-lifecycle.ts tests (8.82% → 98.7%)",
+      "status": "completed"
     }
   ],
-  "nextId": 6
+  "nextId": 7
 }
