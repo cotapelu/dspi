@@ -1,5 +1,25 @@
 # Agent Metrics
 
+## [2027-01-01 10:37] Cycle 12 - Task: coverage slices 3-4 — dsh-boot boot path + probe guards
+
+- **Type**: Testing (coverage growth)
+- **Priority**: HIGH
+- **Duration**: ~20 min
+- **Status**: ✅ Success
+- **Test Delta**: +9 tests (968 → **977/977**, 120 files): dsh-boot +6, runtime-auth-probe +3
+- **Coverage Delta**: All files 49.3 → **50.04% stmts / 46.3% branches / 46.63% funcs / 51.09% lines** (vượt mốc 50% stmts lần đầu). dsh-boot.ts: 6.97% → **77.51% stmts / 70% branches / 59.52% funcs**.
+- **Performance**: N/A (test-only)
+- **Security**: no new surface
+- **Notes**:
+  - dsh-boot: 6 tests qua `runProfile` thật (mock external: dsh-app-boot boot/composeEntries/createRuntimeResolution, http-proxy, cmdline; `deferred.ts` + `telemetry-patch.ts` thật): interactive two-phase boot + launcher resolution (createRuntimeResolution KHÔNG chạy), app-ready commit → provideCmdline ready service, non-interactive + SIGTERM/SIGINT handlers, user-agent suffix encoding, boot-fail → dispose proxy, AggregateError khi boot + cleanup cùng fail.
+  - runtime-auth-probe: 3 tests pin guard no-handle / no-model (branch Cycle 10) + activity release trong finally — đóng 2 trong số các chỗ `current()!` phòng thủ chưa test.
+  - Verify 2 lớp: targeted (9/9, 3/3) + full suite + coverage re-run (977/977, exit 0).
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: Với module orchestration toàn private-function, điểm vào public duy nhất (`runProfile`) + mock external systems là đường test đúng — tránh export helper chỉ để test (§13 simplicity).
+- **Tags**: T (testing), M (metrics)
+
 ## [2027-01-01 10:26] Cycle 11 - Task: coverage slices 1-2 — runtime delegates (runtime-stats, runtime-fs)
 
 - **Type**: Testing (coverage growth — EVOLUTION trajectory)
