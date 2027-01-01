@@ -12,7 +12,6 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { KILO_PROVIDER_ID, KILO_API_KEY_ENV } from './custom-providers/kilo-config.js';
 import { OFM_KILO_PROVIDER_ID, OFM_KILO_API_KEY_ENV } from './custom-providers/ofm-kilo-config.js';
-import { OFM_OPENCODE_PROVIDER_ID } from './custom-providers/ofm-opencode-config.js';
 import { builtinProviders } from './provider-catalog.ts';
 import { CUSTOM_AUTH_PROVIDERS } from './runtime-fetch-lanes.ts';
 import type { AuthProvider, AuthorizationFlow, CredentialSource } from './contract.ts';
@@ -170,7 +169,7 @@ export class RuntimeAuthCredentials {
       : { kind: 'store', label: 'Saved credential' };
   }
 
-  /** Hand-declared free routes (Kilo, OpenCode) that have no installed catalog entry. */
+  /** Hand-declared free routes (Kilo) that have no installed catalog entry. */
   private async customRouteCredential(route: string): Promise<CredentialSource | undefined> {
     if (route === OFM_KILO_PROVIDER_ID) {
       const ref = credentialRef(OFM_KILO_API_KEY_ENV);
@@ -178,8 +177,6 @@ export class RuntimeAuthCredentials {
       if (!info.configured) await this.ctx.credentials.set(ref, 'public');
       return { kind: 'keyless', label: 'No credentials required' };
     }
-    if (route === OFM_OPENCODE_PROVIDER_ID)
-      return { kind: 'keyless', label: 'No credentials required' };
     // Kilo is a hand-declared route: honour its declared env reference even
     // though it has no installed catalog entry or nativeAuth metadata.
     if (route === KILO_PROVIDER_ID) {

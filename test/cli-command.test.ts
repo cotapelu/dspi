@@ -54,7 +54,7 @@ function pretendTty() {
 function mockRuntime(overrides: Record<string, unknown> = {}): Runtime {
   return {
     authProviders: () => [
-      { value: 'opencode-go', label: 'OpenCode Go', description: 'opencode-go · API key' },
+      { value: 'openrouter', label: 'OpenRouter', description: 'openrouter · API key' },
       { value: 'openai-codex', label: 'OpenAI Codex', description: 'openai-codex · OAuth' },
     ],
     hasCredentials: async () => false,
@@ -76,12 +76,12 @@ test('login authenticates the requested provider and reports success', async () 
           calls.push(options);
         },
       }),
-      'opencode-go',
+      'openrouter',
       new AbortController().signal
     );
     assert.equal(calls.length, 1);
-    assert.equal((calls[0] as { provider: string }).provider, 'opencode-go');
-    assert.match(log.text(), /logged in: opencode-go/);
+    assert.equal((calls[0] as { provider: string }).provider, 'openrouter');
+    assert.match(log.text(), /logged in: openrouter/);
   } finally {
     restoreStdin();
     log.restore();
@@ -100,7 +100,7 @@ test('login reports a declined flow as cancelled instead of throwing', async () 
           throw new AuthorizationDeclinedError('Login cancelled');
         },
       }),
-      'opencode-go',
+      'openrouter',
       new AbortController().signal
     );
     assert.match(log.text(), /login: Cancelled\./);
@@ -115,7 +115,7 @@ test('login without a terminal fails before any prompt', async () => {
   Object.defineProperty(process.stdin, 'isTTY', { value: undefined, configurable: true });
   Object.defineProperty(process.stdout, 'isTTY', { value: undefined, configurable: true });
   await assert.rejects(
-    cliLogin(mockRuntime(), 'opencode-go', new AbortController().signal),
+    cliLogin(mockRuntime(), 'openrouter', new AbortController().signal),
     /interactive terminal/
   );
 });
@@ -146,8 +146,8 @@ test('login without a provider reads the choice from the terminal', async () => 
 test('logout reports providers that were never logged in', async () => {
   const log = capture();
   try {
-    await cliLogout(mockRuntime({ logout: async () => undefined }), 'opencode-go');
-    assert.match(log.text(), /logout: Not logged in to opencode-go\./);
+    await cliLogout(mockRuntime({ logout: async () => undefined }), 'openrouter');
+    assert.match(log.text(), /logout: Not logged in to openrouter\./);
     assert.equal(log.error(), '');
   } finally {
     log.restore();
@@ -160,13 +160,13 @@ test('logout removes the credential and names the environment refs that remain',
     const removed: string[] = [];
     await cliLogout(
       mockRuntime({
-        logout: async (provider: string) => (removed.push(provider), ['OPENCODE_API_KEY']),
+        logout: async (provider: string) => (removed.push(provider), ['OPENROUTER_API_KEY']),
       }),
-      'opencode-go'
+      'openrouter'
     );
-    assert.deepEqual(removed, ['opencode-go']);
-    assert.match(log.text(), /logged out: opencode-go/);
-    assert.match(log.error(), /Credentials are still available from OPENCODE_API_KEY/);
+    assert.deepEqual(removed, ['openrouter']);
+    assert.match(log.text(), /logged out: openrouter/);
+    assert.match(log.error(), /Credentials are still available from OPENROUTER_API_KEY/);
   } finally {
     log.restore();
   }
@@ -180,14 +180,14 @@ test('logout without a provider lists only stored credentials', async () => {
     const removed: string[] = [];
     await cliLogout(
       mockRuntime({
-        hasCredentials: async (provider: string) => provider === 'opencode-go',
+        hasCredentials: async (provider: string) => provider === 'openrouter',
         logout: async (provider: string) => (removed.push(provider), undefined),
       }),
       undefined
     );
-    assert.deepEqual(removed, ['opencode-go']);
+    assert.deepEqual(removed, ['openrouter']);
     assert.match(log.text(), /Choose a provider to log out of:/);
-    assert.match(log.text(), /OpenCode Go/);
+    assert.match(log.text(), /OpenRouter/);
     // A provider without stored credentials never appears in the picker.
     assert.doesNotMatch(log.text(), /OpenAI Codex/);
   } finally {

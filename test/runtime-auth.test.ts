@@ -179,14 +179,6 @@ describe('RuntimeAuth', () => {
       expect((auth as any).logoutCredentialRefs('kilo')).toEqual(['KILO_API_KEY']);
     });
 
-    it('returns OFM_OPENCODE_SDK_API_KEY for ofm-opencode', () => {
-      const host = makeHost();
-      const auth = new RuntimeAuth(host);
-      expect((auth as any).logoutCredentialRefs('ofm-opencode')).toEqual([
-        'OFM_OPENCODE_SDK_API_KEY',
-      ]);
-    });
-
     it('returns nativeAuth.env from llm listConfigurableProviders', () => {
       const ctx = makeCtx({
         llm: {

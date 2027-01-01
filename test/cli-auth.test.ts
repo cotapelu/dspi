@@ -5,20 +5,19 @@ import { askLine, askSecret, resolveChoice } from '../src/interactive-mode/cli-a
 
 const options = [
   { value: 'deepseek-official', label: 'DeepSeek' },
-  { value: 'opencode-go', label: 'OpenCode Go' },
   { value: 'openrouter', label: 'OpenRouter' },
 ];
 
 test('a typed number, id, or trimmed text resolves to one option', () => {
   assert.equal(resolveChoice('1', options)?.value, 'deepseek-official');
-  assert.equal(resolveChoice('3', options)?.value, 'openrouter');
-  assert.equal(resolveChoice('opencode-go', options)?.value, 'opencode-go');
+  assert.equal(resolveChoice('2', options)?.value, 'openrouter');
+  assert.equal(resolveChoice('openrouter', options)?.value, 'openrouter');
   assert.equal(resolveChoice('  openrouter  ', options)?.value, 'openrouter');
 });
 
 test('numbers outside the list, unknown ids, and empty input resolve to nothing', () => {
   assert.equal(resolveChoice('0', options), undefined);
-  assert.equal(resolveChoice('4', options), undefined);
+  assert.equal(resolveChoice('3', options), undefined);
   assert.equal(resolveChoice('-1', options), undefined);
   assert.equal(resolveChoice('unknown-provider', options), undefined);
   assert.equal(resolveChoice('', options), undefined);

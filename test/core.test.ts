@@ -15,7 +15,7 @@ test('route validation allows configured providers and rejects missing models', 
     provider: 'openai-codex',
     model: 'gpt-test',
   });
-  assert.throws(() => validateRoute('opencode', ''));
+  assert.throws(() => validateRoute('unknown', ''));
   assert.deepEqual(validateRoute('custom', 'model', ['patch.yml']), {
     provider: 'custom',
     model: 'model',
@@ -32,7 +32,7 @@ test('authentication failures are distinguished from routing and network errors'
   assert.equal(isAuthFailure(new Error('Connection refused')), false);
   assert.equal(isAuthFailure(null), false);
   assert.equal(
-    isAuthFailure({ code: 'PI_AI_ERROR', message: 'Provider is not configured: opencode-go' }),
+    isAuthFailure({ code: 'PI_AI_ERROR', message: 'Provider is not configured: unknown' }),
     true
   );
   assert.equal(isAuthFailure({ code: 'INVALID_REQUEST', message: 'Missing session ID' }), false);

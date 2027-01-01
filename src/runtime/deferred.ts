@@ -230,7 +230,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  *
  * A shallow spread replaced the whole `providers` map, so a user `--patch`
  * that declared one provider silently dropped every provider the built-in
- * catalog had registered (DeepSeek, OpenCode, …). Both sides describe the same
+ * catalog had registered (DeepSeek, Kilo, …). Both sides describe the same
  * keyed table, so their keys union instead of colliding.
  */
 function mergeConfig(patch: unknown, row: unknown): Record<string, unknown> {

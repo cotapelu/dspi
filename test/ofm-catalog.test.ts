@@ -4,7 +4,6 @@ import {
   effortMap,
   kiloEffortMap,
   kiloModel,
-  opencodeModel,
   safeId,
 } from '../src/runtime/custom-providers/ofm-provider/catalog.ts';
 
@@ -39,62 +38,6 @@ test('effortMap: an undeclared level maps to null so pi refuses to send it', () 
 test('effortMap: the off rung rides the gateway own none/disabled value', () => {
   assert.equal(effortMap(['none']).off, 'none');
   assert.equal(effortMap(['disabled', 'low']).off, 'none');
-});
-
-test('opencodeModel: skips rows the free lane does not serve', () => {
-  assert.equal(opencodeModel(null), null);
-  assert.equal(opencodeModel({ id: 42 }), null);
-  assert.equal(opencodeModel({ id: 'paid-model' }), null, 'a non-free id is not served');
-});
-
-test('opencodeModel: skips rows without the chat-completions wire', () => {
-  // An id on the wrong wire fails every turn — the mapper must drop it.
-  const row = { id: 'glm-5.3-flash-free', api: { '/responses': { base_url: '/x' } } };
-  assert.equal(opencodeModel(row), null);
-});
-
-test('opencodeModel: the per-id override wins over the listing', () => {
-  const row = {
-    id: 'deepseek-v4.1-flash-free',
-    name: 'DeepSeek Flash',
-    api: { 'chat-completions': { base_url: 'https://opencode.ai/inference/openai/v1' } },
-    limit: { context: 128000, output: 4096 },
-    modalities: { input: ['text', 'image'] },
-  };
-  const model = opencodeModel(row);
-  assert.ok(model !== null);
-  assert.equal(model.contextWindow, 1048576, 'the override capacity must win');
-  assert.equal(model.maxTokens, 384000);
-  assert.deepEqual(model.input, ['text', 'image']);
-  assert.equal(model.baseUrl, 'https://opencode.ai/inference/openai/v1');
-  assert.equal(model.reasoning, true);
-  assert.ok(model.thinkingLevelMap, 'a declared menu must produce a level map');
-  assert.equal(model.thinkingLevelMap.low, 'low');
-  assert.equal(model.thinkingLevelMap.xhigh, 'max');
-});
-
-test('opencodeModel: a -free id with no override gets the family defaults', () => {
-  const row = {
-    id: 'nemotron-3.5-super-free',
-    api: { 'chat-completions': {} },
-    modalities: { input: ['text'] },
-  };
-  const model = opencodeModel(row);
-  assert.ok(model !== null);
-  assert.deepEqual(model.input, ['text']);
-  assert.equal(model.reasoning, false, 'no declared menu means no picker at all');
-  assert.equal(model.thinkingLevelMap, undefined);
-});
-
-test('opencodeModel: the -vl segment upgrades a family vision answer', () => {
-  const row = {
-    id: 'nemotron-3.5-vl-free',
-    api: { 'chat-completions': {} },
-    modalities: { input: ['text'] },
-  };
-  const model = opencodeModel(row);
-  assert.ok(model !== null);
-  assert.deepEqual(model.input, ['text', 'image']);
 });
 
 test('kiloModel: only free rows with a string id become models', () => {

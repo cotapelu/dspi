@@ -145,7 +145,6 @@ export const KEYED_LOGIN_REFS: Record<string, { ref: string; message: string }> 
 /** Routes that seat a public placeholder credential without prompting. */
 export const FREE_LOGIN_REFS: Record<string, string> = {
   'ofm-kilo': 'OFM_KILO_API_KEY_ENV',
-  'ofm-opencode': 'OFM_OPENCODE_SDK_API_KEY',
 };
 
 /** Whether a probe chunk carries model output (answer text or reasoning). */

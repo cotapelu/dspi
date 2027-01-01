@@ -6,9 +6,6 @@
 /** pi's thinking levels, in the order pi clamps to. */
 const PI_LEVELS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
-/** Wire value of the off rung on the OpenCode lane: the gateway's own `none`. */
-const OPENECODE_OFF = 'none';
-
 function piLevelValue(set: Set<string>, level: string): string | null {
   if (level === 'xhigh') return set.has('xhigh') ? 'xhigh' : set.has('max') ? 'max' : null;
   if (level === 'max') return set.has('max') ? 'max' : set.has('xhigh') ? 'xhigh' : null;
@@ -27,76 +24,9 @@ export function effortMap(declared: string[]) {
   const set = new Set(declared ?? []);
   const map: Record<string, string | null> = {};
   for (const level of PI_LEVELS) map[level] = piLevelValue(set, level);
-  map.off = set.has('none') || set.has('disabled') ? OPENECODE_OFF : null;
+  map.off = set.has('none') || set.has('disabled') ? 'none' : null;
   return map;
 }
-
-/** The offline fallback, so both lanes exist before the first listing answers. */
-export const STATIC_OPENECODE_MODELS = [
-  // The lane's own long-standing anonymous id: no `-free` suffix, no declared
-  // thinking menu, and it is on the live listing today — the snapshot has to
-  // carry it or a machine with no route upstream loses a model the lane serves.
-  { id: 'big-pickle', name: 'Big Pickle', contextWindow: 262144, maxOutput: 131072, vision: true },
-  {
-    id: 'beam-free',
-    name: 'Beam Free',
-    contextWindow: 1048576,
-    maxOutput: 131072,
-    efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
-  },
-  {
-    id: 'flint-40b-free',
-    name: 'Flint 40B Free',
-    contextWindow: 262144,
-    maxOutput: 65536,
-    efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
-  },
-  {
-    id: 'mimo-v2.6-flash-free',
-    name: 'MiMo-V2.6-Flash Free',
-    contextWindow: 1048576,
-    maxOutput: 131072,
-    vision: true,
-  },
-  {
-    id: 'nemotron-3.5-super-vl-free',
-    name: 'Nemotron 3.5 Super VL Free',
-    contextWindow: 1048576,
-    maxOutput: 131072,
-    vision: true,
-    efforts: ['disabled', 'minimal', 'low', 'medium', 'high', 'xhigh'],
-  },
-  {
-    id: 'nemotron-3.5-lightning-free',
-    name: 'Nemotron 3.5 Lightning Free',
-    contextWindow: 128000,
-    maxOutput: 32768,
-  },
-  {
-    id: 'deepseek-v4.1-flash-free',
-    name: 'DeepSeek V4.1 Flash Free',
-    contextWindow: 1048576,
-    maxOutput: 384000,
-    vision: true,
-    efforts: ['disabled', 'low', 'high', 'max'],
-  },
-  {
-    id: 'glm-5.3-flash-free',
-    name: 'GLM-5.3-Flash Free',
-    contextWindow: 1048576,
-    maxOutput: 131072,
-    vision: true,
-    efforts: ['low', 'high', 'max'],
-  },
-  {
-    id: 'pulse-alpha-free',
-    name: 'Pulse Alpha Free',
-    contextWindow: 1048576,
-    maxOutput: 131072,
-    vision: true,
-    efforts: ['low', 'high', 'max'],
-  },
-];
 
 export const STATIC_KILO_MODELS = [
   // `wire` is the upstream's own `vendor/name:free` spelling. The registered id
@@ -254,24 +184,6 @@ export function staticUpstreamIds() {
 
 function baseCost() {
   return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
-}
-
-/** Offline model configs, in the same shape the live mapping emits. */
-export function staticOpencodeModels() {
-  return STATIC_OPENECODE_MODELS.map((row) => {
-    const model: any = {
-      id: row.id,
-      name: row.name,
-      reasoning: Array.isArray(row.efforts) && row.efforts.length > 0,
-      input: row.vision ? ['text', 'image'] : ['text'],
-      cost: baseCost(),
-      contextWindow: row.contextWindow,
-      maxTokens: row.maxOutput,
-    };
-    if (Array.isArray(row.efforts) && row.efforts.length > 0)
-      model.thinkingLevelMap = effortMap(row.efforts);
-    return model;
-  });
 }
 
 /** Kilo's menu with the off rung the auto-routers and mandatory-thinking families lack. */

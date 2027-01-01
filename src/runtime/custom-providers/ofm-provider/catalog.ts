@@ -13,37 +13,16 @@
  *
  * @module pi-extension/catalog.js
  */
-import { gatewayHeaders, sessionFor } from './fingerprint.js';
 import { withRetry } from '../../../utils/resilience.js';
 import {
   effortMap,
-  STATIC_OPENECODE_MODELS,
   STATIC_KILO_MODELS,
   staticUpstreamIds,
-  staticOpencodeModels,
   staticKiloModels,
   upstreamIdMap,
 } from './catalog-static.js';
 
-export {
-  STATIC_OPENECODE_MODELS,
-  STATIC_KILO_MODELS,
-  staticUpstreamIds,
-  staticOpencodeModels,
-  staticKiloModels,
-  upstreamIdMap,
-  effortMap,
-};
-
-export const OPENECODE_BASE = (process.env.OFM_OPENECODE_BASE ?? 'https://opencode.ai').replace(
-  /\/+$/,
-  ''
-);
-export const OPENECODE_LISTING = `${OPENECODE_BASE}/inference/v1/models`;
-/** The chat base the free lane's rows declare in their own `api` block. */
-export const OPENECODE_CHAT_BASE = (
-  process.env.OFM_OPENECODE_CHAT_BASE ?? 'https://opencode.ai/inference/openai/v1'
-).replace(/\/+$/, '');
+export { STATIC_KILO_MODELS, staticUpstreamIds, staticKiloModels, upstreamIdMap, effortMap };
 
 export const KILO_BASE = (process.env.OFM_KILO_BASE ?? 'https://api.kilo.ai/api/gateway').replace(
   /\/+$/,
@@ -52,72 +31,6 @@ export const KILO_BASE = (process.env.OFM_KILO_BASE ?? 'https://api.kilo.ai/api/
 export const KILO_LISTING = `${KILO_BASE}/models`;
 
 const LISTING_TIMEOUT_MS = 20000;
-
-/**
- * Per-id overrides for the free ids this lane serves today, where the listing
- * would mis-state the model. Capacities are the **served** ones (the listing
- * publishes a floor); `efforts` is the model's declared `reasoning_options`
- * menu, and only that menu is offered — the gateway validates the field.
- */
-const FREE_ID_OVERRIDES = {
-  'pulse-alpha-free': {
-    vision: true,
-    contextWindow: 1048576,
-    maxOutput: 131072,
-    efforts: ['low', 'high', 'max'],
-  },
-  'deepseek-v4.1-flash-free': {
-    vision: true,
-    contextWindow: 1048576,
-    maxOutput: 384000,
-    efforts: ['disabled', 'low', 'high', 'max'],
-  },
-  'glm-5.3-flash-free': {
-    vision: true,
-    contextWindow: 1048576,
-    maxOutput: 131072,
-    efforts: ['low', 'high', 'max'],
-  },
-  'nemotron-3.5-super-vl-free': {
-    vision: true,
-    contextWindow: 1048576,
-    maxOutput: 131072,
-    efforts: ['disabled', 'minimal', 'low', 'medium', 'high', 'xhigh'],
-  },
-  'space-bunny-free': {
-    vision: true,
-    contextWindow: 1048576,
-    maxOutput: 524288,
-    efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
-  },
-  'longcat-2.5-preview-free': {
-    vision: false,
-    contextWindow: 1048576,
-    maxOutput: 131072,
-  },
-  'big-pickle': {
-    vision: true,
-    contextWindow: 262144,
-    maxOutput: 131072,
-  },
-};
-
-/** Family-wide fallbacks, consulted when no per-id override exists. */
-const FREE_CAPABILITIES = [
-  { match: /^mimo.*v2\.6/, vision: true, contextWindow: 1048576, maxOutput: 131072 },
-  { match: /^mimo.*v2\.5/, vision: true, contextWindow: 1048576, maxOutput: 131072 },
-  { match: /^mimo/, vision: true, contextWindow: 262144, maxOutput: 131072 },
-  { match: /^muse.?spark/, vision: true, contextWindow: 1048576, maxOutput: 131072 },
-  { match: /^nemotron/, vision: false, contextWindow: 128000, maxOutput: 32768 },
-  { match: /^ling/, vision: false, contextWindow: 128000, maxOutput: 32768 },
-  { match: /^space.?bunny/, vision: true, contextWindow: 262144, maxOutput: 65536 },
-  { match: /^union/, vision: false, contextWindow: 262144, maxOutput: 131072 },
-  { match: /^deepseek/, vision: false, contextWindow: 128000, maxOutput: 64000 },
-  { match: /^jev/, vision: false, contextWindow: 32768, maxOutput: 4096 },
-];
-
-/** Ids the free lane serves without a `-free` suffix in their id. */
-const ALWAYS_FREE = new Set(['union-alpha', 'space-bunny-free', 'big-pickle']);
 
 /** The Kilo families that answer HTTP 400 to an off request. */
 const KILO_REASONING_MANDATORY = [/^stepfun\//, /^liquid\//, /^thinkingmachines\//];
@@ -227,106 +140,14 @@ async function getJson(
   });
 }
 
-/** Fetch the OpenCode free lane's listing, wearing the client fingerprint. */
-export function fetchOpencodeListing(signal?: AbortSignal) {
-  return getJson(OPENECODE_LISTING, {
-    headers: gatewayHeaders({ session: sessionFor('listing'), accept: 'application/json' }),
-    signal,
-  });
-}
-
 /** Fetch Kilo's public listing. No credential at all: the free pool is anonymous. */
 export function fetchKiloListing(signal?: AbortSignal) {
   return getJson(KILO_LISTING, { headers: { accept: 'application/json' }, signal });
 }
 
-/** Is this id on the keyless pool? The listing mixes paid and free ids. */
-export function isOpencodeFreeId(id: string) {
-  const base = String(id);
-  return ALWAYS_FREE.has(base) || /(^|[-_])free($|[-_.])/.test(base);
-}
-
-/** The free-lane capabilities for one base id: per-id override, family, default. */
-function freeCapabilitiesFor(base: string) {
-  const override = (FREE_ID_OVERRIDES as any)[base];
-  if (override !== undefined) return override;
-  for (const entry of FREE_CAPABILITIES) {
-    if (entry.match.test(base)) {
-      // A `-vl` segment is the vendor's own vision-language marker.
-      if (entry.vision !== true && /(?:^|[-_])vl(?:$|[-_.])/i.test(base))
-        return { ...entry, vision: true };
-      return entry;
-    }
-  }
-  return { vision: false, contextWindow: 131072, maxOutput: 32768 };
-}
-
 /** The row's display name, or its id when the listing has none. */
 function modelName(row: any): string {
   return typeof row.name === 'string' && row.name ? row.name : row.id;
-}
-
-/**
- * The chat-completions block of a servable row, or `undefined` when the row
- * must be skipped: not a free id (see {@link isOpencodeFreeId}) or served on
- * another wire (`muse-spark` on `/responses`, `union-alpha` on `/messages`, or
- * an Anthropic/Google `base_url`). This extension speaks one wire, and an id
- * on the wrong one fails every turn.
- */
-function servableChatApi(row: any): any {
-  if (!row || typeof row.id !== 'string' || !isOpencodeFreeId(row.id)) return undefined;
-  const chat = (row.api ?? {})['chat-completions'];
-  return chat === undefined || chat === null ? undefined : chat;
-}
-
-/** The row's declared effort menu when it is a non-empty array, else none. */
-function declaredEfforts(caps: any, row: any): string[] | undefined {
-  const declared = Array.isArray(caps.efforts) ? caps.efforts : row.capabilities?.reasoning?.effort;
-  return Array.isArray(declared) && declared.length > 0 ? declared : undefined;
-}
-
-/** The served capacities: override wins, family next, conservative default. */
-function opencodeCapabilities(
-  row: any,
-  caps: any
-): {
-  vision: boolean;
-  contextWindow: number;
-  maxTokens: number;
-} {
-  const limit = row.limit ?? {};
-  const vision =
-    caps.vision === true ||
-    (row.modalities?.input ?? []).some((m: string) => String(m).startsWith('image/'));
-  return {
-    vision,
-    contextWindow: caps.contextWindow ?? limit.context ?? 200000,
-    maxTokens: caps.maxOutput ?? limit.output ?? 32000,
-  };
-}
-
-/**
- * One OpenCode listing row -> pi chat model config, `null` when the row is not
- * a servable chat model.
- */
-export function opencodeModel(row: any) {
-  const chat = servableChatApi(row);
-  if (chat === undefined) return null;
-  const caps = freeCapabilitiesFor(row.id);
-  const efforts = declaredEfforts(caps, row);
-  const { vision, contextWindow, maxTokens } = opencodeCapabilities(row, caps);
-  const model: any = {
-    id: safeId(row.id),
-    name: modelName(row),
-    reasoning: efforts !== undefined,
-    input: vision ? ['text', 'image'] : ['text'],
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-    contextWindow,
-    maxTokens,
-  };
-  if (efforts !== undefined) model.thinkingLevelMap = effortMap(efforts);
-  if (typeof chat.base_url === 'string' && chat.base_url) model.baseUrl = chat.base_url;
-  return model;
 }
 
 /** Only a free row with a real id becomes a model. */

@@ -22,7 +22,6 @@ export interface RuntimeSessionCloseDeps {
   loopMode: { stop: (agent: Agent) => void };
   vibeMode: { stop: (agent: Agent) => void };
   runtimeHooks: { dispose: () => void };
-  opencodeGateway: { clear: () => void };
   runtimeSession: { close: () => Promise<void> };
   disposeHandle: (handle: AgentHandle) => Promise<void>;
 }
@@ -73,13 +72,11 @@ export class RuntimeSessionClose {
   }
 
   /**
-   * Drop everything bound to the session being closed: the OpenCode free-lane
-   * ids (cleared whole — one Runtime manages at most one session), the loop
-   * and vibe continuations, granted hooks, and tracked activities. Best-effort
+   * Drop everything bound to the session being closed: the loop and vibe
+   * continuations, granted hooks, and tracked activities. Best-effort
    * by design: a half-initialized handle must not block close.
    */
   releaseSessionResources(): void {
-    this.deps.opencodeGateway.clear();
     const handle = this.deps.getHandle();
     if (handle !== undefined) {
       this.deps.loopMode.stop(handle.agent);

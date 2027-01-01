@@ -38,7 +38,6 @@ import {
 } from './runtime-services.ts';
 import { RuntimeHooks } from './runtime-hooks.ts';
 import { RuntimeCompaction } from './runtime-compaction.ts';
-import { OpencodeGateway } from './runtime-opencode-gateway.ts';
 import { RuntimeSession, defaultReasoningEffort } from './runtime-session.ts';
 import { RuntimeSessions } from './runtime-sessions.ts';
 import { RuntimeStats } from './runtime-stats.ts';
@@ -104,7 +103,6 @@ import type { AccountLimits } from '../utils/limits.ts';
 import { MAX_JOB_OUTPUT_LENGTH } from '../utils/constants.ts';
 
 import { OFM_KILO_PROVIDER_ID } from './custom-providers/ofm-kilo-config.js';
-import { OFM_OPENCODE_PROVIDER_ID } from './custom-providers/ofm-opencode-config.js';
 import { registerCommands } from './native-commands.ts';
 import { ApprovalGrants, resolveApprovalOutcome } from './approvals.ts';
 import { ActivitySet } from './activities.ts';
@@ -217,8 +215,6 @@ export class Runtime {
   private limits?: AccountLimits;
   /** Tool names the user allowed for the whole session ("always allow"). */
   private readonly approvalGrants = new ApprovalGrants();
-  /** OpenCode free-lane gateway: stable session id per DSH conversation + header emission. */
-  private readonly opencodeGateway = new OpencodeGateway();
   /**
    * Automatic same-session continuation. The driver is event-driven (see
    * `./loop-mode.ts`) and holds no turn authority of its own — it only declares
@@ -552,7 +548,6 @@ export class Runtime {
       loopMode: this.loopMode,
       vibeMode: this.vibeMode,
       runtimeHooks: this.runtimeHooks,
-      opencodeGateway: this.opencodeGateway,
       runtimeSession: this.runtimeSession,
       disposeHandle: (handle) => handle.dispose(),
     });
@@ -636,17 +631,11 @@ export class Runtime {
     });
   }
 
-  /** Outbound request headers: strip Kilo's, inject the OpenCode free-lane set. */
+  /** Outbound request headers: strip Kilo's authorization. */
   private installGatewayHeaderHandler(ctx: Context): void {
     ctx.on('llm-pi-ai/request-headers', (request, headers, next) => {
       const result = next();
       if (request.provider === OFM_KILO_PROVIDER_ID) result.delete('authorization');
-      if (request.provider === OFM_OPENCODE_PROVIDER_ID) {
-        // Mint (and reuse) a stable OpenCode session id per DSH conversation,
-        // then emit the four matching session headers the free gate checks. The
-        // static UA/client/project/authorization come from the route profile.
-        this.opencodeGateway.apply(request, result);
-      }
       return result;
     });
   }

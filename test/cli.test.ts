@@ -120,9 +120,10 @@ test.concurrent('ask, stdin, authentication and logout', async () => {
           id: 'llm-pi-ai',
           config: {
             providers: {
-              'opencode-go': {
+              kilo: {
                 api: 'openai-completions',
                 baseURL: 'https://dspi-test.invalid/v1',
+                apiKeyEnv: 'KILO_API_KEY',
                 models: [{ id: 'test-model', contextWindow: 131072, maxTokens: 4096 }],
               },
             },
@@ -146,7 +147,7 @@ test.concurrent('ask, stdin, authentication and logout', async () => {
     );
     const env = {
       HOME: directory,
-      OPENCODE_API_KEY: 'test-only',
+      KILO_API_KEY: 'test-only',
       NODE_OPTIONS: `--import=${pathToFileURL(preload).href}`,
     };
     const flags = [
@@ -155,7 +156,7 @@ test.concurrent('ask, stdin, authentication and logout', async () => {
       '--cwd',
       directory,
       '--provider',
-      'opencode-go',
+      'kilo',
       '--model',
       'test-model',
       '--patch',
@@ -177,17 +178,17 @@ test.concurrent('ask, stdin, authentication and logout', async () => {
     });
     assert.equal(failed.code, 1);
     assert.equal(failed.stdout, '');
-    assert.match(failed.stderr, /dspi login opencode-go/);
+    assert.match(failed.stderr, /dspi login kilo/);
     const logout = await cli(
       executable,
-      ['logout', 'opencode-go', '--home', join(directory, 'home')],
+      ['logout', 'kilo', '--home', join(directory, 'home')],
       '',
       {
         HOME: directory,
       }
     );
     assert.equal(logout.code, 0, logout.stderr);
-    assert.match(logout.stdout, /not logged in to opencode-go/i);
+    assert.match(logout.stdout, /not logged in to kilo/i);
     const alias = await cli(
       executable,
       ['logout', 'codex', '--home', join(directory, 'home')],
@@ -200,15 +201,15 @@ test.concurrent('ask, stdin, authentication and logout', async () => {
     assert.match(alias.stdout, /not logged in to openai-codex/i);
     const envLogout = await cli(
       executable,
-      ['logout', 'opencode-go', '--home', join(directory, 'home')],
+      ['logout', 'kilo', '--home', join(directory, 'home')],
       '',
       {
         HOME: directory,
-        OPENCODE_API_KEY: 'test-only',
+        KILO_API_KEY: 'test-only',
       }
     );
     assert.equal(envLogout.code, 0, envLogout.stderr);
-    assert.match(envLogout.stdout, /logged out: opencode-go/);
+    assert.match(envLogout.stdout, /logged out: kilo/);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

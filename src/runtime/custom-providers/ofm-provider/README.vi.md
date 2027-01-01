@@ -4,11 +4,10 @@ Biến hai làn model miễn phí **không cần khoá** thành provider cho `pi
 chọn chúng như mọi provider built-in: **không đăng nhập, không đăng ký, không API
 key, không cần cấu hình gì.** Viết bằng TypeScript; `pi` chạy bản build `dist/`.
 
-| Provider       | Upstream                                                      | Thông tin xác thực                                                         |
-| -------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `ofm-kilo`     | Gateway công khai Kilo AI — `https://api.kilo.ai/api/gateway` | không — free pool trả lời request thật-sự không có credential              |
-| `ofm-opencode` | Bậc miễn phí công khai của OpenCode — `https://opencode.ai`   | một credential công khai dùng chung (`Bearer public`) + client fingerprint |
-| `ofm-chain`    | chuỗi fallback trên cả hai làn                                | (một tên model chọn được, không phải upstream)                             |
+| Provider    | Upstream                                                      | Thông tin xác thực                                            |
+| ----------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
+| `ofm-kilo`  | Gateway công khai Kilo AI — `https://api.kilo.ai/api/gateway` | không — free pool trả lời request thật-sự không có credential |
+| `ofm-chain` | chuỗi fallback trên cả hai làn                                | (một tên model chọn được, không phải upstream)                |
 
 Cả hai roster được lấy **live** từ listing upstream mỗi lần nạp. Một snapshot
 offline giữ model hiện diện khi máy không có đường ra upstream, và một lần
@@ -125,8 +124,8 @@ pi -e ./pi-extension
 ```bash
 pi --list-models | grep ofm                    # hai roster + mọi chain
 pi --model ofm-kilo/reflection-beam-free       # một model free của Kilo
-pi --model ofm-opencode/deepseek-v4.1-flash-free --thinking high
-pi --model "ofm-opencode/deepseek-v4.1-flash-free:high"   # dạng :<thinking>
+pi --model ofm-kilo/reflection-beam-free --thinking high
+pi --model "ofm-kilo/reflection-beam-free:high"   # dạng :<thinking>
 pi --model ofm-chain/my-chain                  # một chuỗi fallback
 ```
 
@@ -140,7 +139,7 @@ lượt — link đầu trả lời được thì thắng. Nó tồn tại cho c
 gặp: hết quota ở một link trong khi làn kia còn chỗ, từ chối vùng, hoặc 5xx.
 
 ```bash
-/ofm chain add Ten Chain | ofm-kilo/reflection-beam-free | ofm-opencode/beam-free
+/ofm chain add Ten Chain | ofm-kilo/reflection-beam-free | ofm-kilo/kilo-auto-free
 /ofm chain add RR | ofm-kilo/a | ofm-kilo/b | round-robin:2
 /ofm chain                                  # liệt kê, live/tổng mỗi chain
 /ofm chain edit <id|name>                   # wizard: tên → links → strategy → sticky
@@ -185,19 +184,6 @@ bước mỗi streak.
   `max_tokens` thay `max_completion_tokens`). **Model card của gateway nói rõ
   prompt free-pool có thể bị upstream log và dùng để cải thiện dịch vụ.** Coi làn
   này là việc dùng-một-lần, đừng gửi bí mật.
-- **`ofm-opencode`** — OpenCode phục vụ bậc miễn phí sau credential công khai
-  dùng chung và một cổng **client fingerprint**. Làn chạy được không cần tài
-  khoản, nhưng request phải giống CLI chính thức từng byte: User-Agent
-  `opencode/latest/2.0.26/cli`; bốn session header đồng giá trị và không có header
-  v1 `x-opencode-request`; session-id mint theo dạng giảm-dần
-  `~(ts_ms << 12 | counter)` (id ngẫu nhiên hay sha256 bị 403); hai khai báo tool
-  (`read`, `shell`) verbatim từ OpenCode v2.0.26, nên tool `read` của `pi` bị
-  đổi tên khỏi gate-slot lúc gửi và khôi phục ở response; block `<env>` bắt buộc
-  trong system prompt; và không bao giờ `tool_choice: 'none'`. Sức thinking là
-  **menu `reasoning_effort` do model khai báo** — mức model không khai báo thì
-  không gửi (gateway trả 400), và model không có menu thì không có picker.
-  Làn đo per session/IP: `429 FreeUsageLimitError` sẽ được thông báo khả-thi và
-  xoay session đã map, `403 RegionError` chỉ đường egress.
 
 Hai làn cũng mang các guard transport port từ lịch-sử issue của plugin: body
 được đọc theo **hình dạng**, không theo `Content-Type` (200 gán nhãn JSON nhưng
@@ -208,14 +194,14 @@ cuối); stream chỉ gửi comment keepalive thì chết theo hạn idle; marku
 (`fetch failed — getaddrinfo ENOTFOUND …`).
 
 Lần đầu các làn xuất hiện trên máy, extension nói chúng đắt giá những gì và
-không được gửi gì (Kilo có thể log prompt; OpenCode đo per session/IP). Nó hiện
+không được gửi gì (Kilo có thể log prompt). Nó hiện
 một lần, trong phiên tương tác, và ghi đã hiện (`notice-ack.json`; tăng
 `NOTICE_VERSION` trong nguồn `disclaimer.ts` để hiện lại).
 
 ## Lệnh `/ofm`
 
 ```bash
-/ofm                    # ofm-kilo: N model · ofm-opencode: N model · chain: N
+/ofm                    # ofm-kilo: N model · chain: N
 /ofm refresh            # lấy lại cả hai roster live
 ```
 
@@ -224,13 +210,11 @@ một lần, trong phiên tương tác, và ghi đã hiện (`notice-ack.json`; 
 ```
 pi-extension/
 ├── index.ts               factory: đăng ký cả hai provider, chain và /ofm
-├── fingerprint.ts         client fingerprint v2 của OpenCode (tool, session, header)
 ├── catalog.ts             lấy listing live, map sang model pi, snapshot offline
 ├── lane.ts                ống dẫn stream dùng chung: khôi phục alias, dịch lỗi,
 │                          fetch không credential, xoay session, sseGuard
 ├── transport.ts          nửa không phụ thuộc host của các guard: sniff+replay head,
 │                          fold body, watchdog idle, scrub DSML, copy lỗi
-├── opencode.ts           provider ofm-opencode
 ├── kilo.ts               provider ofm-kilo
 ├── chains.ts             chain fallback: normalize, giao tường lực, định tuyến
 ├── chain-store.ts        lưu chain bền (~/.our-free-model/chains.json)
@@ -267,7 +251,7 @@ có pi vẫn chạy toàn bộ phần offline. Verifier live không dành cho CI
 quota free của egress.
 
 Verifier live là dạng chạy-được của mục bảo trì định kỳ: nó độ fingerprint lên
-`opencode.ai` (`403 FreeTierError` nghĩa là gate đã đổi và `fingerprint.ts` phải
+
 đo lại với client chính thức hiện tại; `429` nghĩa là gate _đã pass_ và egress này
 hết quota), hỏi free pool Kilo không credential, và diff cả hai roster live với
 snapshot offline. Nó exit khác-0 khi drift; khi đó quy trình nằm ở
@@ -278,8 +262,7 @@ snapshot offline. Nó exit khác-0 khi drift; khi đó quy trình nằm ở
 - Model bị chặn vùng cần proxy ra ngoài: `NODE_USE_ENV_PROXY=1` kèm
   `HTTPS_PROXY=...` định tuyến cả hai làn qua nó.
 - `OFM_DATA_DIR` đổi chỗ `chains.json`, `saver.json` và `notice-ack.json`.
-- `OFM_OPENECODE_BASE`, `OFM_OPENECODE_CHAT_BASE`, `OFM_KILO_BASE` ghi đè endpoint
-  (test dùng; `OFM_OPENECODE_BASE` cũng đổi listing).
+- `OFM_KILO_BASE` ghi đè endpoint (test dùng).
 - Không gì ở đây giữ credential riêng, tài khoản hay token store. Cả hai làn chỉ
   mang thứ tài-liệu công khai của upstream mô tả.
 - Free pool Kilo có thể train trên prompt. Đừng gửi credential, khoá, dữ liệu cá

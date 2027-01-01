@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   STATIC_KILO_MODELS,
-  STATIC_OPENECODE_MODELS,
   staticKiloModels,
-  staticOpencodeModels,
   staticUpstreamIds,
   upstreamIdMap,
 } from '../src/runtime/custom-providers/ofm-provider/catalog-static.ts';
@@ -21,41 +19,6 @@ describe('staticUpstreamIds', () => {
     expect(map.get('kilo-auto-free')).toBe('kilo-auto/free');
     const nvidia = STATIC_KILO_MODELS.find((row) => row.id === 'nvidia-nemotron-3.5-super-vl-free');
     expect(map.get('nvidia-nemotron-3.5-super-vl-free')).toBe(nvidia?.wire);
-  });
-});
-
-describe('staticOpencodeModels', () => {
-  it('maps vision rows without an effort menu to text+image, no thinking map', () => {
-    const models = staticOpencodeModels();
-    const pickle = models.find((model) => model.id === 'big-pickle');
-    expect(pickle).toMatchObject({
-      name: 'Big Pickle',
-      reasoning: false,
-      input: ['text', 'image'],
-      contextWindow: 262144,
-      maxTokens: 131072,
-      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-    });
-    expect(pickle?.thinkingLevelMap).toBeUndefined();
-  });
-
-  it('maps effort menus with the pi level map and text-only input', () => {
-    const beam = staticOpencodeModels().find((model) => model.id === 'beam-free');
-    expect(beam).toMatchObject({ reasoning: true, input: ['text'] });
-    expect(beam?.thinkingLevelMap).toMatchObject({
-      low: 'low',
-      medium: 'medium',
-      high: 'high',
-      minimal: null,
-    });
-  });
-
-  it('rides the gateway off rung when the menu declares disabled', () => {
-    const nemotron = staticOpencodeModels().find(
-      (model) => model.id === 'nemotron-3.5-super-vl-free'
-    );
-    expect(nemotron?.thinkingLevelMap?.off).toBe('none');
-    expect(nemotron?.input).toEqual(['text', 'image']);
   });
 });
 
@@ -107,9 +70,5 @@ describe('static roster invariants', () => {
       expect(typeof row.wire).toBe('string');
       expect(row.wire.length).toBeGreaterThan(0);
     }
-  });
-
-  it('the opencode snapshot carries the anonymous big-pickle id', () => {
-    expect(STATIC_OPENECODE_MODELS.some((row) => row.id === 'big-pickle')).toBe(true);
   });
 });

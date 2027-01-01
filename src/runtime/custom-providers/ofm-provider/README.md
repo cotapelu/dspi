@@ -4,11 +4,10 @@ Turns two **keyless** free-model lanes into pi model providers, so `pi` selects
 them like any built-in provider: **no login, no sign-up, no API key, nothing to
 configure.** Written in TypeScript; `pi` runs the compiled `dist/`.
 
-| Provider       | Upstream                                                   | Credential                                                               |
-| -------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `ofm-kilo`     | Kilo AI public gateway — `https://api.kilo.ai/api/gateway` | none — the free pool answers a genuinely credential-less request         |
-| `ofm-opencode` | OpenCode public free tier — `https://opencode.ai`          | one pooled public credential (`Bearer public`) plus a client fingerprint |
-| `ofm-chain`    | fallback chains over both lanes                            | (a selectable model name, not an upstream)                               |
+| Provider    | Upstream                                                   | Credential                                                       |
+| ----------- | ---------------------------------------------------------- | ---------------------------------------------------------------- |
+| `ofm-kilo`  | Kilo AI public gateway — `https://api.kilo.ai/api/gateway` | none — the free pool answers a genuinely credential-less request |
+| `ofm-chain` | fallback chains over both lanes                            | (a selectable model name, not an upstream)                       |
 
 Both live rosters are fetched from the upstream listing on every load. An
 offline snapshot keeps the models present when the machine has no route
@@ -125,8 +124,8 @@ pi -e ./pi-extension
 ```bash
 pi --list-models | grep ofm                    # the two rosters + any chains
 pi --model ofm-kilo/reflection-beam-free       # a Kilo free model
-pi --model ofm-opencode/deepseek-v4.1-flash-free --thinking high
-pi --model "ofm-opencode/deepseek-v4.1-flash-free:high"   # :<thinking> shorthand
+pi --model ofm-kilo/reflection-beam-free --thinking high
+pi --model "ofm-kilo/reflection-beam-free:high"   # :<thinking> shorthand
 pi --model ofm-chain/my-chain                  # a fallback chain
 ```
 
@@ -141,7 +140,7 @@ actually have: a quota wall on one link while the other lane is idle, a region
 refusal, a 5xx.
 
 ```bash
-/ofm chain add My Chain | ofm-kilo/reflection-beam-free | ofm-opencode/beam-free
+/ofm chain add My Chain | ofm-kilo/reflection-beam-free | ofm-kilo/kilo-auto-free
 /ofm chain add RR | ofm-kilo/a | ofm-kilo/b | round-robin:2
 /ofm chain                                  # list, live/total per chain
 /ofm chain edit <id|name>                   # wizard: name → links → strategy → sticky
@@ -189,20 +188,6 @@ at `links - 1` moves per streak.
   than `max_completion_tokens`). **The gateway's own model cards state that
   free-pool prompts may be logged by the upstream provider and used to improve
   its services.** Treat this lane as throwaway work, never for secrets.
-- **`ofm-opencode`** — OpenCode serves a free tier behind a _pooled public_
-  credential and a **client fingerprint** gate. The lane works without an
-  account, but the request must look like the official CLI, byte for byte:
-  User-Agent `opencode/latest/2.0.26/cli`; four same-valued session headers and
-  no v1-only `x-opencode-request`; a session id minted as the descending
-  `~(ts_ms << 12 | counter)` value (a random or sha256 id is refused with 403);
-  two tool declarations (`read`, `shell`) verbatim from OpenCode v2.0.26, so
-  pi's own `read` is renamed out of the gate slot on the request and restored on
-  the response; a required `<env>` block in the system prompt; and never
-  `tool_choice: 'none'`. Thinking strength is the model's **declared**
-  `reasoning_effort` menu — a level the model does not declare is never sent
-  (the gateway answers 400), and a model with no menu gets no picker at all.
-  The lane meters per session/IP: a `429 FreeUsageLimitError` gets an actionable
-  message and rotates the mapped session, a `403 RegionError` points at egress.
 
 Both lanes also carry transport guards ported from this plugin's issue trail:
 the body is read by **shape**, not `Content-Type` (a 200 labelled JSON over a
@@ -214,7 +199,7 @@ transport failures append the socket reason (`fetch failed — getaddrinfo
 ENOTFOUND …`).
 
 The first time the lanes appear on a machine, the extension says what they cost
-and what never to send (Kilo may log prompts; OpenCode meters per session/IP).
+and what never to send (Kilo may log prompts).
 It shows once, in an interactive session, and records that it was shown
 (`notice-ack.json`; bump `NOTICE_VERSION` in `dist/`-equivalent source
 `disclaimer.ts` to bring it back).
@@ -222,7 +207,7 @@ It shows once, in an interactive session, and records that it was shown
 ## `ofm` command
 
 ```bash
-/ofm                    # ofm-kilo: N models · ofm-opencode: N models · chains: N
+/ofm                    # ofm-kilo: N models · chains: N
 /ofm refresh            # re-fetch both live rosters
 ```
 
@@ -231,13 +216,11 @@ It shows once, in an interactive session, and records that it was shown
 ```
 pi-extension/
 ├── index.ts               factory: registers both providers, chains and /ofm
-├── fingerprint.ts         the OpenCode v2 client fingerprint (tools, session, headers)
 ├── catalog.ts             live listing fetch, mapping to pi models, offline snapshots
 ├── lane.ts               shared stream plumbing: alias restore, error translation,
 │                          credential-free fetch, session rotation, sseGuard
 ├── transport.ts          the host-free half of those guards: head sniff + replay,
 │                          body fold, idle watchdog, DSML scrubber, error copy
-├── opencode.ts           ofm-opencode provider
 ├── kilo.ts               ofm-kilo provider
 ├── chains.ts             fallback chains: normalize, capacity intersection, routing
 ├── chain-store.ts        durable chain storage (~/.our-free-model/chains.json)
@@ -274,10 +257,7 @@ without pi still runs the whole offline suite. The live verifier is not for CI:
 it spends this egress's free quota.
 
 The live verifier is the executable form of the periodic maintenance item: it
-wears the fingerprint against `opencode.ai` (a `403 FreeTierError` means the
-gate moved and `fingerprint.ts` must be re-measured against a current official
-client; a `429` means the gate _passed_ and this egress spent its quota), asks
-Kilo's free pool with no credential, and diffs both live rosters against the
+asks Kilo's free pool with no credential and diffs the live roster against the
 offline snapshot. It exits non-zero on drift; when it does, the response
 procedure is in [`../docs/pi-extension-drift-runbook.md`](../docs/pi-extension-drift-runbook.md).
 
@@ -286,8 +266,7 @@ procedure is in [`../docs/pi-extension-drift-runbook.md`](../docs/pi-extension-d
 - Region-gated models need an outbound proxy: `NODE_USE_ENV_PROXY=1` with
   `HTTPS_PROXY=...` routes both lanes through it.
 - `OFM_DATA_DIR` relocates `chains.json` and `notice-ack.json`.
-- `OFM_OPENECODE_BASE`, `OFM_OPENECODE_CHAT_BASE` and `OFM_KILO_BASE` override the
-  endpoints (used by the tests; `OFM_OPENECODE_BASE` also moves the listing).
+- `OFM_KILO_BASE` overrides the endpoint (used by the tests).
 - Nothing here holds a private credential, account or token store. Both lanes
   carry only what the upstreams' public documentation describes.
 - Kilo's free pool can train on prompts. Do not send credentials, keys, personal

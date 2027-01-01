@@ -1,18 +1,12 @@
 /**
  * Runtime Fetch Lanes — fetch wrapper + custom auth providers extracted from Runtime class.
- * Wraps globalThis.fetch once at import: OpenCode free-tier requests ride a Bun worker,
- * keyless bearer placeholders are stripped before the wire.
- * Re-exported from runtime.ts for backward compatibility.
+ * Wraps globalThis.fetch once at import: keyless bearer placeholders are stripped
+ * before the wire. Re-exported from runtime.ts for backward compatibility.
  */
 
 import { KILO_PROVIDER_ID, KILO_DISPLAY_NAME } from './custom-providers/kilo-config.js';
 import { OFM_KILO_PROVIDER_ID, OFM_KILO_DISPLAY_NAME } from './custom-providers/ofm-kilo-config.js';
-import {
-  OFM_OPENCODE_PROVIDER_ID,
-  OFM_OPENCODE_DISPLAY_NAME,
-} from './custom-providers/ofm-opencode-config.js';
 import type { AuthProvider } from './contract.ts';
-import { bunFetch, shouldTunnel } from './custom-providers/ofm-provider/bun-fetch.js';
 
 /** Custom routes such as Kilo do not ship an authorization flow through
  * llm-pi-ai (they are hand-declared), so they are offered directly here,
@@ -28,23 +22,7 @@ export const CUSTOM_AUTH_PROVIDERS: readonly AuthProvider[] = [
     label: OFM_KILO_DISPLAY_NAME,
     description: `${OFM_KILO_PROVIDER_ID} · No credentials required`,
   },
-  {
-    value: OFM_OPENCODE_PROVIDER_ID,
-    label: OFM_OPENCODE_DISPLAY_NAME,
-    description: `${OFM_OPENCODE_PROVIDER_ID} · No credentials required`,
-  },
 ];
-
-/** The request URL a fetch input names, in any of its three shapes. */
-function fetchInputUrl(input: Parameters<typeof fetch>[0]): string | undefined {
-  if (typeof input === 'string') return input;
-  if (input instanceof URL) return input.href;
-  if (input !== null && typeof input === 'object' && 'url' in input) {
-    const urlValue = (input as { url?: unknown }).url;
-    if (typeof urlValue === 'string') return urlValue;
-  }
-  return undefined;
-}
 
 /** Placeholder bearer tokens the keyless free lanes must never ship. */
 const KEYLESS_PLACEHOLDER_AUTH = new Set(['bearer public', 'bearer unused']);
@@ -65,17 +43,16 @@ function stripPlaceholderAuthorization(
 /**
  * Module-level fetch wrapper, applied once at import (a second global
  * reassignment upsets the native test fixture, which reads `globalThis.fetch`
- * identity at boot): OpenCode free-tier requests ride a Bun worker (their TLS
- * gate).
+ * identity at boot).
  *
  * The Kilo pool is deliberately NOT stripped here. The wrapper used to drop
  * the Authorization header for every `api.kilo.ai/api/gateway` URL — but the
  * PAID `kilo` route and the keyless `ofm-kilo` lane share that exact base
  * URL, so the paid route lost its credential on every request. Keyless is a
  * property of the provider, not of the host: the free lane already drops its
- * own header (its fetch composition in ofm-provider/kilo.ts) and the
- * provider-scoped `llm-pi-ai/request-headers` hook below deletes it for
- * `ofm-kilo` only. The paid route keeps whatever credential it resolved.
+ * own header and the provider-scoped `llm-pi-ai/request-headers` hook below
+ * deletes it for `ofm-kilo` only. The paid route keeps whatever credential it
+ * resolved.
  *
  * Passthrough defers to the CURRENT `globalThis.fetch` (not the one captured
  * at import), so a later monkeypatch — a test stub, or another lane wrapper
@@ -93,8 +70,6 @@ export function wrapFetchForLanes(): void {
     input: Parameters<typeof fetch>[0],
     init?: Parameters<typeof fetch>[1]
   ): Promise<Response> => {
-    const url = fetchInputUrl(input);
-    if (typeof url === 'string' && shouldTunnel(url)) return bunFetch(input, init);
     const { input: bare, init: bareInit } = stripPlaceholderAuthorization(input, init);
     const current = globalThis.fetch;
     const base = current === wrapper ? prior : current;

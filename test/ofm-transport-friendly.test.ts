@@ -71,8 +71,8 @@ describe('friendlyMessage', () => {
 describe('transportCause', () => {
   it('appends the first cause fact to a bare fetch failure', () => {
     const error = new Error('fetch failed');
-    error.cause = { code: 'ENOTFOUND', message: 'getaddrinfo ENOTFOUND opencode.ai' };
-    expect(transportCause(error)).toBe(' — getaddrinfo ENOTFOUND opencode.ai');
+    error.cause = { code: 'ENOTFOUND', message: 'getaddrinfo ENOTFOUND api.kilo.ai' };
+    expect(transportCause(error)).toBe(' — getaddrinfo ENOTFOUND api.kilo.ai');
   });
 
   it('combines code-only and message-only facts', () => {

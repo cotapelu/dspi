@@ -37,7 +37,6 @@ const deps = {
   loopMode: { stop: vi.fn() },
   vibeMode: { stop: vi.fn() },
   runtimeHooks: { dispose: vi.fn() },
-  opencodeGateway: { clear: vi.fn() },
   runtimeSession: { close: vi.fn().mockResolvedValue(undefined) },
   disposeHandle: vi.fn((h: AgentHandle) => h.dispose()),
 };
@@ -82,12 +81,11 @@ describe('RuntimeSessionClose', () => {
     expect(closing).toBeUndefined();
   });
 
-  it('releaseSessionResources clears gateway, stops loop/vibe, disposes hooks, aborts activities', () => {
+  it('releaseSessionResources stops loop/vibe, disposes hooks, aborts activities', () => {
     const close = new RuntimeSessionClose(deps);
     currentHandle = handle;
     currentActivity = new AbortController();
     close.releaseSessionResources();
-    expect(deps.opencodeGateway.clear).toHaveBeenCalled();
     expect(deps.loopMode.stop).toHaveBeenCalledWith(agent);
     expect(deps.vibeMode.stop).toHaveBeenCalledWith(agent);
     expect(deps.runtimeHooks.dispose).toHaveBeenCalled();

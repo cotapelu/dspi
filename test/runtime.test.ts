@@ -82,7 +82,7 @@ test.concurrent('providers, commands and lifecycle', async () => {
     ctx.commands.register({name:"question",description:"Question test",handler:async({agent,signal})=>({
       kind:"success",text:JSON.stringify(await ctx.userQuestions.ask({agent,signal,questions:[{id:"pet",question:"Dog or cat?",options:[{label:"Dog"},{label:"Cat"}]}]}))
     })});
-    for (const provider of ["opencode-go","opencode","openai-codex"]) {
+    for (const provider of ["kilo","openai-codex"]) {
       let prompts = 0;
       const id = await runtime.open({provider,model:models(provider)[0].id}, { onAuth: async () => { prompts++; return "test-only"; },
         onUserQuestion: async (request) => ({answers:request.questions.map(question=>({id:question.id,selected:["Cat"]}))}),
@@ -95,7 +95,7 @@ test.concurrent('providers, commands and lifecycle', async () => {
       assert.equal((await runtime.run("/image", undefined, [image])).finalResponse, "1");
       const answer = JSON.parse((await runtime.run("/question")).finalResponse);
       assert.deepEqual(answer.answers, [{id:"pet",selected:["Cat"]}]);
-      if (provider === "deepseek-official" || provider === "opencode-go") {
+      if (provider === "deepseek-official") {
         await runtime.authenticate();
         assert.ok(prompts > 0);
       }
@@ -141,9 +141,10 @@ test.concurrent('streaming, authentication and history', async () => {
       id: 'llm-pi-ai',
       config: {
         providers: {
-          'opencode-go': {
+          kilo: {
             api: 'openai-completions',
             baseURL: 'https://dspi-test.invalid/v1',
+            apiKeyEnv: 'KILO_API_KEY',
 
             models: ['test-model', 'test-model-2'].map((id) => ({
               id,
@@ -159,7 +160,7 @@ test.concurrent('streaming, authentication and history', async () => {
   await nativeTest(
     executable,
     `
-    const route = {provider:"opencode-go",model:"test-model"};
+    const route = {provider:"kilo",model:"test-model"};
     let authCalls = 0;
     let approvalCalls = 0;
     const approvals = [];
@@ -253,12 +254,11 @@ test.concurrent('streaming, authentication and history', async () => {
       initialShown = true;
     });
     assert.equal(initialShown,true);
-    assert.equal(stats.model.provider,"opencode-go");
+    assert.equal(stats.model.provider,"kilo");
     assert.equal(stats.model.name,"test-model");
     assert.equal(stats.session.id,runtime.session.id);
     assert.equal(stats.settings.mode,"Default");
     assert.ok(stats.settings.permission);
-    assert.equal(stats.limits.windows[0].left,75);
     assert.equal(stats.latestSource,"connection check");
     assert.equal(stats.latest.outputTokens,4);
     assert.equal(stats.context.contextWindow,131072);
@@ -273,17 +273,15 @@ test.concurrent('streaming, authentication and history', async () => {
   `,
     patches,
     `
-    process.env.OPENCODE_API_KEY="expired-test-only";
+    process.env.KILO_API_KEY="expired-test-only";
     let reject=true;
     let badRequest=false;
     const requests=[];
     globalThis.fetch=async(input,init)=>{
       const request=new Request(input,init);
-      if(request.url==="https://opencode.ai/zen/go/v1/usage") return Response.json({usage:{rolling:{percent:25,resetsAt:"2026-11-15T00:00:00Z"}}});
-      assert.ok(request.url.startsWith("https://dspi-test.invalid/"),request.url);
+        assert.ok(request.url.startsWith("https://dspi-test.invalid/"),request.url);
       const body=JSON.parse(await request.text()); requests.push(body);
       assert.ok(request.headers.get("user-agent"));
-      assert.ok(request.headers.get("x-opencode-session"),"missing OpenCode session header");
       if(reject) return new Response("Unauthorized",{status:401});
       if(badRequest) return new Response("Invalid request",{status:400});
       const slow = body.messages.some(message => message.role === "user" && JSON.stringify(message.content).includes("Cancel this")) &&
@@ -320,33 +318,33 @@ test.concurrent('sending without credentials asks for /login', async () => {
   await nativeTest(
     executable,
     `
-    const route = {provider:"opencode-go",model:models("opencode-go")[0].id};
-    assert.equal(await runtime.hasCredentials("opencode-go"), false);
-    assert.equal((await runtime.credentialSource("opencode-go")).kind, "none");
+    const route = {provider:"kilo",model:models("kilo")[0].id};
+    assert.equal(await runtime.hasCredentials("kilo"), false);
+    assert.equal((await runtime.credentialSource("kilo")).kind, "none");
     assert.equal(await runtime.hasCredentials("deepseek-official"), false);
     assert.equal(await runtime.hasCredentials("openai-codex"), false);
     // A route this build does not know must not be blocked by the preflight.
     assert.equal(await runtime.hasCredentials("custom-route"), true);
     assert.equal((await runtime.credentialSource("custom-route")).kind, "unknown");
-    assert.equal(await runtime.logout("opencode-go"), undefined);
+    assert.equal(await runtime.logout("kilo"), undefined);
     await runtime.open(route);
-    await assert.rejects(runtime.run("hello"), /Not logged in to opencode-go.*\\/login opencode-go/);
+    await assert.rejects(runtime.run("hello"), /Not logged in to kilo.*\\/login kilo/);
     await assert.rejects(
       runtime.run("hello", undefined, [], {authenticate:false}),
-      /dspi login opencode-go/,
+      /dspi login kilo/,
     );
     assert.equal((await runtime.history()).filter(event => event.type === "user/message").length, 0);
-    await runtime.authenticate(undefined, {provider:"opencode-go",onAuth:async(_method,params)=>
+    await runtime.authenticate(undefined, {provider:"kilo",onAuth:async(_method,params)=>
       params.kind === "select" ? "api-key" : "test-only"
     });
-    assert.equal(await runtime.hasCredentials("opencode-go"), true);
-    assert.equal((await runtime.credentialSource("opencode-go")).kind, "store");
+    assert.equal(await runtime.hasCredentials("kilo"), true);
+    assert.equal((await runtime.credentialSource("kilo")).kind, "store");
     // authenticate() no longer bails early when credentials are already stored
-    // (3d79a12: explicit /login always reaches the prompt). opencode-go's flow
+    // (3d79a12: explicit /login always reaches the prompt). kilo's flow
     // has a single implicit method, so the prompt is not invoked and the stored
     // credential is left untouched.
     assert.equal(
-      await runtime.authenticate(undefined, {provider:"opencode-go",onAuth:async()=>"replacement"}),
+      await runtime.authenticate(undefined, {provider:"kilo",onAuth:async()=>"replacement"}),
       undefined,
     );
     await runtime.close();
@@ -379,9 +377,10 @@ test.concurrent('approval remembers an always-allow grant for the session', asyn
       id: 'llm-pi-ai',
       config: {
         providers: {
-          'opencode-go': {
+          kilo: {
             api: 'openai-completions',
             baseURL: 'https://dspi-test.invalid/v1',
+            apiKeyEnv: 'KILO_API_KEY',
             models: [{ id: 'test-model', contextWindow: 131072, maxTokens: 4096 }],
           },
         },
@@ -391,7 +390,7 @@ test.concurrent('approval remembers an always-allow grant for the session', asyn
   await nativeTest(
     executable,
     `
-    const route = {provider:"opencode-go",model:"test-model"};
+    const route = {provider:"kilo",model:"test-model"};
     let calls = 0;
     ctx.on("agent/pre-step", async ({agent}, next) => {
       assert.equal(await ctx.approval.request({agent, toolName:"test", reason:"first"}), "allowed-once");
@@ -411,7 +410,7 @@ test.concurrent('approval remembers an always-allow grant for the session', asyn
   `,
     patches,
     `
-    process.env.OPENCODE_API_KEY="test-only";
+    process.env.KILO_API_KEY="test-only";
     globalThis.fetch=async(input,init)=>{
       const request=new Request(input,init);
       assert.ok(request.url.startsWith("https://dspi-test.invalid/"),request.url);
@@ -431,7 +430,7 @@ test.concurrent('login and logout', async () => {
     `
     const before = ctx.agents.list().length;
     const choices = runtime.authProviders();
-    for (const provider of ["deepseek-official","opencode-go","opencode","openai-codex"]) assert.ok(choices.some(item=>item.value===provider),provider);
+    for (const provider of ["deepseek-official","kilo","openai-codex"]) assert.ok(choices.some(item=>item.value===provider),provider);
     assert.ok(choices.every(item=>item.label && item.description));
     const prompts=[];
     await runtime.authenticate(undefined, {provider:"openrouter",onAuth:async(method,params)=>{

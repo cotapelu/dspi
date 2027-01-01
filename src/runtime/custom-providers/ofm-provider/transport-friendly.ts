@@ -86,7 +86,7 @@ function causeFact(node: any): string {
  * failed`; the reason a user could act on — the ENOTFOUND, the ECONNRESET, the
  * certificate alert — lives one or two `cause` links deeper. Walk at most three
  * links, deduplicate, and append so a bare "fetch failed" reads "fetch failed —
- * getaddrinfo ENOTFOUND opencode.ai". Returns '' when the chain names nothing.
+ * getaddrinfo ENOTFOUND api.kilo.ai". Returns '' when the chain names nothing.
  */
 export function transportCause(error: unknown) {
   const parts: string[] = [];

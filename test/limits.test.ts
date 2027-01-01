@@ -72,22 +72,6 @@ test('limits requests use only dsh OAuth at a fixed host, without following redi
 });
 
 test('provider quota, balance, and spending payloads keep only reported values', () => {
-  const go = parseProviderUsage('opencode-go', {
-    usage: {
-      rolling: { percent: 75, resetsAt: '2026-11-15T00:00:00Z' },
-      weekly: { percent: 0 },
-      monthly: { percent: 110 },
-    },
-  });
-  assert.deepEqual(
-    go.windows.map((item) => [item.name, item.left]),
-    [
-      ['5h limit', 25],
-      ['Weekly limit', 100],
-      ['Monthly limit', 0],
-    ]
-  );
-  assert.equal(go.windows[0]?.resetsAt, Date.parse('2026-11-15T00:00:00Z') / 1000);
   const router = parseProviderUsage('openrouter', {
     data: { usage: 1.25, usage_daily: 0, usage_monthly: 1, limit: null, limit_remaining: 10 },
   });
@@ -134,10 +118,6 @@ test('provider quota, balance, and spending payloads keep only reported values',
     ]
   );
   assert.deepEqual(
-    parseProviderUsage('opencode-go', { usage: { weekly: { percent: '75' } } }).windows,
-    []
-  );
-  assert.deepEqual(
     parseProviderUsage('deepseek', { balance_infos: [{ currency: 'USD', total_balance: 'NaN' }] })
       .usage,
     []
@@ -182,30 +162,15 @@ test("provider usage uses dsh's stored keys and environment resolution, and hide
       : new Response('private body', { status });
   };
   try {
-    assert.equal(
-      (await readLimits(credentials, 'opencode-go', undefined, resolveBuiltinApiKey)).windows[0]
-        ?.left,
-      75
-    );
-    assert.equal(calls.at(-1), 'https://opencode.ai/zen/go/v1/usage');
     assert.equal(envReads.length, 0);
     stored = undefined;
-    await readLimits(credentials, 'opencode-go', undefined, resolveBuiltinApiKey);
-    assert.deepEqual(envReads, ['OPENCODE_API_KEY']);
     await readLimits(credentials, 'deepseek-official');
     assert.equal(envReads.at(-1), 'DEEPSEEK_API_KEY');
     assert.equal(calls.at(-1), 'https://api.deepseek.com/user/balance');
     status = 403;
-    assert.match(
-      (await readLimits(credentials, 'opencode-go', undefined, resolveBuiltinApiKey)).unavailable!,
-      /not available/
-    );
     const count = calls.length;
     assert.match((await readLimits(credentials, 'anthropic')).unavailable!, /OAuth/);
     assert.equal(calls.length, count);
-    status = 404;
-    await readLimits(credentials, 'opencode-go', undefined, resolveBuiltinApiKey);
-    assert.equal(calls.at(-1), 'https://opencode.ai/inference/go/v1/usage');
   } finally {
     globalThis.fetch = original;
   }

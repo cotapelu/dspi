@@ -102,9 +102,9 @@ test('friendlyMessage: the free-tier refusals get actionable words', () => {
 test('transportCause: the socket fact lives a cause link or two deep', () => {
   const error = {
     message: 'fetch failed',
-    cause: { message: 'getaddrinfo ENOTFOUND opencode.ai' },
+    cause: { message: 'getaddrinfo ENOTFOUND api.kilo.ai' },
   };
-  assert.equal(transportCause(error), ' — getaddrinfo ENOTFOUND opencode.ai');
+  assert.equal(transportCause(error), ' — getaddrinfo ENOTFOUND api.kilo.ai');
   const chained = {
     message: 'fetch failed',
     cause: { code: 'ENOTFOUND', message: 'getaddrinfo ENOTFOUND example.com' },

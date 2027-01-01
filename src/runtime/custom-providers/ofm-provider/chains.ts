@@ -250,7 +250,7 @@ export function evaluateAdd(parsed: any, resolves: (address: string) => boolean)
       ok: false,
       live,
       dead,
-      error: `no link resolves right now: ${dead.join(', ')} — check the provider/model spelling (this extension registers ofm-kilo and ofm-opencode)`,
+      error: `no link resolves right now: ${dead.join(', ')} — check the provider/model spelling (this extension registers ofm-kilo)`,
     };
   }
   return { ok: true, live, dead };

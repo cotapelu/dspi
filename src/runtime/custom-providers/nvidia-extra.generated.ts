@@ -82,6 +82,5 @@ export const NVIDIA_EXTRA_MODELS: readonly [
     true,
   ],
   ['perplexity-ai/pplx-decider-v1.3', 'Pplx Decider V1.3', 1000000, 65536, ['text'], true],
-  ['qwen/qwen4-35b-a3b', 'Qwen4 35b A3b', 1000000, 65536, ['text'], true],
   ['snowflake/arctic-embed-l', 'Arctic Embed L', 1000000, 65536, ['text'], true],
 ];

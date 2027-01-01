@@ -84,33 +84,11 @@ function resetTime(value: unknown): number | undefined {
 
 export function parseProviderUsage(provider: string, value: unknown): AccountLimits {
   if (provider === 'openai-codex') return parseLimits(value);
-  if (provider === 'opencode-go') return parseOpencodeGo(value);
   if (provider === 'anthropic') return parseAnthropic(value);
   if (provider === 'deepseek' || provider === 'deepseek-official') return parseDeepseek(value);
   if (provider === 'openrouter') return parseOpenrouter(value);
   if (provider === 'kimi-coding') return parseKimiCoding(value);
   return { windows: [], usage: [] };
-}
-
-function parseOpencodeGo(value: unknown): AccountLimits {
-  const data = object(value);
-  const windows: AccountLimits['windows'] = [];
-  const usage: { name: string; value: string }[] = [];
-  const usageObj = object(data.usage);
-  for (const [key, name] of [
-    ['rolling', '5h limit'],
-    ['weekly', 'Weekly limit'],
-    ['monthly', 'Monthly limit'],
-  ] as const) {
-    const window = object(usageObj[key]);
-    if (finite(window.percent))
-      windows.push({
-        name,
-        left: Math.max(0, PERCENT_MAX - window.percent),
-        resetsAt: resetTime(window.resetsAt),
-      });
-  }
-  return { windows, usage };
 }
 
 function parseAnthropic(value: unknown): AccountLimits {
@@ -255,7 +233,6 @@ export async function readLimits(
 function limitEndpoint(provider: string): string | undefined {
   const endpoints: Record<string, string> = {
     'openai-codex': 'https://chatgpt.com/backend-api/wham/usage',
-    'opencode-go': 'https://opencode.ai/zen/go/v1/usage',
     'deepseek-official': 'https://api.deepseek.com/user/balance',
     deepseek: 'https://api.deepseek.com/user/balance',
     openrouter: 'https://openrouter.ai/api/v1/key',
@@ -309,8 +286,6 @@ async function fetchUsage(
       : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   } satisfies RequestInit;
   let response = await fetch(endpoint, request);
-  if (provider === 'opencode-go' && response.status === HTTP_NOT_FOUND)
-    response = await fetch('https://opencode.ai/inference/go/v1/usage', request);
   if (response.status === HTTP_FORBIDDEN || response.status === HTTP_NOT_FOUND)
     return { windows: [], unavailable: 'Account usage is not available for this credential' };
   if (!response.ok) throw new Error(`Could not read account usage (HTTP ${response.status}).`);

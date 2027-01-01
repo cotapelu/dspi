@@ -18,7 +18,6 @@ import {
   KILO_DISPLAY_NAME,
   KILO_API_KEY_ENV,
 } from './custom-providers/kilo-config.js';
-import { OFM_OPENCODE_PROVIDER_ID } from './custom-providers/ofm-opencode-config.js';
 import { ActivitySet } from './activities.ts';
 import {
   authMethodOptions,
@@ -436,7 +435,6 @@ export class RuntimeAuth {
   private logoutCredentialRefs(provider: string): readonly string[] {
     if (provider === 'deepseek-official') return ['DEEPSEEK_API_KEY'];
     if (provider === KILO_PROVIDER_ID) return [KILO_API_KEY_ENV];
-    if (provider === OFM_OPENCODE_PROVIDER_ID) return ['OFM_OPENCODE_SDK_API_KEY'];
     return (
       this.ctx.llm.listConfigurableProviders().find((item) => item.provider === provider)
         ?.nativeAuth?.env ?? []
@@ -451,10 +449,6 @@ export class RuntimeAuth {
     }
     if (provider === KILO_PROVIDER_ID) {
       await this.ctx.credentials.unset(credentialRef(KILO_API_KEY_ENV));
-      return;
-    }
-    if (provider === OFM_OPENCODE_PROVIDER_ID) {
-      await this.ctx.credentials.unset(credentialRef('OFM_OPENCODE_SDK_API_KEY'));
       return;
     }
     const key = credentialKey('llm-pi-ai', provider);

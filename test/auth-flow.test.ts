@@ -345,8 +345,8 @@ test('a provider with no ambient source still says no login is required', () => 
     'login',
     [
       {
-        id: 'ofm-opencode',
-        name: 'OpenCode (free)',
+        id: 'custom-free',
+        name: 'Custom (free)',
         authType: 'api_key',
         ambientSources: [],
       },
