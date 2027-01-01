@@ -1,5 +1,25 @@
 # Agent Metrics
 
+## [2027-01-01 10:48] Cycle 13 - Task: coverage slices 5-6 — runtime-goals delegation + commands-jobs branches
+
+- **Type**: Testing (coverage growth)
+- **Priority**: HIGH
+- **Duration**: ~20 min
+- **Status**: ✅ Success
+- **Test Delta**: +20 tests (977 → **997/997**, 122 files): runtime-goals +11, commands-jobs +9
+- **Coverage Delta**: All files 50.04 → **50.35% stmts / 46.56% branches / 47.15% funcs / 51.4% lines**. runtime-goals.ts: 6.66% → **100/100/100/100**. commands-jobs.ts: 8.57% → **97.14% stmts / 92% branches** (chỉ còn L34 — onSelect callback fire-and-forget).
+- **Performance**: N/A (test-only)
+- **Security**: no new surface
+- **Notes**:
+  - runtime-goals: cùng pattern delegation-contract với runtime-fs (9 methods + guard); pin cả `clearGoal` trả `GoalRef` thay vì `GoalView`.
+  - commands-jobs: SearchPicker THẬT (prototype spy, không mock module nội bộ §8); **gotcha test**: `setLoading()` nội bộ gọi `setItems([], undefined)` trước — assertion phải tìm call có items không rỗng, không phải `calls[0]`.
+  - Verify 2 lớp: targeted (11/11, 9/9) + full suite + coverage re-run (997/997, exit 0).
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: Spy prototype trên class thật giữ đúng nguyên tắc "no mocking internal module files" đồng thời vẫn observable — pattern tái sử dụng được cho picker/panel tests.
+- **Tags**: T (testing), M (metrics)
+
 ## [2027-01-01 10:37] Cycle 12 - Task: coverage slices 3-4 — dsh-boot boot path + probe guards
 
 - **Type**: Testing (coverage growth)
