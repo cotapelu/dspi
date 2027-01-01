@@ -1,5 +1,25 @@
 # Agent Metrics
 
+## [2027-01-01 11:40] Cycle 18 - Task: coverage slice 18 — pref-panels dispatchers
+
+- **Type**: Testing (coverage growth)
+- **Priority**: MEDIUM
+- **Duration**: ~15 min
+- **Status**: ✅ Success
+- **Test Delta**: +12 tests (1121 → **1133/1133**, 134 files): pref-panels +12
+- **Coverage Delta**: All files 53.51 → **53.92% stmts / 49.87% branches / 50.1% funcs / 55.16% lines** (branches + funcs vượt 50%). pref-panels.ts: 27.17% → **48.91% stmts** (còn L109-218/228-234 — các onSelect callback cần overlay harness, ghi chú).
+- **Performance**: N/A (test-only)
+- **Security**: no new surface
+- **Notes**:
+  - 6 dispatcher: persistThemeSetting (XDG seam → theme.json thật, sync write — không race), chooseResumeDirectory (2 early-return; nhánh picker ghi chú), openThinkingSelector (error vs panel), openScopedModelsPicker (refusal vs panel + catalog thật), openTrustSelector (saved/absent/throwing registry), openShowImagesSelector (default handling).
+  - Components thật (ThinkingSelector, ScopedModelsSelector, TrustSelector, ShowImagesSelector) construct headless được — xác nhận pattern "capture qua showPanel" mở rộng được cho cả nhóm pref panels.
+  - Verify 2 lớp: targeted (12/12) + full suite + coverage re-run (1133/1133, exit 0).
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: `writeThemeSetting` sync (writeFileSync) — assertion đọc file ngay sau call là an toàn; nếu nó async phải waitFor (kiểm tra signature trước khi assert I/O).
+- **Tags**: T (testing), M (metrics)
+
 ## [2027-01-01 11:32] Cycle 17 - Task: coverage slice 17 — keybindings config/migration/manager
 
 - **Type**: Testing (coverage growth)
