@@ -9,7 +9,7 @@ TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-codin
 
 dspi is a standalone TUI for DeepSeek Harness (DSH): it boots the DSH profile inside its own process and wraps the Agent in a Runtime. It is not a DSH plugin — no host coupling; runs on plain Node ≥ 24.9.0.
 
-DeepSeek plus every pi-ai provider (OpenAI, Anthropic, Google, OpenCode, …) work out of the box, plus free keyless lanes (`ofm-kilo`, `ofm-opencode`). Credentials stay in DSH's store.
+DeepSeek plus every pi-ai provider (OpenAI, Anthropic, Google, OpenCode, …) work out of the box, plus free keyless lanes (`ofm-kilo`). Credentials stay in DSH's store.
 
 ## Features
 

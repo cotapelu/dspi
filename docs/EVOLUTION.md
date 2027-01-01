@@ -25,7 +25,7 @@
 
 - Measurement lies: 1 outstanding (no real frame measurement; see AGENT_PROFILE). Target: 0 before any performance claim is quoted in docs again.
 - TODO/FIXME in `src/`: **0** (counted in Cycle 2 with `grep -rn "TODO|FIXME|XXX|HACK" src/`), so the "reduce TODOs ≥2/week" metric from §8.1 cannot be driven by `src/` — it has nothing to reduce. Do not invent TODO tickets to move this number.
-- Dead code reduced: `vibe-mode.ts` (151L) and `loop-mode.ts` (260L) deleted in Cycle 4. Remaining ~2,200 lines catalogued in TODO.md Phase 7 (startup UI set, auth dialogs ×5, dead components, etc.).
+- Dead code reduced: `vibe-mode.ts` (151L) and `loop-mode.ts` (260L) deleted in Cycle 4. Remaining ~2,200 lines catalogued in TODO.md Phase 7 (startup UI set, auth dialogs ×5, dead components, etc.). Cycle 27 removed the whole `src/runtime/custom-providers/ofm-provider/` tree + its 6 test files (80 tests, −3288 lines) — zero src consumers; kept the `ofm-kilo` lane.
 - Runtime God Object residue: runtime.ts at 1492L — <1500L target MET (Week-2 slices); remaining split candidates: auth, sessions, stats. tree-selector.ts (1801L) is the next God Object candidate.
 - Runtime module base duplication: 5 modules duplicate `owns()`/`agent` getter; extract `RuntimeModuleBase`.
 - Missing observability in runtime delegates: extracted modules emit no metrics/traces.

@@ -4,9 +4,9 @@
 
 **Snapshot trạng thái (verify bằng lệnh thật, không ước lượng):**
 
-- Suite: **1622/1622 tests, 151 files, exit 0** (`npm test`, verify sau đồng loạt nâng cordis→4.3.0 + dsh-*→0.4.0-rc.2; các test fail trước là runtime-jobs readAt, credentials mocks, auth-retry hook test, fork seed API)
+- Suite: **1449/1449 tests, 138 files, exit 0** (`npm test`; Cycle 27 removed the dead `ofm-provider/` tree + its 6 test files, −80 tests)
 - `npm run check` exit 0 · `npm run typecheck` exit 0 · `npm run lint` exit 0 · build pass qua pre-commit hook
-- Coverage all-files (đo lại sau đồng loạt nâng + fork migration): **64.79% stmts / 58.95% branches / 64.7% funcs / 66.19% lines** — sàn 38/34/35/39 pass; target 80 còn thiếu
+- Coverage all-files (đo lại sau đồng loạt nâng + fork migration): **67.4% stmts / 61.11% branches / 67.41% funcs / 68.74% lines** — sàn 38/34/35/39 pass; target 80 còn thiếu
 - `npm run security:scan` **exit 1 — 36 advisories moderate+ mới** (chi tiết A-1)
 
 ---
@@ -129,18 +129,11 @@ Pattern đã chứng minh (dùng lại): UIContext mock + component thật rende
 
 ---
 
-## E. QUYẾT ĐỊNH DEAD CODE (P0-C — owner, không tự xóa)
-
-- **E-1.** Toàn bộ cây `ofm-provider/` (port của pi-extension "Our Free Model"; dspi dùng đường `llm-pi-ai` khác). Giữ hay xóa cần quyết định owner + cập nhật test tương ứng. **Nhóm test-live (P0-A, xóa ⇒ phải sửa test):** `catalog.ts`, `catalog-static.ts`, `chains.ts`, `chains-strategy.ts`, `transport.ts`, `transport-friendly.ts`, `opencode-bridge.ts`, `opencode-o2a.ts` (@ts-nocheck, P1-1), `fingerprint.ts`, `bun-fetch.ts`, `opencode-sdk.ts`, `custom-providers/ofm-opencode-sdk-models.ts`.
-- **E-2.** `opencode-sdk-server.ts` / `opencode-sdk-turn.ts` — consumer duy nhất là `opencode-sdk.ts` (test-live); xóa ⇒ `ofm-opencode-sdk.test.ts` đỏ.
-
----
-
 ## F. INFRA / OBSERVABILITY (P3)
 
 - **F-1.** Đo TUI frame thật bằng PTY harness (cần A-2 node-pty) — hiện "Idle frame <16ms" / "Streaming frame <33ms" chỉ là target, không có measurement (benchmark chỉ đo `--version` exit).
 - **F-2.** `dist/cli.mjs` headless boot — non-interactive mode boot runtime (agents/tools/sandboxes) rồi exit → đo memory runtime không cần terminal.
-- **F-3.** Wire resilience utilities vào external I/O còn lại: `bash-execution.ts` (runBash), `ui-streaming.ts` (executeTurn), custom providers (`bun-fetch.ts`, `opencode-sdk.ts`, `opencode-o2a.ts`) — audit cũ: 71 HIGH thiếu timeout/retry.
+- **F-3.** Wire resilience utilities vào external I/O còn lại: `bash-execution.ts` (runBash), `ui-streaming.ts` (executeTurn) — audit cũ: 71 HIGH thiếu timeout/retry.
 - **F-4.** Tích hợp logger/health/metrics vào TUI runtime (turn boundaries, startup, errors) + runtime delegates (`fs`, `mcp`, `jobs`, `references`, `lifecycle` — hiện không emit metrics/traces).
 - **F-5.** `scripts/profile-memory.mjs` — tách inline `runCli` theo pattern `scripts/lib/proc-rss.ts`.
 

@@ -1,5 +1,26 @@
 # Agent Metrics
 
+## [2027-01-01 20:15] Cycle 27 - Task: remove dead ofm-provider tree (TODO.md mục E) + config/doc cleanup
+
+- **Type**: Dead code removal (ofm-provider tree) + config/doc cleanup
+- **Priority**: HIGH (TODO.md mục E — P0-C)
+- **Duration**: ~12 min (verify: typecheck ~5s · check ~1s · npm test ~60s · npm run test:cov ~2-3 min)
+- **Status**: ✅ Success
+- **Test Delta**: 1529 → **1449/1449**, 138 files (−80 tests, −6 files). Removed test files (test case counts): `test/ofm-catalog.test.ts` (8) · `test/ofm-catalog-static.test.ts` (6) · `test/ofm-chains.test.ts` (14) · `test/ofm-chains-strategy.test.ts` (28) · `test/ofm-transport.test.ts` (8) · `test/ofm-transport-friendly.test.ts` (16).
+- **Coverage Delta**: All files 64.79% → **67.4% stmts / 61.11% branches / 67.41% funcs / 68.74% lines**.
+- **Performance**: N/A (no benchmark run)
+- **Security**: no new surface (no auth/secret/privacy changes)
+- **Verify (lệnh đã chạy, exit codes thật)**: `npm run typecheck` exit 0 · `npm run check` exit 0 (430 files correctly formatted; no warnings, lint errors, or type errors in 237 files) · `npm test` 1449/1449 (138 files) exit 0 · `npm run test:cov` 1449/1449 exit 0 (all files 67.4 / 61.11 / 67.41 / 68.74).
+- **Notes**:
+  - Dead-code proof: zero `src` imports of `src/runtime/custom-providers/ofm-provider/**`; only the 6 test files imported it. The kept kilo lane (`ofm-kilo-*`) is untouched and still wired through `src/runtime/catalog.ts` / `src/runtime/runtime.ts`.
+  - The opencode-sdk server/turn, bun-fetch, fingerprint, opencode-o2a, opencode-bridge, ofm-opencode-* files were already removed in the previous cycle (bd503c1); this cycle removes the remaining ofm-provider tree + its tests.
+  - Config cleanup: `tsconfig.json` (removed the ofm-provider/test exclude), `vite.config.ts` (lint ignorePatterns entry + ofm-provider lint override block), README lane list (`ofm-opencode` removed).
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: owner-gated "giữ hay xóa" (TODO E) resolved as xóa — the tree was a port of the pi-extension "Our Free Model"; dspi uses its own `llm-pi-ai` path (ofm-kilo lane). Tests deleted with the tree (80 tests), matching the −80 delta.
+- **Tags**: C (cleanup), T (testing), M (metrics)
+
 ## [2027-01-01 10:16] Cycle 26 - Task: đồng loạt nâng cordis→4.3.0 / dsh-*→0.4.0-rc.2 + adapt source (event rename, fork qua data.fork, dedupe entry)
 
 - **Type**: Dependency upgrade + bug fixes (test delta)
