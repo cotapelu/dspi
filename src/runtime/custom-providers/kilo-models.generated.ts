@@ -2837,7 +2837,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 256000,
-    maxTokens: 81920,
+    maxTokens: 235929,
   },
   {
     id: 'qwen/qwen3.6-27b:tee',
