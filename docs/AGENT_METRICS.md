@@ -1,5 +1,25 @@
 # Agent Metrics
 
+## [2027-01-01 10:26] Cycle 11 - Task: coverage slices 1-2 — runtime delegates (runtime-stats, runtime-fs)
+
+- **Type**: Testing (coverage growth — EVOLUTION trajectory)
+- **Priority**: HIGH (coverage ~48.9% stmts vs target 80%; runtime-stats/runtime-fs là các runtime delegate thấp nhất còn live)
+- **Duration**: ~25 min
+- **Status**: ✅ Success
+- **Test Delta**: +36 tests (932 → **968/968**, 119 files): runtime-stats +16, runtime-fs +20
+- **Coverage Delta**: All files 48.87 → **49.3% stmts / 45.95% branches / 45.78% funcs / 50.32% lines** (exit 0). runtime-stats.ts: 6.12% → **86.27% stmts / 87.5% branches** (chỉ còn L182-203 — chuỗi credential/network của resolveRouteApiKey). runtime-fs.ts: 4.16% → **100/100/100/100**.
+- **Performance**: N/A (test-only)
+- **Security**: no new surface; tests assert guard pass-through as-is
+- **Notes**:
+  - runtime-stats: 16 tests qua public API getStats/readConnectionLimits — KHÔNG mock module nội bộ (§8): auth-failed precedence, no-model error (branch Cycle 10), probe skip khi running, snapshot-before-probe, conversation-usage vs connection-facts, effort chain (explicit → default → 'Provider default' → undefined), context-window fallback, settings/plan-mode, token-usage passthrough, unreported-provider limits.
+  - runtime-fs: 20 tests đóng băng hợp đồng delegation 18 methods (thứ tự positional arguments — writeText/editText/patchText/deleteFile/moveFile) + guard 'fs service unavailable' (sync + async).
+  - Verify 2 lớp: targeted runs (16/16, 20/20) + full suite + coverage re-run (968/968, exit 0).
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: Module delegation thuần (runtime-fs) là coverage win rẻ — giá trị thật ở đây là pin thứ tự positional arguments, đúng bug-class của wrapper mỏng.
+- **Tags**: T (testing), M (metrics)
+
 ## [2027-01-01 10:10] Cycle 10 - Task: apply AUTO-CONTINUE.md master command - discovery cycle, P1 fixes, doc sync
 
 - **Type**: Violation Fix (defensive hardening) + Testing + Docs (governance sync)

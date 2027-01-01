@@ -154,6 +154,7 @@ Sau mỗi lần xóa phải chạy `npm run check && npm test`.
 5. **Tuần 4 — test gaps:** P3-4 `runtime-run.ts` ✅ DONE (commit `e15b4c7`, 7 tests). Còn lại: `dsh-boot.ts`, `runtime-mcp.ts`, `ui-shell.ts`; `npm run test:cov` sau mỗi module.
 6. **Tuần 5 — docs (P4) + coverage thresholds** (hiện statements 38 / branches 34 / functions 35 / lines 39 — quá thấp; tăng dần).
 7. **Cycle 10 (2027-01-01) — áp dụng AUTO-CONTINUE.md:** ✅ DONE — discovery gates re-verified (932/932 · check clean · coverage đo · security triage); P1-4/P1-5/P1-15 verdicts + P1-17 mới; 8 chỗ `current()!` narrowed; docs sync (AGENT_PROFILE/EVOLUTION/AUDIT/METRICS). Còn mở: **security ratchet decision** (36 advisories — baseline vs upgrade wave), coverage growth 48.8%→80%, P3-9 test gaps, tree-selector.ts (1801L) God Object.
+8. **Cycle 11 (2027-01-01) — coverage slices 1-2 (runtime delegates):** ✅ DONE — (a) `test/runtime-stats.test.ts` (16 tests, không mock module nội bộ): runtime-stats.ts **6.12% → 86.27% stmts** (chỉ còn L182-203 credential/network chain). (b) `test/runtime-fs.test.ts` (20 tests, pin hợp đồng delegation 18 methods + guard): runtime-fs.ts **4.16% → 100%**. Suite 932 → **968/968**; coverage all-files 49.3% stmts (chi tiết: docs/AGENT_METRICS.md Cycle 11). Next coverage: `dsh-boot.ts` (7.0%), `ui-lifecycle` (8.8%), `session-selector` (0.4%), `model-picker`/`ui-runtime` (0%).
 
 ---
 
