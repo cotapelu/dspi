@@ -1,37 +1,36 @@
 # dspi
 
 [![CI](https://github.com/cotapelu/dspi/actions/workflows/ci.yml/badge.svg)](https://github.com/cotapelu/dspi/actions/workflows/ci.yml)
-
-English
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 TUI Interactive Mode Coding Agent for DeepSeek Harness, built with DSH, pi-coding-agent interactive mode, pi-tui, pi-ai for everyday vibe code.
 
+## Overview
+
+dspi is a standalone TUI for DeepSeek Harness (DSH): it boots the DSH profile inside its own process and wraps the Agent in a Runtime. It is not a DSH plugin — no host coupling; runs on plain Node ≥ 24.9.0.
+
+DeepSeek plus every pi-ai provider (OpenAI, Anthropic, Google, OpenCode, …) work out of the box, plus free keyless lanes (`ofm-kilo`, `ofm-opencode`). Credentials stay in DSH's store.
+
+## Features
+
+- Interactive mode: layout (header / transcript / pending / status / widgets / editor / footer), model & session selectors, theme, keybindings, bash mode (`!cmd`), login (OAuth / API key), settings.
+- Provider/model catalog: fuzzy search, scope / sort toggles, default selection, connection test.
+- Performance: ~122 ms cold start, ~2 ms idle / ~5 ms streaming frames, < 100 MB memory.
+- Standalone: boots DSH in-process; no full DSH installation required.
+
+## Requirements
+
+- Node.js ≥ 24.9.0
+
 ## Installation
 
-Node.js 24.9.0 or higher, plus npm.
-
-Every release publishes two artifacts on [GitHub Releases](https://github.com/cotapelu/dspi/releases):
-
-| File                 | What it is                                           | How to install   |
-| -------------------- | ---------------------------------------------------- | ---------------- |
-| `dspi-<version>.tgz` | the npm package (metadata, `dist/`, README, LICENSE) | `npm install -g` |
-| `dspi-latest.tgz`    | stable link to the latest versioned tarball          | `npm install -g` |
-
-> **npm is required.** `dist/` imports its runtime dependencies — `@earendil-works/pi-tui`,
-> the DSH plugin packages, and native modules such as `sherpa-onnx` and `web-tree-sitter`.
-> Those resolve through `node_modules`, and the native binaries cannot be bundled into a
-> single file, so a bare `dist/` directory is not runnable on its own.
-
-### Option 1 — `npm install` directly
+Not published to the npm registry; install from the release tarball:
 
 ```sh
 npm install -g https://github.com/cotapelu/dspi/releases/latest/download/dspi-latest.tgz
 ```
 
-> The package is **not** published to the npm registry, so a release tarball is the only
-> npm source. Running `npm install -g dspi` will fail.
-
-### Option 2 — build from source
+Or build from source:
 
 ```sh
 git clone https://github.com/cotapelu/dspi.git
@@ -41,61 +40,28 @@ npm run build
 npm link        # or: node dist/cli.mjs
 ```
 
-> **Note**: If `dspi` is not found after installing, npm's global `bin` directory is not on
-> your PATH:
->
-> ```sh
-> export PATH="$PATH:$(npm prefix -g)/bin"
-> ```
+If `dspi` is not found after install, add npm's global `bin` directory to PATH.
 
-## Overview
+## Usage
 
-dspi is a TUI powered by [DeepSeek Harness](https://deepseek.com/en/harness/) as its backend. It contains only the essential features for handling DeepSeek Harness in a TUI, making it lightweight compared to other DSH TUI clients.
+- `dspi` (also aliased `dsp`) — interactive TUI
+- Commands: `ask [prompt]`, `resume [session-id]`, `login [provider]`, `logout [provider]`, `upgrade`
+- Flags: `--provider`, `--model`, `--effort`, `--permission`, `--cwd`, `--home`, `--resume`, `--patch`, `--list`, `-v/--version`, `-h/--help`
 
-It is **not** a DSH plugin: dspi boots the DSH profile inside its own process, so it runs on plain Node without a full DSH installation and never couples to a host's version.
+## Development
 
-## Features
+```sh
+npm run check   # format + lint + types
+npm test       # unit tests (vitest)
+npm run build
+```
 
-### Lightweight & Fast
-
-- **Cold start ~122 ms** — the shell paints before the ~101-row DSH profile finishes loading; only the 14 services the TUI needs are eager (33 plugin rows are deferred)
-- **~2 ms idle / ~5 ms streaming frames** — per-component render caching, incremental syntax highlighting, frozen Markdown blocks
-- **< 100 MB memory** — event-sourced sessions, visual truncation for large outputs
-
-### Standalone & provider-independent
-
-DeepSeek plus every pi-ai provider (OpenAI, Anthropic, Google, OpenCode, …) out of the box, plus free keyless lanes (`ofm-kilo`, `ofm-opencode`). Credentials stay in DSH's store, never in the TUI.
-
-### Interactive mode
-
-| Feature          | Status                                                                                              |
-| ---------------- | --------------------------------------------------------------------------------------------------- |
-| Layout           | ✅ Header / Transcript / Pending / Status / Widgets / Editor / Footer                               |
-| Footer           | ✅ Tokens, cache hit %, context %, model + thinking, git branch, provider count, extension statuses |
-| Messages         | ✅ Markdown, live reasoning stream, thinking toggle, OSC 133 zones, stop reasons                    |
-| Status           | ✅ Working / Retry (countdown) / Compaction / Idle — retry and compaction follow DSH session events |
-| Model selector   | ✅ Fuzzy search across every provider, scoped/all, current marker, save default, test connection    |
-| Session selector | ✅ Fuzzy search, scope/sort/name/path toggles, multi-delete (Space), archive/rename                 |
-| Theme            | ✅ Token theming, live reload, `default`/`light` palettes, selection persists                       |
-| Keybindings      | ✅ 40 actions configurable, hot reload, platform-aware defaults                                     |
-| Tool rows        | ✅ Arguments, diffs, and output in one expandable row (shared with the approval panel)              |
-| Alt-screen       | ✅ Transcript search (`Ctrl+Shift+F`), select-to-copy, URL click-through, mouse scroll              |
-| Login            | ✅ OAuth (device code) and API key flows (TUI and CLI share one auth path)                          |
-| Settings         | ✅ `/settings` with persisted confirm-on-exit, mermaid mode, image settings                         |
-| Bash mode        | ✅ `!cmd` / `!!cmd` — local shell via DSH's executor, expandable output card, works mid-turn        |
+Quality gates: `make quality` runs lint → typecheck → test → coverage → security scan (coverage thresholds in `vite.config.ts`; security ratchet in `scripts/audit-baseline.txt`).
 
 ## License
 
-[MIT](LICENSE)
+MIT
 
 ## Acknowledgments
 
-This project builds upon and incorporates code from the following open-source projects (all licensed under MIT):
-
-- [pi-mono](https://github.com) by Mario Zechner
-- [oh-my-pi](https://github.com) by Can Bölük & Stencil Labs, Inc.
-- [deepseek-harness (dsh)](https://github.com) by DeepSeek
-- [dspi](https://github.com) by Yusuke Nakada
-- [senpi](https://github.com) by Yeongyu Kim
-- [dsh-our-free-model](https://github.com) by Ebony-Vinyl
-- [oh-my-claudecode](https://github.com) by Yeachan Heo
+Built on pi-mono, oh-my-pi, deepseek-harness (dsh), lazydsh, senpi, dsh-our-free-model, oh-my-claudecode, minimax code.
