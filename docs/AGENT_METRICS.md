@@ -1,5 +1,26 @@
 # Agent Metrics
 
+## [2027-01-01 11:58] Cycle 20 - Task: coverage slice 20 — panel-stack overlay primitives
+
+- **Type**: Testing (coverage growth)
+- **Priority**: MEDIUM
+- **Duration**: ~10 min
+- **Status**: ✅ Success
+- **Test Delta**: +14 tests (1148 → **1162/1162**, 136 files): panel-stack +14
+- **Coverage Delta**: All files 54.27 → **54.5% stmts / 50.21% branches / 50.87% funcs / 55.75% lines**. **panel-stack.ts: 2.85% → 100/100/100/100** (module 100% thứ 6).
+- **Performance**: N/A (test-only)
+- **Security**: no new surface
+- **Notes**:
+  - 6 hàm overlay: describeError, dismissPanel (clearAll/top-only/empty-stack), delegateToTopPanel (3 nhánh), showPanel (blocked + showOverlay options + push + focus), panelHeight (status-row reservation + min 1), select (SearchPicker thật + wiring onCancel/onSelect).
+  - panel-stack là nền của config-panels/pref-panels (đã test Cycle 18) — giờ chính nó cũng pinned: invariant "selecting chỉ tắt khi stack rỗng + editor focus trở lại" có test.
+  - Gotcha type: object literal method shorthand `this.hidden` không thấy property cùng object — dùng closure + getter; return type phải khai báo đủ `hide()`.
+  - Verify 2 lớp: targeted (14/14) + full suite + coverage re-run (1162/1162, exit 0).
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: Test module nền (panel-stack) sau khi test consumer (config/pref-panels) — thứ tự ngược (consumer trước) để lộ module nền chưa được pin; làm đúng thứ tự này cả 2 lần đều rẻ.
+- **Tags**: T (testing), M (metrics)
+
 ## [2027-01-01 11:49] Cycle 19 - Task: coverage slice 19 — tui-renderer + stable TUI reference proxy
 
 - **Type**: Testing (coverage growth)
