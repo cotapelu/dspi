@@ -2,9 +2,8 @@
   "items": [
     {
       "id": "task-1",
-      "content": "B-12: ui-factories.ts (57.5% → ≥85%)",
-      "status": "completed",
-      "notes": "57.5% → 98.6% stmts, 14 tests"
+      "content": "B-18: ofm-provider live modules (42/60/93 → 100/96/100)",
+      "status": "completed"
     }
   ],
   "nextId": 2

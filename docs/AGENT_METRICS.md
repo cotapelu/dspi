@@ -1,5 +1,27 @@
 # Agent Metrics
 
+## [2027-01-01 14:55] Cycle 25 - Task: coverage slice 37 (B-18) — ofm-provider transitively-live modules
+
+- **Type**: Testing (coverage growth)
+- **Priority**: HIGH (TODO.md mục B — P1)
+- **Duration**: ~20 min
+- **Status**: ✅ Success
+- **Test Delta**: +54 tests (1545 → **1599/1599**, 151 files): ofm-catalog-static +12 · ofm-chains-strategy +29 · ofm-transport-friendly +13
+- **Coverage Delta**: All files 63.43 → **63.94% stmts / 58.42% branches / 62.63% funcs / 65.28% lines**. Module đóng: catalog-static 42.1→**100** · chains-strategy 60.1→96.4 (88.7% branches, 100% lines) · transport-friendly 93.3→**100**. Cả 3: 100% functions/lines.
+- **Performance**: N/A (test-only)
+- **Security**: no new surface
+- **Verify (lệnh đã chạy, exit codes thật)**: targeted runs xanh · `npm run typecheck` exit 0 · `npm run lint` exit 0 · `npm run test:cov` 1599/1599 exit 0.
+- **Notes**:
+  - Gotcha decideLink: `lastPick` được coi là dead address mọi turn user trừ khi có `previous` answer — rotation round-robin chỉ cô lập được khi clear `lastPick` trong test. Interaction thật của code; không đổi hành vi (test-only scope).
+  - Gotcha intersectCapabilities: missing window/maxTokens → MAX_SAFE_INTEGER (không kéo min xuống); `['off']` fallback chỉ fire khi KHÔNG level nào survive — level khác survive thì intersection giữ level đó.
+  - Gotcha transport-friendly: rule order là contract (quota thấy 429 trước region thấy 403) — test phải pin cả thứ tự, không chỉ từng rule.
+  - 3 file test mới đặt tên `ofm-<module>.test.ts` khớp convention sẵn có của cây ofm-provider.
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: module "dead-code candidate" (E-1 chờ owner) vẫn đáng test trực tiếp — nếu owner quyết GIỮ, coverage đã sẵn; nếu xóa, test đi theo không mất gì.
+- **Tags**: T (testing), M (metrics)
+
 ## [2027-01-01 14:40] Cycle 24 - Task: coverage slices 35-36 — ui-factories + runtime facade contract
 
 - **Type**: Testing (coverage growth)

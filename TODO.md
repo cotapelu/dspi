@@ -4,9 +4,9 @@
 
 **Snapshot trạng thái (verify bằng lệnh thật, không ước lượng):**
 
-- Suite: **1545/1545 tests, 148 files, exit 0** (`npm test`, 2027-01-01 Cycle 24)
+- Suite: **1599/1599 tests, 151 files, exit 0** (`npm test`, 2027-01-01 Cycle 25)
 - `npm run check` exit 0 · `npm run typecheck` exit 0 · `npm run lint` exit 0 · build pass qua pre-commit hook
-- Coverage all-files: **63.43% stmts / 57.4% branches / 61.94% funcs / 64.81% lines** — sàn 38/34/35/39 pass; target 80 còn thiếu
+- Coverage all-files: **63.94% stmts / 58.42% branches / 62.63% funcs / 65.28% lines** — sàn 38/34/35/39 pass; target 80 còn thiếu
 - `npm run security:scan` **exit 1 — 36 advisories moderate+ mới** (chi tiết A-1)
 
 ---
@@ -49,9 +49,9 @@ Mọi phương án đụng `package.json`/`package-lock.json`/`audit-baseline.tx
 
 ---
 
-## B. COVERAGE 63.43% → 80% (P1 — actionable, làm được ngay không cần quyết định)
+## B. COVERAGE 63.94% → 80% (P1 — actionable, làm được ngay không cần quyết định)
 
-Ưu tiên theo (độ thấp × độ live × giá trị). Số liệu từ coverage report Cycle 24 (`npm run test:cov`, verify lại trước khi tin):
+Ưu tiên theo (độ thấp × độ live × giá trị). Số liệu từ coverage report Cycle 25 (`npm run test:cov`, verify lại trước khi tin):
 
 | #    | File                          | Hiện tại   | Ghi chú / cách tiếp cận                                                                                                                                                                                        |
 | ---- | ----------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -59,7 +59,6 @@ Mọi phương án đụng `package.json`/`package-lock.json`/`audit-baseline.tx
 
 Việc kèm theo:
 
-- **B-18.** P3-10: `ofm-provider/` modules transitively-live chưa test trực tiếp: `catalog-static` (~42%), `chains-strategy` (~60%), `transport-friendly` (~93%).
 - **B-19.** 2 chỗ `current()!` phòng thủ cuối (`runtime.ts` `efforts()` + `probeConnectionForStats`) — cần Runtime facade harness (6/8 chỗ đã có test trực tiếp).
 - **B-20.** Nâng coverage thresholds trong `vite.config.ts` (38/34/35/39) từng bậc khi B land — **config change (A-3)**.
 
@@ -99,6 +98,12 @@ Pattern đã chứng minh (dùng lại): UIContext mock + component thật rende
 - **FINDING sản phẩm (chưa sửa — cần quyết định)**: `createTui` trả `pasteFromClipboard` là closure `let` không bao giờ gán lại → right-click paste + `editor.onPasteImage` là no-op (dead wiring). Đã pin bằng characterization test `[FINDING: dead wiring]`; fix cần quyết: right-click paste chèn gì (text/files/image).
 - `runtime.ts` facade 31 → **48.1% stmts / 50.8% lines** (54 tests, `test/runtime-facade.test.ts`): 23 lazy getters absent→precise error + present→identity; agent guards 'No model selected' (loop/vibe/effort/selection/compaction/stats/cd); context/modelRuntime/connectionFacts/on-unsubscribe/shell-executor error. Còn lại: run/open orchestration + auth/stats/jobs/references delegates (cần mock ctx.sessions/authorization/jobs — harness sâu hơn).
 - Suite 1477 → **1545** (+68 tests, 148 files); coverage all-files 62.14 → **63.43% stmts** / 56.65 → **57.4% branches** / 59.06 → **61.94% funcs** / 63.52 → **64.81% lines**.
+
+**Cycle 25 đã land (B-18 — evidence: `npm run test:cov` + `npm test` 1599/1599):**
+
+- `ofm-provider/` modules transitively-live — **3 module đóng**: `catalog-static` 42.1 → **100% stmts / 100% lines** (staticUpstreamIds/staticOpencodeModels/staticKiloModels/upstreamIdMap + roster invariants) · `chains-strategy` 60.1 → **96.4% stmts / 88.7% branches / 100% lines** (intersectCapabilities, decideLink đủ 5 strategy × mọi reason/failure state, isAdvanceable) · `transport-friendly` 93.3 → **100%** (9 rule + thứ tự quota-trước-region, cause walk 3 link + dedupe). 54 tests mới: `test/ofm-catalog-static.test.ts`, `test/ofm-chains-strategy.test.ts`, `test/ofm-transport-friendly.test.ts`.
+- Gotcha decideLink: `lastPick` được coi là dead address mọi turn user trừ khi có `previous` answer — test round-robin phải clear `lastPick` để cô lập rotation; đây là interaction thật của code (ghi nhận, không đổi hành vi).
+- Suite 1545 → **1599** (+54 tests, 151 files); coverage all-files 63.43 → **63.94% stmts** / 57.4 → **58.42% branches** / 61.94 → **62.63% funcs** / 64.81 → **65.28% lines**.
 
 ---
 
@@ -154,6 +159,7 @@ Pattern đã chứng minh (dùng lại): UIContext mock + component thật rende
 - **Cycle 22**: coverage slices 26-27 — **2 module đóng**: ui-lifecycle 8.82→98.7 (99.1% lines) · session-selector 0.42→93.2. Suite 1278→**1366** (+88, 142 files); coverage stmts 58.36→**61.52** / branches 52.61→**55.12** / funcs 56.08→**58** / lines 59.7→**62.98**. Verify: `npm test` 1366/1366 exit 0 · typecheck/lint exit 0 · `npm run test:cov` measured.
 - **Cycle 23**: coverage slices 28-34 — **7 module đóng**: pref-panels 48.9→97.8 · tools-row 66.3→91.7 · model-picker 69.2→**100** · ui-submission 77.8→**100** · ui-markdown 60→**100** · custom-editor 34.9→**100** · dsh-boot 77.5→93.8. Suite 1366→**1477** (+111, 146 files); coverage stmts 61.52→**62.14** / branches 55.12→**56.65** / funcs 58→**59.06** / lines 62.98→**63.52**. Verify: `npm test` 1477/1477 exit 0 ×3 · typecheck/lint exit 0 · `npm run test:cov` measured. 1 flake không tái hiện ở cov run đầu tiên (chưa rõ nguyên nhân — theo dõi).
 - **Cycle 24**: coverage slices 35-36 — **1 module đóng + 1 partial**: ui-factories 57.5→**98.6** (100% lines/branches) · runtime facade 31→48.1 (contract getters/guards pinned; orchestration còn lại chờ harness sâu). Suite 1477→**1545** (+68, 148 files); coverage stmts 62.14→**63.43** / branches 56.65→**57.4** / funcs 59.06→**61.94** / lines 63.52→**64.81**. Verify: `npm run test:cov` 1545/1545 exit 0 · typecheck/lint exit 0. Finding: createTui pasteFromClipboard dead wiring (characterization test đã pin).
+- **Cycle 25**: coverage slice 37 (B-18) — **3 module đóng**: catalog-static 42.1→**100** · chains-strategy 60.1→96.4 · transport-friendly 93.3→**100** (100% funcs/lines cả 3). Suite 1545→**1599** (+54, 151 files); coverage stmts 63.43→**63.94** / branches 57.4→**58.42** / funcs 61.94→**62.63** / lines 64.81→**65.28**. Verify: `npm run test:cov` 1599/1599 exit 0 · typecheck/lint exit 0.
 - **User files** (`bb82b9a`): AUTO-CONTINUE.md mở rộng 370→698L + GNDSP.md payload "PART II. MORE" (owner tạo, format-only normalize).
 
 ---
