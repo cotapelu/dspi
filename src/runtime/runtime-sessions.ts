@@ -219,7 +219,8 @@ export class RuntimeSessions {
     const saved = await this.ctx.get('sessionPersistence')?.stat(SessionId(id));
     if (!saved || saved.header.origin === 'subagent')
       throw new Error('Choose a saved root session.');
-    const current = this.agent.model.current()!;
+    const current = this.agent.model.current();
+    if (!current) throw new Error('No model selected. Run /model.');
     const handle = await this.ctx.agents.resume({
       resumeSessionId: SessionId(id),
       agentOptions: current,
@@ -284,13 +285,15 @@ export class RuntimeSessions {
    * the active model options inherited unchanged.
    */
   private async createForkedAgent(boundary: number, cwd: string) {
+    const agentOptions = this.agent.model.current();
+    if (!agentOptions) throw new Error('No model selected. Run /model.');
     const seed = buildForkSeed(this.agent.session.snapshotEvents(), SessionSeq(boundary));
     return this.ctx.agents.create({
       sessionId: SessionId('session-' + randomUUID().replaceAll('-', '')),
       seed,
       inheritedEventCount: SessionLogOffset(boundary + 1),
       meta: { cwd, isSeeded: true },
-      agentOptions: this.agent.model.current()!,
+      agentOptions,
     });
   }
 

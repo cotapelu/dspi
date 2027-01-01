@@ -175,4 +175,38 @@ describe('RuntimeRun', () => {
     await run.run('hello world', onEvent);
     expect(ctx.on).toHaveBeenCalledWith('session/event', expect.any(Function));
   });
+
+  it('auth-retry hook refuses with a clear error when no model is selected', async () => {
+    type RequestErrorHook = (
+      request: { agent: unknown; failure: unknown; signal: AbortSignal },
+      next: () => unknown
+    ) => Promise<unknown>;
+    let requestErrorHook: RequestErrorHook | undefined;
+    const captureCtx = {
+      ...ctx,
+      on: vi.fn((event: string, listener: (...args: never[]) => unknown) => {
+        if (event === 'agent/request-error')
+          requestErrorHook = listener as RequestErrorHook | undefined;
+        return vi.fn();
+      }),
+    } as unknown as Context;
+    const run = new RuntimeRun(
+      captureCtx,
+      vi.fn().mockReturnValue(handle),
+      vi.fn().mockResolvedValue(true),
+      vi.fn().mockResolvedValue(undefined),
+      vi.fn(),
+      vi.fn().mockResolvedValue(undefined),
+      vi.fn().mockResolvedValue('/cwd')
+    );
+    await run.run('hello world');
+    expect(requestErrorHook).toBeTypeOf('function');
+    agent.model.current.mockReturnValue(undefined);
+    await expect(
+      requestErrorHook?.(
+        { agent, failure: { status: 401 }, signal: new AbortController().signal },
+        () => 'next'
+      )
+    ).rejects.toThrow('No model selected. Run /model.');
+  });
 });

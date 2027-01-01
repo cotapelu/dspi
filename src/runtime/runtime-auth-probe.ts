@@ -166,7 +166,8 @@ export class RuntimeAuthProbe {
 
   /** One probe (with one auth-failure retry) that records the connection facts. */
   private async connectionProbe(signal: AbortSignal): Promise<void> {
-    const current = this.agent.model.current()!;
+    const current = this.agent.model.current();
+    if (!current) throw new Error('No model selected. Run /model.');
     for (let attempt = 0; attempt < 2; attempt++) {
       const state = await this.runProbeStream({
         provider: current.provider,

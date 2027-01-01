@@ -1282,7 +1282,8 @@ export class Runtime {
     return this.runtimeSessionOpen.open(route, callbacks);
   }
   async efforts(): Promise<EffortsInfo> {
-    const current = this.agent.model.current()!;
+    const current = this.agent.model.current();
+    if (!current) throw new Error('No model selected. Run /model.');
     const info = await this.ctx.llm.resolveModelInfo(current.provider, current.model);
     return {
       current: current.reasoningEffort ?? 'default',
@@ -1454,9 +1455,11 @@ export class Runtime {
   async probeConnectionForStats(onSnapshot?: (stats: SessionStats) => void): Promise<void> {
     if (onSnapshot && !this.authFailed) onSnapshot(await this.stats(false));
     await this.runtimeAuth.probeConnection();
-    this.limits = await this.runtimeStats.readConnectionLimits(
-      this.agent.model.current()!.provider
-    );
+    // probeConnection refuses without a model; the optional chain keeps this
+    // read free of a non-null assertion without inventing a second error path.
+    const provider = this.agent.model.current()?.provider;
+    if (provider !== undefined)
+      this.limits = await this.runtimeStats.readConnectionLimits(provider);
   }
   async commands(): Promise<CommandDescriptor[]> {
     return this.runtimeCommands.commands();

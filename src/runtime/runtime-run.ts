@@ -223,14 +223,14 @@ export class RuntimeRun {
     return ctx.on('agent/request-error', async (request, next) => {
       if (request.agent !== agent || state.retriedAuth || !isAuthFailure(request.failure))
         return next();
+      const provider = agent.model.current()?.provider;
+      if (!provider) throw new Error('No model selected. Run /model.');
       this.authFailed = true;
       if (state.commandAuthDisabled)
-        throw new Error(
-          `Login required. Run dspi login ${agent.model.current()!.provider} in a terminal first.`
-        );
+        throw new Error(`Login required. Run dspi login ${provider} in a terminal first.`);
       state.retriedAuth = true;
       await this.authenticate(request.signal, {
-        provider: agent.model.current()!.provider,
+        provider,
         reauthenticate: true,
       });
       return { kind: 'retry' };

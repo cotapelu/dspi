@@ -160,6 +160,24 @@ describe('RuntimeSessions', () => {
         'Choose a saved root session.'
       );
     });
+
+    it('refuses to rename a saved session when no model is selected', async () => {
+      ctx.get.mockImplementation((key: string) => {
+        if (key === 'sessionTitle') return sessionTitle;
+        if (key === 'sessionPersistence') {
+          return {
+            stat: vi.fn().mockResolvedValue({
+              header: { origin: 'root' },
+            }),
+          };
+        }
+        return undefined;
+      });
+      const agentObj = makeAgent();
+      agentObj.model.current.mockReturnValue(undefined);
+      const sessions = new RuntimeSessions(ctx, () => makeHandle(agentObj), vi.fn());
+      await expect(sessions.renameSession('sess-2', 'T')).rejects.toThrow('No model selected.');
+    });
   });
 
   describe('manageSession', () => {
@@ -212,6 +230,16 @@ describe('RuntimeSessions', () => {
       expect(result).toHaveLength(2);
       expect(result[0].value).toBe('1');
       expect(result[1].value).toBe('3');
+    });
+
+    it('refuses to fork when no model is selected', async () => {
+      const agentObj = makeAgent();
+      agentObj.session.snapshotEvents = vi
+        .fn()
+        .mockReturnValue([{ type: 'turn/end', seq: 1, data: { turn: 1 }, time: now }]);
+      agentObj.model.current.mockReturnValue(undefined);
+      const sessions = new RuntimeSessions(ctx, () => makeHandle(agentObj), vi.fn());
+      await expect(sessions.forkSession(1)).rejects.toThrow('No model selected.');
     });
   });
 

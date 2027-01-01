@@ -84,7 +84,8 @@ export class RuntimeStats {
     agent: Agent,
     connectionFacts: ConnectionFacts | undefined
   ): Promise<SessionStats> {
-    const current = agent.model.current()!;
+    const current = agent.model.current();
+    if (!current) throw new Error('No model selected. Run /model.');
     const info = await this.ctx.llm.resolveModelInfo(current.provider, current.model);
     return this.gatherStatsParts(agent, current, info, connectionFacts);
   }
