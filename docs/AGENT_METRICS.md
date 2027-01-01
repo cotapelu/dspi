@@ -1,5 +1,26 @@
 # Agent Metrics
 
+## [2027-01-01 11:25] Cycle 16 - Task: coverage slices 15-16 — ui-gndsp driver + config browser
+
+- **Type**: Testing (coverage growth)
+- **Priority**: HIGH
+- **Duration**: ~20 min
+- **Status**: ✅ Success
+- **Test Delta**: +21 tests (1087 → **1108/1108**, 132 files): ui-gndsp +11, config-panels +10
+- **Coverage Delta**: All files 52.89 → **53.29% stmts / 49.21% branches / 49.67% funcs / 54.5% lines**. ui-gndsp.ts: 24% → **96% stmts / 93.33% branches** (còn L51 — nhánh handleSubmit, ghi chú). config-panels.ts: 24.07% → **96.29% stmts / 87.5% branches** (còn L105-106 onCancel). Bonus: pref-panels.ts 20.65% → 27.17% (openThemePicker hand-off).
+- **Performance**: N/A (test-only)
+- **Security**: no new surface
+- **Notes**:
+  - config-panels onSelect routing test thật: capture component qua showPanel mock → `handleInput(key('tui.select.confirm'))` → route themes/namespace/skills; theme hand-off gọi `openThemePicker` THẬT (dynamic import → waitFor showPanel lần 2).
+  - Lazy skill fill: deferred promise + abort qua `handleInput('\x03')` (app.clear → onExit) → assert không setRows khi aborted.
+  - Gotcha render: notices join `' · '` một dòng — width 90 wrap mất text; test dùng width 200.
+  - Verify 2 lớp: targeted (11/11, 10/10) + full suite + coverage re-run (1108/1108, exit 0).
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: Panel test = capture component qua showPanel mock + drive bằng raw key data có verify qua `getAppKeybindings().matches` — input mô phỏng chỉ có nghĩa khi keybinding manager thật bind sequence đó.
+- **Tags**: T (testing), M (metrics)
+
 ## [2027-01-01 11:14] Cycle 15 - Task: coverage slices 13-14 — commands-reads + commands-modes
 
 - **Type**: Testing (coverage growth)
