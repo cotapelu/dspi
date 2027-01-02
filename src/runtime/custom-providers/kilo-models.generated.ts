@@ -1415,6 +1415,21 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     maxTokens: 32768,
   },
   {
+    id: 'upstage/solar-mini4',
+    name: 'Upstage: Solar Mini 4',
+    reasoning: true,
+    reasoningLevels: ['low', 'medium', 'high'],
+    input: ['text'],
+    cost: {
+      input: 0.00000005,
+      output: 0.0000002,
+      cacheRead: 0.000000005,
+      cacheWrite: 0,
+    },
+    contextWindow: 524288,
+    maxTokens: 131072,
+  },
+  {
     id: 'openai/gpt-6-luna-pro',
     name: 'OpenAI: GPT-6 Luna Pro',
     reasoning: true,

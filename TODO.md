@@ -107,6 +107,10 @@ Pattern đã chứng minh (dùng lại): UIContext mock + component thật rende
 - Gotcha decideLink: `lastPick` được coi là dead address mọi turn user trừ khi có `previous` answer — test round-robin phải clear `lastPick` để cô lập rotation; đây là interaction thật của code (ghi nhận, không đổi hành vi).
 - Suite 1545 → **1599** (+54 tests, 151 files); coverage all-files 63.43 → **63.94% stmts** / 57.4 → **58.42% branches** / 61.94 → **62.63% funcs** / 64.81 → **65.28% lines**.
 
+- **B-11 (nominated, đã land).** `runtime/runtime-deps.ts` coverage 22.22% → **100%** stmts/branches/funcs/lines (9 tests, `test/runtime-deps.test.ts`); all-files re-measured **68.59% stmts / 61.98% branches / 68.93% funcs / 69.92% lines** (target 80%). Verify: typecheck exit 0 · lint 0 errors/0 warnings · test:cov 1485 passed / 4 skipped / 1489 exit 0.
+
+- **B-12 (nominated, đã land).** `runtime/runtime-fetch-lanes.ts` coverage → **100%** stmts/funcs/lines, **85.71%** branches (lines 75-76 defensive recursion-guard ternary, passes ≥80% gate) (2 tests, `test/runtime-fetch-lanes.test.ts`); all-files re-measured **68.69% stmts / 62.12% branches / 68.99% funcs / 70.02% lines** (target 80%). Verify: typecheck exit 0 · lint 0 errors/0 warnings · test:cov 1487 passed / 4 skipped / 1491 exit 0.
+
 ---
 
 ## C. REFACTOR (P2)

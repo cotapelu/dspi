@@ -19,7 +19,12 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { CONFIG_FILE_PERM } from '../../utils/constants.ts';
-import { BUILTIN_COLORS, LIGHT_COLORS, THEME_TOKENS, type ThemeTokenName } from './theme-colors.ts';
+import {
+  DARK_COLORS,
+  BUILTIN_PALETTES,
+  THEME_TOKENS,
+  type ThemeTokenName,
+} from './theme-colors.ts';
 
 export const DEFAULT_THEME = 'default';
 export const SYSTEM_THEME = 'system';
@@ -51,7 +56,7 @@ export class Theme {
   private readonly concreteColors: Record<string, Color> = {};
 
   constructor(colors: Record<string, string> = {}) {
-    const resolved = { ...BUILTIN_COLORS, ...colors };
+    const resolved = { ...DARK_COLORS, ...colors };
     for (const [token, value] of Object.entries(resolved)) {
       if (value === '') continue;
       const color = parseColor(value);
@@ -222,6 +227,10 @@ export function terminalColor(stream: NodeJS.WriteStream): boolean {
 
 export function getMarkdownTheme() {
   return {
+    defaultTextStyle: {
+      color: (x: string) => _theme.fg('text', x),
+      bgColor: (x: string) => _theme.bg('assistantMessageBg', x),
+    },
     heading: (x: string) => _theme.fg('mdHeading', x),
     link: (x: string) => _theme.fg('mdLink', x),
     linkUrl: (x: string) => _theme.fg('mdLinkUrl', x),
@@ -257,7 +266,7 @@ export function getEditorTheme() {
 }
 
 export function getAvailableThemes(): string[] {
-  return ['default', 'light'];
+  return ['default', 'light', 'dark', 'light1'];
 }
 
 export function readThemeSetting(): string | undefined {
@@ -281,7 +290,7 @@ export function writeThemeSetting(name: string): void {
 }
 
 export function initTheme(name = 'default'): void {
-  const colors = name === 'light' ? LIGHT_COLORS : undefined;
+  const colors = BUILTIN_PALETTES[name] ?? DARK_COLORS;
   _theme = new Theme(colors);
 }
 
@@ -302,7 +311,7 @@ export function resolveTerminalScheme(colors: TerminalColors | undefined): 'defa
 }
 
 export function setThemeByName(name: string): { success: boolean; error?: string } {
-  if (name !== 'default' && name !== 'light') {
+  if (name !== 'default' && name !== 'light' && name !== 'dark' && name !== 'light1') {
     return { success: false, error: `Unknown theme: ${name}` };
   }
   try {

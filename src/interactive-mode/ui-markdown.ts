@@ -25,11 +25,11 @@ export const mermaidTransformer = createMermaidMarkdownTransformer({
 });
 
 /**
- * The two palettes this build ships. The theme creator UI is still missing
+ * The palettes this build ships. The theme creator UI is still missing
  * (see AGENTS.md "Remaining"), so there is no user theme list to report —
- * an extension asking for `getAllThemes()` gets exactly these two rather than
+ * an extension asking for `getAllThemes()` gets exactly these rather than
  * a fabricated directory scan.
  */
 export function builtinThemeNames(): string[] {
-  return ['default', 'light'];
+  return ['default', 'light', 'dark', 'light1'];
 }

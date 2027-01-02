@@ -46,10 +46,7 @@ interface AssistantMessage {
  *
  * The reasoning is the model's inner monologue, not the answer, so it is
  * recessed: a label naming the run, faint italic text, and a colour a shade
- * below the answer's. It deliberately has no background of its own — `Box`
- * only pads to the width it is given, so a nested zone inside the message card
- * would either wrap short of the card or overflow it, and neither reads as a
- * clean region. The card background is the only plane.
+ * below the answer's. It deliberately has no background of its own.
  */
 class ThinkingBoundary extends Container {
   constructor(children: readonly Component[]) {

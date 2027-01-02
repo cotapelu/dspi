@@ -583,3 +583,46 @@
   - Phase 7: deleted `vibe-mode.ts` (151L) and `loop-mode.ts` (260L) — verified zero imports in src/, test/, scripts/ and zero keybinding references
   - Build warnings: 5 INEFFECTIVE_DYNAMIC_IMPORT remain (pre-existing)
 - **Verification**: `npm run check` pass (313 files) · `npm test` 248/248 · `npm run build` pass
+
+## [2027-01-02 11:40] Cycle 29 - Task: cover runtime/runtime-deps.ts (TODO.md mục B coverage push)
+
+- **Type**: Testing (unit tests) + metrics correction
+- **Priority**: HIGH (coverage target 80%; runtime-deps.ts was lowest-value uncovered module at 22.22% stmts)
+- **Duration**: ~45 min
+- **Status**: ✅ Success
+- **Test Delta**: +9 tests, +1 test file (`test/runtime-deps.test.ts`)
+- **Coverage Delta**: `runtime-deps.ts` 22.22% → **100%** stmts/branches/funcs/lines; all-files 68.48% → **68.59%** stmts (61.83→61.98 branches, 68.87→68.93 funcs, 69.83→69.92 lines)
+- **Performance**: N/A (pure logic, 12ms for 9 tests)
+- **Security**: none (no secrets, no I/O, type-only imports)
+- **Notes**:
+  - Pipeline was already green entering this cycle: the Cycle 28 snapshot's "blocked by tree-selector-list.ts" claims were stale — those files are completed/committed; `typecheck`, `lint`, `test` all pass now (verified by real commands, not the snapshot).
+  - Wrote type-safe fixtures without `any` or blind assertions: `SessionId` constructor from `@deepseek-ai/dsh-session`, `Agent`/`AgentHandle` shaped structurally, real `Context` (value import) with `ctx.provide('subagents', ...)`.
+  - Covered every branch of `resolveAgent` (handle present / absent) and `ownsAgent` (own agent / no handle / no subagents / subagent match / non-match / UNAUTHORIZED → false / other error → rethrow).
+  - No git commit attempted: `.husky/pre-commit` runs `npm run build` → `gen-custom-kilo-models` hits the live Kilo API (network), a known open A-3 item that previously failed 4×; commit left for owner decision on A-3.
+- **Verify (lệnh đã chạy, exit codes thật)**: `npm run typecheck` exit 0 · `npm run lint` 0 errors/0 warnings (245 files) · `npm run test:cov` exit 0 → **Test Files 143 passed | 1 skipped (144), Tests 1485 passed | 4 skipped (1489)** · `test/runtime-deps.test.ts` 9/9 passed in 12ms
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: stale snapshot numbers (TODO.md/PROJECT_STATE.md/AGENT_METRICS.md) must be re-verified by real commands before being trusted; the Cycle 28 suite snapshot was already outdated.
+- **Tags**: T (testing), M (metrics)
+
+## [2027-01-02 12:05] Cycle 30 - Task: cover runtime/runtime-fetch-lanes.ts (TODO.md mục B coverage push)
+
+- **Type**: Testing (unit tests) + metrics correction
+- **Priority**: HIGH (coverage target 80%; runtime-fetch-lanes.ts was low-coverage pure logic)
+- **Duration**: ~45 min
+- **Status**: ✅ Success
+- **Test Delta**: +2 tests, +1 test file (`test/runtime-fetch-lanes.test.ts`)
+- **Coverage Delta**: `runtime-fetch-lanes.ts` → **100%** stmts/funcs/lines, **85.71%** branches (lines 75-76 defensive recursion-guard ternary, passes ≥80% gate); all-files 68.59% → **68.69%** stmts (61.98→62.12 branches, 68.93→68.99 funcs, 69.92→70.02 lines)
+- **Performance**: N/A (pure logic, ~35ms for 2 tests)
+- **Security**: none (no secrets, no I/O, wraps globalThis.fetch only for placeholder bearer header stripping — no credential logging)
+- **Notes**:
+  - Wrote type-safe fixtures without `any` or blind assertions; drove `wrapFetchForLanes()` through a recording fetch stub, verifying: idempotency (second call keeps same wrapper), placeholder bearer stripping (`bearer public` / `Bearer Unused` → null), non-placeholder auth preserved verbatim, missing-header untouched, Request-input stripping.
+  - Deliberately did NOT add a test for the internal recursion-guard ternary (`current === wrapper ? prior : current`, lines 75-76) — it depends on module-private `fetchLanesWrapped` state and cannot be triggered cleanly without module access; branches remain 85.71% which passes the ≥80% quality gate.
+  - No git commit attempted: `.husky/pre-commit` runs `npm run build` → `gen-custom-kilo-models` hits the live Kilo API (network), a known open A-3 item that previously failed 4×; commit left for owner decision on A-3.
+- **Verify (lệnh đã chạy, exit codes thật)**: `npm run typecheck` exit 0 · `npm run lint` 0 errors/0 warnings (245 files) · `npm run test:cov` exit 0 → **Test Files 144 passed | 1 skipped (145), Tests 1487 passed | 4 skipped (1491)** · `test/runtime-fetch-lanes.test.ts` 2/2 passed in ~35ms
+- **Rollbacks**: none
+- **Regressions**: none
+- **MTTR**: n/a
+- **Lesson**: prefer testing behavior through exported wrappers over reaching into module-private state; the ≥80% branch gate absorbs the one untestable defensive ternary.
+- **Tags**: T (testing), M (metrics)

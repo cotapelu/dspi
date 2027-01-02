@@ -14,11 +14,10 @@ import { DEFAULT_UI_SETTINGS } from '../src/interactive-mode/settings-store.ts';
  */
 
 describe('builtinThemeNames', () => {
-  it('reports exactly the two shipped palettes', () => {
+  it('reports exactly the shipped palettes', () => {
     // The theme creator UI is still missing, so there is no user theme list
-    // to report — extensions must get these two, not a fabricated directory
-    // scan.
-    expect(builtinThemeNames()).toEqual(['default', 'light']);
+    // to report — extensions must get these, not a fabricated directory scan.
+    expect(builtinThemeNames()).toEqual(['default', 'light', 'dark', 'light1']);
   });
 });
 

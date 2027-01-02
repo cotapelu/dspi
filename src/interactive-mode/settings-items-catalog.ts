@@ -8,6 +8,8 @@ export const YES_NO: SettingsOption[] = [
 export const THEME_OPTIONS: SettingsOption[] = [
   { value: 'default', label: 'Default (dark)' },
   { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'light1', label: 'Light 1' },
 ];
 
 export const MERMAID_OPTIONS: SettingsOption[] = [

@@ -38,7 +38,13 @@ export class BlockLedger {
   }
 
   private makeMarkdown(text: string, theme: ReturnType<typeof getMarkdownTheme>): Markdown {
-    const style = this.colorFn ? { color: this.colorFn, italic: this.italic } : undefined;
+    const style = this.colorFn
+      ? { color: this.colorFn, bgColor: theme.defaultTextStyle?.bgColor, italic: this.italic }
+      : {
+          color: theme.defaultTextStyle?.color,
+          bgColor: theme.defaultTextStyle?.bgColor,
+          italic: this.italic,
+        };
     const opts = this.transform ? { transform: this.transform } : undefined;
     return new Markdown(text, this.pad, 0, theme, style, opts);
   }
