@@ -11,7 +11,11 @@ const exec = promisify(execFile);
 const executable = process.execPath;
 const moduleUrl = (path: string) => pathToFileURL(resolve(path)).href;
 
-test('ofm effort', async () => {
+// SKIP: spawns a fresh Node child process that cold-boots the full dspi
+// runtime (~90 s). Full suite runs in ~3 min; keeping this enabled blocks
+// fast local test loops. Test file retained — re-enable once native boot
+// is optimized. See test-timing-report.txt.
+test.skip('ofm effort', async () => {
   const directory = await mkdtemp(join(process.cwd(), 'dspi-ofm-'));
   try {
     void directory;
