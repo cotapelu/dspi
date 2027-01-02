@@ -88,10 +88,9 @@ export class LoopMode {
   stop(agent: Agent): void {
     const state = this.states.get(agent);
     if (state === undefined) return;
-    this.disarm(state);
     const reservation = state.reservation;
+    this.disarm(state);
     if (reservation !== undefined) {
-      state.reservation = undefined;
       try {
         agent.inbox.remove(reservation.messageId);
       } catch {

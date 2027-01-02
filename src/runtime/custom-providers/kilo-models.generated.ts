@@ -2177,7 +2177,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 1048576,
-    maxTokens: 943718,
+    maxTokens: 1048576,
   },
   {
     id: '~deepseek/deepseek-v4-flash-latest',
@@ -3043,7 +3043,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     cost: {
       input: 0.00000014,
       output: 0.0000004,
-      cacheRead: 0.000000029,
+      cacheRead: 0.000000042,
       cacheWrite: 0,
     },
     contextWindow: 262144,

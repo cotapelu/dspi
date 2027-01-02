@@ -8,6 +8,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent';
 import type { ContentBlock, MessageSource } from '@deepseek-ai/dsh-llm';
 import type { SessionEvent, UserMessage } from '@deepseek-ai/dsh-session';
 import { pluginRecordOf } from '@deepseek-ai/dsh-session-store';
+import { isDeepStrictEqual } from 'node:util';
 
 /** `Fiber.state` value for an active (live) fiber. */
 export const FIBER_STATE_ACTIVE = 2;
@@ -131,7 +132,14 @@ export function isLoopSource(
   return source.kind === 'dspi-loop' && source.round > 0;
 }
 
-/** Whether a queued record is exactly the driver's live reservation. */
+/**
+ * Whether a queued record is exactly the driver's live reservation.
+ *
+ * Blocks are compared by value, not by reference: `createUserMessage` clones
+ * (and freezes) the content it is handed, so the message the driver queues
+ * never shares block identities with `reservation.content`. A reference
+ * comparison rejected the driver's own round at every fence.
+ */
 export function sameReservation(
   content: readonly ContentBlock[],
   source: MessageSource,
@@ -141,7 +149,7 @@ export function sameReservation(
     isLoopSource(source) &&
     source.round === reservation.round &&
     content.length === reservation.content.length &&
-    content.every((block, index) => block === reservation.content[index])
+    content.every((block, index) => isDeepStrictEqual(block, reservation.content[index]))
   );
 }
 

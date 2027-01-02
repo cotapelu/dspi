@@ -102,8 +102,9 @@ export class ModelSelectorComponent extends Container {
 
   private addScopeHeader(scopedModels: ScopedModel[]): void {
     if (scopedModels.length > 0) {
-      this.scopeText = { setText: (_t) => {} };
-      this.addChild(new Text(this.renderScopeText(), 0, 0));
+      const scopeText = new Text(this.renderScopeText(), 0, 0);
+      this.scopeText = scopeText;
+      this.addChild(scopeText);
       return;
     }
     const hintText = 'Only showing models from configured providers. Use /login to add providers.';
@@ -214,6 +215,7 @@ export class ModelSelectorComponent extends Container {
       );
       this.filteredModels = filterResult.filteredModels;
       this.selectedIndex = filterResult.selectedIndex;
+      this.updateList();
       this.tui.requestRender();
     } catch (error) {
       if (this.closed) return;
@@ -283,6 +285,7 @@ export class ModelSelectorComponent extends Container {
     if (this.scopeText) {
       this.scopeText.setText(this.renderScopeText());
     }
+    this.updateList();
   }
 
   updateList(): void {

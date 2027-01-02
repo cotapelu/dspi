@@ -2,11 +2,11 @@
 
 > File này là bản tổng hợp thay thế lịch sử cũ (mọi verdict DONE chi tiết nằm trong git log + `docs/AGENT_METRICS.md` Cycle 1-20). Danh sách chỉ chứa việc **còn lại**; mục nào xong thì xóa/di chuyển sang mục G, kèm evidence.
 
-**Snapshot trạng thái (verify bằng lệnh thật, không ước lượng):**
+**Snapshot trạng thái (verify bằng lệnh thật, 2027-01-02):**
 
-- Suite (đo `npm test` 2027-01-02): **1480 tests (1476 passed, 4 timeout-failed), 143 files, exit 1** — 4 fail vì timeout (spawn `dist/cli.mjs` / real profile boot; cần môi trường ấm). Số file `.test.ts`: 143 (142 tại `test/` + 1 tại `test/scripts/proc-rss.test.ts`).
-- `npm run check` exit 2 (format/parse failed trên file in-progress `src/interactive-mode/components/tree-selector-list.ts`) · `npm run typecheck` exit 2 (226 syntax errors, cùng file) · `npm run lint` exit 1 (662 errors, chủ yếu trong file in-progress `src/interactive-mode/components/tree-selector-{list,core}.ts` + thiếu export `TreeList` trong `tree-selector-search.ts`)
-- Coverage all-files (đo lại 2027-01-02 bị chặn): **chưa đo được** — `npm run test:cov` exit 1 (4 test timeout: `test/cli.test.ts > ask, stdin, authentication and logout` 60s; 3 test trong `test/runtime-services.test.ts` 120s; cần môi trường ấm) · không có coverage report.
+- Suite (đo `npm vp test --coverage` 2027-01-02): **1838 tests passed, 13 skipped, 1851 total, 154 passed + 5 skipped files, exit 0** — 13 skipped là intentional (môi trường/browser/network, không phải failure).
+- `npm run check` exit 0 (format + lint + types sạch: 462 files format đúng, 0 warnings/lint/type errors trong 247 files) · `npm run typecheck` exit 0 · `npm run lint` exit 0.
+- Coverage all-files (`npm vp test --coverage`, v8): **78.71% stmts / 71.42% branches / 77.1% funcs / 80.17% lines**, exit 0 — target 80% (lines đã đạt), stmts/branches/funcs còn thiếu.
 - `npm run security:scan` **exit 0** (A-1 đã xong — 21 advisory mới đã baseline kèm lý do; xem A-1)
 
 ---
@@ -51,18 +51,56 @@ Mọi phương án đụng `package.json`/`package-lock.json`/`audit-baseline.tx
 
 ---
 
-## B. COVERAGE 63.94% → 80% (P1 — actionable, làm được ngay không cần quyết định)
+## B. COVERAGE 68.86% → 80% (P1 — actionable, làm được ngay không cần quyết định)
 
-Ưu tiên theo (độ thấp × độ live × giá trị). Số liệu từ coverage report Cycle 25 (`npm run test:cov`, verify lại trước khi tin):
+Ưu tiên theo (độ thấp × độ live × giá trị). Số liệu từ coverage report real (`npm vp test --coverage`, v8, verify lại trước khi tin):
 
-| #    | File                          | Hiện tại   | Ghi chú / cách tiếp cận                                                                                                                                                                                        |
-| ---- | ----------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| B-10 | `runtime/runtime.ts` (facade) | **48.11%** | phần còn lại: orchestration run/open + delegates auth/stats/jobs/references — cần service harness sâu (mock ctx.sessions/authorization/jobs); contract getters+guards đã pin bởi `test/runtime-facade.test.ts` |
+| #    | File                          | Hiện tại                           | Ghi chú / cách tiếp cận                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---- | ----------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B-10 | `runtime/runtime.ts` (facade) | **72.63% stmts / 47.88% branches** | phần còn lại: `stats` connect=true/running branch (~line 1370), `logout` delegates (~line 1376), `run` orchestration (~line 1431), trivial signal-validation one-liners (1043, 1057-1101 — delegated validation) — cần service harness sâu (mock ctx.sessions/authorization/jobs + filesystem); contract getters+guards đã pin bởi `test/runtime-facade.test.ts` + `test/runtime-facade-extended.test.ts` |
+
+**Cycle 39 đã land (B-26 — evidence: `npm vp test --coverage` 1838 passed/exit 0; `vp check` exit 0; `npm run typecheck` exit 0):**
+
+- `external-editor.ts` 0% → **100% stmts / 97.67% branches / 100% funcs / 100% lines** (7 tests, `test/external-editor.test.ts`): editorCommand env precedence/trim, real spawn edit flow (BOM/ANSI strip, trailing newline), quoted+escaped args without shell, invalid/empty command, failed launch, non-zero exit code, signal termination.
+- `user-message-selector.ts` 0% → **98.59% stmts / 95.23% branches / 100% funcs / 100% lines** (16 tests, `test/user-message-selector.test.ts`): header/render/metadata, initial selection/fallback, newline normalization + truncation, empty state, scroll indicator, up/down wrap + page keys, Enter/Esc, missing callbacks, auto-cancel timer (100ms) + dispose clear, invalidate.
+- `first-time-setup.ts` 4.9% → **100% stmts / 86.84% branches / 100% funcs / 100% lines** (11 tests, `test/first-time-setup.test.ts`): theme step render/preview/navigation (arrows + j/k + clamp), advance to analytics, submit combinations, raw newline confirm, analytics clamp, Esc at both steps, invalidate, unknown keys.
+- all-files coverage 77.22 → **78.71% stmts** / 69.96 → **71.42% branches** / 76.26 → **77.1% funcs** / 78.6 → **80.17% lines**; suite 1804 → **1838 passed** (+34 test).
+
+**Cycle 38 đã land (B-25 — evidence: `npm vp test --coverage` 1804 passed/exit 0; `vp check` exit 0; `npm run typecheck` exit 0):**
+
+- `settings-submenu.ts` 1.2% → **100% stmts / 100% branches / 100% funcs / 100% lines** (23 tests, `test/settings-submenu.test.ts`): SelectSubmenu (render, description/hint, layout, preselect/fallback, Enter/Esc, arrow navigation + selection-change, searchable filter + nav routing + clear + submit) và SteppedSubmenu (4-step walk, complete+context, Esc back/cancel, loop mode, initialContext/startAtStep, single-step label, searchable/layout step option, missing-step throw, invalidate).
+- `commands-settings.ts` 9.7% → **100% stmts / 90% branches / 100% funcs / 100% lines** (17 tests, `test/commands-settings.test.ts`): cmdSettings wiring (selector options, dismiss), toggles (confirmExit/autoResizeImages/blockImages + unknown), selects (mermaidMode/showImages/imageWidthCells + parse fallback + unknown), activate rows (theme/submenu/showImages/unknown), 7 panel openers, persistence to temp XDG settings.json.
+- `settings-panels.ts` 12.5% → **100% stmts / 100% funcs / 100% lines** (4 tests, `test/settings-panels.test.ts`): first group rendered, 4-step completion context announced, Esc cancel at step 0, Esc back one step.
+- all-files coverage 76.08 → **77.22% stmts** / 68.98 → **69.96% branches** / 75.13 → **76.26% funcs** / 77.38 → **78.6% lines**; suite 1760 → **1804 passed** (+44 test).
+
+**Cycle 37 đã land (B-24 — evidence: `npm vp test --coverage` 1760 passed/exit 0; `vp check` exit 0; `npm run typecheck` exit 0):**
+
+- `runtime-auth.ts` 46.32% → **98.52% stmts / 96.47% branches / 97.87% funcs / 98.29% lines** (+27 tests appended to `test/runtime-auth.test.ts`): delegate surface (authProviders/getAuthorizationFlows/credentialSource/hasCredentials/ambientSources/probe/connection), authenticate flows (keyed prompt + trim, empty-answer keep-credential, free-route public placeholder, keyless notice, multi-method flow with notice + select + secret questions, implicit oauth/fallback method, no-flow refusal, non-authorized result, pre-aborted signal, declined login, step-back retry loop, notice error logging, combined abort signal, current-model provider, generic provider label), logout flows (deepseek remaining refs, keyless undefined, generic cancel+deleteRecord, unknown provider throw), codex relabel unknown-id branch.
+- all-files coverage 75.49 → **76.08% stmts** / 68.33 → **68.98% branches** / 74.34 → **75.13% funcs** / 76.84 → **77.38% lines**; suite 1733 → **1760 passed** (+27 test).
+
+**Cycle 36 đã land (B-23 — evidence: `npm vp test --coverage` 1733 passed/exit 0; `vp check` exit 0; `npm run typecheck` exit 0):**
+
+- `ui-runtime-services.ts` 0% → **98.86% stmts / 96.55% branches / 97.5% funcs / 99.37% lines** (48 tests, `test/ui-runtime-services.test.ts`): update/chrome (working/idle route line + queued count + busy gate), extension widgets (set/remove/throw), loop+vibe lines (set/empty/throw), runBusy (depth, Error/non-Error, floor 0), add (You/assistant with reasoning+stop/notification), queue (enqueue/clearQueue/drainQueue guards+throw), ask (closing, pre-aborted, settle-once, abort mid-prompt, serialized two prompts, closing flush, skip aborted queued), persistSelection (temp home real FS), credential announce/probe (duplicate + non-env + swallowed probe error), refreshStats (success, session-changed, closing, failure paths), autocomplete installation, refreshSkillCommands (merge+sort, no-session, empty/new-skip, throw).
+- all-files coverage 74.06 → **75.49% stmts** / 67.23 → **68.33% branches** / 73.09 → **74.34% funcs** / 75.38 → **76.84% lines**; suite 1685 → **1733 passed** (+48 test).
+
+**Cycle 35 đã land (B-22 — evidence: `npm vp test --coverage` 1685 passed/exit 0; `vp check` exit 0):**
+
+- `model-selector.ts` 0% → **99% stmts / 91.08% branches / 100% funcs / 98.93% lines** (34 tests, `test/model-selector.test.ts`): construction (scope header, hint callbacks, current/default markers, initial search, focus), navigation (Enter/Up wrap/Down wrap/page keys/empty list), action keys (Ctrl+S/Ctrl+T + rejection error rows), search debounce + submit, scope Tab toggle, abort/dispose, refresh outcomes (0/1/many errors, runtime error, rejection Error/non-Error, timeout, closed-before-complete).
+- `model-selector-render.ts` 1.2% → **97.5% stmts / 95.16% branches / 100% funcs / 100% lines** (19 tests, `test/model-selector-render.test.ts`): sortModels/isDefaultModel/isDefaultSearch/getScopeText/filterModels (all branches incl. default-first + preferred index) + updateList (markers, empty state, error lines, scroll info, refresh status, clear).
+- **3 bug sản phẩm phát hiện & sửa (UI stale, root cause)**: (1) `refreshModels()` success path cập nhật state nhưng KHÔNG gọi `updateList()` → list/status vẫn là bản cũ ("Refreshing model catalogs…") tới lần bấm phím kế tiếp; (2) `setScope()` không gọi `updateList()` → Tab đổi scope trông như không có tác dụng; (3) `addScopeHeader` gán `this.scopeText` = stub `{ setText: (_t) => {} }` nên header scope không bao giờ đổi → fix lưu instance `Text` thật. Tất cả trong `model-selector.ts`.
+- all-files coverage 71.71 → **74.06% stmts** / 65.18 → **67.23% branches** / 71.44 → **73.09% funcs** / 72.94 → **75.38% lines**; suite 1632 → **1685 passed** (+53 test).
+
+**Cycle 34 đã land (B-21 — evidence: `npm vp test --coverage` 1632 passed/exit 0; `vp check` exit 0):**
+
+- `loop-mode-driver.ts` 3.43% → **94.82% stmts / 91.54% branches / 95.12% funcs / 96.93% lines** (50 tests, `test/loop-mode-driver.test.ts`): install/dispose idempotent, start (persist + queue round 1 + re-arm), stop (withdraw reservation, tolerate inbox throw), durable config read (onAgentCreated/onAgentDisposed), onAgentError/onAgentStatus/onInboxInserted/Claimed/Discarded, onSessionEvent (round, error/success stop), drive limits (fiber inactive, not live, reservation present, budget spent), pre-step fence (pass-through, reject+restoreOthers, admit, mismatch, throw, aborted, overspent).
+- **2 bug sản phẩm phát hiện & sửa (root cause, TDD red→green)**: (1) `sameReservation` so sánh block **theo tham chiếu** trong khi `createUserMessage` clone/freeze content → round do chính driver xếp hàng KHÔNG BAO GIỜ khớp reservation → `onInboxClaimed` không chuyển `claimed`, `onPreStep` reject mọi round (loop mode không chạy được); fix: so sánh giá trị bằng `isDeepStrictEqual` (`loop-mode-core.ts`). (2) `stop()` gọi `disarm(state)` (xoá `state.reservation`) TRƯỚC khi đọc reservation → không rút được message đang chờ khỏi inbox; fix: đọc reservation trước rồi mới disarm (`loop-mode-driver.ts`).
+- all-files coverage 69.43 → **71.71% stmts** / 62.63 → **65.18% branches** / 69.65 → **71.44% funcs** / 70.77 → **72.94% lines**; suite 1529 → **1632 passed** (+50 test mới của driver; phần tăng còn lại từ các file test staged của Cycle 31-33 trước đó chưa được đo trong snapshot cũ).
 
 Việc kèm theo:
 
 - **B-19.** 2 chỗ `current()!` phòng thủ cuối (`runtime.ts` `efforts()` + `probeConnectionForStats`) — cần Runtime facade harness (6/8 chỗ đã có test trực tiếp).
 - **B-20.** Nâng coverage thresholds trong `vite.config.ts` (38/34/35/39) từng bậc khi B land — **config change (A-3)**.
+- **B-21 (tiếp theo).** Các module còn uncovered nhiều stmt (đo `coverage/` Cycle 39): `interactive-mode/components/tree-selector.ts` (295 uncov · 62.8%), `interactive-mode/components/scoped-models-selector.ts` (114 · 50.4%), `interactive-mode/ui-commands.ts` (106 · 40.8%), `runtime/runtime.ts` (104 · 72.6%), `interactive-mode/extension-ui-context.ts` (102 · 0%), `interactive-mode/ui-streaming.ts` (94 · 46.6%), `interactive-mode/session-panels.ts` (91 · 10.8%), `interactive-mode/components/session-selector-search.ts` (78 · 53.6%), `runtime/runtime-run.ts` (56 · 59.1%), `interactive-mode/footer.ts` (50 · 62.1%).
 
 Pattern đã chứng minh (dùng lại): UIContext mock + component thật render headless; capture panel qua `showPanel` mock + drive bằng raw key data có verify `getAppKeybindings().matches`; seam `XDG_CONFIG_HOME` cho settings/theme/keybindings I/O; temp dir cho preferences; mock external boundary (pi-tui classes, `open`, `child_process`) được phép, mock module nội bộ thì KHÔNG (§8).
 
