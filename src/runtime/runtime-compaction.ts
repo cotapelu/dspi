@@ -5,6 +5,7 @@
 
 import type { Context } from '@deepseek-ai/cordis';
 import type { Agent } from '@deepseek-ai/dsh-agent';
+import { CommandId } from '@deepseek-ai/dsh-commands';
 
 export class RuntimeCompaction {
   private readonly ctx: Context;
@@ -55,7 +56,7 @@ export class RuntimeCompaction {
     return this.compaction.compactNow(
       this.compactAgentContext(agent, signal),
       signal,
-      sourceCommandId as unknown as import('./contract.ts').CommandId | undefined
+      sourceCommandId ? CommandId(sourceCommandId) : undefined
     );
   }
 

@@ -116,7 +116,7 @@ function nvidiaProfiles(): PiAiModelProfile[] {
       name: m.name,
       contextWindow: m.contextWindow,
       ...outputCap(m.contextWindow, m.maxTokens),
-      input: [...m.input] as unknown as ('text' | 'image')[],
+      input: [...m.input] as ('text' | 'image')[],
       reasoningEfforts: { low: 'low', medium: 'medium', high: 'high' } as const,
     })),
     ...NVIDIA_EXTRA_MODELS.map(([id, name, cw, mt, input, reasoning]) => ({
@@ -124,7 +124,7 @@ function nvidiaProfiles(): PiAiModelProfile[] {
       name,
       contextWindow: cw,
       ...outputCap(cw, mt),
-      input: input as unknown as ('text' | 'image')[],
+      input: input as ('text' | 'image')[],
       reasoningEfforts: reasoning
         ? ({ low: 'low', medium: 'medium', high: 'high' } as const)
         : (false as const),

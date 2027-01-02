@@ -107,7 +107,7 @@ async function parseSessionFile(path: string): Promise<unknown[]> {
     .filter((line: string) => line !== '')
     .flatMap((line: string) => {
       try {
-        return [JSON.parse(line) as unknown];
+        return [JSON.parse(line)];
       } catch {
         return [];
       }

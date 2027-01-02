@@ -6,6 +6,7 @@
 import type { Context } from '@deepseek-ai/cordis';
 import type { Agent } from '@deepseek-ai/dsh-agent';
 import type { ToolCallId } from '@deepseek-ai/dsh-llm';
+import type { ActionCardId } from '@deepseek-ai/dsh-action-cards';
 
 export class RuntimeActionCards {
   private readonly ctx: Context;
@@ -58,7 +59,7 @@ export class RuntimeActionCards {
   ): Promise<import('./contract.ts').ActionCardResult> {
     return this.actionCards.act(
       agent,
-      callId as unknown as import('./contract.ts').ActionCardId,
+      callId as unknown as ActionCardId,
       verb,
       payload
     );

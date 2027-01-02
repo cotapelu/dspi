@@ -38,8 +38,7 @@ export function makeSelectModel(options: RuntimeOptions): (agent: Agent, route: 
   return (agent, route) => {
     selectModel(agent, route, {
       reasoningEffort: options.reasoningEffort,
-      defaultReasoningEffort: (provider) =>
-        defaultReasoningEffort(provider) as unknown as ReasoningEffortId | undefined,
+      defaultReasoningEffort: (provider) => defaultReasoningEffort(provider),
     });
   };
 }

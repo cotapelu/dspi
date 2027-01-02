@@ -111,7 +111,7 @@ export function buildShell(
   const { tui, core, editor, editorTheme, themeController, st, footerSession, footerHost, layout } =
     createShellParts(options, initial, runtime);
 
-  const ctx = createAliasedContext(st) as unknown as UIContext;
+  const ctx = createAliasedContext(st) as UIContext;
   const { promise: done, resolve: finish } = Promise.withResolvers<void>();
   Object.assign(ctx, { donePromise: done, finish });
 
