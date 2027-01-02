@@ -20,6 +20,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { CONFIG_FILE_PERM } from '../../utils/constants.ts';
 import {
+  BUILTIN_COLORS,
   DARK_COLORS,
   BUILTIN_PALETTES,
   THEME_TOKENS,
@@ -29,7 +30,7 @@ import {
 export const DEFAULT_THEME = 'default';
 export const SYSTEM_THEME = 'system';
 
-export { THEME_TOKENS };
+export { THEME_TOKENS, BUILTIN_COLORS };
 export type { ThemeTokenName };
 
 // ──────────────────────────────────────────────────────────────────────
@@ -266,7 +267,18 @@ export function getEditorTheme() {
 }
 
 export function getAvailableThemes(): string[] {
-  return ['default', 'light', 'dark', 'light1'];
+  return ['default', 'light', 'dark', 'dark3', 'dark4', 'dark5', 'dark6', 'light1'];
+}
+
+/**
+ * Chọn ngẫu nhiên một tên chủ đề built-in khi người dùng chưa từng lưu
+ * cài đặt theme (theme.json chưa có / trống). Mỗi lần khởi động lần đầu
+ * sẽ load một bảng khác nhau; sau khi lưu, lần sau giữ nguyên tema đã chọn.
+ */
+export function pickRandomBuiltinTheme(): string {
+  const themes = getAvailableThemes();
+  const picked = themes[Math.floor(Math.random() * themes.length)];
+  return picked ?? themes[0] ?? 'default';
 }
 
 export function readThemeSetting(): string | undefined {
@@ -311,7 +323,16 @@ export function resolveTerminalScheme(colors: TerminalColors | undefined): 'defa
 }
 
 export function setThemeByName(name: string): { success: boolean; error?: string } {
-  if (name !== 'default' && name !== 'light' && name !== 'dark' && name !== 'light1') {
+  if (
+    name !== 'default' &&
+    name !== 'light' &&
+    name !== 'dark' &&
+    name !== 'dark3' &&
+    name !== 'dark4' &&
+    name !== 'dark5' &&
+    name !== 'dark6' &&
+    name !== 'light1'
+  ) {
     return { success: false, error: `Unknown theme: ${name}` };
   }
   try {
@@ -344,11 +365,15 @@ export class ThemeController {
     this.tui = tui;
     this.onChanged = opts.onChanged;
     this.getSetting = opts.getSettingsManager().getThemeSetting;
-    initTheme(opts.initialThemeSetting ?? this.getSetting() ?? 'default');
+    const saved = opts.initialThemeSetting ?? this.getSetting();
+    // 'default' (hoặc chưa có cài đặt) có nghĩa là để app chọn: random một chủ đề built-in.
+    initTheme(saved === undefined || saved === 'default' ? pickRandomBuiltinTheme() : saved);
   }
 
   applyFromSettings(): void {
-    initTheme(readThemeSetting() ?? this.getSetting() ?? 'default');
+    const saved = readThemeSetting() ?? this.getSetting();
+    // 'default' (hoặc chưa có cài đặt) có nghĩa là để app chọn: random một chủ đề built-in.
+    initTheme(saved === undefined || saved === 'default' ? pickRandomBuiltinTheme() : saved);
     this.onChanged();
   }
 

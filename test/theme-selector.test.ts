@@ -18,7 +18,7 @@ test('the selector lists themes and offers the follow-terminal row', () => {
   const shown = plain(component);
   assert.match(shown, /auto \(follow terminal\)/);
   assert.match(shown, /light → light · dark → dark/);
-  assert.match(shown, /default/);
+  assert.match(shown, /Mặc định \(bản 2\)/);
   // Walking up to the auto row previews the pair setting, which the
   // controller resolves to the theme matching the terminal's appearance.
   const list = component.getSelectList();

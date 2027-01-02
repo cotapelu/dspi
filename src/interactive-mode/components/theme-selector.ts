@@ -6,7 +6,7 @@
  */
 
 import { Container, SelectList } from '@earendil-works/pi-tui';
-import { getAvailableThemes, getSelectListTheme } from '../theme/theme.ts';
+import { BUILTIN_COLORS, getAvailableThemes, getSelectListTheme } from '../theme/theme.ts';
 import { DynamicBorder } from './dynamic-border.ts';
 
 const THEME_SELECT_LIST_LAYOUT = {
@@ -38,11 +38,19 @@ interface ThemeItem {
 
 /** Available themes with the auto row on top when the option is provided. */
 function buildThemeItems(currentTheme: string, autoOption?: AutoThemeOption): ThemeItem[] {
-  const themeItems: ThemeItem[] = getAvailableThemes().map((name: string) => ({
-    value: name,
-    label: name,
-    description: name === currentTheme ? '(current)' : undefined,
-  }));
+  const themeItems: ThemeItem[] = getAvailableThemes().map((name: string) => {
+    const profile = BUILTIN_COLORS[name];
+    return {
+      value: name,
+      label: profile?.label ?? name,
+      description:
+        name === currentTheme
+          ? '(current)'
+          : profile === undefined
+            ? undefined
+            : `${profile.season === '–' ? '' : profile.season + ' · '}${profile.description}`,
+    };
+  });
   // The auto row rides on top so it is reachable without scrolling.
   const autoItem =
     autoOption === undefined

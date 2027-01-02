@@ -3,6 +3,8 @@
  * navigation — split out of ./config-selector.ts. No TUI, no I/O.
  */
 
+import { BUILTIN_COLORS } from '../theme/theme.ts';
+
 // ── Pure model ───────────────────────────────────────────────────────────────
 
 /** Which live source produced a row. */
@@ -150,13 +152,17 @@ export function namespaceConfigRow(descriptor: ConfigNamespaceDescriptor): Confi
 
 /** Built-in themes: dspi ships the palettes, so they read as package rows. */
 export function builtinThemeRows(names: readonly string[]): ConfigRow[] {
-  return names.map((name) => ({
-    kind: 'themes' as const,
-    id: name,
-    origin: 'package' as const,
-    scope: 'user' as const,
-    source: 'builtin',
-  }));
+  return names.map((name) => {
+    const profile = BUILTIN_COLORS[name];
+    return {
+      kind: 'themes' as const,
+      id: name,
+      origin: 'package' as const,
+      scope: 'user' as const,
+      source: 'builtin',
+      ...(profile === undefined ? {} : { description: profile.description }),
+    };
+  });
 }
 
 // ── grouping ─────────────────────────────────────────────────────────────────
@@ -189,11 +195,14 @@ export function describeGroupLabel(meta: ConfigGroupMeta, home?: string): string
 }
 
 /**
- * The row's display name: namespaces and themes show their id, a skill file
- * shows its containing folder (`<root>/<name>/SKILL.md` → `<name>`), and a
- * virtual skill falls back to its name.
+ * The row's display name: themes show their friendly label from BUILTIN_COLORS,
+ * namespaces and themes show their id, a skill file shows its containing folder
+ * (`<root>/<name>/SKILL.md` → `<name>`), and a virtual skill falls back to its name.
  */
 export function normalizeDisplayName(row: ConfigRow): string {
+  if (row.kind === 'themes') {
+    return BUILTIN_COLORS[row.id]?.label ?? row.id;
+  }
   if (row.kind !== 'skills' || row.path === undefined) return row.id;
   const fileName = pathBasename(row.path);
   return fileName === 'SKILL.md' ? pathBasename(pathDirname(row.path)) : fileName;

@@ -329,7 +329,6 @@ GOVERNANCE: evidence before claims; data integrity first; never delete code to p
 STRUCTURE: TL;DR, Code, Tests, Verification, Gotchas.
 ```
 
-
 ---
 
 ## PART IV — MASTER COMMAND SUPPLEMENTS (from GNDSP v5.0)
@@ -338,15 +337,15 @@ The following sections are merged from GNDSP.md (Master Command v5.0). They supp
 
 ### S1. Hard Gates — Anti-Trap Table
 
-| Trap thought | Enforced rule |
-|---|---|
-| "Small fix, no need to read carefully or test" | **BANNED.** Every change must run real verification commands; exit codes must appear in output. |
+| Trap thought                                                  | Enforced rule                                                                                                                                                             |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Small fix, no need to read carefully or test"                | **BANNED.** Every change must run real verification commands; exit codes must appear in output.                                                                           |
 | "Do whatever the user wants even if architecture is unstable" | **BANNED (Anti-Yes-Man).** A request that creates a security hole, bottleneck, or architectural break must be pushed back with a simpler safer alternative before coding. |
-| "Guess intent and build fast" | **BANNED (Grill-Me Gate).** More than one interpretation of data flow/business logic → STOP, ask at most 3 sharp questions. |
-| "Tidy up, reformat, refactor on the side" | **BANNED (Surgical).** Touch only lines that serve the request. Do not touch unrelated code/comments/imports. |
-| "Add Interface/Factory/Abstract for best practice" | **BANNED (Simplicity First).** Flat, shortest code that solves the current problem. No over-engineering for imagined futures. |
-| "10 steps for a simple syntax error" | **BANNED (Unhobbling).** Simple task → execute + verify directly. Design steps only for data-flow or architecture work. |
-| "Fix 5–10 times until done" | **BANNED (Circuit Breaker).** 3 consecutive failed fix+verify cycles → STOP, root-cause analysis, report to user. |
+| "Guess intent and build fast"                                 | **BANNED (Grill-Me Gate).** More than one interpretation of data flow/business logic → STOP, ask at most 3 sharp questions.                                               |
+| "Tidy up, reformat, refactor on the side"                     | **BANNED (Surgical).** Touch only lines that serve the request. Do not touch unrelated code/comments/imports.                                                             |
+| "Add Interface/Factory/Abstract for best practice"            | **BANNED (Simplicity First).** Flat, shortest code that solves the current problem. No over-engineering for imagined futures.                                             |
+| "10 steps for a simple syntax error"                          | **BANNED (Unhobbling).** Simple task → execute + verify directly. Design steps only for data-flow or architecture work.                                                   |
+| "Fix 5–10 times until done"                                   | **BANNED (Circuit Breaker).** 3 consecutive failed fix+verify cycles → STOP, root-cause analysis, report to user.                                                         |
 
 **Blast Radius Guard** — Never auto-run without confirmation: `rm -rf` · `git reset --hard` · `git push --force` · `DROP TABLE` · `TRUNCATE` · editing already-deployed migrations · overwriting `.env`/secrets.
 **Impact Isolation** — Do not edit global config files (`lockfile`, `tsconfig`, `.env.example`) unless explicitly requested.
@@ -362,22 +361,26 @@ The following sections are merged from GNDSP.md (Master Command v5.0). They supp
 ### S3. Four-Phase Execution Lifecycle
 
 **Phase 1 — Survey & 4-Point Spec (before any file edit)**
+
 1. Lock repo rules: read `AGENTS.md`/`CLAUDE.md`/manifest + 1–2 most similar recent files. Lock conventions and actual library versions. No deprecated APIs. No new library when the repo already has an equivalent.
 2. Emit spec ≤8 lines: **Goal** (specific outcome) · **Scope** (files allowed + forbidden zone) · **Assumptions & Risks** (unclear points → stop and ask immediately) · **Acceptance Criteria** (terminal commands that prove completion: `npm test`, `pytest`, `cargo check`, `curl`…).
 
 **Phase 2 — Contract-First & Anti-Slop**
+
 - **API**: lock Input/Output Schema (validate at the gateway) · standard HTTP status · standard error payload · idempotency against duplicates · edge handling (null, empty, timeout, race) · structured log + `request_id` for critical flows (no token/PII in logs).
 - **DB**: every production schema change via **Expand-and-Contract** (add nullable column → backfill → switch read/write code → drop old column). Control indexes. Warn on N+1 and table locks.
 - **UI**: follow existing Design System/tokens. No "AI-default" UI (purple/teal gradients, nested cards, fake placeholder text). Four states required: **Loading** · **Empty** (with guidance) · **Error** (clear message + retry) · **Success**.
 - **Vertical Slices**: split large features into end-to-end slices DB → API → UI. Verify slice 1 completely before slice 2.
 
 **Phase 3 — Surgical Execution & Invariant Verification**
+
 - **New feature**: minimal code, explicit, prefer pure functions, separate business logic from I/O.
 - **Bug fix (correct order)**: read full stack trace → create minimal reproduction (Red) → find **root cause** (no symptom band-aids, no empty `try/catch`) → minimal fix (Green) → run related suite against regression.
 - **No Test Theater**: prefer real integration flows + invariant/property checks (balance not negative, transfer sum before = after, garbage input does not crash server).
 - **CLI first**: delegate format/lint/typecheck/schema generation to project tools; do not do manually.
 
 **Phase 4 — 7-Axis Acceptance + Adversarial Review (before declaring done)**
+
 - [ ] **1. Execution Evidence** — real build/typecheck/test run, exit code 0, output quoted.
 - [ ] **2. Minimalism** — diff as small as possible; remove unused functions/vars/abstractions/files.
 - [ ] **3. Red-Team** — play attacker: SQLi/XSS/SSRF? IDOR/broken auth? race? oversized payload (DoS)?
@@ -388,36 +391,36 @@ The following sections are merged from GNDSP.md (Master Command v5.0). They supp
 
 ### S4. Quality Gate Scorecard (self-score ≥90/100 before every output)
 
-| Criterion | Points | Threshold |
-|---|---|---|
-| Function size (business ≤20 lines, UI ≤50 lines) | 10 | Pass |
-| Complexity (cyclomatic ≤10, nesting ≤3) | 10 | Pass |
-| Duplication (<5 consecutive duplicated lines) | 10 | Pass |
-| Error handling 100% public API | 20 | Pass |
-| Input validation 100% external input | 20 | Pass |
-| No hardcoded secrets | 10 | Pass |
-| Testable (no direct DB/network in business logic) | 10 | Pass |
-| Coverage ≥80% (measured, not estimated) | 10 | Pass |
-| **Total** | **100** | **≥90** |
+| Criterion                                         | Points  | Threshold |
+| ------------------------------------------------- | ------- | --------- |
+| Function size (business ≤20 lines, UI ≤50 lines)  | 10      | Pass      |
+| Complexity (cyclomatic ≤10, nesting ≤3)           | 10      | Pass      |
+| Duplication (<5 consecutive duplicated lines)     | 10      | Pass      |
+| Error handling 100% public API                    | 20      | Pass      |
+| Input validation 100% external input              | 20      | Pass      |
+| No hardcoded secrets                              | 10      | Pass      |
+| Testable (no direct DB/network in business logic) | 10      | Pass      |
+| Coverage ≥80% (measured, not estimated)           | 10      | Pass      |
+| **Total**                                         | **100** | **≥90**   |
 
 Tests: 0 fail, 0 error, 0 warning. **<90 → REVISE.**
 
 ### S5. 12 Anti-Patterns + Standard Fixes
 
-| # | Anti-pattern | Threshold | Fix |
-|---|---|---|---|
-| 1 | God Object | >300 lines or >10 methods | Extract |
-| 2 | Arrow Code | nesting >3 | Guard clauses |
-| 3 | Magic Constants | unnamed numbers/strings | Named constant |
-| 4 | Shotgun Surgery | >2 duplicate copies | Single module |
-| 5 | Circular Dependency | module cycle | Interface |
-| 6 | Deep Inheritance | >2 levels | Composition |
-| 7 | Feature Envy | accessing another object >3 times | Move function |
-| 8 | N+1 Queries | DB/API call inside loop | JOIN/batch |
-| 9 | Blocking I/O in async | sync call in async context | Async |
-| 10 | O(n²) | nested loop on same data | Hashmap |
-| 11 | Unbounded Cache | no TTL/eviction | TTL/limit |
-| 12 | Sync Rate Limiting | blocking rate limiter | Token bucket |
+| #   | Anti-pattern          | Threshold                         | Fix            |
+| --- | --------------------- | --------------------------------- | -------------- |
+| 1   | God Object            | >300 lines or >10 methods         | Extract        |
+| 2   | Arrow Code            | nesting >3                        | Guard clauses  |
+| 3   | Magic Constants       | unnamed numbers/strings           | Named constant |
+| 4   | Shotgun Surgery       | >2 duplicate copies               | Single module  |
+| 5   | Circular Dependency   | module cycle                      | Interface      |
+| 6   | Deep Inheritance      | >2 levels                         | Composition    |
+| 7   | Feature Envy          | accessing another object >3 times | Move function  |
+| 8   | N+1 Queries           | DB/API call inside loop           | JOIN/batch     |
+| 9   | Blocking I/O in async | sync call in async context        | Async          |
+| 10  | O(n²)                 | nested loop on same data          | Hashmap        |
+| 11  | Unbounded Cache       | no TTL/eviction                   | TTL/limit      |
+| 12  | Sync Rate Limiting    | blocking rate limiter             | Token bucket   |
 
 ### S6. Devil's Advocate (mandatory before every output)
 
@@ -483,15 +486,15 @@ Tests: 0 fail, 0 error, 0 warning. **<90 → REVISE.**
 
 ### S11. Performance SLO
 
-| Metric | Target |
-|---|---|
-| p50 / p99 / p999 | <100ms / <200ms / <500ms |
-| Error rate | <0.1% (rolling 30d) = error budget 43.8 min downtime/month |
-| Availability | 99.9% |
-| Throughput | >1000 RPS |
-| Concurrent connections | >1000 |
-| Warm cache p50 | <50ms |
-| Cold cache (DB) p50 | <150ms |
+| Metric                 | Target                                                     |
+| ---------------------- | ---------------------------------------------------------- |
+| p50 / p99 / p999       | <100ms / <200ms / <500ms                                   |
+| Error rate             | <0.1% (rolling 30d) = error budget 43.8 min downtime/month |
+| Availability           | 99.9%                                                      |
+| Throughput             | >1000 RPS                                                  |
+| Concurrent connections | >1000                                                      |
+| Warm cache p50         | <50ms                                                      |
+| Cold cache (DB) p50    | <150ms                                                     |
 
 **BANNED**: O(n²) · N+1 queries · blocking I/O in async · large allocation in loop · unindexed query on FK/timestamp/status.
 **Mandatory benchmark before every optimization**: scenario 10k+ records, 1MB+ payload → measure baseline (p50/p99/memory/CPU/QPS/error) → optimize → re-measure (p50'<100ms, p99'<200ms, memory & CPU increase <20%, QPS >1000). **CI fails if p99 increases >10%.** Alert: p99>0.2 (5 min) · error rate>0.001 (2 min) · up==0 (1 min). Budget burn >50%/week → P0 incident.

@@ -159,8 +159,22 @@ test('namespace rows are package rows carrying the form revision', () => {
 
 test('built-in themes become package rows in the built-in bucket', () => {
   assert.deepEqual(builtinThemeRows(['default', 'light']), [
-    { kind: 'themes', id: 'default', origin: 'package', scope: 'user', source: 'builtin' },
-    { kind: 'themes', id: 'light', origin: 'package', scope: 'user', source: 'builtin' },
+    {
+      kind: 'themes',
+      id: 'default',
+      origin: 'package',
+      scope: 'user',
+      source: 'builtin',
+      description: 'Nâu espresso, blue cực thấp',
+    },
+    {
+      kind: 'themes',
+      id: 'light',
+      origin: 'package',
+      scope: 'user',
+      source: 'builtin',
+      description: 'Tông xanh-than nền sáng',
+    },
   ]);
 });
 
@@ -245,7 +259,7 @@ test('display names use the skill folder, the namespace, or the theme name', () 
       scope: 'user',
       source: 'builtin',
     }),
-    'light'
+    'Sáng'
   );
 });
 
