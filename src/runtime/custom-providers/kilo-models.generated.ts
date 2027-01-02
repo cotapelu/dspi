@@ -887,7 +887,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 1048576,
-    maxTokens: 943718,
+    maxTokens: 1048576,
   },
   {
     id: 'liquid/lfm-3-1.7b',
