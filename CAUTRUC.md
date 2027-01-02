@@ -1,6 +1,6 @@
 # CAUTRUC.md — dspi File Map (3 layers + contracts)
 
-**Trạng thái: CẬP NHẬT (2026-12-31, kiểm chứng lại toàn bộ)** — đã viết lại lại sau khi đọc toàn bộ cây `src/` (288 file `.ts`, không có `.tsx`) và `vite.config.ts`. Thay thế hoàn toàn các phiên bản cũ.
+**Trạng thái: CẬP NHẬT (2026-12-31, kiểm chứng lại toàn bộ)** — đã viết lại lại sau khi đọc toàn bộ cây `src/` (246 file `.ts`, không có `.tsx`) và `vite.config.ts`. Thay thế hoàn toàn các phiên bản cũ.
 
 ---
 
@@ -19,20 +19,21 @@ Quy tắc này được áp dụng bởi eslint `no-restricted-imports` trong `v
 
 ## Root (7 files)
 
-| File                  | Vai trò                                                                                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cli.ts`              | parse args, viết temp patch file, `ensureProfile` + `runProfile`, các lệnh `ask/resume/login/logout/upgrade`, `--version`, `--list`                           |
-| `plugin.ts`           | app plugin: tạo `Runtime` (hoặc pending proxy), chạy TUI hoặc command runners, hook `afterFirstPaint`, phân phối deferred plan                                |
-| `runtime/contract.ts` | contract: `Route`, `RuntimeOptions`, `Callbacks`, `RunResult`, `CredentialSource`, `ApprovalRequest`, `QuestionResult`, `ModelRuntime`, `AutocompleteItem`, … |
-| `runtime-events.ts`   | contract: `RuntimeEvent` union, `eventText`, `reasoningText`, `contentText`, `isAuthFailure`                                                                  |
-| `vite.config.ts`      | quy tắc lint/overrides, ngưỡng coverage, điểm vào đóng gói (`pack.entry`)                                                                                     |
-| `cli-help.ts`         | văn bản trợ giúp CLI                                                                                                                                          |
+| File                         | Vai trò                                                                                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/cli.ts`                 | parse args, viết temp patch file, `ensureProfile` + `runProfile`, các lệnh `ask/resume/login/logout/upgrade`, `--version`, `--list`                           |
+| `src/plugin.ts`              | app plugin: tạo `Runtime` (hoặc pending proxy), chạy TUI hoặc command runners, hook `afterFirstPaint`, phân phối deferred plan                                |
+| `src/runtime/contract.ts`    | contract: `Route`, `RuntimeOptions`, `Callbacks`, `RunResult`, `CredentialSource`, `ApprovalRequest`, `QuestionResult`, `ModelRuntime`, `AutocompleteItem`, … |
+| `src/runtime/contract-ui.ts` | narrow TUI surface types (picker/catalog/job/auth shapes)                                                                                                     |
+| `src/runtime-events.ts`      | contract: `RuntimeEvent` union, `eventText`, `reasoningText`, `contentText`, `isAuthFailure`                                                                  |
+| `vite.config.ts`             | quy tắc lint/overrides, ngưỡng coverage, điểm vào đóng gói (`pack.entry`)                                                                                     |
+| `src/cli-help.ts`            | văn bản trợ giúp CLI                                                                                                                                          |
 
 (`types.ts` đã bị xóa — contract nằm trong `runtime/contract.ts`.)
 
 ---
 
-## runtime/ (~109 files) — DSH bridge + boot + custom providers
+## src/runtime/ (~64 files) — DSH bridge + boot + custom providers
 
 ### Base (20+ files)
 
@@ -59,30 +60,22 @@ Quy tắc này được áp dụng bởi eslint `no-restricted-imports` trong `v
 | `custom-deferred.ts`                                                                                | kích hoạt plugin do người dùng viết (Phase 3 boot)                                                               |
 | `loop-mode.ts`, `loop-mode-core.ts`, `loop-mode-driver.ts`, `loop-mode-manifest.ts`, `vibe-mode.ts` | chế độ vòng lặp và vibe                                                                                          |
 | `runtime-utils.ts`, `runtime-validation.ts`                                                         | tiện ích và validation chia sẻ                                                                                   |
+| `error-codes.ts`                                                                                    | mã lỗi dùng chung                                                                                                |
+| `operation-trace.ts`                                                                                | theo dõi operation/trace                                                                                         |
 
 ### Domain modules (`runtime-*.ts`, một module cho mỗi dịch vụ DSH)
 
-`runtime-action-cards.ts`, `runtime-auth.ts`, `runtime-auth-credentials.ts`, `runtime-auth-probe.ts`, `runtime-compaction.ts`, `runtime-commands.ts`, `runtime-fs.ts`, `runtime-fs-validation.ts`, `runtime-goals.ts`, `runtime-hooks.ts`, `runtime-mcp.ts`, `runtime-plugin-manager.ts`, `runtime-run.ts`, `runtime-run-types.ts`, `runtime-session-ref.ts`, `runtime-sessions.ts`, `runtime-session.ts`, `runtime-shell.ts`, `runtime-stats.ts`, `runtime-telemetry.ts`, `runtime-token-meter.ts`, `runtime-utils.ts`, `runtime-validation.ts`, `runtime-exports.ts`, `runtime-fetch-lanes.ts` (một module cho mỗi dịch vụ DSH) + `runtime-services.ts` (14 wrapper class đã gom: approval, userQuestions, deepSeekAccount, officeKit, mcpResources, configEditor, pluginRecommendations, sessionLogDeepSeek, schedule, computerUse, pluginMarket, ptc, loop, vibe).
+`runtime-action-cards.ts`, `runtime-auth.ts`, `runtime-auth-credentials.ts`, `runtime-auth-probe.ts`, `runtime-compaction.ts`, `runtime-commands.ts`, `runtime-fs.ts`, `runtime-fs-validation.ts`, `runtime-goals.ts`, `runtime-hooks.ts`, `runtime-mcp.ts`, `runtime-plugin-manager.ts`, `runtime-run.ts`, `runtime-run-types.ts`, `runtime-session-ref.ts`, `runtime-sessions.ts`, `runtime-session.ts`, `runtime-shell.ts`, `runtime-stats.ts`, `runtime-telemetry.ts`, `runtime-token-meter.ts`, `runtime-utils.ts`, `runtime-validation.ts`, `runtime-exports.ts`, `runtime-fetch-lanes.ts`, `runtime-deps.ts`, `runtime-session-close.ts`, `runtime-session-open.ts`, `runtime-session-select.ts` (một module cho mỗi dịch vụ DSH) + `runtime-services.ts` (14 wrapper class đã gom: approval, userQuestions, deepSeekAccount, officeKit, mcpResources, configEditor, pluginRecommendations, sessionLogDeepSeek, schedule, computerUse, pluginMarket, ptc, loop, vibe).
 
-### custom-providers/ (12 files — khai báo route)
+### custom-providers/ (6 files — khai báo route)
 
-`types.ts` (`PiAiProviderProfile`) · `kilo-config.ts` · `kilo-models.generated.ts` (tạo sẵn, ~200 models) · `nvidia-extra.generated.ts` (tạo bởi `gen:nvidia-extra`) · `kilo-row-to-model.ts` **(chết)** · `merge-rosters.ts` **(chết)** · `index.ts` · `ofm-kilo-config.ts` · `ofm-kilo-models.generated.ts` · `ofm-opencode-config.ts` · `ofm-opencode-models.ts` · `ofm-opencode-sdk-models.ts` **(chết — chỉ dùng bởi đường dẫn SDK chưa mount)**.
+`types.ts` (`PiAiProviderProfile`) · `kilo-config.ts` (route Kilo Gateway) · `kilo-models.generated.ts` (tạo sẵn, ~200 models) · `nvidia-extra.generated.ts` (tạo bởi `gen:nvidia-extra`) · `ofm-kilo-config.ts` (route keyless OFM Kilo Free) · `ofm-kilo-models.generated.ts` (tạo bởi `gen:ofm-kilo`).
 
-### custom-providers/ofm-provider/ (~35 + 2 README — cổng transport miễn phí)
-
-| File                                                                                                                                                                        | Dòng   | Trạng thái                                                                                                                                                                                                                                                          |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun-fetch.ts`                                                                                                                                                              | 372    | ✅ sống — cổng TLS qua worker Bun cho lane OpenCode                                                                                                                                                                                                                 |
-| `fingerprint.ts`                                                                                                                                                            | 463    | ✅ sống một phần (`gatewayHeaders`, `sessionFor`); `applyFingerprint` **chết**                                                                                                                                                                                      |
-| `opencode-o2a.ts`                                                                                                                                                           | 1139   | ✅ sống qua `bun-fetch.ts` — **`@ts-nocheck`**                                                                                                                                                                                                                      |
-| `index.ts` · `catalog.ts` · `chains.ts` · `chain-store.ts` · `lane.ts` · `transport.ts` · `kilo.ts` · `opencode.ts` · `disclaimer.ts` · `saver-store.ts` · `saver-stats.ts` | 2.245  | ❌ chết — điểm vào pi-extension không bao giờ được mount. Cả cây dead (thêm `catalog-static`, `chains-strategy`, `transport-friendly`, `chain-commands-*`, `chain-registry`, `saver-commands`) ≈ 3.588 dòng (chưa gồm `token-saver/` ~2.312 và `opencode-sdk*` 683) |
-| `opencode-sdk.ts` · `opencode-bridge.ts`                                                                                                                                    | 683    | ❌ chết — đường dẫn dịch vụ cục bộ cũ                                                                                                                                                                                                                               |
-| `token-saver/**` (19)                                                                                                                                                       | ~2.300 | ❌ chết — cổng compact RTK                                                                                                                                                                                                                                          |
-| `README.md` · `README.vi.md`                                                                                                                                                | —      | tài liệu port (có tiếng Việt)                                                                                                                                                                                                                                       |
+(The `custom-providers/ofm-provider/` tree (~35 files) và các file `ofm-opencode-*` đã bị xóa khỏi cây.)
 
 ---
 
-## interactive-mode/ (~115 top-level + 43 components + 1 theme + 5 utils)
+## interactive-mode/ (~114 top-level + 47 components + theme/ (2 files) + 5 utils)
 
 ### Điều phối (ui.ts + các module đã tách)
 
@@ -122,7 +115,7 @@ Quy tắc này được áp dụng bởi eslint `no-restricted-imports` trong `v
 | `keybindings.ts`, `keybinding-hints.ts`                                                                                                | cấu hình (38 hành động `app.*` + di chuyển tên cũ) + văn bản gợi ý                                                                                  |
 | `theme.ts`, `theme/theme.ts`, `theme/theme-colors.ts`                                                                                  | facade + thẻ, bộ điều khiển, bảng màu, định dạng thông báo                                                                                          |
 | `settings-selector.ts`, `settings-store.ts`                                                                                            | panel cài đặt + prefs đã lưu                                                                                                                        |
-| `settings-items-*.ts` (10)                                                                                                             | các dòng cài đặt theo mục (general, appearance, keybindings, model, images, skills, steering, transport, thinking, editor, terminal)                |
+| `settings-items-*.ts` (11)                                                                                                             | các dòng cài đặt theo mục (general, appearance, keybindings, model, images, skills, steering, transport, thinking, editor, terminal)                |
 | `changelog.ts`, `show-changelog.ts`, `bug-report.ts`, `session-share.ts`                                                               | panels (session-share trả về URL ch placeholder — `AUDIT.md` v4 F-1)                                                                                |
 | `clipboard.ts`, `external-editor.ts`, `open-url.ts`, `program-status.ts`, `tui-console.ts`                                             | tích hợp OS (OSC 7501, chụp console)                                                                                                                |
 | `cli-auth.ts`, `command-runner.ts`                                                                                                     | auth CLI (terminal `AuthHost`) + runner lệnh ask/login/logout                                                                                       |
@@ -130,7 +123,7 @@ Quy tắc này được áp dụng bởi eslint `no-restricted-imports` trong `v
 | `crash-handler.ts`, `terminal-lost.ts`, `program-resume.ts`, `program-status.ts`                                                       | phục hồi crash, mất terminal, OSC 7577                                                                                                              |
 | `extension-ui-context.ts`, `extension-ui-types.ts`, `extension-widgets.ts`, `extension-dialog-stack.ts`, `extension-terminal-input.ts` | bề mặt UI mở rộng                                                                                                                                   |
 
-### components/ (43)
+### components/ (47)
 
 ```
 assistant-message · auth-url · base-panel · block-ledger · branch-summary-message ·
@@ -142,9 +135,11 @@ extension-editor · extension-input · extension-selector (được động nh�
 `settings-selector.ts` nhập `DynamicBorder`) · loaded-resources · login-dialog ·
 markdown-transform · mermaid · oauth-selector · osc · provider-brand ·
 scoped-models-selector · session-selector-search · settings-submenu ·
-show-images-selector · skill-invocation-message (chết) · startup-notices ·
+show-images-selector · startup-notices ·
 status-container · status-indicator · theme-selector · thinking-selector ·
-tree-selector · trust-selector · user-message-selector · user-message ·
+tree-selector · tree-selector-core · tree-selector-help · tree-selector-label-input ·
+tree-selector-list · tree-selector-search · trust-selector ·
+user-message-selector · user-message ·
 visual-truncate · welcome
 
 (Ghi chú: `model-selector`, `session-selector`, `todo-hud`, `subagent-hud` không nằm
@@ -152,11 +147,11 @@ trong `components/` — chúng ở `interactive-mode/` root: `model-*.ts`, `sess
 `todo-hud.ts`, `subagent-hud.ts`.)
 ```
 
-Các file đã xóa (không còn trong cây): `bordered-loader`, `custom-entry`, `custom-message`, `config-selector` (phiên bản cũ 996L), `trim-blanks`, `diff.ts`, `src/constants.ts`, `startup-notices.ts` (phiên bản cũ), `welcome.ts`, `builtin-header.ts`, `loaded-resources.ts` (những lần này từng được đánh dấu sai là "chết" nhưng **vẫn còn trong cây** — cần xóa nếu không dùng).
+Các file đã xóa (không còn trong cây): `bordered-loader`, `custom-entry`, `custom-message`, `config-selector` (phiên bản cũ 996L), `trim-blanks`, `diff.ts`, `src/constants.ts`. (Lưu ý: `startup-notices.ts`, `welcome.ts`, `builtin-header.ts`, `loaded-resources.ts` vẫn còn trong cây — lần này từng bị đánh dấu sai là "chết".)
 
-### theme/ (1)
+### theme/ (2 files)
 
-`theme.ts` — tổng hợp (~498 lines): đăng ký `THEME_TOKENS`, lớp `Theme` + proxy, `ThemeController`, bảng màu (`default`, `light`), định dạng thông báo.
+`theme.ts` (tổng hợp, ~498 lines): đăng ký `THEME_TOKENS`, lớp `Theme` + proxy, `ThemeController`, bảng màu (`default`, `light`), định dạng thông báo. `theme-colors.ts` (bộ màu).
 
 ### interactive-mode/utils/ (5)
 
@@ -200,10 +195,10 @@ Các file đã xóa (không còn trong cây): `bordered-loader`, `custom-entry`,
 ## Lệnh kiểm thử
 
 ```bash
-find src -name '*.ts' | wc -l        # 288
-find src/runtime -name '*.ts' | wc -l  # 109 (kể cả custom-providers/)
-ls src/interactive-mode/components    # 43
-ls test/*.test.ts                     # 100 (+ test/scripts/proc-rss.test.ts = 101 test files, 800/800 pass)
+find src -name '*.ts' | wc -l        # 246
+find src/runtime -name '*.ts' | wc -l  # 64 (kể cả custom-providers/)
+ls src/interactive-mode/components    # 47
+ls test/*.test.ts                     # 142 (+ test/scripts/proc-rss.test.ts = 143 test files)
 ```
 
 ---

@@ -286,6 +286,11 @@ function makeOpenHarness(services: Record<string, unknown> = {}): OpenHarness {
       }),
       resolveCallConfig: vi.fn((options: unknown) => options),
       listConfigurableProviders: vi.fn(() => []),
+      stream: vi.fn(() =>
+        (async function* () {
+          yield { type: 'finish', reason: { kind: 'stop' } };
+        })()
+      ),
     },
     sessionProjections: {
       snapshot: vi.fn().mockReturnValue({
@@ -512,5 +517,37 @@ describe('auth delegates', () => {
       }
     ).credentials;
     expect(credentials.unset).toHaveBeenCalled();
+  });
+});
+
+describe('stats connection probe (facade)', () => {
+  it('probes the connection when stats is called with connect=true and the agent is idle', async () => {
+    const { runtime } = makeOpenHarness();
+    await runtime.open({ provider: 'kilo', model: 'm-1' });
+    const stats = await runtime.stats(true);
+    expect(stats.session).toMatchObject({ id: 'sess-open' });
+  });
+
+  it('skips the probe while the agent is running', async () => {
+    const { runtime, mockCtx, mockAgent } = makeOpenHarness();
+    await runtime.open({ provider: 'kilo', model: 'm-1' });
+    (mockAgent as unknown as { status: string }).status = 'running';
+    const stats = await runtime.stats(true);
+    expect(stats.session).toMatchObject({ id: 'sess-open' });
+    const llm = (mockCtx as unknown as { llm: { stream: ReturnType<typeof vi.fn> } }).llm;
+    expect(llm.stream).not.toHaveBeenCalled();
+  });
+
+  it('probeConnectionForStats reports a snapshot and then probes', async () => {
+    const { runtime } = makeOpenHarness();
+    await runtime.open({ provider: 'kilo', model: 'm-1' });
+    const seen: unknown[] = [];
+    await runtime.probeConnectionForStats((stats: unknown) => seen.push(stats));
+    expect(seen).toHaveLength(1);
+  });
+
+  it('releaseSessionResources is safe without a live session', () => {
+    const { runtime } = makeHarness();
+    expect(() => runtime.releaseSessionResources()).not.toThrow();
   });
 });

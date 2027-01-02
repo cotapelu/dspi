@@ -10,6 +10,7 @@ import { SessionId } from '@deepseek-ai/dsh-session';
 import { isAuthFailure } from '../runtime-events.ts';
 import { ActivitySet } from './activities.ts';
 import { isProbeDelta, type ProbeState } from './runtime-utils.ts';
+import { resolveAgent } from './runtime-deps.ts';
 import type { ModelConnectionTestResult } from './contract.ts';
 
 /** What Host hands this module so it can touch the live agent and the runtime. */
@@ -47,9 +48,7 @@ export class RuntimeAuthProbe {
     return this.host.options;
   }
   private get agent(): Agent {
-    const h = this.host.agentHandle();
-    if (!h) throw new Error('No model selected. Run /model.');
-    return h.agent;
+    return resolveAgent(this.host.agentHandle);
   }
 
   private trackActivity(controller: AbortController): AbortController {

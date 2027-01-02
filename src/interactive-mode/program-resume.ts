@@ -28,7 +28,7 @@ export interface ProgramResumeOptions {
   /** Unique token for this session */
   token: string;
   /** Function to get the terminal instance */
-  getTerminal: () => { write: (data: string) => void } | undefined;
+  getTerminal: () => { write?: (data: string) => void } | undefined;
   /** Function to get the command that started the program */
   getCommand: () => string | undefined;
 }
@@ -39,7 +39,7 @@ export interface ProgramResumeOptions {
  */
 export class ProgramResumeReporter {
   private readonly token: string;
-  private readonly getTerminal: () => { write: (data: string) => void } | undefined;
+  private readonly getTerminal: () => { write?: (data: string) => void } | undefined;
   private readonly getCommand: () => string | undefined;
   private reported = false;
 

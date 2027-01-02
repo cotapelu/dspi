@@ -3,10 +3,12 @@
  * Re-exported from runtime.ts for backward compatibility.
  */
 
+import { RUNTIME_ERROR_CODES, RuntimeError } from './error-codes.js';
+
 /** Validation error for input validation failures. */
-export class ValidationError extends Error {
+export class ValidationError extends RuntimeError {
   constructor(message: string) {
-    super(message);
+    super(RUNTIME_ERROR_CODES.Validation, message);
     this.name = 'ValidationError';
   }
 }
@@ -24,6 +26,14 @@ export function validateNonEmptyString(value: unknown, paramName: string): strin
     throw new ValidationError(`${paramName} cannot be empty or whitespace-only`);
   }
   return trimmed;
+}
+
+/** Validate a required string parameter (empty strings are allowed). */
+export function validateString(value: unknown, paramName: string): string {
+  if (typeof value !== 'string') {
+    throw new ValidationError(`${paramName} must be a string`);
+  }
+  return value;
 }
 
 /** Validate an optional string (can be undefined, but not null/empty if provided). */

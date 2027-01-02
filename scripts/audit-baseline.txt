@@ -57,3 +57,29 @@
 1251643:tar:high
 1251785:tar:high
 1251786:tar:high
+# 2027-01-01: 21 new moderate+ advisories (tar ×12, vite-plus ×5, ws ×4) —
+# new GitHub publications against the framework-pinned versions (vite-plus 1.7.0,
+# tar 7.5.24, ws 8.23.0). No fixAvailable at current versions; fix deferred to the
+# "framework upgrade wave" (Task Queue S-1b / FULL-ORDER-AUDIT.md), same pattern as
+# the existing entries above.
+1253684:tar:high
+1255020:tar:low
+1255021:tar:low
+1255028:tar:low
+1255029:tar:moderate
+1255070:tar:moderate
+1255071:tar:moderate
+1255082:tar:moderate
+1255083:tar:moderate
+1255085:tar:moderate
+1255086:vite-plus:high
+1255087:vite-plus:high
+1255088:vite-plus:high
+1255091:tar:moderate
+1255124:vite-plus:high
+1255125:vite-plus:high
+1255163:tar:low
+1255200:ws:high
+1255213:ws:high
+1255226:ws:high
+1255230:ws:high

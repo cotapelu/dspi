@@ -6,6 +6,7 @@ import type { Runtime } from '../runtime/runtime.ts';
 import { refreshSubagents } from './subagent-hud.ts';
 import { answerNeedsNotice } from './ui-helpers.ts';
 import { logger, metrics } from '../utils/index.js';
+import { withTimeout } from '../utils/resilience.js';
 import { armGndsp, clearGndspTimer, GNDSP_DELAY_MS, toggleGndsp } from './ui-gndsp.ts';
 import { renderSessionEvent } from './ui-event-rows.ts';
 import { submitGateBlocks, credentialGate, recordSubmission } from './ui-submission.ts';
@@ -268,6 +269,9 @@ function createTurnEventHandler(
   };
 }
 
+/** Ceiling for the session-history read at the turn tail; a hung read must not hang the turn. */
+const TURN_HISTORY_TIMEOUT_MS = 10_000;
+
 /** The turn's closed state: notice the answer when needed, settle the live message. */
 async function finalizeTurnStream(
   ctx: UIContext,
@@ -288,7 +292,9 @@ async function finalizeTurnStream(
   if (state.liveAssistant === undefined) return;
   let events: Awaited<ReturnType<Runtime['history']>> = [];
   try {
-    events = await ctx.runtime.history();
+    events = await withTimeout(ctx.runtime.history(), {
+      timeoutMs: TURN_HISTORY_TIMEOUT_MS,
+    });
   } catch (error) {
     ctx.add(
       'Error',

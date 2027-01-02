@@ -16,6 +16,7 @@ import {
   detectPathTraversal,
 } from './runtime-validation.ts';
 import { imageMediaType } from './runtime-utils.ts';
+import { resolveAgent } from './runtime-deps.ts';
 
 export class RuntimeCommands {
   private readonly ctx: Context;
@@ -33,9 +34,7 @@ export class RuntimeCommands {
   }
 
   private get agent() {
-    const handle = this.getHandle();
-    if (!handle) throw new Error('No model selected. Run /model.');
-    return handle.agent;
+    return resolveAgent(this.getHandle);
   }
 
   async #validateAndResolvePath(path: string): Promise<string> {

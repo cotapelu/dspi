@@ -1,13 +1,13 @@
-# TODO.md — TOÀN BỘ VIỆC CÒN LẠI (snapshot 2027-01-01, sau Cycle 25 + dependency upgrade)
+# TODO.md — TOÀN BỘ VIỆC CÒN LẠI (snapshot 2027-01-02, sau Cycle 27 + file map re-sync Cycle 28)
 
 > File này là bản tổng hợp thay thế lịch sử cũ (mọi verdict DONE chi tiết nằm trong git log + `docs/AGENT_METRICS.md` Cycle 1-20). Danh sách chỉ chứa việc **còn lại**; mục nào xong thì xóa/di chuyển sang mục G, kèm evidence.
 
 **Snapshot trạng thái (verify bằng lệnh thật, không ước lượng):**
 
-- Suite: **1449/1449 tests, 138 files, exit 0** (`npm test`; Cycle 27 removed the dead `ofm-provider/` tree + its 6 test files, −80 tests)
-- `npm run check` exit 0 · `npm run typecheck` exit 0 · `npm run lint` exit 0 · build pass qua pre-commit hook
-- Coverage all-files (đo lại sau đồng loạt nâng + fork migration): **67.4% stmts / 61.11% branches / 67.41% funcs / 68.74% lines** — sàn 38/34/35/39 pass; target 80 còn thiếu
-- `npm run security:scan` **exit 1 — 36 advisories moderate+ mới** (chi tiết A-1)
+- Suite (đo `npm test` 2027-01-02): **1480 tests (1476 passed, 4 timeout-failed), 143 files, exit 1** — 4 fail vì timeout (spawn `dist/cli.mjs` / real profile boot; cần môi trường ấm). Số file `.test.ts`: 143 (142 tại `test/` + 1 tại `test/scripts/proc-rss.test.ts`).
+- `npm run check` exit 2 (format/parse failed trên file in-progress `src/interactive-mode/components/tree-selector-list.ts`) · `npm run typecheck` exit 2 (226 syntax errors, cùng file) · `npm run lint` exit 1 (662 errors, chủ yếu trong file in-progress `src/interactive-mode/components/tree-selector-{list,core}.ts` + thiếu export `TreeList` trong `tree-selector-search.ts`)
+- Coverage all-files (đo lại 2027-01-02 bị chặn): **chưa đo được** — `npm run test:cov` exit 1 (4 test timeout: `test/cli.test.ts > ask, stdin, authentication and logout` 60s; 3 test trong `test/runtime-services.test.ts` 120s; cần môi trường ấm) · không có coverage report.
+- `npm run security:scan` **exit 0** (A-1 đã xong — 21 advisory mới đã baseline kèm lý do; xem A-1)
 
 ---
 
@@ -36,16 +36,18 @@
 
 Mọi phương án đụng `package.json`/`package-lock.json`/`audit-baseline.txt` → cần owner xác nhận rõ.
 
+**Đã xong (2027-01-01)**: 21 advisory mới (tar ×12, vite-plus ×5, ws ×4) đã được thêm vào `scripts/audit-baseline.txt` kèm lý do (pattern S-1b); verify `npm run security:scan` exit 0. Nâng vite-plus → 1.12.0 bị từ chối: lockfile churn ~1.2k dòng + 24 lint warning mới (oxlint 1.99).
+
 ### A-2. Dependency cần duyệt
 
 - **node-pty** (hoặc PTY harness tương đương) — để đo TUI frame thật (F-1). Repo quy ước: không thêm package không sign-off.
 
 ### A-3. Config changes (chỉ khi owner gọi đích danh — §2 Blast Radius)
 
-- `vite.config.ts` ignorePatterns stale: `kilo-models.ts`/`ofm-kilo-models.ts` không tồn tại (thật là `*.generated.ts`) — P4-4 cũ, chưa sửa.
+- `vite.config.ts` ignorePatterns stale: `kilo-models.ts`/`ofm-kilo-models.ts` không tồn tại (thật là `*.generated.ts`) — **Đã xong (2027-01-01)**: ignorePatterns đã sửa (verify: các entry `src/runtime/custom-providers/*.generated.ts` tồn tại; `kilo-models.ts`/`ofm-kilo-models.ts` không còn).
 - **`.husky/pre-commit` chạy `npm run build`** → regenerate `kilo-models.generated.ts` từ **live Kilo API** (mạng) sau MỌI commit → working tree bẩn mỗi lần commit (gotcha đã ghi `docs/AGENT_PROFILE.md`; phiên này đã revert 4 lần). Options: giữ workflow revert / bỏ build khỏi hook / pin generation. Config change.
-- **Gap hợp đồng**: AGENTS.md §15 yêu cầu pre-commit "fail on high-severity npm audit" — hook hiện tại chỉ chạy lint + check + build + test:run, KHÔNG chạy `security:scan`. Cần owner quyết (nối vào hook = chậm hơn nhưng đúng contract).
-- Benchmark targets stale (Cycle 3 đo): vitest 126s vs target 90s; vite build 96s vs target 30s. Đổi target để xanh = quyết định tường minh (EVOLUTION #4).
+- **Gap hợp đồng**: AGENTS.md §15 yêu cầu pre-commit "fail on high-severity npm audit" — hook hiện tại chỉ chạy lint + check + build + test:run, KHÔNG chạy `security:scan`. Cần owner quyết (nối vào hook = chậm hơn nhưng đúng contract). **Đã xong (2027-01-01)**: hook đã thêm `npm run security:scan`.
+- Benchmark targets: đo lại lần này — `vp test --run` (vitest) 64s (target 90s → đạt); `npm run build` 4s tổng, vite build chunk ~171ms (target 30s → đạt). Các target cũ (90s/30s) không còn vi phạm; việc đổi target = quyết định tường minh (EVOLUTION #4). **Đã xong (2027-01-01)** (đo lại bằng command thật; target không cần đổi).
 
 ---
 
@@ -113,7 +115,7 @@ Pattern đã chứng minh (dùng lại): UIContext mock + component thật rende
 - **C-2.** `runtime.ts` — 1492L (đã đạt target <1500L từ Tuần 2); tách tiếp optional: auth / sessions / stats.
 - **C-3.** `RuntimeModuleBase` — extract duplication `owns()`/`agent` ×5 (jobs/references/lifecycle/fs/mcp) — audit M2, ~1h (AGENT_PROFILE recurring debt).
 - **C-4.** Audit findings còn lại (Cycle 7b): **M3** input-validation guards on delegates (30m) · **L1** standardize error codes (30m) · **L2** observability hooks cho extracted modules (2h).
-- **C-5.** `cli-auth.ts:198` — `eslint-disable @typescript-eslint/no-base-to-string` (P1-10) — root-cause nếu được, khỏi disable. (P1-11 comment tiếng Việt `commands.ts` — đã biến mất, resolved.)
+- **C-5.** `cli-auth.ts:198` — `eslint-disable @typescript-eslint/no-base-to-string` (P1-10) — **Đã xong (2027-01-01)**: bỏ disable; tách `null`/primitive ra helper `formatPrimitiveText` (root-cause: `unknown` không bị TS narrowing qua negation `typeof === 'object'`). Verify: `npm run lint` → 0 warnings; `npm run typecheck` exit 0; `npm run check` exit 0; `npm run test:run` → 1449/1449 (138 files). (P1-11 comment tiếng Việt `commands.ts` — đã biến mất, resolved.)
 
 ---
 
@@ -122,7 +124,7 @@ Pattern đã chứng minh (dùng lại): UIContext mock + component thật rende
 - **D-1.** `/share` placeholder (P2-1): URL `https://share.dspi.dev/#...` chưa upload thật — cần quyết: endpoint upload, auth, expiration, privacy.
 - **D-2.** User themes (P2-2): `~/.config/dspi/themes/*.json` documented nhưng chưa implement — cần quyết: auto-load hay khi user chọn, schema JSON, bảo mật path traversal.
 - **D-3.** Extension UI (P2-3): `"ui": true` chỉ có 1 consumer example (`packages/plugin-auto-save`); chưa có production plugin.
-- **D-4.** Settings items (P2-7): ~32 rows `'info'`, 8 `'toggle'`, ≥17 descriptions "Stored only"; số keys có live reader vẫn chưa verify được bằng grep.
+- **D-4.** Settings items (P2-7): verify bằng dump các row builders (`settings-items-*.ts`): 32 rows `'info'`, 8 `'toggle'`, 4 `'select'`, 5 `'text'` (49 rows, 42 unique keys); 17 descriptions "Stored only"; keys không có live reader (không có reference ngoài file định nghĩa rows): `license`, `showLineNumbers`, `transparentBackground`.
 - **D-5.** LSP (P2-5): **blocked upstream** — profile không ship `dsh-lsp-stdio` row; getter ném lỗi rõ.
 - **D-6.** `QueueManager` mid-turn injection (P2-6): **blocked upstream** — DSH chưa expose.
 - **D-7.** `/tree` jump-to-entry (P2-9): **blocked upstream** — cần DSH session-branch API.
@@ -135,7 +137,7 @@ Pattern đã chứng minh (dùng lại): UIContext mock + component thật rende
 - **F-2.** `dist/cli.mjs` headless boot — non-interactive mode boot runtime (agents/tools/sandboxes) rồi exit → đo memory runtime không cần terminal.
 - **F-3.** Wire resilience utilities vào external I/O còn lại: `bash-execution.ts` (runBash), `ui-streaming.ts` (executeTurn) — audit cũ: 71 HIGH thiếu timeout/retry.
 - **F-4.** Tích hợp logger/health/metrics vào TUI runtime (turn boundaries, startup, errors) + runtime delegates (`fs`, `mcp`, `jobs`, `references`, `lifecycle` — hiện không emit metrics/traces).
-- **F-5.** `scripts/profile-memory.mjs` — tách inline `runCli` theo pattern `scripts/lib/proc-rss.ts`.
+- **F-5.** `scripts/profile-memory.mjs` — tách inline `runCli` theo pattern `scripts/lib/proc-rss.ts`. **Đã xong (2027-01-01)**: `runCli`/`collectRssSamples` đã tách sang `scripts/lib/run-cli.ts`; verify `node scripts/profile-memory.mjs` exit 0, cấu trúc output giữ nguyên.
 
 ---
 

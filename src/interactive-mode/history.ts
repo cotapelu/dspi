@@ -244,7 +244,7 @@ function treeRowFor(type: string, id: string, data: Record<string, unknown>): Tr
       // The tree renders the count the live transcript shows
       // (`shadowedTokenCount`); the projection used to drop it, so every
       // compaction row read `[compaction: 0k tokens]`.
-      tokensBefore: typeof data.shadowedTokenCount === 'number' ? data.shadowedTokenCount : 0,
+      tokensBefore: typeof data['shadowedTokenCount'] === 'number' ? data['shadowedTokenCount'] : 0,
     };
   if (type === 'model/selection')
     return { id, type: 'model_change', modelId: fieldText(data.modelId ?? data.model) };

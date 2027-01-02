@@ -9,6 +9,7 @@ import '@deepseek-ai/dsh-session-data';
 import { SessionId, SessionSeq, type SessionEvent, type Session } from '@deepseek-ai/dsh-session';
 import { randomUUID } from 'node:crypto';
 import { mapWithConcurrency } from './runtime-utils.ts';
+import { resolveAgent } from './runtime-deps.ts';
 const SESSION_LIST_READ_CONCURRENCY = 8;
 import type { SessionSummary, ForkPoint, SessionId as SessionIdType } from './contract.ts';
 
@@ -48,9 +49,7 @@ export class RuntimeSessions {
   }
 
   private get agent(): Agent {
-    const handle = this.getHandle();
-    if (!handle) throw new Error('No model selected. Run /model.');
-    return handle.agent;
+    return resolveAgent(() => this.getHandle());
   }
 
   private get session(): Session | undefined {

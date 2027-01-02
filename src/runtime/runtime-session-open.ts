@@ -13,6 +13,7 @@ import type { Session } from '@deepseek-ai/dsh-session';
 import type { AccountLimits } from '../utils/limits.ts';
 import type { Callbacks, Route, RuntimeOptions } from './contract.ts';
 import type { RuntimeSession } from './runtime-session.ts';
+import { traceDelegateOperation } from './operation-trace.ts';
 
 /** Dependencies injected by the owning Runtime. */
 export interface RuntimeSessionOpenDeps {
@@ -47,6 +48,7 @@ export class RuntimeSessionOpen {
 
   /** Open `route`, returning the session id. */
   async open(route: Route, callbacks: Callbacks = {}): Promise<string> {
+    traceDelegateOperation('sessionOpen', 'open');
     this.deps.setConnectionFacts(undefined);
     this.deps.setLimits(undefined);
     // Re-opening the session already attached is a model switch, not a resume:

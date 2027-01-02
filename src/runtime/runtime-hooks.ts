@@ -6,6 +6,8 @@
 import type { Context } from '@deepseek-ai/cordis';
 import type { HookGrant, HookManifest } from './hook-manifest.ts';
 import { HookHost } from './hook-host.ts';
+import { validateNonEmptyString } from './runtime-validation.ts';
+import { traceDelegateOperation } from './operation-trace.ts';
 
 export class RuntimeHooks {
   readonly hooks: HookHost;
@@ -24,11 +26,15 @@ export class RuntimeHooks {
    * {@link revokeHooks} when the runtime shuts down.
    */
   grantHooks(id: string, manifest: HookManifest): HookGrant {
+    validateNonEmptyString(id, 'id');
+    traceDelegateOperation('hooks', 'grantHooks');
     return this.hooks.grant(id, manifest);
   }
 
   /** Revoke one plugin's grant, undoing everything it registered. */
   revokeHooks(id: string): void {
+    validateNonEmptyString(id, 'id');
+    traceDelegateOperation('hooks', 'revokeHooks');
     this.hooks.revoke(id);
   }
 
@@ -45,6 +51,8 @@ export class RuntimeHooks {
 
   /** Whether one plugin currently holds a live grant. */
   hasHookGrant(id: string): boolean {
+    validateNonEmptyString(id, 'id');
+    traceDelegateOperation('hooks', 'hasHookGrant');
     return this.hooks.has(id);
   }
 

@@ -29,20 +29,20 @@ function object(value: unknown): Record<string, unknown> {
 
 export function parseLimits(value: unknown): AccountLimits {
   const data = object(value);
-  const rate = object(data.rate_limit);
+  const rate = object(data['rate_limit']);
   const windows: AccountLimits['windows'] = [];
   for (const key of ['primary_window', 'secondary_window']) {
     const parsed = parseRateWindow(object(rate[key]));
     if (parsed) windows.push(parsed);
   }
-  const credits = object(data.credits);
+  const credits = object(data['credits']);
   return {
-    plan: typeof data.plan_type === 'string' ? data.plan_type : undefined,
+    plan: typeof data['plan_type'] === 'string' ? data['plan_type'] : undefined,
     credits:
-      credits.unlimited === true
+      credits['unlimited'] === true
         ? 'Unlimited'
-        : typeof credits.balance === 'string' || typeof credits.balance === 'number'
-          ? String(credits.balance)
+        : typeof credits['balance'] === 'string' || typeof credits['balance'] === 'number'
+          ? String(credits['balance'])
           : undefined,
     windows,
   };
@@ -51,8 +51,8 @@ export function parseLimits(value: unknown): AccountLimits {
 function parseRateWindow(
   window: Record<string, unknown>
 ): { name: string; left: number; resetsAt?: number } | undefined {
-  const usedPercent = window.used_percent;
-  const limitSeconds = window.limit_window_seconds;
+  const usedPercent = window['used_percent'];
+  const limitSeconds = window['limit_window_seconds'];
   if (
     typeof usedPercent !== 'number' ||
     !Number.isFinite(usedPercent) ||
@@ -68,8 +68,8 @@ function parseRateWindow(
         : `${formatDuration(limitSeconds).replace(/ 0s$/, '')} limit`,
     left: Math.max(0, Math.min(PERCENT_MAX, PERCENT_MAX - usedPercent)),
     resetsAt:
-      typeof window.reset_at === 'number' && Number.isFinite(window.reset_at) && window.reset_at > 0
-        ? window.reset_at
+      typeof window['reset_at'] === 'number' && Number.isFinite(window['reset_at']) && window['reset_at'] > 0
+        ? window['reset_at']
         : undefined,
   };
 }
@@ -102,11 +102,11 @@ function parseAnthropic(value: unknown): AccountLimits {
     ['seven_day_sonnet', 'Sonnet limit'],
   ] as const) {
     const window = object(data[key]);
-    if (finite(window.utilization))
+    if (finite(window['utilization']))
       windows.push({
         name,
-        left: Math.max(0, PERCENT_MAX - window.utilization),
-        resetsAt: resetTime(window.resets_at),
+        left: Math.max(0, PERCENT_MAX - window['utilization']),
+        resetsAt: resetTime(window['resets_at']),
       });
   }
   return { windows, usage };
@@ -116,16 +116,16 @@ function parseDeepseek(value: unknown): AccountLimits {
   const data = object(value);
   const windows: AccountLimits['windows'] = [];
   const usage: { name: string; value: string }[] = [];
-  for (const item of Array.isArray(data.balance_infos) ? data.balance_infos : []) {
+  for (const item of Array.isArray(data['balance_infos']) ? data['balance_infos'] : []) {
     const balance = object(item);
     if (
-      (balance.currency === 'USD' || balance.currency === 'CNY') &&
-      typeof balance.total_balance === 'string' &&
-      /^\d+(?:\.\d+)?$/.test(balance.total_balance)
+      (balance['currency'] === 'USD' || balance['currency'] === 'CNY') &&
+      typeof balance['total_balance'] === 'string' &&
+      /^\d+(?:\.\d+)?$/.test(balance['total_balance'])
     )
       usage.push({
         name: 'Balance',
-        value: `${balance.total_balance} ${balance.currency}`,
+        value: `${balance['total_balance']} ${balance['currency']}`,
       });
   }
   return { windows, usage };
@@ -135,7 +135,7 @@ function parseOpenrouter(value: unknown): AccountLimits {
   const data = object(value);
   const windows: AccountLimits['windows'] = [];
   const usage: { name: string; value: string }[] = [];
-  const usageObj = object(data.data);
+  const usageObj = object(data['data']);
   for (const [key, name] of [
     ['usage', 'Provider usage'],
     ['usage_daily', 'Daily usage'],
@@ -154,10 +154,10 @@ function parseKimiCoding(value: unknown): AccountLimits {
   const data = object(value);
   const windows: AccountLimits['windows'] = [];
   const usage: { name: string; value: string }[] = [];
-  const usageObj = object(data.usage);
+  const usageObj = object(data['usage']);
   const weekly = parseKimiWeekly(usageObj);
   if (weekly) windows.push(weekly);
-  for (const item of Array.isArray(data.limits) ? data.limits : []) {
+  for (const item of Array.isArray(data['limits']) ? data['limits'] : []) {
     const parsed = parseKimiLimit(object(item));
     if (parsed) windows.push(parsed);
   }
@@ -167,11 +167,11 @@ function parseKimiCoding(value: unknown): AccountLimits {
 function parseKimiWeekly(
   usageObj: Record<string, unknown>
 ): { name: string; left: number; resetsAt?: number } | undefined {
-  const limit = Number(usageObj.limit);
-  const used = Number(usageObj.used);
+  const limit = Number(usageObj['limit']);
+  const used = Number(usageObj['used']);
   if (
-    typeof usageObj.limit === 'string' &&
-    typeof usageObj.used === 'string' &&
+    typeof usageObj['limit'] === 'string' &&
+    typeof usageObj['used'] === 'string' &&
     Number.isFinite(limit) &&
     limit > 0 &&
     Number.isFinite(used)
@@ -179,7 +179,7 @@ function parseKimiWeekly(
     return {
       name: 'Weekly limit',
       left: Math.max(0, PERCENT_MAX - (used / limit) * PERCENT_MAX),
-      resetsAt: resetTime(usageObj.resetTime),
+      resetsAt: resetTime(usageObj['resetTime']),
     };
   return undefined;
 }
@@ -187,23 +187,23 @@ function parseKimiWeekly(
 function parseKimiLimit(
   entry: Record<string, unknown>
 ): { name: string; left: number; resetsAt?: number } | undefined {
-  const window = object(entry.window);
-  const detail = object(entry.detail);
-  const limit = Number(detail.limit);
-  const remaining = Number(detail.remaining);
+  const window = object(entry['window']);
+  const detail = object(entry['detail']);
+  const limit = Number(detail['limit']);
+  const remaining = Number(detail['remaining']);
   if (
-    window.timeUnit === 'TIME_UNIT_MINUTE' &&
-    finite(window.duration) &&
-    typeof detail.limit === 'string' &&
-    typeof detail.remaining === 'string' &&
+    window['timeUnit'] === 'TIME_UNIT_MINUTE' &&
+    finite(window['duration']) &&
+    typeof detail['limit'] === 'string' &&
+    typeof detail['remaining'] === 'string' &&
     Number.isFinite(limit) &&
     limit > 0 &&
     Number.isFinite(remaining)
   )
     return {
-      name: `${formatDuration(window.duration * 60).replace(/ 0s$/, '')} limit`,
+      name: `${formatDuration(window['duration'] * 60).replace(/ 0s$/, '')} limit`,
       left: Math.max(0, (remaining / limit) * PERCENT_MAX),
-      resetsAt: resetTime(detail.resetTime),
+      resetsAt: resetTime(detail['resetTime']),
     };
   return undefined;
 }
@@ -251,9 +251,9 @@ async function resolveApiKey(
   ) => Promise<string | undefined>
 ): Promise<{ key?: string; accountId?: string } | undefined> {
   const record = await credentials.readRecord(credentialKey('llm-pi-ai', provider));
-  const grant = record?.kind === 'grant' ? object(record.payload) : {};
-  let key = typeof grant.access === 'string' ? grant.access : undefined;
-  const accountId = typeof grant.accountId === 'string' ? grant.accountId : undefined;
+  const grant = record?.kind === 'grant' ? object(record['payload']) : {};
+  let key = typeof grant['access'] === 'string' ? grant['access'] : undefined;
+  const accountId = typeof grant['accountId'] === 'string' ? grant['accountId'] : undefined;
   if ((provider === 'openai-codex' || provider === 'anthropic') && !key) return undefined;
   if (!key) {
     if (provider === 'deepseek-official')

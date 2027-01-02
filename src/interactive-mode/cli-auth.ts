@@ -185,18 +185,37 @@ async function handleAuthLine(
   return answer === null ? null : answer.trim() || null;
 }
 
+/**
+ * Format a value that is not undefined and not an object: primitives (and
+ * functions) via String(). Null is not passed here (typeof null === 'object');
+ * the fallback keeps the function's return total.
+ */
+function formatPrimitiveText(value: unknown): string {
+  if (
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    typeof value === 'symbol' ||
+    typeof value === 'bigint' ||
+    typeof value === 'function'
+  ) {
+    return String(value);
+  }
+  return 'null';
+}
+
 /** The terminal stand-in for the TUI's `AuthHost`. */
 export function createCliAuthHost(runtime: Runtime, signal: AbortSignal): AuthHost {
   const add = (label: string, text?: unknown) => {
     let formatted: string;
     if (text === undefined) {
       formatted = '';
-    } else if (typeof text === 'object' && text !== null) {
-      formatted = JSON.stringify(text);
+    } else if (typeof text === 'object') {
+      // text is null or an object here (typeof null === 'object').
+      formatted = text === null ? 'null' : JSON.stringify(text);
     } else {
-      // text is now a primitive (string, number, boolean, symbol, bigint) or null
-      // eslint-disable-next-line @typescript-eslint/no-base-to-string
-      formatted = String(text);
+      // text is a primitive (string, number, boolean, symbol, bigint) or a function.
+      formatted = formatPrimitiveText(text);
     }
     process.stdout.write(
       `${formatNotification(label, formatted, terminalColor(process.stdout))}\n`

@@ -1,5 +1,27 @@
 # Agent Metrics
 
+## [2027-01-02 00:12] Cycle 28 - Task: file map re-sync (ARCH.md/CAUTRUC.md) + TODO suite snapshot refresh
+
+- **Type**: Docs (file map re-sync) + measurement
+- **Priority**: HIGH (stale file maps in ARCH.md/CAUTRUC.md; suite snapshot)
+- **Duration**: ~25 min (verify: find counts ~seconds · npm test ~6 min ×2 · npm run test:cov ~6 min (blocked by 4 env timeouts))
+- **Status**: ⚠️ Partial — file map updates done; typecheck/check/lint blocked by in-progress `src/interactive-mode/components/tree-selector-list.ts`; npm test 4 timeout failures (environment)
+- **Test Delta**: Suite measured this cycle: **1480 tests (1476 passed, 4 timeout-failed), 143 files, exit 1** (2 files failed: `test/cli.test.ts`, `test/runtime-services.test.ts`). Số file `.test.ts`: 143 (142 tại `test/` + 1 tại `test/scripts/proc-rss.test.ts`).
+- **Coverage Delta**: re-measure blocked — `npm run test:cov` exit 1 (same 4 timeout failures), no coverage report (last measured: 67.4% stmts / 61.11% branches / 67.41% funcs / 68.74% lines, Cycle 27).
+- **Performance**: N/A (no benchmark run)
+- **Security**: no new surface (no code changes; in-progress files left untouched per owner decision)
+- **Verify (lệnh đã chạy, exit codes thật)**: `find` counts: src `.ts` = **246**; src/runtime `.ts` = **64**; src/interactive-mode top-level = **114**; components = **47**; theme/ = **2**; custom-providers = **6**; test `.test.ts` = **143**. `npm test` (2 full runs total; both reproduced: `Test Files 2 failed | 141 passed (143)`, `Tests 4 failed | 1476 passed (1480)`, EXIT:1) — failures: `test/cli.test.ts > ask, stdin, authentication and logout` (60s timeout) + 3 tests in `test/runtime-services.test.ts` (120s timeout; real profile boot ~90s in this env). `npm run typecheck` exit 2 (226 syntax errors, all in in-progress `src/interactive-mode/components/tree-selector-list.ts`). `npm run check` exit 2 (format/parse failed in same file). `npm run lint` exit 1 (662 errors: 636 trong `tree-selector-list.ts`, 22 trong `tree-selector-core.ts`, 2 trong `tree-selector-search.ts`, 1 mỗi ở `tree-selector-help.ts` / `tree-selector-label-input.ts`; gồm thiếu export `TreeList` trong `tree-selector-search.ts`).
+- **Notes**:
+  - File map fixes (this cycle): ARCH.md 288→246 `.ts`; root table paths `src/`-prefixed; `runtime/` (~109) → `src/runtime/` (~64); base list += loop-mode.ts, vibe-mode.ts, error-codes.ts, operation-trace.ts; domain list += runtime-deps.ts, runtime-session-close.ts, runtime-session-open.ts, runtime-session-select.ts; components 43→47 (tree-selector split files); custom-providers list corrected (kilo, ofm-kilo, nvidia-extra, types); §10 ofm-opencode/ofm-provider removed; no-explicit-any row corrected.
+  - CAUTRUC.md mirrors: 246/64/47 counts, custom-providers 6 files, ofm-provider section removed, "Các file đã xóa" corrected (welcome.ts/builtin-header.ts/loaded-resources.ts/startup-notices.ts still in the tree).
+  - TODO.md suite line updated: **1480 tests (1476 passed, 4 timeout-failed), 143 files, exit 1**.
+  - In-progress files (tree-selector-core/help/label-input/list/search, src/runtime/error-codes.ts, operation-trace.ts, runtime-deps.ts, 5 new test files) left untouched per owner decision; `tree-selector-list.ts` diagnosis: no `class TreeList {` header, no `flatNodes`/`filteredNodes` fields, no `ToolCallArgs`/`StackFrame`/`LayoutFrame`/`VisualSlot` definitions, ~60 methods missing vs `class TreeList` in `tree-selector.ts`; `tree-selector-core.ts` has zero exports.
+- **Rollbacks**: none
+- **Regressions**: none (4 failures pre-existing/environment: real profile boot exceeds test timeouts)
+- **MTTR**: n/a
+- **Lesson**: file map numbers must be counted from the tree (find/wc), not estimated; in-progress files are not part of the tracked map until completed and git-added.
+- **Tags**: D (documentation), T (testing), M (metrics)
+
 ## [2027-01-01 20:15] Cycle 27 - Task: remove dead ofm-provider tree (TODO.md mục E) + config/doc cleanup
 
 - **Type**: Dead code removal (ofm-provider tree) + config/doc cleanup

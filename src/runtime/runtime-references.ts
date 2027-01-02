@@ -11,6 +11,8 @@ import type { SessionSummary } from './contract.ts';
 import type { SubagentDescendantListEntry } from '@deepseek-ai/dsh-subagent';
 import { readdir } from 'node:fs/promises';
 import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar';
+import { ValidationError, validateString } from './runtime-validation.ts';
+import { traceDelegateOperation } from './operation-trace.ts';
 
 /** Dependencies injected by the owning Runtime. */
 export interface RuntimeReferencesDeps {
@@ -55,6 +57,8 @@ export class RuntimeReferences {
 
   /** `@path` / `@skill:` / `@agent:` mentions for the matched files. */
   async references(query: string, signal: AbortSignal): Promise<MentionOption[]> {
+    validateString(query, 'query');
+    traceDelegateOperation('references', 'references');
     const cwd = await this.cd();
     const [files, skills, children] = await this.referenceSources(query, cwd, signal);
     const needle = query.replace(/^(skill|agent):/, '').toLowerCase();
@@ -70,6 +74,15 @@ export class RuntimeReferences {
     kind: 'sessions' | 'directories' | 'mode' | 'permissions',
     value?: string
   ): Promise<ChoiceSet> {
+    if (
+      kind !== 'sessions' &&
+      kind !== 'directories' &&
+      kind !== 'mode' &&
+      kind !== 'permissions'
+    ) {
+      throw new ValidationError('Unknown choice kind');
+    }
+    traceDelegateOperation('references', 'choices');
     if (kind === 'sessions') return this.sessionChoices();
     if (kind === 'directories') return this.directoryChoices();
     if (kind === 'mode') return this.modeChoices(value);

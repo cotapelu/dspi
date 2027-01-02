@@ -5,6 +5,7 @@
 - `src/interactive-mode/ui-streaming.ts` — the streaming loop's render path was refactored to add throttling and shipped with the throttle self-disabling (0 frames rendered). Render scheduling is the fragile area of this codebase; treat it as "must be exercised in a real session", not "tests pass".
 - `src/utils/resilience.ts` — circuit breaker state machine (closed/open/half-open) and bulkhead queue are new; must be exercised under real failure injection, not just unit tests.
 - `src/runtime/runtime.ts` — facade at 1492L aggregates 20+ module getters/wrappers; any delegate change risks breaking TUI calls. Week-2 slices brought it under the <1500L target; circular dependency with `runtime-utils.ts` fixed (AuthPromptState/AuthPrompt/ProbeState moved to utils). Remaining split candidates: auth, sessions, stats.
+- `src/interactive-mode/components/tree-selector-list.ts` — in-progress and incomplete (no `class TreeList {` header, no `flatNodes`/`filteredNodes` fields, no `ToolCallArgs`/`StackFrame`/`LayoutFrame`/`VisualSlot` definitions, ~60 methods missing vs `class TreeList` in `tree-selector.ts`); it is the only file failing `npm run check` / `npm run typecheck` (226 syntax errors); `npm run lint` also flags the other in-progress split files (`tree-selector-core.ts` 22 errors, `tree-selector-search.ts` 2, `tree-selector-help.ts` 1, `tree-selector-label-input.ts` 1). Treat as "must be completed by owner" not "fixed by agent".
 
 ## Error-Prone Stacks
 
@@ -13,6 +14,7 @@
 - **CLI spawns for a TUI**: `src/cli.ts` throws without a TTY, so any `stdio: 'pipe'` harness silently gets zero sessions and still looks like it passed.
 - **Circuit breaker half-open thrashing**: if successThreshold > 1 and failureThreshold is low, rapid open→half-open→open cycles can starve requests. Symptom: service appears up but requests fail with "Circuit breaker is OPEN".
 - **Runtime module base pattern duplication**: `owns()` + `agent` getter duplicated across 5 extracted modules (jobs, references, lifecycle, fs, mcp). Single fix point needed.
+- **Real-profile boot tests time out in this environment**: `test/cli.test.ts > ask, stdin, authentication and logout` (60s timeout) and 3 tests in `test/runtime-services.test.ts` (120s timeout) spawn the real CLI/profile boot which takes ~90s here; they time out. Needs a machine with faster boot or larger test timeouts.
 
 ## High-Cost Changes
 
@@ -31,3 +33,4 @@
 - **Missing observability in runtime delegates** (count: 1): extracted modules (fs, mcp, jobs, references, lifecycle) emit no metrics/traces.
 - **Non-null assertions on `agent.model.current()`** (count: 8 → 0, RESOLVED Cycle 10): all narrowed to the repo-standard `'No model selected. Run /model.'` domain error. 6 of 8 sites now have direct regression tests (auth-retry hook, renameSession, forkSession, stats collectStatsData, probe connection ×2 — Cycles 10-12); the last 2 defensive sites (`runtime.ts` efforts + probeConnectionForStats) rely on upstream handle guards — direct tests need a Runtime facade harness.
 - **Pre-commit hook regenerates tracked files** (count: 1, gotcha Cycle 10): `.husky/pre-commit` = lint → check → **build** → test:run, and `build` runs `gen-custom-kilo-models`, which rewrites `kilo-models.generated.ts` / `ofm-kilo-models.generated.ts` from the LIVE Kilo API (network). Every commit can therefore dirty tracked generated files as a side effect (Cycle 10: one such regeneration appeared post-commit and was reverted — live-API content is an owner-reviewed decision, not commit noise to auto-accept). Always `git status` after committing; the Makefile deliberately excludes `build` for the same reason.
+- **Coverage re-measure blocked** (count: 1 → blocked): `npm run test:cov` cannot complete while the 4 environment-timeout tests (`test/cli.test.ts > ask, stdin, authentication and logout` 60s; 3 tests in `test/runtime-services.test.ts` 120s) fail; no coverage report. Last measured: 67.4% stmts / 61.11% branches / 67.41% funcs / 68.74% lines (Cycle 27).

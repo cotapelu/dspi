@@ -10,6 +10,8 @@ import type { Agent } from '@deepseek-ai/dsh-agent';
 import { SessionId } from '@deepseek-ai/dsh-session';
 import { JobId } from '@deepseek-ai/dsh-jobs';
 import type { JobOutput } from './contract.ts';
+import { validateNonEmptyString } from './runtime-validation.ts';
+import { traceDelegateOperation } from './operation-trace.ts';
 
 /** Dependencies injected by the owning Runtime. */
 export interface RuntimeJobsDeps {
@@ -32,6 +34,7 @@ export interface JobView {
 
 /** List and dedupe jobs across session + subagent owners. */
 export async function listJobs(deps: RuntimeJobsDeps): Promise<JobView[]> {
+  traceDelegateOperation('jobs', 'listJobs');
   const registry = deps.ctx.get('jobs');
   if (!registry) throw new Error('Background jobs are unavailable.');
   const descendants =
@@ -59,15 +62,17 @@ export async function job(
   id: string,
   stop = false
 ): Promise<JobOutput | string | undefined> {
-  const job = (await listJobs(deps)).find((job) => job.id === id);
-  if (!job) throw new Error('Job not found in this session.');
+  validateNonEmptyString(id, 'id');
+  traceDelegateOperation('jobs', 'job');
+  const found = (await listJobs(deps)).find((job) => job.id === id);
+  if (!found) throw new Error('Job not found in this session.');
   const registry = deps.ctx.get('jobs')!;
-  const owner = job.owner ? SessionId(job.owner) : deps.agent().session.id;
+  const owner = found.owner ? SessionId(found.owner) : deps.agent().session.id;
   if (stop) return registry.kill(JobId(id), owner, 'Stopped from dspi');
   const output = registry.readAt(JobId(id), 0, owner);
   const text = output.chunks.map((chunk) => chunk.text).join('');
   return {
-    text: `${job.label} · ${job.status} · ${job.id}\n${output.lossy || text.length > deps.maxJobOutputLength ? '[Earlier output omitted]\n' : ''}${text.slice(-deps.maxJobOutputLength)}`,
+    text: `${found.label} · ${found.status} · ${found.id}\n${output.lossy || text.length > deps.maxJobOutputLength ? '[Earlier output omitted]\n' : ''}${text.slice(-deps.maxJobOutputLength)}`,
     lossy: output.lossy,
     chunks: output.chunks,
   };

@@ -6,6 +6,7 @@
 import type { Context } from '@deepseek-ai/cordis';
 import type { Agent } from '@deepseek-ai/dsh-agent';
 import type { SessionReferenceResolver } from './contract.ts';
+import { traceDelegateOperation } from './operation-trace.ts';
 
 export class RuntimeSessionRef {
   private readonly ctx: Context;
@@ -33,6 +34,7 @@ export class RuntimeSessionRef {
     limit?: number,
     signal?: AbortSignal
   ): Promise<import('./contract.ts').SessionReferenceCandidate[]> {
+    traceDelegateOperation('sessionRef', 'listSessionReferenceCandidates');
     return this.sessionReference.listCandidates(agent, query, limit, signal);
   }
 
@@ -44,6 +46,7 @@ export class RuntimeSessionRef {
     route: { provider: string; model: string },
     signal?: AbortSignal
   ): Promise<import('./contract.ts').PreparedReferencedMessage> {
+    traceDelegateOperation('sessionRef', 'prepareSessionReferences');
     return this.sessionReference.prepare(agent, content, references, route, signal);
   }
 
@@ -53,6 +56,7 @@ export class RuntimeSessionRef {
     query: string,
     signal: AbortSignal
   ): Promise<import('./contract.ts').SessionReferenceMentionCandidate[]> {
+    traceDelegateOperation('sessionRef', 'remoteExportSessionReferenceCandidates');
     return this.sessionReference.remoteExportCandidates(agent, query, signal);
   }
 }

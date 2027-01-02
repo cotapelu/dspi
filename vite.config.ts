@@ -176,7 +176,10 @@ export default defineConfig({
         rules: { 'max-lines': 'off' },
       },
       {
-        files: ['src/interactive-mode/components/tree-selector.ts'],
+        files: [
+          'src/interactive-mode/components/tree-selector.ts',
+          'src/interactive-mode/components/tree-selector-list.ts',
+        ],
         rules: { 'max-lines': 'off' },
       },
       {

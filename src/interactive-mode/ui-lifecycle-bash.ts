@@ -7,6 +7,7 @@ import { bashContextBlock, type BashIntent } from './bash-mode.ts';
 import type { UIContext } from './ui-types.ts';
 import { BashExecutionComponent } from './bash-execution.ts';
 import type { ShellRunResult } from '@deepseek-ai/dsh-shell';
+import { withTimeout } from '../utils/resilience.js';
 
 /**
  * How long a `!` bash command may run before the shell is killed and the card
@@ -87,7 +88,14 @@ export async function runBash(ctx: UIContext, intent: BashIntent): Promise<void>
   ctx.busyDepth += 1;
   ctx.update();
   try {
-    const result = await ctx.runtime.shell(intent.command, { signal: bashDeadlineSignal(ctx) });
+    // The shell's own deadline kills an overrunning command; the timeout
+    // wrapper below is the backstop for an executor that neither settles nor
+    // honours the signal. A bash command is a side effect, so there is no
+    // retry: a second attempt would duplicate it.
+    const result = await withTimeout(
+      ctx.runtime.shell(intent.command, { signal: bashDeadlineSignal(ctx) }),
+      { timeoutMs: BASH_TIMEOUT_MS }
+    );
     completeBashCard(card, result);
     appendBashContext(ctx, intent, result);
   } catch (error) {

@@ -107,6 +107,7 @@ import { registerCommands } from './native-commands.ts';
 import { ApprovalGrants, resolveApprovalOutcome } from './approvals.ts';
 import { ActivitySet } from './activities.ts';
 import { wrapFetchForLanes } from './runtime-fetch-lanes.ts';
+import { ownsAgent, resolveAgent } from './runtime-deps.ts';
 
 // Apply once at module load
 wrapFetchForLanes();
@@ -667,25 +668,10 @@ export class Runtime {
     this.activities.abortAll();
   }
   private get agent(): Agent {
-    if (!this.handle) throw new Error('No model selected. Run /model.');
-    return this.handle.agent;
+    return resolveAgent(() => this.handle);
   }
   private owns(agent: Agent) {
-    if (agent === this.handle?.agent) return true;
-    const subagents = this.ctx.get('subagents');
-    if (!subagents || !this.handle) return false;
-    try {
-      return subagents.rootOf(agent) === this.handle.agent;
-    } catch (error) {
-      if (
-        typeof error === 'object' &&
-        error !== null &&
-        'code' in error &&
-        error.code === 'UNAUTHORIZED'
-      )
-        return false;
-      throw error;
-    }
+    return ownsAgent(agent, this.ctx, () => this.handle);
   }
 
   // Event emitter for tool execution events

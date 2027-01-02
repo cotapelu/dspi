@@ -11,6 +11,7 @@ import { contentText, isAuthFailure, type RuntimeEvent } from '../runtime-events
 import { resolveCommand } from '@deepseek-ai/dsh-commands/builtin';
 import type { CommandSubmitAttachment } from '@deepseek-ai/dsh-commands/types';
 import { latestFailure, lastEventOf, toolEventFromSessionEvent } from './runtime-utils.ts';
+import { ownsAgent, resolveAgent } from './runtime-deps.ts';
 type RunOptions = import('./contract.ts').RunOptions;
 type RunResult = import('./contract.ts').RunResult;
 type AdmittedPromptContentPart = import('@deepseek-ai/dsh-attachment').AdmittedPromptContentPart;
@@ -57,9 +58,7 @@ export class RuntimeRun {
   }
 
   private get agent(): Agent {
-    const handle = this.getHandle();
-    if (!handle) throw new Error('No model selected. Run /model.');
-    return handle.agent;
+    return resolveAgent(this.getHandle);
   }
 
   setHandle(handle: AgentHandle): void {
@@ -71,23 +70,7 @@ export class RuntimeRun {
   }
 
   private owns(agent: Agent): boolean {
-    const handle = this.getHandle();
-    if (!handle) return false;
-    if (agent === handle.agent) return true;
-    const subagents = this.ctx.get('subagents');
-    if (!subagents) return false;
-    try {
-      return subagents.rootOf(agent) === handle.agent;
-    } catch (error) {
-      if (
-        typeof error === 'object' &&
-        error !== null &&
-        'code' in error &&
-        error.code === 'UNAUTHORIZED'
-      )
-        return false;
-      throw error;
-    }
+    return ownsAgent(agent, this.ctx, this.getHandle);
   }
 
   /** Main entry point: run a turn. */

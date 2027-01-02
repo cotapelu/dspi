@@ -7,6 +7,7 @@
  * activity. No session lifecycle state of its own.
  */
 import type { Agent, AgentHandle } from '@deepseek-ai/dsh-agent';
+import { traceDelegateOperation } from './operation-trace.ts';
 
 /** Dependencies injected by the owning Runtime. */
 export interface RuntimeSessionCloseDeps {
@@ -36,6 +37,7 @@ export class RuntimeSessionClose {
 
   /** Wait until the agent is idle and no subagent tree work remains. */
   async waitForIdle(): Promise<void> {
+    traceDelegateOperation('sessionClose', 'waitForIdle');
     const agent = this.deps.agent();
     while (true) {
       await agent.whenIdle();
@@ -47,6 +49,7 @@ export class RuntimeSessionClose {
 
   /** Cancel the in-turn agent work and wait for it to drain. */
   async cancel(): Promise<void> {
+    traceDelegateOperation('sessionClose', 'cancel');
     this.deps.abortActivities();
     this.deps.getActivity()?.abort();
     this.deps.agent().cancel({ kind: 'user' });
@@ -55,6 +58,7 @@ export class RuntimeSessionClose {
 
   /** Close the live session: release resources, dispose the handle, close the session. */
   async close(): Promise<void> {
+    traceDelegateOperation('sessionClose', 'close');
     const closing = this.deps.getClosing();
     if (closing) return closing;
     const handle = this.deps.getHandle();

@@ -4,6 +4,8 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis';
+import { validatePositiveNumber, validateRange, validateString } from './runtime-validation.ts';
+import { traceDelegateOperation } from './operation-trace.ts';
 
 export class RuntimeFS {
   private readonly ctx: Context;
@@ -29,6 +31,7 @@ export class RuntimeFS {
     changed: (error?: Error) => void,
     signal: AbortSignal
   ): Promise<() => Promise<void>> {
+    traceDelegateOperation('fs', 'watchFs');
     return this.fs.watch(target, changed, signal);
   }
 
@@ -37,21 +40,27 @@ export class RuntimeFS {
     path: string,
     opts?: { cwd?: string; signal?: AbortSignal }
   ): Promise<import('./contract.ts').FsTarget> {
+    validateString(path, 'path');
+    traceDelegateOperation('fs', 'resolveFsPath');
     return this.fs.resolve(path, opts);
   }
 
   /** Get process path for a target. */
   processFsPath(target: import('./contract.ts').FsTarget): string {
+    traceDelegateOperation('fs', 'processFsPath');
     return this.fs.processPath(target);
   }
 
   /** Get process path from host path. */
   processFsPathFromHostPath(hostPath: string): string | undefined {
+    validateString(hostPath, 'hostPath');
+    traceDelegateOperation('fs', 'processFsPathFromHostPath');
     return this.fs.processPathFromHostPath(hostPath);
   }
 
   /** Get file URL for a target. */
   fileUrl(target: import('./contract.ts').FsTarget): string {
+    traceDelegateOperation('fs', 'fileUrl');
     return this.fs.fileUrl(target);
   }
 
@@ -60,6 +69,7 @@ export class RuntimeFS {
     parent: import('./contract.ts').FsTarget,
     child: import('./contract.ts').FsTarget
   ): boolean {
+    traceDelegateOperation('fs', 'containsFs');
     return this.fs.contains(parent, child);
   }
 
@@ -68,6 +78,7 @@ export class RuntimeFS {
     target: import('./contract.ts').FsTarget,
     signal?: AbortSignal
   ): Promise<import('./contract.ts').FsInfo | undefined> {
+    traceDelegateOperation('fs', 'statFs');
     return this.fs.stat(target, signal);
   }
 
@@ -77,6 +88,8 @@ export class RuntimeFS {
     opts?: { cwd?: string },
     signal?: AbortSignal
   ): Promise<import('./contract.ts').FsPathInfo | undefined> {
+    validateString(path, 'path');
+    traceDelegateOperation('fs', 'lstatFs');
     return this.fs.lstat(path, opts, signal);
   }
 
@@ -85,6 +98,7 @@ export class RuntimeFS {
     target: import('./contract.ts').FsTarget,
     signal?: AbortSignal
   ): Promise<string> {
+    traceDelegateOperation('fs', 'readTextFs');
     return this.fs.readText(target, signal);
   }
 
@@ -93,6 +107,7 @@ export class RuntimeFS {
     target: import('./contract.ts').FsTarget,
     signal?: AbortSignal
   ): Promise<AsyncIterable<string>> {
+    traceDelegateOperation('fs', 'streamTextFs');
     return this.fs.streamText(target, signal);
   }
 
@@ -102,6 +117,8 @@ export class RuntimeFS {
     signal: AbortSignal | undefined,
     maxBytes: number
   ): Promise<Uint8Array> {
+    validatePositiveNumber(maxBytes, 'maxBytes');
+    traceDelegateOperation('fs', 'readBytesFs');
     return this.fs.readBytes(target, signal, maxBytes);
   }
 
@@ -111,6 +128,8 @@ export class RuntimeFS {
     range: { offset: number; length: number },
     signal?: AbortSignal
   ): Promise<Uint8Array> {
+    validateRange(range, 'range');
+    traceDelegateOperation('fs', 'readByteRangeFs');
     return this.fs.readByteRange(target, range, signal);
   }
 
@@ -119,6 +138,7 @@ export class RuntimeFS {
     target: import('./contract.ts').FsTarget,
     signal?: AbortSignal
   ): Promise<import('./contract.ts').FsDirEntry[]> {
+    traceDelegateOperation('fs', 'listDirFs');
     return this.fs.listDir(target, signal);
   }
 
@@ -130,6 +150,7 @@ export class RuntimeFS {
     signal?: AbortSignal,
     sandboxPolicy?: import('./contract.ts').SandboxExecutionPolicy
   ): Promise<import('./contract.ts').FsWriteOutcome> {
+    traceDelegateOperation('fs', 'writeTextFs');
     return this.fs.writeText(target, content, expected, signal, sandboxPolicy);
   }
 
@@ -141,6 +162,7 @@ export class RuntimeFS {
     signal?: AbortSignal,
     sandboxPolicy?: import('./contract.ts').SandboxExecutionPolicy
   ): Promise<import('./contract.ts').FsEditOutcome> {
+    traceDelegateOperation('fs', 'editTextFs');
     return this.fs.editText(target, edit, expected, signal, sandboxPolicy);
   }
 
@@ -152,6 +174,7 @@ export class RuntimeFS {
     signal?: AbortSignal,
     sandboxPolicy?: import('./contract.ts').SandboxExecutionPolicy
   ): Promise<import('./contract.ts').FsEditOutcome> {
+    traceDelegateOperation('fs', 'patchTextFs');
     return this.fs.patchText(target, hunks, expected, signal, sandboxPolicy);
   }
 
@@ -162,6 +185,7 @@ export class RuntimeFS {
     signal?: AbortSignal,
     sandboxPolicy?: import('./contract.ts').SandboxExecutionPolicy
   ): Promise<import('./contract.ts').FsDeleteOutcome> {
+    traceDelegateOperation('fs', 'deleteFileFs');
     return this.fs.deleteFile(target, expected, signal, sandboxPolicy);
   }
 
@@ -177,6 +201,7 @@ export class RuntimeFS {
     signal?: AbortSignal,
     sandboxPolicy?: import('./contract.ts').SandboxExecutionPolicy
   ): Promise<import('./contract.ts').FsMoveOutcome> {
+    traceDelegateOperation('fs', 'moveFileFs');
     return this.fs.moveFile(source, destination, options, signal, sandboxPolicy);
   }
 }

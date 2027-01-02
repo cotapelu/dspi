@@ -15,6 +15,7 @@ import { OFM_KILO_PROVIDER_ID, OFM_KILO_API_KEY_ENV } from './custom-providers/o
 import { builtinProviders } from './provider-catalog.ts';
 import { CUSTOM_AUTH_PROVIDERS } from './runtime-fetch-lanes.ts';
 import type { AuthProvider, AuthorizationFlow, CredentialSource } from './contract.ts';
+import { resolveAgent } from './runtime-deps.ts';
 
 /** Describe where a route's credentials come from. */
 export function describeCredentialRef(ref: string, info: CredentialInfo): CredentialSource {
@@ -53,9 +54,7 @@ export class RuntimeAuthCredentials {
     return this.host.options;
   }
   private get agent(): Agent {
-    const h = this.host.agentHandle();
-    if (!h) throw new Error('No model selected. Run /model.');
-    return h.agent;
+    return resolveAgent(this.host.agentHandle);
   }
 
   /** The working directory the skills service resolves against. */

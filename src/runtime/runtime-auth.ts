@@ -36,6 +36,7 @@ import type {
 } from './contract.ts';
 import { RuntimeAuthCredentials } from './runtime-auth-credentials.ts';
 import { RuntimeAuthProbe } from './runtime-auth-probe.ts';
+import { resolveAgent } from './runtime-deps.ts';
 
 /** What Host hands this module so it can touch the live agent and the TUI. */
 export interface AuthHost {
@@ -117,9 +118,7 @@ export class RuntimeAuth {
     return this.host.agentHandle();
   }
   private get agent() {
-    const h = this.host.agentHandle();
-    if (!h) throw new Error('No model selected. Run /model.');
-    return h.agent;
+    return resolveAgent(this.host.agentHandle);
   }
 
   /** Set from outside, because `Runtime.authFailed` is a public field tests write to. */
