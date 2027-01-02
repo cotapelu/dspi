@@ -21,30 +21,34 @@ export function validateFsTarget(
 }
 
 function isRealFsTarget(target: Record<string, unknown>): boolean {
-  return target.targetKey !== undefined && target.displayPath !== undefined;
+  return target['targetKey'] !== undefined && target['displayPath'] !== undefined;
 }
 
 function validateRealFsTarget(
   target: Record<string, unknown>,
   paramName: string
 ): { path: string; kind?: string } {
-  if (typeof target.displayPath !== 'string') {
+  if (typeof target['displayPath'] !== 'string') {
     throw new ValidationError(`${paramName}.displayPath must be a string`);
   }
-  return { path: target.displayPath, kind: target.kind as string | undefined };
+  return { path: target['displayPath'], kind: target['kind'] as string | undefined };
 }
 
 function validateLegacyFsTarget(
   target: Record<string, unknown>,
   paramName: string
 ): { path: string; kind?: string } {
-  if (target.path === undefined || target.path === null || typeof target.path !== 'string') {
+  if (
+    target['path'] === undefined ||
+    target['path'] === null ||
+    typeof target['path'] !== 'string'
+  ) {
     throw new ValidationError(`${paramName}.path must be a string`);
   }
-  if (target.kind !== undefined && typeof target.kind !== 'string') {
+  if (target['kind'] !== undefined && typeof target['kind'] !== 'string') {
     throw new ValidationError(`${paramName}.kind must be a string if provided`);
   }
-  return { path: target.path, kind: target.kind };
+  return { path: target['path'], kind: target['kind'] };
 }
 
 /** Validate move file operation. */

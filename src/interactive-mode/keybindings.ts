@@ -19,7 +19,8 @@ import { dspiConfigDir } from './theme.ts';
 
 const windowsKeybindings =
   process.platform === 'win32' ||
-  (process.platform === 'linux' && Boolean(process.env.WSL_DISTRO_NAME || process.env.WSL_INTEROP));
+  (process.platform === 'linux' &&
+    Boolean(process.env['WSL_DISTRO_NAME'] || process.env['WSL_INTEROP']));
 
 /** Build a key list with `KeyId` inference, so `as const` stays available for `keyof typeof`. */
 const keys = (...ids: KeyId[]): KeyId[] => ids;

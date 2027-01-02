@@ -47,6 +47,7 @@ export function latestFailure(event: SessionEvent) {
     finish.chunk.reason.kind === 'error'
   )
     return finish.chunk.reason.failure;
+  return undefined;
 }
 
 /** The last event of a kind in a turn's log, if the turn produced one. */
@@ -244,7 +245,7 @@ async function drainWithWorkers<T>(
 ): Promise<void> {
   let cursor = 0;
   const worker = async (): Promise<void> => {
-    while (cursor < items.length) await run(items[cursor++]);
+    while (cursor < items.length) await run(items[cursor++]!);
   };
   await Promise.all(Array.from({ length: workers }, worker));
 }

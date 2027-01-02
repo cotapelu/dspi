@@ -28,7 +28,7 @@ export async function reportBug(
       `- Session: ${runtime.session.id}`,
       `- Model: ${sel?.provider ?? 'unknown'} / ${sel?.model ?? 'unknown'}`,
       `- Effort: ${sel?.effort ?? 'default'}`,
-      `- CWD: ${options.cwd}`
+      `- CWD: ${options['cwd']}`
     );
   } else {
     lines.push(`- No active session`);
@@ -36,10 +36,10 @@ export async function reportBug(
   lines.push(
     ``,
     `### Environment`,
-    `- DSH_HOME: ${process.env.DSH_HOME ?? '(default)'}`,
-    `- LAZYDSH_HOME: ${process.env.LAZYDSH_HOME ?? '(default)'}`,
-    `- TERM: ${process.env.TERM ?? 'unknown'}`,
-    `- COLORTERM: ${process.env.COLORTERM ?? 'unknown'}`,
+    `- DSH_HOME: ${process.env['DSH_HOME'] ?? '(default)'}`,
+    `- LAZYDSH_HOME: ${process.env['LAZYDSH_HOME'] ?? '(default)'}`,
+    `- TERM: ${process.env['TERM'] ?? 'unknown'}`,
+    `- COLORTERM: ${process.env['COLORTERM'] ?? 'unknown'}`,
     ``,
     `---`,
     `*This issue was filed automatically via \`/bug\` in dspi.*`

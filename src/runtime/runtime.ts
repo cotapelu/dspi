@@ -1,7 +1,7 @@
 import type { Context } from '@deepseek-ai/cordis';
 import type { Agent, AgentHandle, ModelSelection } from '@deepseek-ai/dsh-agent';
 import { type SessionEvent, type Session } from '@deepseek-ai/dsh-session';
-import type { ReasoningEffortId, TokenUsage } from '@deepseek-ai/dsh-llm';
+import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm';
 import { LoopMode, type LoopConfig, type LoopStatus } from './loop-mode.ts';
 import type {
   ToolExecutionStartParams,
@@ -38,14 +38,14 @@ import {
 } from './runtime-services.ts';
 import { RuntimeHooks } from './runtime-hooks.ts';
 import { RuntimeCompaction } from './runtime-compaction.ts';
-import { RuntimeSession, defaultReasoningEffort } from './runtime-session.ts';
+import { RuntimeSession } from './runtime-session.ts';
 import { RuntimeSessions } from './runtime-sessions.ts';
 import { RuntimeStats } from './runtime-stats.ts';
 import { RuntimeRun } from './runtime-run.ts';
 import { RuntimeShell } from './runtime-shell.ts';
 import { RuntimeCommands } from './runtime-commands.ts';
 import { RuntimeReferences } from './runtime-references.ts';
-import { selectModel, makeSelectModel } from './runtime-session-select.ts';
+import { makeSelectModel } from './runtime-session-select.ts';
 import { RuntimeSessionOpen } from './runtime-session-open.ts';
 import { RuntimeSessionClose } from './runtime-session-close.ts';
 import { listJobs, job as runtimeJob } from './runtime-jobs.ts';
@@ -197,12 +197,6 @@ export class Runtime {
    * `activities.ts` — a set, so a probe cannot replace the turn's controller.
    */
   private readonly activities = new ActivitySet();
-  private connection?: {
-    contextWindow?: number;
-    latest?: TokenUsage;
-    generationMs?: number;
-    outputTokensPerSecond?: number;
-  };
   /**
    * Cached per-session user-message counts, keyed by session id.
    *
@@ -212,7 +206,6 @@ export class Runtime {
    * change while a picker is open) and the reads are bounded, which keeps the
    * session picker responsive without changing what it reports.
    */
-  private readonly messageCounts = new Map<string, number>();
   private limits?: AccountLimits;
   /** Tool names the user allowed for the whole session ("always allow"). */
   private readonly approvalGrants = new ApprovalGrants();
@@ -634,7 +627,7 @@ export class Runtime {
 
   /** Outbound request headers: strip Kilo's authorization. */
   private installGatewayHeaderHandler(ctx: Context): void {
-    ctx.on('llm-pi-ai/request-headers', (request, headers, next) => {
+    ctx.on('llm-pi-ai/request-headers', (request, _headers, next) => {
       const result = next();
       if (request.provider === OFM_KILO_PROVIDER_ID) result.delete('authorization');
       return result;
@@ -659,10 +652,6 @@ export class Runtime {
   get session(): Session | undefined {
     return this.handle?.agent.session;
   }
-  /** Track one unit of cancellable work for the life of this runtime. */
-  private trackActivity(controller: AbortController): AbortController {
-    return this.activities.add(controller);
-  }
   /** Stop every in-flight request this runtime started. */
   private abortActivities(): void {
     this.activities.abortAll();
@@ -681,8 +670,6 @@ export class Runtime {
       (event: ToolExecutionStartParams | ToolExecutionUpdateParams | ToolExecutionEndParams) => void
     >
   >();
-  /** Track tool call arguments to detect streaming updates. */
-  private toolCallArgs = new Map<string, string>();
 
   /**
    * The owning cordis context, so consumers can subscribe to harness events
@@ -1246,13 +1233,6 @@ export class Runtime {
     return this.runtimeShell.shell(validatedCommand, options);
   }
 
-  private selectModel(agent: Agent, route: Route) {
-    selectModel(agent, route, {
-      reasoningEffort: this.options.reasoningEffort,
-      defaultReasoningEffort: (provider) =>
-        defaultReasoningEffort(provider) as unknown as ReasoningEffortId | undefined,
-    });
-  }
   async open(route: Route, callbacks: Callbacks = {}) {
     return this.runtimeSessionOpen.open(route, callbacks);
   }

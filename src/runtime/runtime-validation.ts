@@ -89,13 +89,21 @@ export function validateRange(
     throw new ValidationError(`${paramName} must be an object with offset and length`);
   }
   const range = value as Record<string, unknown>;
-  if (typeof range.offset !== 'number' || !Number.isFinite(range.offset) || range.offset < 0) {
+  if (
+    typeof range['offset'] !== 'number' ||
+    !Number.isFinite(range['offset']) ||
+    range['offset'] < 0
+  ) {
     throw new ValidationError(`${paramName}.offset must be a non-negative number`);
   }
-  if (typeof range.length !== 'number' || !Number.isFinite(range.length) || range.length <= 0) {
+  if (
+    typeof range['length'] !== 'number' ||
+    !Number.isFinite(range['length']) ||
+    range['length'] <= 0
+  ) {
     throw new ValidationError(`${paramName}.length must be a positive number`);
   }
-  return { offset: range.offset, length: range.length };
+  return { offset: range['offset'], length: range['length'] };
 }
 
 /** Detect path traversal attempts. */

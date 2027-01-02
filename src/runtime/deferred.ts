@@ -95,9 +95,9 @@ export interface DeferredPlugin {
 }
 
 function toDeferredPlugin(entry: EntryState): DeferredPlugin {
-  const plugin: DeferredPlugin = { id: entry.id, name: entry.name };
-  if (entry.config !== undefined) plugin.config = entry.config;
-  if (entry.inject !== undefined) plugin.inject = entry.inject;
+  const plugin: DeferredPlugin = { id: entry['id'], name: entry['name'] };
+  if (entry['config'] !== undefined) plugin.config = entry['config'];
+  if (entry['inject'] !== undefined) plugin.inject = entry['inject'];
   return plugin;
 }
 
@@ -114,13 +114,13 @@ function toDeferredPlugin(entry: EntryState): DeferredPlugin {
 export function selectDeferredPlugins(entries: readonly EntryState[]): DeferredPlugin[] {
   const selected: DeferredPlugin[] = [];
   for (const entry of entries) {
-    if (!DEFERRED_ENTRY_IDS.includes(entry.id)) continue;
-    if (entry.disabled === true) continue;
+    if (!DEFERRED_ENTRY_IDS.includes(entry['id'])) continue;
+    if (entry['disabled'] === true) continue;
     if (
-      typeof entry.disabled !== 'boolean' &&
-      entry.disabled !== undefined &&
-      entry.disabled !== null &&
-      entry.id !== 'plugin-manager'
+      typeof entry['disabled'] !== 'boolean' &&
+      entry['disabled'] !== undefined &&
+      entry['disabled'] !== null &&
+      entry['id'] !== 'plugin-manager'
     )
       continue;
     selected.push(toDeferredPlugin(entry));
@@ -159,15 +159,15 @@ function expressionEnabled(id: string): boolean {
  */
 export function canDeferEveryRow(entries: readonly EntryState[]): boolean {
   for (const entry of entries) {
-    if (entry.id === 'dspi') continue;
-    if (entry.group === true) return false;
-    if (typeof entry.name !== 'string') return false;
+    if (entry['id'] === 'dspi') continue;
+    if (entry['group'] === true) return false;
+    if (typeof entry['name'] !== 'string') return false;
     if (
-      entry.disabled !== true &&
-      typeof entry.disabled !== 'boolean' &&
-      entry.disabled !== undefined &&
-      entry.disabled !== null &&
-      !KNOWN_EXPRESSION_IDS.has(entry.id)
+      entry['disabled'] !== true &&
+      typeof entry['disabled'] !== 'boolean' &&
+      entry['disabled'] !== undefined &&
+      entry['disabled'] !== null &&
+      !KNOWN_EXPRESSION_IDS.has(entry['id'])
     )
       return false;
   }
@@ -185,19 +185,19 @@ export function selectAllDeferredPlugins(
 ): DeferredPlugin[] {
   const selected: DeferredPlugin[] = [];
   for (const entry of entries) {
-    if (entry.id === 'dspi' || entry.group === true) continue;
-    if (typeof entry.name !== 'string') continue;
-    if (entry.disabled === true) continue;
+    if (entry['id'] === 'dspi' || entry['group'] === true) continue;
+    if (typeof entry['name'] !== 'string') continue;
+    if (entry['disabled'] === true) continue;
     if (
-      typeof entry.disabled !== 'boolean' &&
-      entry.disabled !== undefined &&
-      entry.disabled !== null &&
-      !expressionEnabled(entry.id)
+      typeof entry['disabled'] !== 'boolean' &&
+      entry['disabled'] !== undefined &&
+      entry['disabled'] !== null &&
+      !expressionEnabled(entry['id'])
     )
       continue;
     const plugin = toDeferredPlugin(entry);
-    if (baseDir !== undefined && (entry.name.startsWith('.') || isAbsolute(entry.name)))
-      plugin.name = pathToFileURL(resolve(baseDir, entry.name)).href;
+    if (baseDir !== undefined && (entry['name'].startsWith('.') || isAbsolute(entry['name'])))
+      plugin.name = pathToFileURL(resolve(baseDir, entry['name'])).href;
     selected.push(plugin);
   }
   return selected;
@@ -237,8 +237,8 @@ function mergeConfig(patch: unknown, row: unknown): Record<string, unknown> {
   const base = isPlainObject(patch) ? patch : {};
   const own = isPlainObject(row) ? row : {};
   const merged: Record<string, unknown> = { ...base, ...own };
-  if (isPlainObject(base.providers) && isPlainObject(own.providers))
-    merged.providers = { ...base.providers, ...own.providers };
+  if (isPlainObject(base['providers']) && isPlainObject(own['providers']))
+    merged['providers'] = { ...base['providers'], ...own['providers'] };
   return merged;
 }
 
@@ -349,6 +349,6 @@ export async function activateDeferredPlugins(
   );
   results.forEach((result, index) => {
     if (result.status === 'rejected')
-      ctx.logger.warn(`dspi: deferred plugin ${plugins[index].id} did not start`, result.reason);
+      ctx.logger.warn(`dspi: deferred plugin ${plugins[index]!.id} did not start`, result.reason);
   });
 }

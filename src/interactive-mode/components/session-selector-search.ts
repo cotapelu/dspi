@@ -137,7 +137,7 @@ function parseTokenMode(trimmed: string): ParsedSearchQuery {
   };
 
   for (let i = 0; i < trimmed.length; i++) {
-    const ch = trimmed[i];
+    const ch = trimmed[i]!;
     if (ch === '"') {
       if (inQuote) {
         flush('phrase');
@@ -322,11 +322,11 @@ export function flattenSessionTree(roots: SessionTreeNode[]): FlattenedSessionNo
     for (let i = 0; i < node.children.length; i++) {
       const childIsLast = i === node.children.length - 1;
       const continues = depth > 0 ? !isLast : false;
-      walk(node.children[i], depth + 1, [...ancestorContinues, continues], childIsLast);
+      walk(node.children[i]!, depth + 1, [...ancestorContinues, continues], childIsLast);
     }
   };
   for (let i = 0; i < roots.length; i++) {
-    walk(roots[i], 0, [], i === roots.length - 1);
+    walk(roots[i]!, 0, [], i === roots.length - 1);
   }
   return result;
 }

@@ -46,7 +46,7 @@ import {
 const NAME = 'dspi';
 const PROCESS_SHUTDOWN_TIMEOUT_MS = 5_000;
 
-export const INSTALL_ANCHOR = fileURLToPath(new URL('../../package.json', import.meta.url));
+export const INSTALL_ANCHOR = fileURLToPath(new URL('../../package.json', import.meta['url']));
 
 const PROFILE_ROOT_FILENAME = 'cordis.yml';
 
@@ -155,8 +155,8 @@ function installSignalHandlers(interactive: boolean, interrupt: (code: number) =
 }
 
 export async function runProfile(options: RunProfileOptions) {
-  process.env.DSH_USER_AGENT_SUFFIX = `dsh-profile/${userAgentProfile(options.profile)}`;
-  const disposeProxy = await installProxyFromEnvironment(options.environment, (message) => {
+  process.env['DSH_USER_AGENT_SUFFIX'] = `dsh-profile/${userAgentProfile(options['profile'])}`;
+  const disposeProxy = await installProxyFromEnvironment(options['environment'], (message) => {
     process.stderr.write(`${NAME}: ${message}\n`);
   });
   const holder: { app: Context | undefined } = { app: undefined };
@@ -218,9 +218,11 @@ interface BootPlan {
 function dedupeEntries(entries: readonly EntryOptions[]): EntryOptions[] {
   const byId = new Map<string, EntryOptions>();
   for (const entry of entries) {
-    if (typeof entry.id === 'string') byId.set(entry.id, entry);
+    if (typeof entry['id'] === 'string') byId.set(entry['id'], entry);
   }
-  return entries.filter((entry) => typeof entry.id !== 'string' || byId.get(entry.id) === entry);
+  return entries.filter(
+    (entry) => typeof entry['id'] !== 'string' || byId.get(entry['id']) === entry
+  );
 }
 
 function resolveProfileContextAndPatches(
@@ -239,10 +241,10 @@ function resolveProfileContextAndPatches(
   const profileContext = buildProfileContext(options, composed.profile);
   const patches = withTelemetryExporterDisabled(
     readProfilePatches(NAME, profileContext, composed.profile),
-    process.env.DSH_TELEMETRY_DISABLED
+    process.env['DSH_TELEMETRY_DISABLED']
   );
   const entries = dedupeEntries(composeEntries([patches]));
-  const appEntry = entries.find((entry) => entry.id === 'dspi');
+  const appEntry = entries.find((entry) => entry['id'] === 'dspi');
   const appConfig = appEntry?.config ?? {};
   const interactive = appEntry !== undefined && appConfig.command === undefined;
   installSignalHandlers(interactive, (code) => {
@@ -295,7 +297,7 @@ async function bootProfile(
   holder: { app: Context | undefined },
   dispose: () => Promise<void>
 ) {
-  const composed = await composeProfile(options.profile, options.patchFiles);
+  const composed = await composeProfile(options['profile'], options['patchFiles']);
   const appReady = createAppReady();
   const shutdown = createProcessShutdown(dispose);
   const interrupted = { value: false };
@@ -326,11 +328,11 @@ async function wireHostContext(
 ): Promise<void> {
   holder.app = hostCtx;
   hostCtx.provide('profileContext', prepared.profileContext);
-  hostCtx.provide(DSH_LAUNCH_ENVIRONMENT_KEY, options.environment);
+  hostCtx.provide(DSH_LAUNCH_ENVIRONMENT_KEY, options['environment']);
   hostCtx.provide('dspiDeferred', prepared.plan);
   await hostCtx.plugin(PluginPackages, { resolution: prepared.resolution });
   provideCmdline(hostCtx, {
-    args: options.args,
+    args: options['args'],
     exit: (code) => void shutdown.shutdown(code),
     ready: appReady.service,
   });
@@ -338,15 +340,15 @@ async function wireHostContext(
 
 function buildProfileContext(options: RunProfileOptions, profile: Profile): ProfileContext {
   return {
-    name: options.profile,
+    name: options['profile'],
     dir: profile.dir,
     patchPath: profile.patchPath,
     installAnchor: INSTALL_ANCHOR,
     startedBundles: profile.layers.map((layer) => layer.packageName),
     cwd: process.cwd(),
     home: resolveDshHome(),
-    overlayPaths: options.patchFiles,
-    telemetryDisabledEnv: process.env.DSH_TELEMETRY_DISABLED,
+    overlayPaths: options['patchFiles'],
+    telemetryDisabledEnv: process.env['DSH_TELEMETRY_DISABLED'],
   };
 }
 
@@ -358,8 +360,8 @@ function createDeferredPlan(
 ): DeferredPlan {
   const fullDefer =
     interactive &&
-    appConfig.pickSession !== true &&
-    appConfig.resume === undefined &&
+    appConfig['pickSession'] !== true &&
+    appConfig['resume'] === undefined &&
     canDeferEveryRow(entries);
   const deferred = interactive
     ? fullDefer
@@ -372,7 +374,7 @@ function createDeferredPlan(
 async function createProfileBoot(
   fullDefer: boolean,
   appEntry: EntryOptions | undefined,
-  appConfig: Record<string, unknown>,
+  _appConfig: Record<string, unknown>,
   installAnchor: string,
   home: string,
   profile: Profile,

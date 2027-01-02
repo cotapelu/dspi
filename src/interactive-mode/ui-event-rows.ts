@@ -41,9 +41,9 @@ function showEventStatus(
 ): void {
   if (eventType === 'llm/retry') {
     ctx.statusContainer.show('retry', {
-      retryCount: typeof data?.retry === 'number' ? data.retry : 1,
-      ...(typeof data?.maxRetries === 'number' ? { maxAttempts: data.maxRetries } : {}),
-      ...(typeof data?.delayMs === 'number' ? { delayMs: data.delayMs } : {}),
+      retryCount: typeof data?.['retry'] === 'number' ? data['retry'] : 1,
+      ...(typeof data?.['maxRetries'] === 'number' ? { maxAttempts: data['maxRetries'] } : {}),
+      ...(typeof data?.['delayMs'] === 'number' ? { delayMs: data['delayMs'] } : {}),
     });
   } else if (eventType === 'llm/retry-started' || eventType === 'step/start') {
     if (ctx.running) ctx.statusContainer.show('working', { message: 'Working' });
@@ -83,12 +83,13 @@ function addEventTranscriptRow(
 ): boolean {
   const data = event.data;
   if (event.type === 'compaction/summary') {
-    const summaryBlocks = (data?.summary as Array<{ type?: string; text?: string }>) ?? [];
+    const summaryBlocks = (data?.['summary'] as Array<{ type?: string; text?: string }>) ?? [];
     const summaryText = summaryBlocks
       .filter((b) => b?.type === 'text' && typeof b.text === 'string')
       .map((b) => b.text as string)
       .join('\n');
-    const tokensBefore = typeof data?.shadowedTokenCount === 'number' ? data.shadowedTokenCount : 0;
+    const tokensBefore =
+      typeof data?.['shadowedTokenCount'] === 'number' ? data['shadowedTokenCount'] : 0;
     if (summaryText.trim()) {
       ctx.transcript.addChild(
         new ctx.CompactionSummaryMessageComponent({ summary: summaryText, tokensBefore })
@@ -109,7 +110,9 @@ function addEventTranscriptRow(
     ctx.transcript.addChild(
       new ctx.BranchSummaryMessageComponent({
         summary:
-          typeof data?.summary === 'string' ? data.summary : JSON.stringify(data?.summary ?? ''),
+          typeof data?.['summary'] === 'string'
+            ? data['summary']
+            : JSON.stringify(data?.['summary'] ?? ''),
       })
     );
     return true;
@@ -148,7 +151,7 @@ function handleEventSideEffects(
     // footer data provider (last write wins, so an emptied list clears
     // the line) and repaint. todo/write is log-only state — it never
     // lands on the transcript.
-    const todos = parseTodoSnapshot(data?.todos);
+    const todos = parseTodoSnapshot(data?.['todos']);
     if (todos !== undefined) ctx.footerDataProvider.setTodos(todos);
     return;
   }
@@ -177,11 +180,11 @@ export function renderSessionEvent(
 ): void {
   if (
     !('sessionId' in notification.params) ||
-    notification.params.sessionId !== ctx.runtime.session?.id ||
+    notification.params['sessionId'] !== ctx.runtime.session?.id ||
     notification.method !== 'session.event'
   )
     return;
-  const event = notification.params.event as { type: string; data?: Record<string, unknown> };
+  const event = notification.params['event'] as { type: string; data?: Record<string, unknown> };
   showEventStatus(ctx, event.type, event.data);
   handleEventSideEffects(ctx, event.type, event.data);
   if (addEventTranscriptRow(ctx, event, notification)) maybeRenderSessionEvent(ctx);

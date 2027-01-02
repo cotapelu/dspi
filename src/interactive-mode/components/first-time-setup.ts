@@ -46,7 +46,7 @@ export class FirstTimeSetupComponent extends Container {
   }
 
   /** Rebuild on theme changes, e.g. when the system theme receives the terminal's colors. */
-  invalidate(): void {
+  override invalidate(): void {
     this.update();
     super.invalidate();
   }

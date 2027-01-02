@@ -24,7 +24,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** Project root, resolved from this module's location (src/runtime/ → root). */
-const PROJECT_ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
+const PROJECT_ROOT = dirname(dirname(dirname(fileURLToPath(import.meta['url']))));
 
 export interface CustomPluginEntry {
   id: string;
@@ -41,7 +41,7 @@ export interface CustomPluginEntry {
 /** Candidate config paths, in priority order (first readable wins). */
 async function resolveConfigPath(): Promise<string | undefined> {
   const candidates = [
-    process.env.LAZYDSH_CUSTOM_PLUGINS,
+    process.env['LAZYDSH_CUSTOM_PLUGINS'],
     join(homedir(), '.config', 'dspi', 'custom-plugins.json'),
     join(PROJECT_ROOT, 'config', 'custom-plugins.json'),
     join(process.cwd(), 'config', 'custom-plugins.json'),
@@ -76,15 +76,15 @@ export async function loadCustomPlugins(configPath?: string): Promise<CustomPlug
     if (!Array.isArray(parsed)) return [];
 
     return parsed
-      .filter((entry) => entry.enabled !== false) // default: enabled = true
+      .filter((entry) => entry['enabled'] !== false) // default: enabled = true
       .map((entry) => ({
-        id: String(entry.id),
-        name: String(entry.name ?? `@dspi/plugin-${String(entry.id)}`),
-        enabled: entry.enabled,
-        ui: entry.ui === true,
-        hooks: entry.hooks === true,
-        config: entry.config,
-        inject: entry.inject,
+        id: String(entry['id']),
+        name: String(entry['name'] ?? `@dspi/plugin-${String(entry['id'])}`),
+        enabled: entry['enabled'],
+        ui: entry['ui'] === true,
+        hooks: entry['hooks'] === true,
+        config: entry['config'],
+        inject: entry['inject'],
       }));
   } catch {
     return [];
@@ -146,13 +146,13 @@ export async function activateCustomPlugins(
 
   results.forEach((result, index) => {
     if (result.status === 'rejected') {
-      ctx.logger.warn(`dspi: custom plugin ${plugins[index].id} failed`, result.reason);
+      ctx.logger.warn(`dspi: custom plugin ${plugins[index]!.id} failed`, result.reason);
     }
   });
 }
 
 async function activateCustomPlugin(
-  ctx: Context,
+  _ctx: Context,
   root: Context,
   plugin: CustomPluginEntry,
   extensionUi?: unknown,

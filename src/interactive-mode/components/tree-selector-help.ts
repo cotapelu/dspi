@@ -81,14 +81,14 @@ function formatHelpKeys(keybindings: string[]): string {
 }
 
 function compactRawKeys(keys: string[]): string {
-  if (keys.length === 1) return keys[0];
+  if (keys.length === 1) return keys[0]!;
   const parts = keys.map((key) => {
     const separatorIndex = key.lastIndexOf('+');
     return separatorIndex === -1
       ? { prefix: '', suffix: key }
       : { prefix: key.slice(0, separatorIndex + 1), suffix: key.slice(separatorIndex + 1) };
   });
-  const prefix = parts[0].prefix;
+  const prefix = parts[0]!.prefix;
   return prefix && parts.every((part) => part.prefix === prefix)
     ? `${prefix}${parts.map((part) => part.suffix).join('/')}`
     : keys.join('/');

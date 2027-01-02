@@ -17,7 +17,6 @@ export class BlockLedger {
   private lastLexerLen = 0; // throttle: only re-lex when text grew enough
   private readonly pad: number;
   private readonly frozenTheme: ReturnType<typeof getMarkdownTheme>;
-  private readonly tailTheme: ReturnType<typeof getMarkdownTheme>;
   private readonly colorFn?: (text: string) => string;
   private readonly italic: boolean;
   private readonly transform?: (markdown: string, availableWidth: number) => string;
@@ -32,7 +31,6 @@ export class BlockLedger {
   ) {
     this.pad = pad;
     this.frozenTheme = frozenTheme;
-    this.tailTheme = tailTheme;
     this.colorFn = colorFn;
     this.italic = italic;
     this.transform = transform;
@@ -81,7 +79,7 @@ export class BlockLedger {
     // Everything except the last token is a complete block.
     let committedInTail = 0;
     for (let i = 0; i < tokens.length - 1; i++) {
-      committedInTail += tokens[i].raw.length;
+      committedInTail += tokens[i]!.raw.length;
     }
     const committedLen = this.committed.length + committedInTail;
     if (committedLen <= this.committed.length) return;

@@ -3,7 +3,7 @@ import { ChangelogComponent } from './changelog.ts';
 
 /** Show the changelog panel. */
 export function showChangelog(
-  tui: TUI,
+  _tui: TUI,
   showPanel: (panel: Container) => void,
   dismissPanel: () => void
 ): void {

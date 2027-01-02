@@ -41,7 +41,6 @@ import {
 export class LoopMode {
   private readonly states = new Map<Agent, LoopState>();
   private installed: (() => void) | undefined;
-  private host: HookHost | undefined;
   private readonly ctx: Context;
 
   constructor(ctx: Context) {
@@ -60,13 +59,11 @@ export class LoopMode {
 
     const host = new HookHost(this.ctx);
     const grant = host.grant('dspi.loop-mode', this.manifest());
-    this.host = host;
     const dispose = (): void => {
       grant.dispose();
       for (const state of this.states.values()) state.stopping = true;
       this.states.clear();
       this.installed = undefined;
-      this.host = undefined;
     };
     this.installed = dispose;
     return dispose;

@@ -329,7 +329,7 @@ class TreeList {
     for (let i = orderedRoots.length - 1; i >= 0; i--) {
       const isLast = i === orderedRoots.length - 1;
       stack.push([
-        orderedRoots[i],
+        orderedRoots[i]!,
         multipleRoots ? 1 : 0,
         multipleRoots,
         multipleRoots,
@@ -361,12 +361,12 @@ class TreeList {
       allNodes.push(node);
       // Push children in reverse so they're processed left-to-right
       for (let i = node.children.length - 1; i >= 0; i--) {
-        preOrderStack.push(node.children[i]);
+        preOrderStack.push(node.children[i]!);
       }
     }
     // Process in reverse (post-order): children before parents
     for (let i = allNodes.length - 1; i >= 0; i--) {
-      const node = allNodes[i];
+      const node = allNodes[i]!;
       let has = leafId !== null && node.entry.id === leafId;
       for (const child of node.children) {
         if (containsActive.get(child)) {
@@ -419,7 +419,7 @@ class TreeList {
     for (let i = orderedChildren.length - 1; i >= 0; i--) {
       const childIsLast = i === orderedChildren.length - 1;
       stack.push([
-        orderedChildren[i],
+        orderedChildren[i]!,
         childIndent,
         multipleChildren,
         multipleChildren,
@@ -650,7 +650,7 @@ class TreeList {
     for (let i = visibleRootIds.length - 1; i >= 0; i--) {
       const isLast = i === visibleRootIds.length - 1;
       const roots = this.multipleRoots;
-      stack.push([visibleRootIds[i], roots ? 1 : 0, roots, roots, isLast, [], roots]);
+      stack.push([visibleRootIds[i]!, roots ? 1 : 0, roots, roots, isLast, [], roots]);
     }
     return stack;
   }
@@ -682,7 +682,7 @@ class TreeList {
       for (let i = children.length - 1; i >= 0; i--) {
         const childIsLast = i === children.length - 1;
         stack.push([
-          children[i],
+          children[i]!,
           childIndent,
           multipleChildren,
           multipleChildren,
@@ -809,7 +809,7 @@ class TreeList {
     const { startIndex, endIndex } = this.visibleWindow();
     const renderedRows: TreeRow[] = [];
     for (let i = startIndex; i < endIndex; i++) {
-      renderedRows.push(this.renderTreeRow(this.filteredNodes[i], i === this.selectedIndex));
+      renderedRows.push(this.renderTreeRow(this.filteredNodes[i]!, i === this.selectedIndex));
     }
     lines.push(...renderHorizontalViewport(renderedRows, width));
     lines.push(
@@ -1379,7 +1379,7 @@ class TreeList {
     }
     const step = kb.matches(keyData, 'app.tree.filter.cycleForward') ? 1 : -1;
     const index = FILTER_MODES.indexOf(this.filterMode);
-    this.setFilterMode(FILTER_MODES[(index + step + FILTER_MODES.length) % FILTER_MODES.length]);
+    this.setFilterMode(FILTER_MODES[(index + step + FILTER_MODES.length) % FILTER_MODES.length]!);
     return true;
   }
 
@@ -1494,8 +1494,8 @@ class TreeList {
     while (true) {
       const children = this.visibleChildrenMap.get(currentId) ?? [];
       if (children.length === 0) return indexByEntryId.get(currentId) ?? this.selectedIndex;
-      if (children.length > 1) return indexByEntryId.get(children[0]) ?? this.selectedIndex;
-      currentId = children[0];
+      if (children.length > 1) return indexByEntryId.get(children[0]!) ?? this.selectedIndex;
+      currentId = children[0]!;
     }
   }
 
@@ -1619,14 +1619,14 @@ function formatHelpKeys(keybindings: string[]): string {
 }
 
 function compactRawKeys(keys: string[]): string {
-  if (keys.length === 1) return keys[0];
+  if (keys.length === 1) return keys[0]!;
   const parts = keys.map((key) => {
     const separatorIndex = key.lastIndexOf('+');
     return separatorIndex === -1
       ? { prefix: '', suffix: key }
       : { prefix: key.slice(0, separatorIndex + 1), suffix: key.slice(separatorIndex + 1) };
   });
-  const prefix = parts[0].prefix;
+  const prefix = parts[0]!.prefix;
   return prefix && parts.every((part) => part.prefix === prefix)
     ? `${prefix}${parts.map((part) => part.suffix).join('/')}`
     : keys.join('/');

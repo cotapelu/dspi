@@ -100,7 +100,7 @@ export function resolveChoice<T extends CliOption>(
 ): T | undefined {
   const trimmed = answer.trim();
   if (trimmed === '') return undefined;
-  return options[Number(trimmed) - 1] ?? options.find((option) => option.value === trimmed);
+  return options[Number(trimmed) - 1] ?? options['find']((option) => option.value === trimmed);
 }
 
 /** Print a numbered list and read one choice; throws when none is made. */
@@ -108,13 +108,13 @@ export async function pickCliProvider(
   options: readonly CliOption[],
   title: string
 ): Promise<string> {
-  if (options.length === 0) throw new Error('No providers available.');
+  if (options['length'] === 0) throw new Error('No providers available.');
   output(`${safeText(title)}\n`);
-  for (const [index, option] of options.entries()) {
+  for (const [index, option] of options['entries']()) {
     const description = option.description?.trim() ? ` — ${safeText(option.description)}` : '';
     output(`  ${index + 1}) ${safeText(option.label)}${description}\n`);
   }
-  const answer = await askLine(`Choose (1-${options.length}, or a provider id): `);
+  const answer = await askLine(`Choose (1-${options['length']}, or a provider id): `);
   if (answer === null) throw new Error('Provider selection cancelled.');
   const chosen = resolveChoice(answer, options);
   if (chosen === undefined) throw new Error(`Unknown provider: ${answer.trim()}`);
@@ -131,16 +131,16 @@ async function cliOnAuth(
   signal?: AbortSignal
 ): Promise<string | null> {
   if (signal?.aborted) return null;
-  const message = typeof params.message === 'string' ? params.message : 'Login';
+  const message = typeof params['message'] === 'string' ? params['message'] : 'Login';
   if (method === 'dspi/auth-notice') return handleAuthNotice(params, message);
-  if (params.kind === 'select') return handleAuthSelect(params, message);
-  if (params.kind === 'secret') return handleAuthSecret(params, message);
+  if (params['kind'] === 'select') return handleAuthSelect(params, message);
+  if (params['kind'] === 'secret') return handleAuthSecret(params, message);
   return handleAuthLine(params, message);
 }
 
 function handleAuthNotice(params: Record<string, unknown>, message: string): string | null {
-  const url = typeof params.url === 'string' ? params.url : undefined;
-  const code = typeof params.code === 'string' ? params.code : undefined;
+  const url = typeof params['url'] === 'string' ? params['url'] : undefined;
+  const code = typeof params['code'] === 'string' ? params['code'] : undefined;
   output(`${safeText([message, url, code].filter(Boolean).join('\n'))}\n`);
   void openAuthUrl(url);
   return null;
@@ -150,27 +150,27 @@ function handleAuthSelect(
   params: Record<string, unknown>,
   message: string
 ): Promise<string | null> {
-  const options = Array.isArray(params.options)
-    ? (params.options as { id: string; label: string; description?: string }[]).map((item) => ({
+  const options = Array.isArray(params['options'])
+    ? (params['options'] as { id: string; label: string; description?: string }[]).map((item) => ({
         value: item.id,
         label: item.label,
         ...(item.description === undefined ? {} : { description: item.description }),
       }))
     : [];
-  if (options.length === 0) return Promise.resolve(null);
+  if (options['length'] === 0) return Promise.resolve(null);
   output(`${safeText(message)}\n`);
-  for (const [index, option] of options.entries()) {
+  for (const [index, option] of options['entries']()) {
     const description = option.description?.trim() ? ` — ${safeText(option.description)}` : '';
     output(`  ${index + 1}) ${safeText(option.label)}${description}\n`);
   }
-  return askLine(`Choose (1-${options.length}): `).then((answer) => {
+  return askLine(`Choose (1-${options['length']}): `).then((answer) => {
     if (answer === null) return null;
     return resolveChoice(answer, options)?.value ?? null;
   });
 }
 
 async function handleAuthSecret(
-  params: Record<string, unknown>,
+  _params: Record<string, unknown>,
   message: string
 ): Promise<string | null> {
   const answer = await askSecret(`${safeText(message)}: `);
@@ -178,7 +178,7 @@ async function handleAuthSecret(
 }
 
 async function handleAuthLine(
-  params: Record<string, unknown>,
+  _params: Record<string, unknown>,
   message: string
 ): Promise<string | null> {
   const answer = await askLine(`${safeText(message)}: `);

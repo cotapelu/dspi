@@ -68,7 +68,9 @@ function parseRateWindow(
         : `${formatDuration(limitSeconds).replace(/ 0s$/, '')} limit`,
     left: Math.max(0, Math.min(PERCENT_MAX, PERCENT_MAX - usedPercent)),
     resetsAt:
-      typeof window['reset_at'] === 'number' && Number.isFinite(window['reset_at']) && window['reset_at'] > 0
+      typeof window['reset_at'] === 'number' &&
+      Number.isFinite(window['reset_at']) &&
+      window['reset_at'] > 0
         ? window['reset_at']
         : undefined,
   };

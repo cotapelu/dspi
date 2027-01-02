@@ -151,7 +151,7 @@ const theme: Record<string, (text: string) => string> = {
   title: lines(accent),
   attr: lines(accent),
   meta: lines(accent),
-  string: lines((text) => fg.syntaxString(text)),
+  string: lines((text) => fg['syntaxString']!(text)),
   comment: lines(dim),
   doctag: lines(dim),
 };
@@ -167,13 +167,13 @@ function colorize(html: string): string {
   while (index < html.length) {
     const open = html.indexOf('<', index);
     if (open < 0) {
-      stack[stack.length - 1].text += decode(html.slice(index));
+      stack[stack.length - 1]!.text += decode(html.slice(index));
       break;
     }
-    if (open > index) stack[stack.length - 1].text += decode(html.slice(index, open));
+    if (open > index) stack[stack.length - 1]!.text += decode(html.slice(index, open));
     const close = html.indexOf('>', open);
     if (close < 0) {
-      stack[stack.length - 1].text += decode(html.slice(open));
+      stack[stack.length - 1]!.text += decode(html.slice(open));
       break;
     }
     const tag = html.slice(open + 1, close);
@@ -188,13 +188,13 @@ function colorize(html: string): string {
   while (stack.length > 1) {
     popAndApply(stack);
   }
-  return stack[0].text;
+  return stack[0]!.text;
 }
 
 function popAndApply(stack: { token?: string; text: string }[]): void {
   const frame = stack.pop()!;
   const style = frame.token === undefined ? undefined : theme[frame.token];
-  stack[stack.length - 1].text += style === undefined ? frame.text : style(frame.text);
+  stack[stack.length - 1]!.text += style === undefined ? frame.text : style(frame.text);
 }
 
 export function highlightCode(code: string, language?: string): string[] {

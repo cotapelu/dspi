@@ -332,7 +332,7 @@ export function wireExtensionUi(shell: UiShell): void {
     showPanel: (panel) => ctx.showPanel(panel),
     showPanelTracked: (panel) => {
       ctx.showPanel(panel);
-      return ctx.overlayHandles[ctx.overlayHandles.length - 1];
+      return ctx.overlayHandles[ctx.overlayHandles.length - 1]!;
     },
     dismissPanel: (clearAll?: boolean) => ctx.dismissPanel(clearAll),
     panelHeight: () => ctx.panelHeight(),

@@ -92,7 +92,6 @@ export class RuntimeSession {
   // State that Runtime manages but RuntimeSession needs access to
   private handle?: AgentHandle;
   private callbacks: Callbacks = {};
-  private limits?: AccountLimits;
 
   setHandle(handle: AgentHandle): void {
     this.handle = handle;
@@ -110,9 +109,7 @@ export class RuntimeSession {
     return this.callbacks;
   }
 
-  setLimits(limits: AccountLimits | undefined): void {
-    this.limits = limits;
-  }
+  setLimits(_limits: AccountLimits | undefined): void {}
 
   getAgent(): Agent {
     if (!this.handle) throw new Error('No model selected. Run /model.');

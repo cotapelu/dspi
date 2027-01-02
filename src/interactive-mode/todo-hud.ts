@@ -96,10 +96,10 @@ export function parseTodoSnapshot(data: unknown): TodoItem[] | undefined {
   const parsed: TodoItem[] = [];
   for (const entry of data) {
     const record = entry as Record<string, unknown> | null;
-    const content = record?.content;
-    const status = record?.status;
+    const content = record?.['content'];
+    const status = record?.['status'];
     if (typeof content !== 'string' || content === '') continue;
-    parsed.push({
+    parsed['push']({
       content,
       status: status === 'in_progress' || status === 'completed' ? status : 'pending',
     });
@@ -115,7 +115,9 @@ export function latestTodos(events: readonly TodoEventLike[]): TodoItem[] {
   let todos: TodoItem[] = [];
   for (const event of events) {
     if (event.type !== 'todo/write') continue;
-    const parsed = parseTodoSnapshot((event.data as Record<string, unknown> | undefined)?.todos);
+    const parsed = parseTodoSnapshot(
+      (event.data as Record<string, unknown> | undefined)?.['todos']
+    );
     if (parsed !== undefined) todos = parsed;
   }
   return todos;
@@ -130,9 +132,9 @@ export class TodoPanelComponent extends Container {
 
   constructor(options: { todos: TodoItem[]; tui: TUI; onCancel: () => void }) {
     super();
-    this.todos = options.todos;
-    this.tui = options.tui;
-    this.onCancelCallback = options.onCancel;
+    this.todos = options['todos'];
+    this.tui = options['tui'];
+    this.onCancelCallback = options['onCancel'];
     this.rebuild();
   }
 

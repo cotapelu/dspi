@@ -27,7 +27,7 @@ export class BashExecutionComponent extends Container {
   public colorKey: string;
   public outputPad: number;
 
-  constructor(command: string, ui: TuiHost, excludeFromContext = false, outputPad = 2) {
+  constructor(command: string, _ui: TuiHost, excludeFromContext = false, outputPad = 2) {
     super();
     this.command = command;
     this.colorKey = excludeFromContext ? 'dim' : 'bashMode';
@@ -56,13 +56,13 @@ export class BashExecutionComponent extends Container {
 
   /** Update the displayed command as tool-call arguments stream in. */
   updateArgs(args: Record<string, unknown>): void {
-    if (args && typeof args.command === 'string') {
-      this.command = args.command;
+    if (args && typeof args['command'] === 'string') {
+      this.command = args['command'];
       this.updateDisplay();
     }
   }
 
-  invalidate(): void {
+  override invalidate(): void {
     super.invalidate();
     this.updateDisplay();
   }
@@ -74,7 +74,7 @@ export class BashExecutionComponent extends Container {
     const newLines = clean.split('\n');
     if (this.outputLines.length > 0 && newLines.length > 0) {
       // Append first chunk to last line (incomplete line continuation)
-      this.outputLines[this.outputLines.length - 1] += newLines[0];
+      this.outputLines[this.outputLines.length - 1]! += newLines[0]!;
       this.outputLines.push(...newLines.slice(1));
     } else {
       this.outputLines.push(...newLines);

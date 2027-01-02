@@ -253,25 +253,28 @@ export class ConfigSelectorComponent extends Container {
     }
     const { start, end } = windowRange(this.selectedIndex, this.entries.length, this.maxVisible);
     for (let index = start; index < end; index += 1) {
-      const entry = this.entries[index];
+      const entry = this.entries[index]!;
       if (entry.type === 'group') {
         this.listContainer.addChild(
           new Text(`  ${theme.fg('accent', theme.bold(entry.group.label))}`, 0, 0)
         );
       } else if (entry.type === 'subgroup') {
         this.listContainer.addChild(
-          new Text(`    ${theme.fg('muted', entry.subgroup.label)}`, 0, 0)
+          new Text(
+            `    ${theme.fg('muted', (entry as { subgroup: { label: string } }).subgroup.label)}`,
+            0,
+            0
+          )
         );
       } else {
+        const item = entry as { item: { displayName: string; row: { description?: string } } };
         const isSelected = index === this.selectedIndex;
         const cursor = isSelected ? theme.fg('accent', '→ ') : '  ';
-        const name = isSelected
-          ? theme.fg('accent', entry.item.displayName)
-          : entry.item.displayName;
+        const name = isSelected ? theme.fg('accent', item.item.displayName) : item.item.displayName;
         const description =
-          entry.item.row.description === undefined
+          item.item.row.description === undefined
             ? ''
-            : theme.fg('muted', `  ${entry.item.row.description}`);
+            : theme.fg('muted', `  ${item.item.row.description}`);
         this.listContainer.addChild(new Text(`${cursor}    ${name}${description}`, 0, 0));
       }
     }

@@ -16,7 +16,7 @@ function target(argumentsText: string): string {
 function findTargetKey(args: unknown): string {
   for (const key of ['path', 'file_path', 'filePath', 'command', 'pattern', 'query', 'url']) {
     const value: unknown = Reflect.get(args as Record<string, unknown>, key);
-    if (typeof value === 'string') return safeText(value).split('\n')[0].trim();
+    if (typeof value === 'string') return safeText(value).split('\n')[0]!.trim();
   }
   return '';
 }

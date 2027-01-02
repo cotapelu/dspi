@@ -70,7 +70,7 @@ export class StatusPanel extends Text {
         line
           .replace(/^([^:]+: +)/, gray)
           .replace(/\([^)]*\)/g, gray)
-          .replace(/░+/g, (cells: string) => fg.borderMuted('█'.repeat(cells.length)))
+          .replace(/░+/g, (cells: string) => fg['borderMuted']!('█'.repeat(cells.length)))
           .replace(/·+/g, gray)
       )
       .join('\n');
@@ -98,9 +98,9 @@ function renderStack(children: readonly Component[], width: number): string[] {
     // ended with one. Never mutate `next`: cached components reuse that array.
     let start = 0;
     if (lines.length && blank(lines.at(-1)!)) {
-      while (start < next.length && blank(next[start])) start++;
+      while (start < next.length && blank(next[start]!)) start++;
     }
-    for (let index = start; index < next.length; index++) lines.push(next[index]);
+    for (let index = start; index < next.length; index++) lines.push(next[index]!);
   }
   return lines;
 }

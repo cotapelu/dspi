@@ -21,7 +21,6 @@ import type { RunOpening, RunState } from './runtime-run-types.ts';
 
 export class RuntimeRun {
   private readonly ctx: Context;
-  private handle?: AgentHandle;
   private readonly toolCallArgs = new Map<string, string>();
   private readonly getHandle: () => AgentHandle | undefined;
   private readonly hasCredentialsDelegate: (
@@ -61,13 +60,9 @@ export class RuntimeRun {
     return resolveAgent(this.getHandle);
   }
 
-  setHandle(handle: AgentHandle): void {
-    this.handle = handle;
-  }
+  setHandle(_handle: AgentHandle): void {}
 
-  clearHandle(): void {
-    this.handle = undefined;
-  }
+  clearHandle(): void {}
 
   private owns(agent: Agent): boolean {
     return ownsAgent(agent, this.ctx, this.getHandle);
@@ -210,7 +205,6 @@ export class RuntimeRun {
       if (payload.agent !== agent || state.retriedAuth || !isAuthFailure(failure)) return next();
       const provider = agent.model.current()?.provider;
       if (!provider) throw new Error('No model selected. Run /model.');
-      this.authFailed = true;
       if (state.commandAuthDisabled)
         throw new Error(`Login required. Run dspi login ${provider} in a terminal first.`);
       state.retriedAuth = true;
@@ -264,7 +258,6 @@ export class RuntimeRun {
     return this.waitDelegate();
   }
 
-  private authFailed = false;
   private async authenticate(
     signal?: AbortSignal,
     options?: { provider?: string; reauthenticate?: boolean }
@@ -326,7 +319,7 @@ export class RuntimeRun {
     const agent = this.agent;
     const submitted = await this.readCommandAttachments(attachments, signal);
     const match = /^\s*\/([^\s]+)([\s\S]*)$/.exec(text)!;
-    const command = resolveCommand(match[1], this.ctx.commands.list(agent));
+    const command = resolveCommand(match[1]!, this.ctx.commands.list(agent));
     if (!command) throw new Error(`Unknown dsh command: /${match[1]}.`);
     const execution = await this.ctx.commands.execute(
       agent,
@@ -411,7 +404,6 @@ export class RuntimeRun {
     const assistant = lastEventOf(events, 'assistant/message');
     const attempt = lastEventOf(events, 'assistant/attempt');
     const error = attempt && latestFailure(attempt);
-    if (assistant) this.authFailed = false;
     return {
       sessionId: agent.session.id,
       finalResponse: this.runAnswer(assistant, prepared, error),

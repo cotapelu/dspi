@@ -5,7 +5,7 @@ import { packageVersion } from './utils/version.ts';
 /** Generate a shareable link for the current session. */
 export async function generateShareLink(
   runtime: Runtime,
-  options: RuntimeOptions & { cwd: string },
+  _options: RuntimeOptions & { cwd: string },
   sessionId?: string
 ): Promise<string> {
   const targetSessionId = sessionId ?? runtime.session?.id;

@@ -139,7 +139,9 @@ function parseSettings(doc: Record<string, unknown>): UiSettings {
   const mode = doc['mermaidMode'];
   const result: UiSettings = {
     confirmExit:
-      typeof doc['confirmExit'] === 'boolean' ? doc['confirmExit'] : DEFAULT_UI_SETTINGS.confirmExit,
+      typeof doc['confirmExit'] === 'boolean'
+        ? doc['confirmExit']
+        : DEFAULT_UI_SETTINGS.confirmExit,
     mermaidMode:
       mode === 'off' || mode === 'final' || mode === 'streaming'
         ? mode
@@ -159,7 +161,8 @@ function parseSettings(doc: Record<string, unknown>): UiSettings {
 
 function applyImageSettings(doc: Record<string, unknown>, result: UiSettings): void {
   if (typeof doc['showImages'] === 'boolean') result.showImages = doc['showImages'];
-  if (typeof doc['autoResizeImages'] === 'boolean') result.autoResizeImages = doc['autoResizeImages'];
+  if (typeof doc['autoResizeImages'] === 'boolean')
+    result.autoResizeImages = doc['autoResizeImages'];
   if (typeof doc['blockImages'] === 'boolean') result.blockImages = doc['blockImages'];
   if (typeof doc['imageWidthCells'] === 'number') result.imageWidthCells = doc['imageWidthCells'];
 }
@@ -207,13 +210,16 @@ function applyTransportSettings(doc: Record<string, unknown>, result: UiSettings
   if (typeof doc['transport'] === 'string') result.transport = doc['transport'];
   if (typeof doc['sessionShareDestination'] === 'string')
     result.sessionShareDestination = doc['sessionShareDestination'];
-  if (typeof doc['httpIdleTimeoutMs'] === 'number') result.httpIdleTimeoutMs = doc['httpIdleTimeoutMs'];
-  if (typeof doc['cacheWarmingMode'] === 'string') result.cacheWarmingMode = doc['cacheWarmingMode'];
+  if (typeof doc['httpIdleTimeoutMs'] === 'number')
+    result.httpIdleTimeoutMs = doc['httpIdleTimeoutMs'];
+  if (typeof doc['cacheWarmingMode'] === 'string')
+    result.cacheWarmingMode = doc['cacheWarmingMode'];
 }
 
 function applyMiscSettings(doc: Record<string, unknown>, result: UiSettings): void {
   // Changelog
-  if (typeof doc['collapseChangelog'] === 'boolean') result.collapseChangelog = doc['collapseChangelog'];
+  if (typeof doc['collapseChangelog'] === 'boolean')
+    result.collapseChangelog = doc['collapseChangelog'];
 
   // Double Escape
   if (typeof doc['doubleEscapeAction'] === 'string')

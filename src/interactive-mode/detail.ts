@@ -76,16 +76,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isFileDiff(value: unknown): value is FileDiff {
   if (!isRecord(value)) return false;
   return (
-    typeof value.path === 'string' &&
-    (value.oldText === null || typeof value.oldText === 'string') &&
-    typeof value.newText === 'string'
+    typeof value['path'] === 'string' &&
+    (value['oldText'] === null || typeof value['oldText'] === 'string') &&
+    typeof value['newText'] === 'string'
   );
 }
 
 /** Tool result metadata may carry one contextual diff per applied hunk. */
 export function readFileDiffs(meta: unknown): FileDiff[] | undefined {
-  if (!isRecord(meta) || !Array.isArray(meta.diffs) || meta.diffs.length === 0) return undefined;
-  const diffs = meta.diffs.filter(isFileDiff);
+  if (!isRecord(meta) || !Array.isArray(meta['diffs']) || meta['diffs'].length === 0)
+    return undefined;
+  const diffs = meta['diffs'].filter(isFileDiff);
   return diffs.length ? diffs : undefined;
 }
 
@@ -152,8 +153,8 @@ function lineChanges(before: string[], after: string[]): DiffChange[] {
     for (let right = after.length - 1; right >= 0; right--) {
       common[left * stride + right] =
         before[left] === after[right]
-          ? common[(left + 1) * stride + right + 1] + 1
-          : Math.max(common[(left + 1) * stride + right], common[left * stride + right + 1]);
+          ? common[(left + 1) * stride + right + 1]! + 1
+          : Math.max(common[(left + 1) * stride + right]!, common[left * stride + right + 1]!);
     }
   }
   const changes: DiffChange[] = [];
@@ -161,23 +162,23 @@ function lineChanges(before: string[], after: string[]): DiffChange[] {
   let right = 0;
   while (left < before.length && right < after.length) {
     if (before[left] === after[right]) {
-      changes.push({ kind: 'same', text: before[left], line: right + 1 });
+      changes.push({ kind: 'same', text: before[left]!, line: right + 1 });
       left++;
       right++;
-    } else if (common[(left + 1) * stride + right] >= common[left * stride + right + 1]) {
-      changes.push({ kind: 'del', text: before[left], line: left + 1 });
+    } else if (common[(left + 1) * stride + right]! >= common[left * stride + right + 1]!) {
+      changes.push({ kind: 'del', text: before[left]!, line: left + 1 });
       left++;
     } else {
-      changes.push({ kind: 'add', text: after[right], line: right + 1 });
+      changes.push({ kind: 'add', text: after[right]!, line: right + 1 });
       right++;
     }
   }
   while (left < before.length) {
-    changes.push({ kind: 'del', text: before[left], line: left + 1 });
+    changes.push({ kind: 'del', text: before[left]!, line: left + 1 });
     left++;
   }
   while (right < after.length) {
-    changes.push({ kind: 'add', text: after[right], line: right + 1 });
+    changes.push({ kind: 'add', text: after[right]!, line: right + 1 });
     right++;
   }
   return changes;
@@ -194,7 +195,7 @@ export function wordSegments(oldLine: string, newLine: string): LinePairSegments
     indent < oldLine.length &&
     indent < newLine.length &&
     oldLine[indent] === newLine[indent] &&
-    /\s/.test(oldLine[indent])
+    /\s/.test(oldLine[indent]!)
   )
     indent++;
   const shared = oldLine.slice(0, indent);
@@ -229,14 +230,14 @@ export function pairChanges(
   const flush = (): void => {
     const paired = Math.min(removed.length, added.length);
     for (let index = 0; index < paired; index++) {
-      const before = replaceTabs(removed[index].text);
-      const after = replaceTabs(added[index].text);
+      const before = replaceTabs(removed[index]!.text);
+      const after = replaceTabs(added[index]!.text);
       const affordable =
         budget > 0 && before.length <= limits.maxLineChars && after.length <= limits.maxLineChars;
       const words = affordable ? wordSegments(before, after) : undefined;
       if (words) budget -= 1;
-      rows.push({ kind: 'del', text: before, line: removed[index].line, words });
-      rows.push({ kind: 'add', text: after, line: added[index].line, words });
+      rows.push({ kind: 'del', text: before, line: removed[index]!.line, words });
+      rows.push({ kind: 'add', text: after, line: added[index]!.line, words });
     }
     for (const change of removed.slice(paired))
       rows.push({ kind: 'del', text: replaceTabs(change.text), line: change.line });
@@ -340,7 +341,7 @@ function diffRowLines(row: DiffRow, digits: number, width: number): string[] {
     row.kind === 'del' ? row.words?.removed : row.kind === 'add' ? row.words?.added : undefined;
   const content = segments ? emphasize(segments) : row.text;
   const color =
-    row.kind === 'add' ? fg.toolDiffAdded : row.kind === 'del' ? fg.toolDiffRemoved : dim;
+    row.kind === 'add' ? fg['toolDiffAdded']! : row.kind === 'del' ? fg['toolDiffRemoved']! : dim;
   return wrappedPrefix(gutter, ' '.repeat(gutter.length), content, width, color);
 }
 

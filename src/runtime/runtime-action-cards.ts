@@ -43,7 +43,7 @@ export class RuntimeActionCards {
 
   /** View action cards for a session. */
   viewActionCards(
-    agent: Agent,
+    _agent: Agent,
     session: import('@deepseek-ai/dsh-session').Session
   ): import('./contract.ts').ActionCardView {
     return this.actionCards.view(session);

@@ -81,7 +81,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
   },
   {
     id: 'moonshotai/kimi-k3.2-flash',
-    name: 'MoonshotAI: Kimi K3.2 Flash (new)',
+    name: 'MoonshotAI: Kimi K3.2 Flash',
     reasoning: true,
     reasoningLevels: ['low', 'medium', 'high'],
     input: ['text', 'image'],
@@ -1517,7 +1517,7 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
       cacheWrite: 0,
     },
     contextWindow: 1048576,
-    maxTokens: 131072,
+    maxTokens: 943718,
   },
   {
     id: 'xiaomi/mimo-v2.6-pro',
@@ -1946,13 +1946,13 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     reasoningLevels: ['low', 'medium', 'high'],
     input: ['text', 'image'],
     cost: {
-      input: 0.0000018,
-      output: 0.00000575,
-      cacheRead: 0.00000045,
+      input: 0.0000014,
+      output: 0.0000044,
+      cacheRead: 0.00000025998,
       cacheWrite: 0,
     },
-    contextWindow: 1048576,
-    maxTokens: 943718,
+    contextWindow: 262144,
+    maxTokens: 131072,
   },
   {
     id: 'z-ai/glm-5.3',
@@ -2523,6 +2523,21 @@ export const KILO_MODELS: readonly KiloModelConfig[] = [
     },
     contextWindow: 262144,
     maxTokens: 235929,
+  },
+  {
+    id: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    name: 'NVIDIA: Nemotron 3 Ultra (free)',
+    reasoning: true,
+    reasoningLevels: ['low', 'medium', 'high'],
+    input: ['text'],
+    cost: {
+      input: 0,
+      output: 0,
+      cacheRead: 0,
+      cacheWrite: 0,
+    },
+    contextWindow: 1000000,
+    maxTokens: 65536,
   },
   {
     id: 'qwen/qwen3.7-plus',

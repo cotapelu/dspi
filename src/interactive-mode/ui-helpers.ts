@@ -8,7 +8,7 @@ import type { SessionRecord } from './components/session-selector-search.ts';
  * throws on any access. These helpers let the footer render an empty bar during
  * that window instead of failing the first paint.
  */
-export function safeRead<T>(runtime: Runtime, read: () => T): T | undefined {
+export function safeRead<T>(_runtime: Runtime, read: () => T): T | undefined {
   try {
     return read();
   } catch {

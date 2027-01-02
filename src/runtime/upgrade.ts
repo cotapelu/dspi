@@ -55,7 +55,7 @@ async function detectManagerByLockfiles(project: string): Promise<Manager | unde
     })
   );
   const onlyOne = results.filter((item) => item.found);
-  return onlyOne.length === 1 ? onlyOne[0].name : undefined;
+  return onlyOne.length === 1 ? onlyOne[0]!.name : undefined;
 }
 
 function detectManagerFromManifest(manifest: PackageManifest): Manager | undefined {
@@ -67,9 +67,9 @@ function detectManagerFromManifest(manifest: PackageManifest): Manager | undefin
 
 function managerArgs(manager: Manager, manifest: PackageManifest): string[] {
   const args = manager === 'npm' ? ['install'] : ['add'];
-  if (manifest.devDependencies?.dspi)
+  if (manifest.devDependencies?.['dspi'])
     args.push(manager === 'npm' || manager === 'pnpm' ? '--save-dev' : '--dev');
-  else if (manifest.optionalDependencies?.dspi)
+  else if (manifest.optionalDependencies?.['dspi'])
     args.push(manager === 'npm' ? '--save-optional' : '--optional');
   args.push('dspi@latest');
   return args;
@@ -133,7 +133,7 @@ async function detectGlobalManager(
       );
       const root =
         manager === 'bun'
-          ? rootOutput.split('\n')[0].replace(/ node_modules.*$/, '')
+          ? rootOutput.split('\n')[0]!.replace(/ node_modules.*$/, '')
           : manager === 'yarn'
             ? rootOutput
             : dirname(rootOutput);
@@ -182,8 +182,8 @@ export async function upgradePlan(packageRoot: string, query = output): Promise<
     }
   };
   const bunRoot =
-    process.env.BUN_INSTALL_GLOBAL_DIR ??
-    join(process.env.BUN_INSTALL ?? join(homedir(), '.bun'), 'install', 'global');
+    process.env['BUN_INSTALL_GLOBAL_DIR'] ??
+    join(process.env['BUN_INSTALL'] ?? join(homedir(), '.bun'), 'install', 'global');
   const global = await detectGlobalManager(query, matches, bunRoot);
   if (global !== undefined) return global;
   return resolveProjectManager(installed);

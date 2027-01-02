@@ -33,7 +33,7 @@ export function suffixForRead(metaObj: unknown, text: string): string {
       m.lines &&
       Array.isArray(m.lines) &&
       m.lines.length < m.totalLines);
-  if (truncated) suffix += ` ${fg.warning('[trunc]')}`;
+  if (truncated) suffix += ` ${fg['warning']!('[trunc]')}`;
   if (typeof text === 'string' && text.length > 0) suffix += ` ${formatBytes(text.length)}`;
   return suffix;
 }
@@ -58,7 +58,7 @@ export function suffixForEdit(metaObj: unknown, args: Record<string, unknown> | 
     | { diffs?: { path?: string; oldText?: string | null; newText?: string }[] }
     | undefined;
   const count = m?.diffs && Array.isArray(m.diffs) ? m.diffs.length : 1;
-  const mode = args?.replace_all === true ? 'all' : `1/${count}`;
+  const mode = args?.['replace_all'] === true ? 'all' : `1/${count}`;
   const added =
     m?.diffs?.reduce(
       (sum: number, d: { path?: string; oldText?: string | null; newText?: string }) =>
@@ -101,7 +101,7 @@ export function suffixForGrep(metaObj: unknown): string {
     const lineText = typeof first.lines === 'string' ? first.lines : first.lines?.[0];
     if (lineText) suffix += ` L${first.lineNumber}:${lineText.slice(0, 40)}`;
   }
-  if (m?.truncated) suffix += ` ${fg.warning('[trunc]')}`;
+  if (m?.truncated) suffix += ` ${fg['warning']!('[trunc]')}`;
   return suffix;
 }
 
@@ -111,7 +111,7 @@ export function suffixForBash(metaObj: unknown, text: string): string {
   const exitCode = m?.exitCode ?? 0;
   let suffix = ` [${exitCode}]`;
   if (typeof text === 'string' && text.length > 0) {
-    const firstLine = text.trim().split('\n')[0].slice(0, 50);
+    const firstLine = text.trim().split('\n')[0]!.slice(0, 50);
     suffix += ` L1:"${firstLine}"`;
   }
   return suffix;

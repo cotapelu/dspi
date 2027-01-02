@@ -81,7 +81,6 @@ export class SessionSelector extends Container {
   private readonly listContainer = new Container();
   private readonly header: SessionSelectorHeader;
   private readonly callbacks: SessionSelectorCallbacks;
-  private readonly keybindings: KeybindingsManager;
   private readonly currentSessionId: string | undefined;
   private readonly currentDirectory: string | undefined;
   private readonly canDelete: boolean;
@@ -119,7 +118,7 @@ export class SessionSelector extends Container {
     return Math.max(10, columns - 2 - overhead);
   }
 
-  render(width: number): readonly string[] {
+  override render(width: number): readonly string[] {
     // Rebuild the list when the terminal width changes so labels are fitted to
     // the actual render width instead of the (possibly stale) process columns.
     if (width !== this.renderWidth) {
@@ -132,7 +131,6 @@ export class SessionSelector extends Container {
   constructor(options: SessionSelectorOptions) {
     super();
     this.callbacks = options;
-    this.keybindings = options.keybindings ?? KeybindingsManager.create();
     this.currentSessionId = options.currentSessionId;
     this.currentDirectory = options.currentDirectory;
     this.canDelete = options.canDelete ?? true;

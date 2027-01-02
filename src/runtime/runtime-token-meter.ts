@@ -40,7 +40,7 @@ export class RuntimeTokenMeter {
   }
 
   /** Estimate message tokens. */
-  estimateMessageTokens(agent: Agent, message: import('@deepseek-ai/dsh-llm').Message): number {
+  estimateMessageTokens(_agent: Agent, message: import('@deepseek-ai/dsh-llm').Message): number {
     return this.tokenMeter.estimateMessage(message);
   }
 }

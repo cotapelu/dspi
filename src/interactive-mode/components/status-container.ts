@@ -74,7 +74,7 @@ export class StatusIndicatorContainer extends Container {
     return this.currentKind;
   }
 
-  invalidate(): void {
+  override invalidate(): void {
     if (this.currentIndicator) {
       this.currentIndicator.invalidate();
     }

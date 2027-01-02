@@ -123,7 +123,7 @@ function recordObservation(metric: Metric, key: string, value: number): void {
   const maxAge = metric.maxAgeMs ?? DEFAULT_MAX_AGE_MS;
   const cutoff = now - maxAge;
   let i = 0;
-  while (i < bucket.length && bucket[i].timestamp < cutoff) i++;
+  while (i < bucket.length && bucket[i]!.timestamp < cutoff) i++;
   if (i > 0) bucket.splice(0, i);
   if (bucket.length > DEFAULT_MAX_ENTRIES) bucket.splice(0, bucket.length - DEFAULT_MAX_ENTRIES);
   histograms.set(key, bucket);

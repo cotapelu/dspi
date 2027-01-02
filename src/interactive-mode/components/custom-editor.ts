@@ -49,7 +49,7 @@ export class CustomEditor extends Editor {
     this.workingStatusIndicator = indicator;
   }
 
-  renderTopBorder(width: number, hiddenLineCount: number): string {
+  override renderTopBorder(width: number, hiddenLineCount: number): string {
     if (!this.embedWorkingStatus || !this.workingStatusIndicator || width <= 0) {
       return super.renderTopBorder(width, hiddenLineCount);
     }
@@ -101,7 +101,7 @@ export class CustomEditor extends Editor {
     this.actionHandlers.set(action, handler);
   }
 
-  handleInput(data: string): void {
+  override handleInput(data: string): void {
     // Check extension-registered shortcuts first
     if (this.onExtensionShortcut?.(data)) return;
     // Selection page keys move an open autocomplete menu before app actions run.

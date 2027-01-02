@@ -53,7 +53,7 @@ export class CompactionSummaryMessageComponent extends Box {
     this.setPaddingX(outputPad);
   }
 
-  invalidate(): void {
+  override invalidate(): void {
     super.invalidate();
     this.updateDisplay();
   }

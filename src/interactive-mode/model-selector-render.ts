@@ -65,7 +65,7 @@ export function getScopeHintText(): string {
 export function filterModels(
   query: string,
   activeModels: CatalogModel[],
-  currentModel: CatalogModel | undefined,
+  _currentModel: CatalogModel | undefined,
   defaultModel: CatalogModel | undefined,
   preferredModel: CatalogModel | undefined,
   selectedIndex: number
@@ -136,7 +136,7 @@ export function updateList(
   } else if (filteredModels.length === 0) {
     listContainer.addChild(new Text(theme.fg('muted', '  No matching models'), 0, 0));
   } else {
-    const selected = filteredModels[selectedIndex];
+    const selected = filteredModels[selectedIndex]!;
     listContainer.addChild(new Spacer(1));
     listContainer.addChild(new Text(theme.fg('muted', `  Model Name: ${selected.name}`), 0, 0));
   }

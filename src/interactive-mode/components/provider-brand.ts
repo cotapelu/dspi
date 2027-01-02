@@ -39,8 +39,8 @@ export function radiusShimmer(text: string, elapsedMs: number): string {
     const band = Math.floor(position / CHARS_PER_COLOR);
     const t = position / CHARS_PER_COLOR - band;
     const amount = t * t * (3 - 2 * t);
-    const from = RADIUS_COLORS[band];
-    const to = RADIUS_COLORS[(band + 1) % RADIUS_COLORS.length];
+    const from = RADIUS_COLORS[band]!;
+    const to = RADIUS_COLORS[(band + 1) % RADIUS_COLORS.length]!;
     result += foregroundAnsi(mixColors(from, to, amount, 'srgb'), mode) + char;
     index++;
   }

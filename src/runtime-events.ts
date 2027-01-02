@@ -146,6 +146,7 @@ function sessionEvent(params: {
       meta: event.data.meta,
     } as const;
   }
+  return undefined;
 }
 
 export function contentText(content: readonly ContentBlock[]) {

@@ -103,7 +103,7 @@ function compareVersions(a: string, b: string): number {
  */
 export async function checkTmuxKeyboardSetup(): Promise<string | undefined> {
   // Check if running in tmux
-  if (!process.env.TMUX) return undefined;
+  if (!process.env['TMUX']) return undefined;
 
   // Check if extended keys are enabled
   try {

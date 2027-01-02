@@ -5,7 +5,7 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis';
-import type { Agent, AgentHandle } from '@deepseek-ai/dsh-agent';
+import type { AgentHandle } from '@deepseek-ai/dsh-agent';
 import { credentialRef, credentialKey, type CredentialInfo } from '@deepseek-ai/dsh-credentials';
 import { access } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -15,7 +15,6 @@ import { OFM_KILO_PROVIDER_ID, OFM_KILO_API_KEY_ENV } from './custom-providers/o
 import { builtinProviders } from './provider-catalog.ts';
 import { CUSTOM_AUTH_PROVIDERS } from './runtime-fetch-lanes.ts';
 import type { AuthProvider, AuthorizationFlow, CredentialSource } from './contract.ts';
-import { resolveAgent } from './runtime-deps.ts';
 
 /** Describe where a route's credentials come from. */
 export function describeCredentialRef(ref: string, info: CredentialInfo): CredentialSource {
@@ -52,14 +51,6 @@ export class RuntimeAuthCredentials {
   }
   private get options() {
     return this.host.options;
-  }
-  private get agent(): Agent {
-    return resolveAgent(this.host.agentHandle);
-  }
-
-  /** The working directory the skills service resolves against. */
-  private async cd(): Promise<string> {
-    return this.ctx.workingDirectory.ensure(this.agent);
   }
 
   authProviders(): AuthProvider[] {

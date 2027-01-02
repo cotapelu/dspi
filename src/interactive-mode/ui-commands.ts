@@ -359,6 +359,7 @@ async function cmdResumeOrCd(ctx: UIContext, trimmed: string): Promise<CommandRe
   const choiceCommand = /^\/(resume|cd)(?:\s+(.*))?$/.exec(trimmed);
   if (!choiceCommand) return undefined;
   const name = choiceCommand[1];
+  if (!name) return undefined;
   const argument = choiceCommand[2]?.trim();
   const kind = name === 'resume' ? 'sessions' : 'directories';
   void ctx.runBusy(async () => {

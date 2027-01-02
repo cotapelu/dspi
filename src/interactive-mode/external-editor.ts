@@ -19,7 +19,7 @@ export interface ExternalEditorResult {
 
 /** The editor command to use, or undefined when none is configured. */
 export function editorCommand(): string | undefined {
-  const fromEnv = process.env.VISUAL ?? process.env.EDITOR;
+  const fromEnv = process.env['VISUAL'] ?? process.env['EDITOR'];
   return fromEnv !== undefined && fromEnv.trim() !== '' ? fromEnv.trim() : undefined;
 }
 
@@ -34,17 +34,17 @@ export async function editInExternalEditor(options: {
   const directory = await mkdtemp(join(tmpdir(), 'dspi-editor-'));
   const filePath = join(directory, 'prompt.md');
   try {
-    await writeFile(filePath, options.content, 'utf-8');
+    await writeFile(filePath, options['content'], 'utf-8');
     // Do not use spawnSync: synchronous child_process calls can keep Node's
     // console input read active after stdin is paused, racing the editor for
     // the input buffer. `null` means the editor could not be launched.
     // Parse command into [cmd, ...args] to avoid shell injection/quoting issues
-    const parsed = parseEditorCommand(options.command);
+    const parsed = parseEditorCommand(options['command']);
     if (!parsed) {
-      return { status: 'failed', message: `Invalid editor command: ${options.command}` };
+      return { status: 'failed', message: `Invalid editor command: ${options['command']}` };
     }
     const exit = await new Promise<number | string | null>((resolve) => {
-      const child = spawn(parsed.cmd, [...parsed.args, filePath], {
+      const child = spawn(parsed['cmd'], [...parsed['args'], filePath], {
         stdio: 'inherit',
         shell: false,
       });
@@ -52,7 +52,10 @@ export async function editInExternalEditor(options: {
       child.on('close', (code, signal) => resolve(code ?? signal));
     });
     if (exit === null)
-      return { status: 'failed', message: `Failed to launch external editor: ${options.command}` };
+      return {
+        status: 'failed',
+        message: `Failed to launch external editor: ${options['command']}`,
+      };
     if (exit !== 0)
       return {
         status: 'failed',
@@ -84,7 +87,7 @@ function parseEditorCommand(command: string): { cmd: string; args: string[] } | 
   if (!trimmed) return null;
   const args = parseCommandArgs(trimmed);
   if (args.length === 0) return null;
-  return { cmd: args[0], args: args.slice(1) };
+  return { cmd: args[0]!, args: args.slice(1) };
 }
 
 function parseCommandArgs(trimmed: string): string[] {

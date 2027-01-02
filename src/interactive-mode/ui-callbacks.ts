@@ -49,37 +49,38 @@ function authNoticeSpec(
   message: string
 ): LoginPrompt | undefined {
   if (method !== 'dspi/auth-notice') return undefined;
-  void openAuthUrl(params.url);
+  void openAuthUrl(params['url']);
   return {
     kind: 'notice',
     message,
-    ...(typeof params.url === 'string' ? { url: params.url } : {}),
-    ...(typeof params.code === 'string' ? { code: params.code } : {}),
+    ...(typeof params['url'] === 'string' ? { url: params['url'] } : {}),
+    ...(typeof params['code'] === 'string' ? { code: params['code'] } : {}),
   };
 }
 
 /** The seam names the route it is asking about, so the API-key step is titled per provider. */
 function credentialSpec(params: AuthParams, message: string): LoginPrompt | null | undefined {
-  if (params.kind !== 'secret' && params.kind !== 'select') return undefined;
+  if (params['kind'] !== 'secret' && params['kind'] !== 'select') return undefined;
   const options =
-    params.kind === 'select' && Array.isArray(params.options)
-      ? (params.options as { id: string; label: string; description?: string }[])
+    params['kind'] === 'select' && Array.isArray(params['options'])
+      ? (params['options'] as { id: string; label: string; description?: string }[])
       : undefined;
-  if (params.kind === 'select' && (options?.length ?? 0) === 0) return null;
+  if (params['kind'] === 'select' && (options?.length ?? 0) === 0) return null;
   // An API-key prompt is titled per provider with an instruction line rather
   // than showing the flow's generic question as the whole prompt.
-  const providerLabel = typeof params.providerLabel === 'string' ? params.providerLabel : undefined;
+  const providerLabel =
+    typeof params['providerLabel'] === 'string' ? params['providerLabel'] : undefined;
   const titled =
-    params.kind === 'secret' && providerLabel !== undefined
+    params['kind'] === 'secret' && providerLabel !== undefined
       ? {
           title: `${providerLabel} API Key`,
           instruction: 'Paste your API key below.',
         }
       : {};
   const placeholder =
-    typeof params.placeholder === 'string' ? { placeholder: params.placeholder } : {};
+    typeof params['placeholder'] === 'string' ? { placeholder: params['placeholder'] } : {};
   return {
-    kind: params.kind,
+    kind: params['kind'],
     message,
     ...titled,
     ...placeholder,
@@ -95,7 +96,7 @@ async function handleAuth(
 ): Promise<unknown> {
   if (signal?.aborted) return null;
   if (ctx.decision) throw new Error('Another question is already awaiting an answer.');
-  const message = typeof params.message === 'string' ? params.message : 'Login';
+  const message = typeof params['message'] === 'string' ? params['message'] : 'Login';
 
   const notice = authNoticeSpec(method, params, message);
   if (notice !== undefined) return showLoginDialog(ctx, notice, signal);
@@ -117,14 +118,14 @@ async function handleApproval(
     signal?: AbortSignal;
   }
 ): Promise<{ outcome: ApprovalOutcome }> {
-  if (ctx.closing || params.signal?.aborted) return { outcome: 'cancelled' };
+  if (ctx.closing || params['signal']?.aborted) return { outcome: 'cancelled' };
   if (ctx.decision) throw new Error('Another question is already awaiting an answer.');
   return new Promise<{ outcome: ApprovalOutcome }>((resolve) => {
-    const callArguments = ctx.toolLog.find(params.callId)?.callArguments;
+    const callArguments = ctx.toolLog.find(params['callId'])?.callArguments;
     const panel = new ApprovalPanel(
       {
-        toolName: params.toolName,
-        reason: params.displayReason?.en ?? params.reason,
+        toolName: params['toolName'],
+        reason: params['displayReason']?.en ?? params['reason'],
         ...(callArguments === undefined ? {} : { arguments: callArguments }),
       },
       ctx.panelHeight()
@@ -133,17 +134,17 @@ async function handleApproval(
     const settle = (outcome: ApprovalOutcome) => {
       if (settled) return;
       settled = true;
-      params.signal?.removeEventListener('abort', abort);
+      params['signal']?.removeEventListener('abort', abort);
       ctx.decision = undefined;
       ctx.dismissPanel();
-      ctx.add('Permission', approvalOutcomeText(params.toolName, outcome));
+      ctx.add('Permission', approvalOutcomeText(params['toolName'], outcome));
       resolve({ outcome });
     };
     const abort = () => settle('cancelled');
     panel.onSelect = settle;
     panel.onCancel = abort;
     ctx.decision = abort;
-    params.signal?.addEventListener('abort', abort, { once: true });
+    params['signal']?.addEventListener('abort', abort, { once: true });
     ctx.showPanel(panel);
     ctx.update();
   });

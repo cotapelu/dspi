@@ -58,14 +58,14 @@ export function authPromptDisplay(
   providerLabel: string
 ): Record<string, unknown> {
   const message =
-    typeof params.message === 'string' ? params.message.replace(/:\s*$/, '') : 'Login';
-  const codexMethod = params.kind === 'select' && message === 'Select OpenAI Codex login method';
+    typeof params['message'] === 'string' ? params['message'].replace(/:\s*$/, '') : 'Login';
+  const codexMethod = params['kind'] === 'select' && message === 'Select OpenAI Codex login method';
   if (!codexMethod) return { ...params, message, providerLabel };
   return {
     ...params,
     providerLabel,
     message: 'How would you like to log in to Codex?',
-    options: codexMethodOptions(params.options as { id: string; label: string }[]),
+    options: codexMethodOptions(params['options'] as { id: string; label: string }[]),
   };
 }
 
@@ -75,7 +75,7 @@ function codexMethodOptions(options: readonly { id: string; label: string }[]) {
     browser: ['Open a browser', 'Log in on this computer'],
     device_code: ['Use a device code', 'Log in from another device'],
   };
-  return options.map((item) => {
+  return options['map']((item) => {
     const relabel = relabels[item.id];
     return relabel
       ? { ...item, label: relabel[0], description: relabel[1] }
@@ -108,14 +108,8 @@ export class RuntimeAuth {
   private get ctx(): Context {
     return this.host.ctx;
   }
-  private get options() {
-    return this.host.options;
-  }
   private get callbacks() {
     return this.host.callbacks();
-  }
-  private get agentHandle(): AgentHandle | undefined {
-    return this.host.agentHandle();
   }
   private get agent() {
     return resolveAgent(this.host.agentHandle);
@@ -251,8 +245,8 @@ export class RuntimeAuth {
     if (provider === 'deepseek-official') return 'DeepSeek';
     if (provider === KILO_PROVIDER_ID) return KILO_DISPLAY_NAME;
     return (
-      this.ctx.authorization.list().find((entry) => entry.key === `llm-pi-ai/${provider}`)?.label ??
-      provider
+      this.ctx.authorization.list().find((entry) => entry['key'] === `llm-pi-ai/${provider}`)
+        ?.label ?? provider
     );
   }
 
@@ -283,8 +277,8 @@ export class RuntimeAuth {
     providerLabel: string,
     state: AuthPromptState
   ): Promise<string> {
-    if (params.kind === 'select' && state.cursor < state.selections.length)
-      return state.selections[state.cursor++];
+    if (params['kind'] === 'select' && state.cursor < state.selections.length)
+      return state.selections[state.cursor++]!;
     const answer = await onAuth?.(
       'dspi/auth-prompt',
       authPromptDisplay(params, providerLabel),
@@ -292,7 +286,7 @@ export class RuntimeAuth {
     );
     promptSignal?.throwIfAborted();
     if (typeof answer !== 'string' || !answer.trim()) throw this.authDeclined(state);
-    if (params.kind === 'select') rememberSelection(state, answer);
+    if (params['kind'] === 'select') rememberSelection(state, answer);
     return answer;
   }
 
@@ -367,7 +361,7 @@ export class RuntimeAuth {
   private authorizationFlowFor(provider: string) {
     const flow = this.ctx.authorization
       .list()
-      .find((entry) => entry.key === `llm-pi-ai/${provider}`);
+      .find((entry) => entry['key'] === `llm-pi-ai/${provider}`);
     if (!flow) throw new Error(`No login method for ${provider}. Configure credentials and retry.`);
     return flow;
   }
@@ -377,8 +371,11 @@ export class RuntimeAuth {
     flow: { label: string; methods: readonly { id: string; label: string }[] },
     prompt: (params: Record<string, unknown>, promptSignal?: AbortSignal) => Promise<string>
   ): Promise<string> {
-    if (flow.methods.length <= 1)
-      return flow.methods.find((entry) => entry.id === 'oauth')?.id ?? flow.methods[0]?.id;
+    if (flow.methods.length <= 1) {
+      const oauth = flow.methods.find((entry) => entry.id === 'oauth');
+      if (oauth) return oauth.id;
+      return flow.methods[0]?.id ?? 'oauth';
+    }
     return prompt({
       kind: 'select',
       message: `How would you like to log in to ${flow.label}?`,

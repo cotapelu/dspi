@@ -220,12 +220,10 @@ export interface MultiLevelCacheOptions<T> {
 }
 
 export class MultiLevelCache<T> {
-  constructor(name: string, options: MultiLevelCacheOptions<T>) {
-    this.name = name;
+  constructor(_name: string, options: MultiLevelCacheOptions<T>) {
     this.options = options;
   }
 
-  private readonly name: string;
   private readonly options: MultiLevelCacheOptions<T>;
 
   async get(key: string): Promise<T | undefined> {

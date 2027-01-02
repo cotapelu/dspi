@@ -16,7 +16,6 @@ import { keyDisplayText } from './keybinding-hints.ts';
 import { refreshModelCatalogs } from './model-catalog-refresh.ts';
 import {
   filterModels,
-  getScopeHintText,
   getScopeText,
   sortModels,
   updateList,
@@ -52,7 +51,6 @@ export class ModelSelectorComponent extends Container {
   private defaultModel: CatalogModel | undefined;
   private scope = 'all';
   private scopeText: { setText: (text: string) => void } | undefined;
-  private scopeHintText: { setText: (text: string) => void } | undefined;
   private refreshAbortController = new AbortController();
   private refreshTimeout: ReturnType<typeof setTimeout> | undefined;
   private filterTimer: ReturnType<typeof setTimeout> | undefined;
@@ -106,8 +104,6 @@ export class ModelSelectorComponent extends Container {
     if (scopedModels.length > 0) {
       this.scopeText = { setText: (_t) => {} };
       this.addChild(new Text(this.renderScopeText(), 0, 0));
-      this.scopeHintText = { setText: (_t) => {} };
-      this.addChild(new Text(this.renderScopeHintText(), 0, 0));
       return;
     }
     const hintText = 'Only showing models from configured providers. Use /login to add providers.';
@@ -121,7 +117,7 @@ export class ModelSelectorComponent extends Container {
     }
     this.searchInput.onSubmit = () => {
       if (this.filteredModels[this.selectedIndex]) {
-        this.handleSelect(this.filteredModels[this.selectedIndex]);
+        this.handleSelect(this.filteredModels[this.selectedIndex]!);
       }
     };
     this.addChild(this.searchInput);
@@ -398,9 +394,5 @@ export class ModelSelectorComponent extends Container {
 
   private renderScopeText(): string {
     return getScopeText(this.scope);
-  }
-
-  private renderScopeHintText(): string {
-    return getScopeHintText();
   }
 }

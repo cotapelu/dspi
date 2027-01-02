@@ -71,7 +71,7 @@ export interface ConfigSkillRecord {
 /** Last segment of a POSIX or Windows path. */
 export function pathBasename(path: string): string {
   const parts = path.split(/[/\\]/).filter(Boolean);
-  return parts.length === 0 ? path : parts[parts.length - 1];
+  return parts.length === 0 ? path : parts[parts.length - 1]!;
 }
 
 /** Parent directory of a path; `.` when the path has no directory part. */
@@ -364,7 +364,7 @@ export function nextItemIndex(
 ): number {
   let index = from + direction;
   while (index >= 0 && index < entries.length) {
-    if (entries[index].type === 'item') return index;
+    if (entries[index]!.type === 'item') return index;
     index += direction;
   }
   return from;
@@ -375,9 +375,9 @@ export function nearestItemIndex(entries: readonly ConfigFlatEntry[], index: num
   if (entries[index]?.type === 'item') return index;
   for (let step = 1; step < entries.length; step += 1) {
     const up = index - step;
-    if (up >= 0 && entries[up].type === 'item') return up;
+    if (up >= 0 && entries[up]!.type === 'item') return up;
     const down = index + step;
-    if (down < entries.length && entries[down].type === 'item') return down;
+    if (down < entries.length && entries[down]!.type === 'item') return down;
   }
   return -1;
 }

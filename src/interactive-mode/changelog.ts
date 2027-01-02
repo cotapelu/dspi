@@ -91,7 +91,7 @@ export class ChangelogComponent extends Container {
       }
     } else {
       // Collapsed - just show latest version
-      const latest = CHANGELOG[0];
+      const latest = CHANGELOG[0]!;
       this.addChild(new Text(`${accent('dspi Changelog')} ${dim(`v${latest.version}`)}`, 0, 0));
       this.addChild(new Text(dim(`  ${latest.changes.length} changes • ${latest.date}`), 0, 0));
     }

@@ -6,18 +6,22 @@ import type { Route } from './contract.ts';
 export type SavedRoute = Route & { effort?: string };
 
 export function preferencesPath(home?: string) {
-  return join(resolve(home ?? process.env.DSH_HOME ?? join(homedir(), '.dsh')), 'dspi-model.json');
+  return join(
+    resolve(home ?? process.env['DSH_HOME'] ?? join(homedir(), '.dsh')),
+    'dspi-model.json'
+  );
 }
 export async function loadModel(path: string): Promise<SavedRoute | undefined> {
   try {
     const raw = JSON.parse(await readFile(path, 'utf8'));
     if (!isValidSavedRoute(raw)) return undefined;
-    if (!(await providerIsKnown(raw.provider))) return undefined;
+    if (!(await providerIsKnown(raw['provider']))) return undefined;
     return buildSavedRoute(raw);
   } catch (error) {
     if (!(error instanceof SyntaxError) && (error as NodeJS.ErrnoException).code !== 'ENOENT')
       throw error;
   }
+  return undefined;
 }
 
 async function providerIsKnown(provider: string): Promise<boolean> {
@@ -32,9 +36,9 @@ async function providerIsKnown(provider: string): Promise<boolean> {
 
 function buildSavedRoute(raw: SavedRoute): SavedRoute {
   return {
-    provider: raw.provider,
-    model: raw.model,
-    ...(typeof raw.effort === 'string' && raw.effort.trim() ? { effort: raw.effort } : {}),
+    provider: raw['provider'],
+    model: raw['model'],
+    ...(typeof raw['effort'] === 'string' && raw['effort'].trim() ? { effort: raw['effort'] } : {}),
   };
 }
 function isValidSavedRoute(value: unknown): value is SavedRoute {

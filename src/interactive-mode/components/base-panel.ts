@@ -19,7 +19,6 @@ export interface BasePanelOptions {
 }
 
 export class BasePanel extends Box {
-  private _title: string;
   private readonly _borderColor: (text: string) => string;
   private readonly _content: Container;
 
@@ -31,7 +30,6 @@ export class BasePanel extends Box {
 
     super(width, 1, (t) => effectiveBorderColor(t));
 
-    this._title = title;
     this._borderColor = effectiveBorderColor;
     this._content = new Container();
 
@@ -52,7 +50,6 @@ export class BasePanel extends Box {
 
   /** Update the title */
   setTitle(title: string): void {
-    this._title = title;
     // Title is the first child
     const titleChild = this.children[0];
     if (titleChild instanceof Text) {

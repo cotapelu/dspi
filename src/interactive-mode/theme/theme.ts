@@ -32,7 +32,7 @@ export type { ThemeTokenName };
 // ──────────────────────────────────────────────────────────────────────
 
 export function dspiConfigDir(): string {
-  const root = process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config');
+  const root = process.env['XDG_CONFIG_HOME'] ?? join(homedir(), '.config');
   return join(root, 'dspi');
 }
 
@@ -213,7 +213,7 @@ export function formatNotification(label: string, text: string, color?: boolean)
 }
 
 export function terminalColor(stream: NodeJS.WriteStream): boolean {
-  return Boolean(stream.isTTY && (process.env.FORCE_COLOR || process.env.TERM !== 'dumb'));
+  return Boolean(stream.isTTY && (process.env['FORCE_COLOR'] || process.env['TERM'] !== 'dumb'));
 }
 
 // ──────────────────────────────────────────────────────────────────────

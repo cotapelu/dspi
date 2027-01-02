@@ -126,7 +126,7 @@ export class SettingsSelectorComponent extends Container {
     } else if (item.type === 'select' && item.options) {
       const currentIdx = item.options.findIndex((o) => o.value === item.value);
       const nextIdx = (currentIdx + 1) % item.options.length;
-      item.value = item.options[nextIdx].value;
+      item.value = item.options[nextIdx]!.value;
       item.onChange?.(item.value);
       this.onSelect?.(item.key, String(item.value));
       this.rebuild();
@@ -144,7 +144,7 @@ export class SettingsSelectorComponent extends Container {
   private cycleCategory(direction: 1 | -1): void {
     const currentIdx = this.categories.findIndex((c) => c.key === this.currentCategory);
     const nextIdx = (currentIdx + direction + this.categories.length) % this.categories.length;
-    this.currentCategory = this.categories[nextIdx].key;
+    this.currentCategory = this.categories[nextIdx]!.key;
     this.filterItems();
     this.rebuild();
     this.tui.requestRender();
@@ -168,7 +168,7 @@ export class SettingsSelectorComponent extends Container {
       return;
     }
     for (let i = 0; i < this.filteredItems.length; i++) {
-      const item = this.filteredItems[i];
+      const item = this.filteredItems[i]!;
       const isSelected = i === this.selectedIndex;
       const cursor = isSelected ? accent('› ') : '  ';
 

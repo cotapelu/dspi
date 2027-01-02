@@ -107,15 +107,15 @@ export async function getReadiness(): Promise<HealthStatus> {
   let overallStatus: HealthStatus['status'] = 'healthy';
 
   if (runtimeRef) {
-    checks.dshRuntime = await checkDshRuntime();
-    if (checks.dshRuntime.status === 'unhealthy') overallStatus = 'unhealthy';
+    checks['dshRuntime'] = await checkDshRuntime();
+    if (checks['dshRuntime'].status === 'unhealthy') overallStatus = 'unhealthy';
   } else {
-    checks.dshRuntime = { status: 'degraded', message: 'Runtime not yet attached' };
+    checks['dshRuntime'] = { status: 'degraded', message: 'Runtime not yet attached' };
     overallStatus = 'degraded';
   }
 
-  checks.filesystem = await checkFilesystem();
-  if (checks.filesystem.status === 'unhealthy') overallStatus = 'unhealthy';
+  checks['filesystem'] = await checkFilesystem();
+  if (checks['filesystem'].status === 'unhealthy') overallStatus = 'unhealthy';
 
   return {
     status: overallStatus,

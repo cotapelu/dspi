@@ -82,7 +82,7 @@ function accumulateUsage(scan: HistoryScan, event: SessionEvent): void {
 }
 
 function userMessageText(event: SessionEvent): string {
-  const content = eventData(event).content as ContentBlockLike[] | undefined;
+  const content = eventData(event)['content'] as ContentBlockLike[] | undefined;
   if (!Array.isArray(content)) return '';
   return content
     .map((block) =>
@@ -107,7 +107,7 @@ function scanTranscriptEvent(scan: HistoryScan, event: SessionEvent, sessionId: 
 }
 
 function pushUserRow(scan: HistoryScan, event: SessionEvent): void {
-  const source = (eventData(event).source as { kind?: string } | undefined)?.kind;
+  const source = (eventData(event)['source'] as { kind?: string } | undefined)?.kind;
   if (source !== 'user') return;
   const text = userMessageText(event);
   if (text) scan.rows.push({ kind: 'user', text });
@@ -115,22 +115,22 @@ function pushUserRow(scan: HistoryScan, event: SessionEvent): void {
 
 function pushCommandRow(scan: HistoryScan, event: SessionEvent): void {
   const data = eventData(event);
-  scan.rows.push({ kind: 'user', text: '/' + fieldText(data.name) + fieldText(data.args) });
+  scan.rows.push({ kind: 'user', text: '/' + fieldText(data['name']) + fieldText(data['args']) });
 }
 
 function pushNoticeRow(scan: HistoryScan, event: SessionEvent): void {
   const data = eventData(event);
-  if (typeof data.text !== 'string') return;
+  if (typeof data['text'] !== 'string') return;
   scan.rows.push({
     kind: 'notice',
-    label: data.kind === 'error' ? 'Error' : 'dsh',
-    text: data.text,
+    label: data['kind'] === 'error' ? 'Error' : 'dsh',
+    text: data['text'],
   });
 }
 
 function pushAssistantRow(scan: HistoryScan, event: SessionEvent, sessionId: string): void {
   const content = (
-    eventData(event).message as { content?: Parameters<typeof reasoningText>[0] } | undefined
+    eventData(event)['message'] as { content?: Parameters<typeof reasoningText>[0] } | undefined
   )?.content;
   const reasoning = reasoningText(content ?? []);
   // Reasoning rides along with the answer as one assistant row, the way
@@ -230,9 +230,9 @@ function treeRowFor(type: string, id: string, data: Record<string, unknown>): Tr
   // Internal user-role messages (tool plumbing) are skipped entirely, not
   // folded into the session_info fallback.
   if (type === 'user/message') {
-    const sourceKind = (data.source as { kind?: string } | undefined)?.kind;
+    const sourceKind = (data['source'] as { kind?: string } | undefined)?.kind;
     if (sourceKind !== undefined && sourceKind !== 'user') return undefined;
-    return { id, type: 'message', message: { role: 'user', content: data.content } };
+    return { id, type: 'message', message: { role: 'user', content: data['content'] } };
   }
   const message = messageTreeRow(type, id, data);
   if (message !== undefined) return message;
@@ -240,14 +240,14 @@ function treeRowFor(type: string, id: string, data: Record<string, unknown>): Tr
     return {
       id,
       type: 'compaction',
-      summary: fieldText(data.summary),
+      summary: fieldText(data['summary']),
       // The tree renders the count the live transcript shows
       // (`shadowedTokenCount`); the projection used to drop it, so every
       // compaction row read `[compaction: 0k tokens]`.
       tokensBefore: typeof data['shadowedTokenCount'] === 'number' ? data['shadowedTokenCount'] : 0,
     };
   if (type === 'model/selection')
-    return { id, type: 'model_change', modelId: fieldText(data.modelId ?? data.model) };
+    return { id, type: 'model_change', modelId: fieldText(data['modelId'] ?? data['model']) };
   return infoTreeRow(type, id, data);
 }
 
@@ -257,7 +257,7 @@ function messageTreeRow(
   data: Record<string, unknown>
 ): TreeRow | undefined {
   if (type === 'assistant/message') {
-    const message = data.message as { content?: unknown; errorMessage?: string } | undefined;
+    const message = data['message'] as { content?: unknown; errorMessage?: string } | undefined;
     return {
       id,
       type: 'message',
@@ -274,13 +274,13 @@ function messageTreeRow(
       type: 'message',
       message: {
         role: 'toolResult',
-        toolCallId: fieldText(data.callId),
-        toolName: fieldText(data.name),
-        content: data.arguments,
+        toolCallId: fieldText(data['callId']),
+        toolName: fieldText(data['name']),
+        content: data['arguments'],
       },
     };
   if (type === 'tool/result') {
-    const message = data.message as { toolCallId?: unknown } | undefined;
+    const message = data['message'] as { toolCallId?: unknown } | undefined;
     return {
       id,
       type: 'message',
@@ -295,12 +295,13 @@ function infoTreeRow(type: string, id: string, data: Record<string, unknown>): T
     return {
       id,
       type: 'session_info',
-      name: 'goal: ' + fieldText(data.objective ?? data.goal) || 'changed',
+      name: 'goal: ' + fieldText(data['objective'] ?? data['goal']) || 'changed',
     };
   if (type === 'session/title')
-    return { id, type: 'session_info', name: 'title: ' + fieldText(data.title) };
+    return { id, type: 'session_info', name: 'title: ' + fieldText(data['title']) };
   if (type === 'todo/write') return { id, type: 'session_info', name: 'todos updated' };
-  if (type === 'command/run') return { id, type: 'session_info', name: '/' + fieldText(data.name) };
+  if (type === 'command/run')
+    return { id, type: 'session_info', name: '/' + fieldText(data['name']) };
   // Every other event kind (turn boundaries, retries, usage) is session
   // bookkeeping rather than transcript content, so it is folded into the
   // row count rather than dropped into the tree.

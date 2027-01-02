@@ -6,7 +6,6 @@ import {
 } from '@earendil-works/pi-tui';
 import { safeText, dim, success, error, fg } from './theme.ts';
 import { toolDetails } from './detail.ts';
-import { keyHint } from './keybinding-hints.ts';
 import { BashExecutionComponent } from './bash-execution.ts';
 import type { TuiHost } from '../runtime/contract.ts';
 import type { ToolState, ToolMeta } from './tools-types.ts';
@@ -138,12 +137,12 @@ export class ToolRow implements Component {
     // Detect truncation for read/grep tools
     const metaObj = meta as Record<string, unknown> | undefined;
     const truncated =
-      metaObj?.truncated === true ||
+      metaObj?.['truncated'] === true ||
       (metaObj &&
-        typeof metaObj.totalLines === 'number' &&
-        metaObj.lines &&
-        Array.isArray(metaObj.lines) &&
-        metaObj.lines.length < metaObj.totalLines);
+        typeof metaObj['totalLines'] === 'number' &&
+        metaObj['lines'] &&
+        Array.isArray(metaObj['lines']) &&
+        metaObj['lines'].length < metaObj['totalLines']);
     if (truncated && this.state !== 'error') {
       this.state = 'truncated';
     }
@@ -188,7 +187,7 @@ export class ToolRow implements Component {
   /** Extract tool name from label (cached) */
   private getToolName(): string {
     if (this.cachedToolName) return this.cachedToolName;
-    this.cachedToolName = this.label.split(' ')[0];
+    this.cachedToolName = this.label.split(' ')[0]!;
     return this.cachedToolName;
   }
 
@@ -258,7 +257,7 @@ export class ToolRow implements Component {
     } catch {
       // Fallback: show first line of result
       if (text) {
-        const firstLine = text.trim().split('\n')[0].slice(0, 50);
+        const firstLine = text.trim().split('\n')[0]!.slice(0, 50);
         return ` "${firstLine}"`;
       }
       return '';
@@ -313,11 +312,6 @@ export class ToolRow implements Component {
     this.expanded = !this.expanded;
     this.touch();
     return true;
-  }
-
-  /** Collapsed rows hint that details are one click away. */
-  private hint() {
-    return this.hasDetails ? ` ${keyHint('app.tools.expand', 'details')}` : '';
   }
 
   handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
@@ -400,13 +394,13 @@ export class ToolRow implements Component {
         this.cachedColoredIcon = error('✗');
         break;
       case 'truncated':
-        this.cachedColoredIcon = fg.warning('⚠');
+        this.cachedColoredIcon = fg['warning']!('⚠');
         break;
       case 'running':
-        this.cachedColoredIcon = fg.warning('⟳');
+        this.cachedColoredIcon = fg['warning']!('⟳');
         break;
       case 'calling':
-        this.cachedColoredIcon = fg.warning('⟳');
+        this.cachedColoredIcon = fg['warning']!('⟳');
         break;
     }
     return this.cachedColoredIcon;

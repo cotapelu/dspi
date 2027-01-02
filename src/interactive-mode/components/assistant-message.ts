@@ -126,7 +126,7 @@ export class AssistantMessageComponent extends Box {
     if (message !== undefined) this.updateContent(message);
   }
 
-  invalidate(): void {
+  override invalidate(): void {
     super.invalidate();
     if (this.lastMessage !== undefined) this.updateContent(this.lastMessage);
   }
@@ -159,7 +159,7 @@ export class AssistantMessageComponent extends Box {
     };
   }
 
-  render(width: number): readonly string[] {
+  override render(width: number): readonly string[] {
     const lines = super.render(width);
     if (this.hasToolCalls || lines.length === 0) return lines;
     // The Box pads above and below the content: mark the first and last content
@@ -199,7 +199,7 @@ export class AssistantMessageComponent extends Box {
 
     let thinkingRunIndex = 0;
     for (let index = 0; index < message.content.length; index++) {
-      const content = message.content[index];
+      const content = message.content[index]!;
       if (content.type === 'text' && content.text?.trim()) {
         this.appendTextBlock(
           content.text.trim(),
@@ -265,7 +265,7 @@ export class AssistantMessageComponent extends Box {
   ): number {
     const thinkingBlocks: string[] = [];
     for (; index < message.content.length; index++) {
-      const next = message.content[index];
+      const next = message.content[index]!;
       if (next.type !== 'thinking') break;
       const thinking = next.thinking?.trim();
       if (thinking === undefined || thinking === '') continue;

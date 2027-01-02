@@ -21,8 +21,8 @@ export interface ExtensionEditorOptions {
 function resolveExternalEditorCommand(command?: string): string {
   return (
     command ||
-    process.env.VISUAL ||
-    process.env.EDITOR ||
+    process.env['VISUAL'] ||
+    process.env['EDITOR'] ||
     (process.platform === 'win32' ? 'notepad' : 'nano')
   );
 }

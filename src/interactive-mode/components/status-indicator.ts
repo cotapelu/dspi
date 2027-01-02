@@ -46,7 +46,7 @@ export class StatusIndicator extends CancellableLoader {
     return truncateToWidth(this.getRenderedIndicator(), width, '');
   }
 
-  dispose(): void {
+  override dispose(): void {
     this.stop();
   }
 }
@@ -93,7 +93,7 @@ export class RetryStatusIndicator extends StatusIndicator {
     );
   }
 
-  dispose(): void {
+  override dispose(): void {
     this.countdown?.dispose();
     this.countdown = undefined;
     super.dispose();
@@ -131,26 +131,23 @@ export class BranchSummaryStatusIndicator extends StatusIndicator {
 
 export class IdleStatus extends Container {
   private text: Text;
-  private message: string;
 
-  constructor(message = 'Ready') {
+  constructor(_message = 'Ready') {
     super();
-    this.message = message;
-    this.text = new Text(String(theme.fg('muted', message)), 1, 0);
+    this.text = new Text(String(theme.fg('muted', _message)), 1, 0);
     this.addChild(new Spacer(1));
     this.addChild(this.text);
   }
 
   setMessage(message: string): void {
-    this.message = message;
     this.text.setText(String(theme.fg('muted', message)));
   }
 
-  invalidate(): void {
+  override invalidate(): void {
     // No cached state to invalidate.
   }
 
-  render(width: number): readonly string[] {
+  override render(width: number): readonly string[] {
     return super.render(width);
   }
 

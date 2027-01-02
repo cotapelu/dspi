@@ -125,7 +125,6 @@ export class VibeMode {
   private readonly states = new Map<Agent, VibeState>();
   private installed: (() => void) | undefined;
   private readonly ctx: Context;
-  private host: HookHost | undefined;
 
   constructor(ctx: Context) {
     this.ctx = ctx;
@@ -141,13 +140,11 @@ export class VibeMode {
     if (this.installed !== undefined) return this.installed;
     const host = new HookHost(this.ctx);
     const grant = host.grant('dspi.vibe-mode', this.manifest());
-    this.host = host;
     const dispose = (): void => {
       grant.dispose();
       for (const state of this.states.values()) state.enabled = false;
       this.states.clear();
       this.installed = undefined;
-      this.host = undefined;
     };
     this.installed = dispose;
     return dispose;

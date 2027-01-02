@@ -90,6 +90,15 @@ export const OFM_KILO_MODELS = [
     maxTokens: 65000,
   },
   {
+    id: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    name: 'NVIDIA: Nemotron 3 Ultra (free)',
+    reasoning: true,
+    canDisable: true,
+    vision: false,
+    contextWindow: 1000000,
+    maxTokens: 65536,
+  },
+  {
     id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
     name: 'NVIDIA: Nemotron 3 Nano Omni (free)',
     reasoning: true,

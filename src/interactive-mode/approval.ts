@@ -354,7 +354,7 @@ export class ApprovalPanel implements Component {
     const list = new SelectList(
       options.map((option, index) => ({
         value: option.value,
-        label: labels[index],
+        label: labels[index]!,
         description: innerWidth >= 50 ? option.description : undefined,
       })),
       options.length,

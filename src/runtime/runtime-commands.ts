@@ -60,7 +60,7 @@ export class RuntimeCommands {
     const admitted = await this.ctx.attachments.admitPromptContent([
       { type: 'image', data, mediaType: mime, name: basename(resolvedPath) },
     ]);
-    return admitted[0];
+    return admitted[0]!;
   }
 
   async #admitFile(data: string, resolvedPath: string): Promise<AdmittedPromptContentPart> {

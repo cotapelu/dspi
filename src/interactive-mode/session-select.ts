@@ -36,6 +36,7 @@ export async function selectSession(
       controller.abort();
       return { consume: true };
     }
+    return undefined;
   });
 
   signal.throwIfAborted();
@@ -179,7 +180,7 @@ function chooseDirectory(
   sessions: SearchPicker,
   container: Container,
   tui: TuiAltScreen,
-  signal: AbortSignal,
+  _signal: AbortSignal,
   currentDirectory: string,
   limit: number,
   id: string,
@@ -234,7 +235,7 @@ export async function selectResumeDirectory(
 }
 
 async function selectResumeDirectoryInteractive(
-  runtime: Runtime,
+  _runtime: Runtime,
   sessionDirectory: string,
   currentDirectory: string,
   lifetimeSignal: AbortSignal
@@ -250,6 +251,7 @@ async function selectResumeDirectoryInteractive(
       controller.abort();
       return { consume: true };
     }
+    return undefined;
   });
   try {
     signal.throwIfAborted();

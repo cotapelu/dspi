@@ -51,8 +51,8 @@ export class FooterComponent {
   } | null = null;
 
   constructor(options: FooterOptions) {
-    this.session = options.session;
-    this.footerData = options.footerData;
+    this.session = options['session'];
+    this.footerData = options['footerData'];
   }
 
   setSession(session: FooterOptions['session']): void {
@@ -173,28 +173,30 @@ function entryUsage(entry: unknown): Record<string, number | undefined> | undefi
     usage?: Record<string, number | undefined>;
     message?: { role?: string; usage?: Record<string, number | undefined> };
   };
-  if (record.type === 'message') return record.message?.usage;
-  return record.usage ?? record.message?.usage;
+  if (record['type'] === 'message') return record['message']?.usage;
+  return record['usage'] ?? record['message']?.usage;
 }
 
 function accumulateTotals(totals: UsageCounters, usage: Record<string, number | undefined>): void {
-  totals.input += usage.input ?? 0;
-  totals.output += usage.output ?? 0;
-  totals.cacheRead += usage.cacheRead ?? 0;
-  totals.cacheWrite += usage.cacheWrite ?? 0;
-  totals.cost += usage.cost ?? 0;
-  totals.reasoning += usage.reasoningTokens ?? 0;
+  totals.input += usage['input'] ?? 0;
+  totals.output += usage['output'] ?? 0;
+  totals.cacheRead += usage['cacheRead'] ?? 0;
+  totals.cacheWrite += usage['cacheWrite'] ?? 0;
+  totals.cost += usage['cost'] ?? 0;
+  totals.reasoning += usage['reasoningTokens'] ?? 0;
 }
 
 function cacheHitRateOf(usage: Record<string, number | undefined>): number | undefined {
-  const promptTokens = (usage.input ?? 0) + (usage.cacheRead ?? 0) + (usage.cacheWrite ?? 0);
+  const promptTokens =
+    (usage['input'] ?? 0) + (usage['cacheRead'] ?? 0) + (usage['cacheWrite'] ?? 0);
   if (promptTokens <= 0) return undefined;
-  return ((usage.cacheRead ?? 0) / promptTokens) * 100;
+  return ((usage['cacheRead'] ?? 0) / promptTokens) * 100;
 }
 
 function tracksCacheHitRate(entry: { type?: string; message?: { role?: string } }): boolean {
   return (
-    entry.type === 'usage' || (entry.type === 'message' && entry.message?.role === 'assistant')
+    entry['type'] === 'usage' ||
+    (entry['type'] === 'message' && entry['message']?.role === 'assistant')
   );
 }
 

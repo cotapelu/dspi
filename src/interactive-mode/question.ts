@@ -59,11 +59,11 @@ export class QuestionPanel implements Component {
   }
 
   private get question() {
-    return this.questions[this.current];
+    return this.questions[this.current]!;
   }
 
   private get state() {
-    return this.states[this.current];
+    return this.states[this.current]!;
   }
 
   private get customAllowed() {
@@ -87,9 +87,9 @@ export class QuestionPanel implements Component {
     const options = this.question.options ?? [];
     const state = this.state;
     const selected = this.question.multiSelect
-      ? [...state.selected].map((index) => options[index].label)
+      ? [...state.selected].map((index) => options[index]!.label)
       : state.index < options.length
-        ? [options[state.index].label]
+        ? [options[state.index]!.label]
         : [];
     const custom = this.editing ? state.input.getValue().trim() : '';
     if (this.editing && !custom) return;
@@ -172,16 +172,6 @@ export class QuestionPanel implements Component {
     const value = typeof this.height === 'function' ? this.height() : this.height;
     if (value === undefined || !Number.isFinite(value)) return Number.POSITIVE_INFINITY;
     return Math.max(1, Math.floor(value));
-  }
-
-  private optionRows(total: number, fixed: number) {
-    const cap = Math.min(MAX_VISIBLE_OPTIONS, total);
-    const height = this.budget();
-    if (height === Number.POSITIVE_INFINITY) return cap;
-    const room = height - fixed;
-    if (room < 1) return 0;
-    if (room >= total) return total;
-    return Math.max(1, Math.min(cap, room - 1));
   }
 
   render(width: number): string[] {
@@ -377,7 +367,7 @@ function renderFull(
   detail: string[],
   input: string[],
   helpLines: string[],
-  heading: string[],
+  _heading: string[],
   showDetail: boolean,
   showHelp: boolean,
   labels: string[],

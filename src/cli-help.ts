@@ -37,7 +37,7 @@ ${heading('Flags:')}
 ${Object.values(flagHelp).join('\n')}
 `;
 function commandHelp(command: string): string {
-  const page = commandPages[command];
+  const page = commandPages[command]!;
   return [
     `${bold('dspi ' + command)} — ${page.description}`,
     '',

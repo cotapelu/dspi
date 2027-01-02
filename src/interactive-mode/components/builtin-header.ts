@@ -47,14 +47,12 @@ export class BuiltInHeaderComponent implements Component {
   private expansionState: boolean;
   private showLogo: boolean;
   private keyHints: string[];
-  private version: string;
   private onExpansionChange: (expanded: boolean) => void;
   private onLogoClick: (column: number, row: number) => void;
   private cachedWidth = -1;
   private cachedLines?: string[];
 
   constructor(options: BuiltInHeaderOptions) {
-    this.version = options.version;
     this.keyHints = options.keyHints;
     this.showLogo = options.showLogo;
     this.onLogoClick = options.onLogoClick;

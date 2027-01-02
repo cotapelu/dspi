@@ -55,7 +55,6 @@ export type ExtensionCustomFactory = (
  */
 export class ExtensionCustomComponent extends Container {
   private factory: ExtensionCustomFactory;
-  private options: ExtensionCustomOptions;
   private ui: ExtensionCustomUi;
   private theme: import('../theme/theme.ts').ThemeController;
   private keybindings: { matches: (data: string, key: string) => boolean };
@@ -68,7 +67,7 @@ export class ExtensionCustomComponent extends Container {
     theme: import('../theme/theme.ts').ThemeController,
     keybindings: { matches: (data: string, key: string) => boolean },
     close: (result: unknown) => void,
-    options?: ExtensionCustomOptions
+    _options?: ExtensionCustomOptions
   ) {
     super();
     this.factory = factory;
@@ -76,7 +75,6 @@ export class ExtensionCustomComponent extends Container {
     this.theme = theme;
     this.keybindings = keybindings;
     this.close = close;
-    this.options = options ?? {};
     this.childComponent = this.factory(this.ui, this.theme, this.keybindings, this.close);
     this.addChild(this.childComponent);
   }

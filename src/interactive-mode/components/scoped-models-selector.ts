@@ -92,7 +92,11 @@ function move(enabledIds: string[] | null, id: string, delta: number): string[] 
   const newIndex = index + delta;
   if (newIndex < 0 || newIndex >= list.length) return list;
   const result = [...list];
-  [result[index], result[newIndex]] = [result[newIndex], result[index]];
+  const a = result[index];
+  const b = result[newIndex];
+  if (a === undefined || b === undefined) return list;
+  result[index] = b;
+  result[newIndex] = a;
   return result;
 }
 
@@ -262,7 +266,7 @@ export class ScopedModelsSelectorComponent extends Container {
     );
     const endIndex = Math.min(startIndex + this.maxVisible, this.filteredItems.length);
     for (let i = startIndex; i < endIndex; i++) {
-      const item = this.filteredItems[i];
+      const item = this.filteredItems[i]!;
       this.listContainer.addChild(renderModelItem(item, i, this.selectedIndex));
     }
     // Add scroll indicator if needed
@@ -276,7 +280,7 @@ export class ScopedModelsSelectorComponent extends Container {
       );
     }
     if (this.filteredItems.length > 0) {
-      const selected = this.filteredItems[this.selectedIndex];
+      const selected = this.filteredItems[this.selectedIndex]!;
       this.listContainer.addChild(new Spacer(1));
       this.listContainer.addChild(
         new Text(

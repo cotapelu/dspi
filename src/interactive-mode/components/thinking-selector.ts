@@ -80,8 +80,8 @@ export class ThinkingSelectorComponent extends Container {
       label: `${level === options.currentLevel ? '✓ ' : '  '}${level}`,
       description:
         level === options.defaultThinkingLevel
-          ? `${LEVEL_DESCRIPTIONS[level]} · default`
-          : LEVEL_DESCRIPTIONS[level],
+          ? `${LEVEL_DESCRIPTIONS[level]!} · default`
+          : LEVEL_DESCRIPTIONS[level]!,
     }));
 
     // Add top border

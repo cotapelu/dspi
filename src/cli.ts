@@ -15,13 +15,13 @@ import { enableCompileCache } from 'node:module';
 import { mkdirSync } from 'node:fs';
 
 function compileCacheDirectory(): string | undefined {
-  if (process.env.NODE_COMPILE_CACHE) return undefined;
+  if (process.env['NODE_COMPILE_CACHE']) return undefined;
   const root =
-    process.env.XDG_CACHE_HOME ??
+    process.env['XDG_CACHE_HOME'] ??
     (process.platform === 'darwin'
       ? join(homedir(), 'Library', 'Caches')
       : process.platform === 'win32'
-        ? (process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local'))
+        ? (process.env['LOCALAPPDATA'] ?? join(homedir(), 'AppData', 'Local'))
         : join(homedir(), '.cache'));
   return join(root, 'dspi', 'node-compile-cache');
 }
@@ -130,11 +130,11 @@ async function dispatchCommand(
 function validateCommandArgs(command: string | undefined, args: string[]): void {
   if (command === 'resume' && args.length > 1)
     throw new Error('resume accepts at most one session ID. Run dspi resume --help.');
-  if (command === 'resume' && args.length === 1 && !args[0].trim())
+  if (command === 'resume' && args.length === 1 && !args[0]!.trim())
     throw new Error('Session ID must not be empty. Run dspi resume --help.');
   if ((command === 'login' || command === 'logout') && args.length > 1)
     throw new Error(`${command} accepts at most one provider. Run dspi ${command} --help.`);
-  if ((command === 'login' || command === 'logout') && args.length && !args[0].trim())
+  if ((command === 'login' || command === 'logout') && args.length && !args[0]!.trim())
     throw new Error('Provider must not be empty.');
 }
 function validateCommandFlags(
@@ -166,7 +166,7 @@ async function handleUpgrade(
   )
     throw new Error('upgrade does not accept flags other than --help.');
   const { upgrade } = await import('./runtime/upgrade.ts');
-  await upgrade(fileURLToPath(new URL('..', import.meta.url)));
+  await upgrade(fileURLToPath(new URL('..', import.meta['url'])));
 }
 async function handleListCommand(): Promise<void> {
   const { providers, models } = await import('./runtime/catalog.ts');
@@ -234,8 +234,8 @@ function resolveProvider(
   return normalizeProvider(requestedProvider ?? saved?.provider ?? 'deepseek-official');
 }
 function resolveModel(
-  command: string | undefined,
-  args: string[],
+  _command: string | undefined,
+  _args: string[],
   values: ParsedValues,
   saved: { provider?: string; model?: string; effort?: string } | undefined
 ): string | undefined {
@@ -259,7 +259,7 @@ async function runDspiProfile(
   prompt: string | undefined
 ): Promise<void> {
   const { runProfile, loadLayeredEnv, pluginPatch, ensureProfile } = await loadModules();
-  const tmpRoot = process.env.TMPDIR ?? '/tmp';
+  const tmpRoot = process.env['TMPDIR'] ?? '/tmp';
   const directory = await mkdtemp(join(tmpRoot, 'dspi-'));
   try {
     const patchPath = join(directory, 'providers.json');
@@ -269,7 +269,7 @@ async function runDspiProfile(
       JSON.stringify([...(catalog?.providerPatch() ?? []), ...pluginPatch(pluginArgs)])
     );
     const patches = [patchPath, ...values.patch.map((path) => resolve(path))];
-    if (values.home) process.env.DSH_HOME = resolve(values.home);
+    if (values.home) process.env['DSH_HOME'] = resolve(values.home);
     ensureProfile('dspi', ['@deepseek-ai/dsh-base']);
     await runProfileApp(runProfile, loadLayeredEnv, patches);
   } finally {
@@ -288,17 +288,17 @@ async function loadModules(): Promise<{
     import('./runtime/plugin-patch.ts'),
   ])) as [Record<string, unknown>, Record<string, unknown>, Record<string, unknown>];
   return {
-    runProfile: mods[0].runProfile as RunProfileFn,
-    loadLayeredEnv: mods[1].loadLayeredEnv as LoadLayeredEnvFn,
-    pluginPatch: mods[2].pluginPatch as PluginPatchFn,
-    ensureProfile: mods[0].ensureProfile as EnsureProfileFn,
+    runProfile: mods[0]['runProfile'] as RunProfileFn,
+    loadLayeredEnv: mods[1]['loadLayeredEnv'] as LoadLayeredEnvFn,
+    pluginPatch: mods[2]['pluginPatch'] as PluginPatchFn,
+    ensureProfile: mods[0]['ensureProfile'] as EnsureProfileFn,
   };
 }
 function buildPluginArgs(
   command: string | undefined,
   args: string[],
   values: ParsedValues,
-  catalog: { providerPatch: () => unknown[] } | undefined,
+  _catalog: { providerPatch: () => unknown[] } | undefined,
   route: Route,
   prompt: string | undefined
 ): unknown {
