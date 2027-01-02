@@ -57,11 +57,6 @@ export class RuntimeActionCards {
     verb: string,
     payload?: Record<string, import('@deepseek-ai/dsh-util-values').JsonValue>
   ): Promise<import('./contract.ts').ActionCardResult> {
-    return this.actionCards.act(
-      agent,
-      callId as unknown as ActionCardId,
-      verb,
-      payload
-    );
+    return this.actionCards.act(agent, callId as unknown as ActionCardId, verb, payload);
   }
 }

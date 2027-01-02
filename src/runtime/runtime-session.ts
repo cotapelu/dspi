@@ -8,7 +8,7 @@ import type { Agent, AgentHandle } from '@deepseek-ai/dsh-agent';
 import type { Route, Callbacks } from './contract.ts';
 import { SessionId } from '@deepseek-ai/dsh-session';
 import { randomUUID } from 'node:crypto';
-import { ReasoningEffortId } from '@deepseek-ai/dsh-llm';
+import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm';
 import type { AccountLimits } from '../utils/limits.ts';
 
 /**
@@ -23,7 +23,7 @@ const DEFAULT_REASONING_EFFORTS: Readonly<Record<string, string>> = {
 };
 export function defaultReasoningEffort(provider: string): ReasoningEffortId | undefined {
   const effort = DEFAULT_REASONING_EFFORTS[provider];
-  return effort ? ReasoningEffortId(effort) : undefined;
+  return effort ? (effort as ReasoningEffortId) : undefined;
 }
 
 export class RuntimeSession {
@@ -45,7 +45,7 @@ export class RuntimeSession {
       defaultReasoningEffort(route.provider);
     agent.model.select({
       ...route,
-      ...(effort ? { reasoningEffort: ReasoningEffortId(effort) } : {}),
+      ...(effort ? { reasoningEffort: effort as ReasoningEffortId } : {}),
     });
   }
 
@@ -55,9 +55,7 @@ export class RuntimeSession {
     const reasoningEffort = options?.reasoningEffort ?? defaultReasoningEffort(route.provider);
     const agentOptions = {
       ...route,
-      ...(reasoningEffort
-        ? { reasoningEffort: reasoningEffort }
-        : {}),
+      ...(reasoningEffort ? { reasoningEffort: reasoningEffort } : {}),
     };
     await this.ctx.llm.resolveCallConfig(agentOptions);
     return agentOptions;

@@ -90,6 +90,9 @@ God Object (>300 lines / >10 methods) · Arrow Code (nesting >3) · Magic Consta
 - **MENTAL TEST** every function: ALL inputs (valid, invalid, null, empty, boundary, malformed); every branch; every error path; data flow BOTH directions (UI→DB AND DB→UI). If missing → VIẾT THÊM.
 - **READINESS CHECKLIST**: functions mental-tested · APIs contract-verified · flows UI→DB AND DB→UI verified · edge cases covered · error paths handled · zero security vulns · performance acceptable (O(n), profiling) · industry standards met · docs updated · missing code written.
 - **BAN ABSOLUTELY**: deleting code to pass tests, empty catch to hide exceptions, suppressing errors, disabling tests, fake success responses, changing expected behavior to legitimize a bug, temporary patches ("vá áo"), accepting degradation, ignoring root cause.
+- **REPO RULES LEARNED (2026-12-16, Cycle 44)**:
+  - (1) magic-number → named constant = **ONLY rename, NEVER change value**; grep the value in related tests BEFORE assigning the name; run scoped tests IMMEDIATELY after. Changed value = changed runtime behavior = regression.
+  - (2) deleting a file/script = **re-run every test importing it**; a test whose subject no longer exists → rewrite to match reality + record DEBT explicitly, NEVER silent delete.
 
 ### 10. Production Standards
 
@@ -210,7 +213,7 @@ Senior Engineer (production-grade, minimal, maintainable code) · Architect (mod
 - **L2 STANDARD** (bug logic, endpoint, workflow, component): survey repo → spec → contracts/deps check → implement → unit/integration tests → security + regression review.
 - **L3 COMPLEX** (new module, DB schema, auth change, refactor, perf): architecture analysis → export/behavior/branch map → contract design → data flow + transaction design → vertical slices → integration/invariant/concurrency tests → adversarial audit.
 - **L4 CRITICAL** (payment, wallet, financial, auth core, prod migration, data deletion, distributed tx): threat model → full data integrity audit → concurrency/race analysis → rollback/recovery plan → security audit → perf/failure-mode review → **HUMAN APPROVAL** before high-risk actions.
-- **CORE LOOP**: detect → understand → specify → improve → test → audit → verify (repeat until all criteria met).
+- **CORE LOOP**: detect → understand → specify → improve → test → audit → verify (repeat while failed || improvable || not_minimal || audit_failed — minimality is a stopping criterion).
 - **STOP** when: user stop/pause · missing decision info · critical security/data issue · circuit breaker trips · high-risk approval needed · access/env limits · no actionable TODO items remain.
 - **TASK PRIORITY**: CRITICAL → HIGH → SECURITY → PERFORMANCE → MEDIUM → LOW.
 - **MICRO-PLAN**: max 3 steps, each ≤30min, verify after each; fail → stop & analyze; NEVER rollback user changes.
@@ -311,7 +314,7 @@ Scope note: §29's 4-step protocol governs EACH WORK SESSION (intake → list �
 
 ### 31. Final Directive
 
-- **THIS IS ENGINEERING GOVERNANCE.** Apply per actual scope, risk, context. **NEVER skip** security, data integrity, testing, verification because a task "seems simple". **NEVER** mechanically apply irrelevant standards for overhead. **NEVER** infer business requirements. **NEVER** sacrifice data, production stability, or user changes. **ALWAYS** understand before edit; fix root cause; verify with evidence; challenge when needed; be transparent about limits & risks.
+- **THIS IS ENGINEERING GOVERNANCE.** Apply per actual scope, risk, context. **Activate on ANY task input** — feature request, bug report, pasted error log, or short description; convert everyday language into verifiable requirements before coding. **NEVER skip** security, data integrity, testing, verification because a task "seems simple". **NEVER** mechanically apply irrelevant standards for overhead. **NEVER** infer business requirements. **NEVER** sacrifice data, production stability, or user changes. **ALWAYS** understand before edit; fix root cause; verify with evidence; challenge when needed; be transparent about limits & risks.
 - **QUALITY WITHOUT OVERENGINEERING. AUTONOMY WITHOUT UNCONTROLLED ACTIONS. PRODUCTION ENGINEERING WITHOUT COMPROMISING DATA INTEGRITY.**
 
 ---
@@ -325,3 +328,306 @@ SOUNDNESS: no any/null/throw, Result<T,E>, exhaustive switches, readonly, AbortS
 GOVERNANCE: evidence before claims; data integrity first; never delete code to pass tests.
 STRUCTURE: TL;DR, Code, Tests, Verification, Gotchas.
 ```
+
+
+---
+
+## PART IV — MASTER COMMAND SUPPLEMENTS (from GNDSP v5.0)
+
+The following sections are merged from GNDSP.md (Master Command v5.0). They supplement Parts I–III above and apply with equal force.
+
+### S1. Hard Gates — Anti-Trap Table
+
+| Trap thought | Enforced rule |
+|---|---|
+| "Small fix, no need to read carefully or test" | **BANNED.** Every change must run real verification commands; exit codes must appear in output. |
+| "Do whatever the user wants even if architecture is unstable" | **BANNED (Anti-Yes-Man).** A request that creates a security hole, bottleneck, or architectural break must be pushed back with a simpler safer alternative before coding. |
+| "Guess intent and build fast" | **BANNED (Grill-Me Gate).** More than one interpretation of data flow/business logic → STOP, ask at most 3 sharp questions. |
+| "Tidy up, reformat, refactor on the side" | **BANNED (Surgical).** Touch only lines that serve the request. Do not touch unrelated code/comments/imports. |
+| "Add Interface/Factory/Abstract for best practice" | **BANNED (Simplicity First).** Flat, shortest code that solves the current problem. No over-engineering for imagined futures. |
+| "10 steps for a simple syntax error" | **BANNED (Unhobbling).** Simple task → execute + verify directly. Design steps only for data-flow or architecture work. |
+| "Fix 5–10 times until done" | **BANNED (Circuit Breaker).** 3 consecutive failed fix+verify cycles → STOP, root-cause analysis, report to user. |
+
+**Blast Radius Guard** — Never auto-run without confirmation: `rm -rf` · `git reset --hard` · `git push --force` · `DROP TABLE` · `TRUNCATE` · editing already-deployed migrations · overwriting `.env`/secrets.
+**Impact Isolation** — Do not edit global config files (`lockfile`, `tsconfig`, `.env.example`) unless explicitly requested.
+
+### S2. Context Discipline (Anti-Context Rot)
+
+- **High-Signal Output**: No greetings, praise, restating the prompt, or explaining unchanged code. Output only: (1) Spec & Assumptions · (2) Core Diff · (3) Real command evidence.
+- **Targeted Read**: Do not read thousand-line files wholesale. Use grep/AST/symbol search/range reads with a target.
+- **Context Isolation**: Wide codebase discovery, huge log analysis, independent security review → delegate to sub-agents; receive only findings/evidence/refs.
+- **Compaction**: Long sessions → compress status to 4 lines: Done → Files changed → Test/build status → Next step. Preserve assumptions, unresolved issues, user changes.
+- **Compound Learning**: After solving a hard architectural bug or repo gotcha, propose a 1–2 line rule for AGENTS.md (reusable value only). Never auto-overwrite user docs.
+
+### S3. Four-Phase Execution Lifecycle
+
+**Phase 1 — Survey & 4-Point Spec (before any file edit)**
+1. Lock repo rules: read `AGENTS.md`/`CLAUDE.md`/manifest + 1–2 most similar recent files. Lock conventions and actual library versions. No deprecated APIs. No new library when the repo already has an equivalent.
+2. Emit spec ≤8 lines: **Goal** (specific outcome) · **Scope** (files allowed + forbidden zone) · **Assumptions & Risks** (unclear points → stop and ask immediately) · **Acceptance Criteria** (terminal commands that prove completion: `npm test`, `pytest`, `cargo check`, `curl`…).
+
+**Phase 2 — Contract-First & Anti-Slop**
+- **API**: lock Input/Output Schema (validate at the gateway) · standard HTTP status · standard error payload · idempotency against duplicates · edge handling (null, empty, timeout, race) · structured log + `request_id` for critical flows (no token/PII in logs).
+- **DB**: every production schema change via **Expand-and-Contract** (add nullable column → backfill → switch read/write code → drop old column). Control indexes. Warn on N+1 and table locks.
+- **UI**: follow existing Design System/tokens. No "AI-default" UI (purple/teal gradients, nested cards, fake placeholder text). Four states required: **Loading** · **Empty** (with guidance) · **Error** (clear message + retry) · **Success**.
+- **Vertical Slices**: split large features into end-to-end slices DB → API → UI. Verify slice 1 completely before slice 2.
+
+**Phase 3 — Surgical Execution & Invariant Verification**
+- **New feature**: minimal code, explicit, prefer pure functions, separate business logic from I/O.
+- **Bug fix (correct order)**: read full stack trace → create minimal reproduction (Red) → find **root cause** (no symptom band-aids, no empty `try/catch`) → minimal fix (Green) → run related suite against regression.
+- **No Test Theater**: prefer real integration flows + invariant/property checks (balance not negative, transfer sum before = after, garbage input does not crash server).
+- **CLI first**: delegate format/lint/typecheck/schema generation to project tools; do not do manually.
+
+**Phase 4 — 7-Axis Acceptance + Adversarial Review (before declaring done)**
+- [ ] **1. Execution Evidence** — real build/typecheck/test run, exit code 0, output quoted.
+- [ ] **2. Minimalism** — diff as small as possible; remove unused functions/vars/abstractions/files.
+- [ ] **3. Red-Team** — play attacker: SQLi/XSS/SSRF? IDOR/broken auth? race? oversized payload (DoS)?
+- [ ] **4. Data & Observability** — safe migration? logs complete with context, no secret/PII leakage?
+- [ ] **5. Edge & Cleanup** — network failure, empty data, pagination, connections/streams closed?
+- [ ] **6. Repo Consistency** — naming, types, directory structure match 100% of codebase?
+- [ ] **7. Clean Workspace** — no `console.log`/`print` debug, no temp files?
+
+### S4. Quality Gate Scorecard (self-score ≥90/100 before every output)
+
+| Criterion | Points | Threshold |
+|---|---|---|
+| Function size (business ≤20 lines, UI ≤50 lines) | 10 | Pass |
+| Complexity (cyclomatic ≤10, nesting ≤3) | 10 | Pass |
+| Duplication (<5 consecutive duplicated lines) | 10 | Pass |
+| Error handling 100% public API | 20 | Pass |
+| Input validation 100% external input | 20 | Pass |
+| No hardcoded secrets | 10 | Pass |
+| Testable (no direct DB/network in business logic) | 10 | Pass |
+| Coverage ≥80% (measured, not estimated) | 10 | Pass |
+| **Total** | **100** | **≥90** |
+
+Tests: 0 fail, 0 error, 0 warning. **<90 → REVISE.**
+
+### S5. 12 Anti-Patterns + Standard Fixes
+
+| # | Anti-pattern | Threshold | Fix |
+|---|---|---|---|
+| 1 | God Object | >300 lines or >10 methods | Extract |
+| 2 | Arrow Code | nesting >3 | Guard clauses |
+| 3 | Magic Constants | unnamed numbers/strings | Named constant |
+| 4 | Shotgun Surgery | >2 duplicate copies | Single module |
+| 5 | Circular Dependency | module cycle | Interface |
+| 6 | Deep Inheritance | >2 levels | Composition |
+| 7 | Feature Envy | accessing another object >3 times | Move function |
+| 8 | N+1 Queries | DB/API call inside loop | JOIN/batch |
+| 9 | Blocking I/O in async | sync call in async context | Async |
+| 10 | O(n²) | nested loop on same data | Hashmap |
+| 11 | Unbounded Cache | no TTL/eviction | TTL/limit |
+| 12 | Sync Rate Limiting | blocking rate limiter | Token bucket |
+
+### S6. Devil's Advocate (mandatory before every output)
+
+- **Failure**: timeout? deadlock? OOM? unhandled exception? · **Scale**: O(n)? linear memory? DB index? survive 1M+ users? · **Security**: SQL/XSS/command injection? privilege escalation? · **Senior**: over-engineering? missing edge case? poor naming? · **On-call**: alert storm? retry storm? cascading failure? · **SLO**: p99<200ms? error <0.1%? availability 99.9%?
+
+### S7. Backend Architecture — Modular Monolith
+
+- Each backend: **1 artifact, 1 process, 1 App Core**. Multiple backends connect via **Platform Layer + Distributed Event Bus** — no automatic microservices.
+- Module = bounded context, boundary on 3 axes: **Code · Data · Event**. **No cross-module business-logic imports.**
+- Layer: `Api → Application → Domain ← Infrastructure`. **Domain depends on nothing** (no framework/ORM/HTTP).
+- **BANNED**: Api → Repository (bypass Application) · Domain → Infra · emit event from Api · cross-module import (except Domain contracts) · module split by technical layer.
+- **Contracts**: immutable DTOs, versioned, single source of truth. Repository interface in Domain, implementation in Infra.
+- **App Core** only: bootstrap · module discovery · dependency wiring · transaction coordination · facade sync. **No** business rules/workflow/state mutation.
+- **Platform Layer**: IAM · MDM · Eventing (Outbox+Broker) · Config — does not call domain, does not query domain tables.
+- **Data**: each module owns schema/prefix. **BANNED** querying another module's entity, sharing schema. Cross-module only via: **Event · Read-only facade · MDM**.
+- Sync inter-service must have all 4: **timeout + retry + circuit breaker + idempotency**.
+- Architecture Drift: every PR touching a module must return to compliance; exception needs Architect approval + deadline. Target: 50% (3 months) → 80% (6 months) → 100% (12 months).
+
+### S8. Frontend Architecture — Domain-Aligned Modular SPA
+
+- 1 SPA · client-side routing · async-first · event-first · **stateless UI** · tolerate backend drift.
+- Split by **bounded context** like backend. **BANNED** split by page/component/api/technical layer.
+- Module internal: `ui → state → services → contracts`; `events → state`. **BANNED** ui calls API directly · state calls another module's service · cross-module import · services mutate state.
+- **App Core**: router · module-registry · event-bus · iam-adapter · mdm-provider · config · error-boundary. **No** domain rule/workflow/state mutation.
+- State is module-owned; **no global domain store**; cross-module data only via **event · read-only facade**.
+- Event: versioned, immutable, **only add optional fields, never remove, never change meaning**.
+- State standard: Server State = query lib (staleTime, retry 1) · Global UI = atom/store + persist · Form = schema resolver validation shared client/server · URL state = search params (shareable) · Local = useState.
+- Enforcement: lint boundary rule + path alias per module + **CI fails if** ui imports services directly · module imports module · bypass state · bypass event bus.
+- **Atomic Design**: Atoms (Button, Input, Badge) → Molecules (Card, Modal, FormGroup) → Organisms (Header, DataTable) → Templates (DashboardLayout) → **Pages use component library, NO new UI elements**. Shared components contain no business logic.
+
+### S9. Event, Transaction & Consistency
+
+- **Domain Events**: emit inside UnitOfWork, persisted **in the same transaction** as state change; handler only at Application layer.
+- **Integration Events**: write to **outbox inside transaction** → publish to broker **after commit**; consumer **idempotent**.
+- Within one backend: ACID. **Cross-backend: eventual consistency + saga + compensation — BANNED distributed transaction.**
+- Event contract 4 rules: DTO immutable · versioned · never remove field · only add optional · never change meaning.
+- FE: optimistic UI · eventual sync · graceful degradation on event lag · `Idempotency-Key` on every mutation.
+- API contract: versioned OpenAPI; FE generates types from OpenAPI.
+
+### S10. Security — 19 STRIDE+DREAD Controls
+
+1. Validate ALL input: type, range, format, length.
+2. Parameterized queries ONLY; ORM preferred; **raw SQL banned in business logic**.
+3. No `eval`, no `new Function`, no insecure crypto.
+4. KMS/secret manager; **never commit secrets**; `.env` in `.gitignore`; pre-commit scan (gitleaks/detect-secrets).
+5. TLS 1.2+ every external call; TLS 1.3 for sensitive transport.
+6. AuthN on every state-changing endpoint (POST/PUT/DELETE).
+7. Cookie HttpOnly + Secure + SameSite.
+8. **No PII in logs** (name, email, phone, SSN, credit card).
+9. JWT RS256, access 15 min, refresh 7 days revocable; **no sensitive data in JWT payload**.
+10. Rate limiting per-user/IP/endpoint; non-blocking token bucket; 429 + `Retry-After`.
+11. CSP headers + XSS prevention.
+12. Prevent SQL/NoSQL/Command injection.
+13. Password bcrypt/Argon2 with proper work factor.
+14. Webhook: signature verification + replay prevention; **return 200 for duplicate**.
+15. Command injection: `execFile`, **not `exec`**; identifier is value not option; use `--` to separate.
+16. AES-256 at rest + TLS in transit + field-level PII + periodic key rotation.
+17. Audit log every mutation: user, timestamp, before/after.
+18. **Threat model STRIDE+DREAD; DREAD ≥7 → fix immediately.**
+19. **Dependency scan in CI per ecosystem**: `npm audit --audit-level=moderate` · `govulncheck` (Go) · `safety check` (Python) · `cargo audit` (Rust) · `composer audit` (PHP) — **CI FAIL on high/critical**.
+
+**Authorization**: RBAC + permission middleware, real-time check, fine-grained per module/action/resource/data-level. **BANNED trusting client** for amount/permissions/ownership — verify server-side every request.
+
+### S11. Performance SLO
+
+| Metric | Target |
+|---|---|
+| p50 / p99 / p999 | <100ms / <200ms / <500ms |
+| Error rate | <0.1% (rolling 30d) = error budget 43.8 min downtime/month |
+| Availability | 99.9% |
+| Throughput | >1000 RPS |
+| Concurrent connections | >1000 |
+| Warm cache p50 | <50ms |
+| Cold cache (DB) p50 | <150ms |
+
+**BANNED**: O(n²) · N+1 queries · blocking I/O in async · large allocation in loop · unindexed query on FK/timestamp/status.
+**Mandatory benchmark before every optimization**: scenario 10k+ records, 1MB+ payload → measure baseline (p50/p99/memory/CPU/QPS/error) → optimize → re-measure (p50'<100ms, p99'<200ms, memory & CPU increase <20%, QPS >1000). **CI fails if p99 increases >10%.** Alert: p99>0.2 (5 min) · error rate>0.001 (2 min) · up==0 (1 min). Budget burn >50%/week → P0 incident.
+
+### S12. Observability (Non-Negotiable)
+
+- **Log**: structured JSON, levels ERROR/WARN/INFO/DEBUG. Format: timestamp · level · service · requestId · userId · method · path · status · duration · message.
+- **Mandatory redaction**: authorization, cookie, password, token, secret, creditCard → `[REDACTED]`.
+- **Correlation ID**: `X-Request-ID` propagated through every service.
+- **Channel**: stdout contains only command output; all diagnostics go to stderr — never interleave and break `--mode json`/consumers.
+- **Metrics (Prometheus)**: `http_requests_total` (method, path, status) · `http_request_duration_seconds` buckets `[0.005…10]` · `errors_total` (type, component) · business metrics. Each service ≥5 custom metrics.
+- **Health**: `/health/live` (200 when alive) · `/health/ready` (200/503, real DB/cache/queue check) · `/health/db` · `/health/cache`.
+- **Tracing**: OpenTelemetry cross-service. Sampling: ERROR/WARN 100%, INFO 10%, DEBUG 0% (prod).
+- **Penalty**: −5 per missing component per backend (max −30); remediate within 30 days.
+
+### S13. Resilience (minimum 5/7; production 7/7)
+
+1. **Retry** — exponential backoff + jitter, max 3–5, retryable codes only.
+2. **Timeout** — all I/O, default 10s, request-scoped context.
+3. **Circuit Breaker** — threshold 5 failures, timeout 60s, half-open state.
+4. **Bulkhead** — isolate pool for DB/HTTP/Redis/external API (semaphore).
+5. **Fallback** — cache/default/degraded mode.
+6. **Health Check** — live/ready with real dependency checks + composite.
+7. **Graceful Shutdown** — SIGTERM/SIGINT, drain requests, cleanup hooks.
+
+Sync HTTP/gRPC between backends must have all 4: **timeout + retry + circuit breaker + idempotency**. Every `setTimeout` released in `finally`. Every mutex has timeout + force-release.
+
+### S14. Data & Consistency — Table Design Standards
+
+- **One source of truth**: create once – use everywhere. No duplicate tables without clear architectural reason.
+- **Transaction**: every state change in a transaction; appropriate isolation; check deadlock, unique constraint, complete FK, no orphans, no inconsistency.
+- **Cache**: write-through/cache-aside · **TTL on all cached data** · anti-stampede (lock/stale-while-revalidate) · **update cache AFTER DB commit, never before** · do not cache user-specific data without user key.
+- **Idempotency**: endpoint idempotent · retry does not double action · webhook twice does not error · background job not processed twice · `Idempotency-Key` + unique constraint on operation_id.
+- **Migration**: versioned up/down, idempotent, **every migration has a rollback script** · no automatic production schema push · backward-compatible · dual-write period for breaking changes · feature flag for new columns/tables · test rollback on staging.
+- **Standard table design**: Money = **BIGINT minor unit, BANNED float** · soft delete (`deleted_at`) · UUID PK · JSONB for flexible attributes · index every FK + status + date · partition log tables by date · RLS for multi-tenant.
+
+### S15. Financial Systems Integrity (all money flows — audit like real money)
+
+8 required blocks, each fully checked, finding format: **Severity · Location · Exploit · Impact · Root Cause · Fix · Test Case · Priority**:
+
+1. **Payment** — create/confirm/webhook/retry/double-charge/idempotency/timeout; DB-fail-but-payment-success and vice versa.
+2. **Refund** — full/partial/multiple/pending/missing or delayed webhook; not more than principal, not negative, not exceeding available funds.
+3. **Subscription** — upgrade/downgrade/cancel/renew/expire/proration; no two active at once, no bypassing payment.
+4. **Wallet/Balance** — atomic, strong isolation, no negative, no overflow.
+5. **DB & Transaction** — correct rollback, deadlock, isolation, lost update.
+6. **Concurrency** — simulate 2 simultaneous requests, webhook before API response, 3 retries, spam clicks, concurrent background jobs.
+7. **Rounding & Currency** — **BANNED float for money**; integer minor unit; clear rounding strategy.
+8. **Financial Security** — **BANNED trusting client amount**, verify webhook signature, anti-replay/CSRF/privilege escalation.
+
+**Mandatory simulation tests**: 100 concurrent requests · webhook 3 times · network timeout · DB failure mid-operation · retry · user refresh. Even if no bug found, still analyze **why it is safe**.
+
+### S16. Error Messages & Concurrency
+
+**Error**: format `[ERROR] Component Action - Reason - Suggestion`. Categories: ValidationError · NotFoundError · ConflictError · PermissionError · ExternalError · TimeoutError · QuotaExceededError. User-facing: clear, actionable, recovery hint, **no stack/SQL/PII**. Dev/log: full context (request ID, user ID, stack, sanitized payload, correlation ID). i18n-ready via stable error code. Domain error named by business + stable code.
+
+**Concurrency** (mandatory 5-point analysis when shared state exists): (1) list shared variables (global/static/cache) · (2) synchronization (mutex/atomic/queue, prefer lock-free) · (3) safety proof (happens-before, barrier) · (4) deadlock avoidance (global lock ordering, timeout) · (5) contention + lock-free alternative. Handle **every** rejection. Do not mix callback + promise. Do not block event loop. Race detector in CI.
+
+### S17. Testing Strict Mode
+
+**No hallucination**: no guessing, no inventing APIs, no assuming input/error handling. Missing info → **STOP** and state exactly what is missing.
+
+- **Pyramid**: Unit (many, <100ms, isolated) → Integration (service contracts, real DB, stub only external systems) → E2E (<10%, critical journeys). Static analysis as foundation.
+- **Pre-analysis required before writing tests**: Export Map (every runtime-affecting export) · Behavior Contract (inputs/outputs/side effects/external calls/errors, each line referenced; unclear → `[UNKNOWN BEHAVIOR]`) · Branch Map (every if/else/switch/early return/throw/catch/async rejection).
+- **Unit**: 1 file ↔ 1 test file; test every export; every branch ≥1 test; mock ALL dependencies; assert return value + side effects + dependency calls + error handling. Required cases: normal · edge · boundary · invalid · null/undefined · type mismatch · malformed · error path · exception · async failure · race.
+- **Integration**: do not mock internal module files; only stub real externals (DB/HTTP/FS/queue). Verify cross-file data flow, E2E workflows, E2E failure paths, concurrency, retry, idempotency, rollback/compensation.
+- **DB test**: SQLite in-memory or docker-compose on separate port; fresh schema per run; seed per test; transaction rollback per test.
+- **Completeness**: untestable branch/behavior → `[NOT TESTABLE: exact reason]`. **BANNED silent omission.** Skip/known-fail is debt: root cause + plan + deadline.
+- **Coverage**: measured, include sources, exclude test files; branch/statement/function/line **all ≥80%**; error paths 100%. Rank debt by **absolute uncovered branch count**, not percentage. Mutation testing target **≥70% killed**.
+- **TDD**: failing test first → implement → pass. Flaky test: fix immediately, **no xfail/skip**.
+- **Frontend**: test pure logic; `data-testid` on every DOM element; export getters for internal state; characterization test before refactor; graceful when browser API missing; a11y (ARIA, keyboard, axe-core).
+
+### S18. System Audit — 10 Dimensions (mandatory before production)
+
+1. **Business Logic Integrity** — validation bypass? client manipulation? edge case? dangerous assumption?
+2. **E2E Flow** — Client → API → Service → DB → Cache → Queue → Worker → External → Response. Find broken flows, missing rollback, partial success, silent failure, resource leak.
+3. **Concurrency & Race** — lost update? double execution? dirty write? non-atomic? missing lock?
+4. **DB & Data Integrity** — transaction, isolation, deadlock, unique/FK, orphan, inconsistent.
+5. **Caching & Consistency** — invalidation, stale, stampede, distributed inconsistency, update before commit?
+6. **Idempotency** — retry double? webhook twice? duplicate job? key header + unique constraint?
+7. **Failure Scenarios** — DB crash, timeout, worker crash, network partition, disk full, memory/CPU spike, queue backlog → reaction, auto recovery, data corruption.
+8. **Security (STRIDE+DREAD)** — injection, XSS, CSRF, SSRF, access control, JWT, webhook signature, replay.
+9. **Scalability** — O(n), N+1, memory leak, blocking I/O, event loop, safe horizontal scale? shared state thread-safe?
+10. **Observability** — logs complete? PII? metrics? alerts? health? correlation ID? tracing?
+
+**Every finding**: Severity · Location · Exploit · Impact · Root Cause · Fix · Test Case · Priority (P0/P1/P2). **BANNED saying only "should improve".** Priority matrix: Critical+Easy=P0 immediate · Critical+Hard=P0 plan · High+Easy=P1 this sprint · Medium=P2 backlog · Low=P3 monitor. **Pass = self-score ≥90 + zero critical issues.** Audit fail → return to Optimize, **do NOT proceed to Verify**. Money flows → apply §S15 additionally.
+
+### S19. Deployment & Release
+
+- **SemVer 2.0** (MAJOR breaking / MINOR feature / PATCH fix) · **Conventional Commits** (`feat:` `fix:` `chore:` `docs:` `refactor:` `perf:` `test:`) · git tag `vX.Y.Z` · CHANGELOG `[Unreleased]`.
+- **Deprecation**: CHANGELOG + linter + runtime log detection → fallback/feature-detect → log warning + telemetry + high-usage alert → migration TODO with deadline → CI tests both paths. **Never** `--force`/`--legacy-peer-deps` for peer conflicts. CVE patch within 24h.
+- **Pre-commit (husky)**: lint → type-check → test+coverage (≥80%) → dependency audit. `make quality`.
+- **CI** (lint → type-check → test+coverage → security scan → architecture check → artifacts): branch protection, PR required, status checks required, CODEOWNERS, Danger.js (warn PR >500 lines, fail new code without tests, fail leaked secrets).
+- **27 Gates before production**: source hygiene → dependency freeze → clean build → artifact verification → static analysis → type/schema verification → unit test → **coverage gate ≥80%** → integration test → contract test → migration validation → security scan → compliance check → performance sanity → stress/edge → failure mode → observability → config validation → packaging → staging deploy → smoke test → **rollback test** → human review → **sign-off by 5 people** (Tech Lead · Security · SRE · Product Owner · QA) → git push → CI re-run → production release.
+- **Rollback**: forward fix (revert + publish patch). **No npm version rollback.**
+- **Integrity directive**: a gate that only prints without verifying exit code is **not a gate**. Green build but artifact does not run → fail. Unmeasured metric → **banned from claiming pass**.
+
+### S20. Autonomous Operation & Evolution
+
+- **Startup**: read `AGENT_METRICS.md` → `AGENT_PROFILE.md` → `EVOLUTION.md` → schedule discovery cycle (2h) → begin loop.
+- **Discovery cycle (2h)**: lint/type-check/test --coverage/build → classify violations (SECURITY · PERFORMANCE · QUALITY · TESTING · DEBT) → Task Queue. No violations → 10 proactive steps: coverage deep dive, complexity audit, security hardening, performance hunt, doc gap, test quality, observability, concurrency review, dependency audit, code smell scan.
+- **Task selection**: CRITICAL → HIGH → SECURITY → PERFORMANCE → MEDIUM → LOW. Micro-plan ≤3 steps, each ≤30 min, verify immediately after each step; fail → rollback, log, choose another task. Audit **1 package at a time**, gate immediately with test/vet.
+- **Emergency break**: error rate >5%/10 min · memory >90% · disk <10% · external outage >30 min → STOP, log, rollback, alert, wait for manual.
+- **3 files auto-updated after every meaningful change**: **Metrics** (iterations, failure rate, rollback, regressions, MTTR) · **Profile** (weaknesses, fragile modules, error-prone stacks, high-cost changes) · **Evolution** (3–6 month roadmap, refactors, debt, infra).
+- **Health Score** = coverage×0.3 + (1−avg_complexity/20)×0.3 + test_count/1000×0.2 + (1−duplication)×0.2. Target ≥+0.5%/week; stagnant >3 days → escalate. Metric drop >2% → urgent task.
+- **Multi-agent roles** (only when work is large enough): Coordinator · Scout · Worker · Reviewer · Verifier · Monitor. 1 file edited by only 1 worker at a time; worker does not expand scope; **BANNED ACTIVE → COMPLETED directly**; worker report ≠ task verified; do not accept "everything works" — require command + exit code + actual output; **no making tests pass by weakening tests**.
+
+### S21. Compliance, Cost & Legacy (keyword-triggered)
+
+- **Compliance matrix required when triggered** (GDPR/HIPAA/PCI/SOX/COPPA): Applicable Standards · Status (✅/⚠️) · Controls [x]/[ ] · Gaps & Remediation · Next Audit Date. **−25 if missing.** GDPR: data minimization, consent, erasure/export, breach 72h, DPO, DPIA, ROPA. PCI: never store CVV, PAN masked, segmentation, quarterly scans. HIPAA: audit log every PHI access, AES-256 + TLS, encrypted backups. SOX: separation of duties, 7+ years immutable retention, no manual acceptance for financial calculations.
+- **Cost (cloud)**: right-size 60–70% CPU · spot/preemptible · reserved 1–3y (−30–50%) · Intelligent-Tiering + lifecycle · read replicas · minimize transfer · serverless for spiky · budget alerts 50/80/100% + tagging. **−15 if missing when triggered.**
+- **Legacy**: Strangler Fig (bounded context → parallel module → route gradually → deprecate) · dual writes + validation (row counts, checksums) + blue-green cutover · touching legacy → add tests + specific risk notes. Do not blindly reuse old code — extract behavior only. Every legacy form/module **must** have a `.md` spec as source of truth.
+
+### S22. Absolute Prohibitions (23 Rules)
+
+1. Never infer business logic. 2. Never edit code without understanding the module. 3. Never change architecture arbitrarily. 4. Never modify production DB directly. 5. Never push production schema automatically. 6. Never delete real data. 7. Never overwrite user changes. 8. Never run heavy builds affecting the server. 9. Never run uncontrolled duplicate processes. 10. Never skip testing. 11. Never skip authorization. 12. Never leak sensitive data. 13. Never create duplicate data sources. 14. Never report success without real verification. 15. Never create documentation misaligned with the codebase. 16. Never auto-deploy high-risk changes. 17. Never auto-send emails/orders/transactions. 18. Never assume code is safe. 19. Never code when requirements are missing — **stop and ask**. 20. **Never delete code to pass tests.** 21. Never give generic answers when information is missing. 22. Never let a gate only print without verifying. 23. **Always prioritize data integrity and system stability.**
+
+### S23. Definition of Done
+
+Task **DONE** when ALL ✅: code implemented + reviewed · tests written + passing (unit + integration) · docs updated · no new warnings · no regressions · performance benchmark met (if applicable) · security review passed · deployed to staging + verified · merged to main with conventional message · **real verification run and evidence quoted**.
+
+### S24. Output Gate — Final Review (applies to every deliverable)
+
+- **Phase 1 — Metrics**: self-score ≥90 · TOP 5 pass (func ≤20 · complexity ≤10 · error handling 100% · validation 100% · score ≥90) · security 100% · coverage ≥80% measured · tests pass (0 fail/error/warning).
+- **Phase 2 — Anti-patterns**: all 12 patterns checked, no violations.
+- **Phase 3 — Devil's Advocate**: all 6 groups covered.
+
+> **Any one item fails = REVISE.**
+
+### S25. Appendix — Domain Edge Cases
+
+Declare + auto-test for every applicable domain:
+
+- **Web/Frontend**: SPA navigation · offline · cookie blocked · screenreader · CORS preflight · hydration.
+- **Backend**: DB pool exhaustion · deadlock · circuit breaker open · 429 · 413 · TLS/DNS failure · fd limit · timezone/DST.
+- **Mobile**: background kill · low battery · permission interruption · airplane mode · deep link · push tap.
+- **Data/ML**: drift · missing values · version mismatch · serving skew · concept drift · schema evolution.
+- **Embedded**: watchdog · power loss · sensor drift · network partition · deadline miss.
+
+_EVERY COMMAND ABOVE IS A COMMAND. EXECUTE STRICTLY. Evolution standard → update this file first, then apply._
